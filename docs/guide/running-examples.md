@@ -9,6 +9,7 @@ The example app demonstrates every component. To just look around, download the 
 | Android | JDK 17 or later, Android SDK 36 | `./gradlew :example:installDebug` |
 | Windows | JDK 21 | `./gradlew :example-desktop:run` |
 | Windows native | See [Windows native build](windows-native.md) | `./gradlew :example-native:packageNativeZip` |
+| iOS | See [iOS native build](ios-native.md) | Run from Xcode |
 
 ## Android
 
@@ -69,5 +70,6 @@ When several worktrees share one build lock, use these commands instead. Gradle 
 | `example/src/main/java` | Android entry point and platform code |
 | `example-desktop/src/main/kotlin` | Windows entry point and platform code |
 | `example-native/` | Native Windows entry point and self-checks |
+| `example-ios/` | iOS entry point, platform code and Xcode project |
 
 The example is a component catalog, not a page template. To start an app, copy [MochiAppStarter.kt](../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt). For window setup in your own desktop app, see [Desktop window](../components/desktop-window.md).

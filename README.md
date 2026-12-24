@@ -109,7 +109,7 @@ You can also read these on the [docs site](https://mosky.cc/en/mochi/), with sea
 | Navigation | [Transitions and predictive back](docs/guide/navigation.md), [Typed navigation](docs/guide/typed-navigation.md), [Typed pages, nested stacks and Navigation 3](docs/guide/navigation3.md) |
 | Animate | [Spring system](docs/guide/spring-system.md), [Effects](docs/guide/effects.md), [Content transitions and streaming text](docs/guide/content-transitions.md), [Overscroll](docs/guide/overscroll.md) |
 | Build your own | [Custom controls](docs/guide/custom-controls.md), [Lint checks](docs/guide/lint.md) |
-| Maintain | [API stability](docs/guide/api-stability.md), [Run the example app](docs/guide/running-examples.md), [Adding a component](docs/guide/adding-components.md), [Windows native build](docs/guide/windows-native.md) |
+| Maintain | [API stability](docs/guide/api-stability.md), [Run the example app](docs/guide/running-examples.md), [Adding a component](docs/guide/adding-components.md), [Windows native build](docs/guide/windows-native.md), [iOS native build](docs/guide/ios-native.md) |
 
 Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draft mode` to agree on the focal point, navigation and omissions in a wireframe before implementation.
 

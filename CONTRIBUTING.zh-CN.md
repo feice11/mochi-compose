@@ -62,6 +62,8 @@ example/              Android 示例与共享源码
 example-desktop/      Windows 示例入口、窗口与平台实现
 native-win/           Windows 原生移植：Skia 桥接、Compose 模块与窗口宿主（不发布，仅 Windows 可构建）
 example-native/       Windows 原生示例入口与自检，页面与其他端共用
+native-apple/         用 Kotlin/Native 编译公共源码的 iOS 版（不发布，加 -Pmochi.apple 才参与构建）
+example-ios/          iOS 示例入口、平台实现与 Xcode 工程，页面与其他端共用
 docs/                 英文文档，中文对应版本位于 docs/zh_CN/ 同名文件
 llms.txt              面向编程助手的精简接入索引
 spotless/             Apache-2.0 版权头模板

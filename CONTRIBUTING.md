@@ -62,6 +62,8 @@ example/              Android catalog and shared demo sources
 example-desktop/      Windows catalog, window and desktop adapters
 native-win/           Windows Kotlin/Native port: Skia bridge, Compose modules, window host (not published, Windows only)
 example-native/       native Windows entry point and self-checks; pages are shared
+native-apple/         Kotlin/Native iOS build of the shared library sources (not published, needs -Pmochi.apple)
+example-ios/          iOS entry point, platform code and Xcode project; pages are shared
 docs/                 English documentation; docs/zh_CN/ holds 1:1 Chinese counterparts
 llms.txt              compact reference index for coding assistants
 spotless/             Apache-2.0 license header templates

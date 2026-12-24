@@ -9,6 +9,7 @@
 | Android | JDK 17 或更高、Android SDK 36 | `./gradlew :example:installDebug` |
 | Windows | JDK 21 | `./gradlew :example-desktop:run` |
 | Windows 原生 | 见 [Windows 原生版](windows-native.md) | `./gradlew :example-native:packageNativeZip` |
+| iOS | 见 [iOS 原生版](ios-native.md) | 用 Xcode 运行 |
 
 ## Android
 
@@ -69,5 +70,6 @@ Windows 与 Android 有两处不同：壁纸取色使用默认配色，浏览器
 | `example/src/main/java` | Android 入口和平台实现 |
 | `example-desktop/src/main/kotlin` | Windows 入口和平台实现 |
 | `example-native/` | Windows 原生入口和自检 |
+| `example-ios/` | iOS 入口、平台实现和 Xcode 工程 |
 
 示例是组件目录，不是页面模板。新建应用请复制 [MochiAppStarter.kt](../../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。桌面应用的窗口接入见[桌面窗口](../components/desktop-window.md)。
