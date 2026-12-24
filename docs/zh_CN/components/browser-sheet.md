@@ -278,3 +278,4 @@ MochiBrowserSheet(
 ### 网页与玻璃效果
 
 - `MochiBrowserSheet` 和 `MochiBrowserView` 已经处理好网页上方的玻璃控件，不需要关闭主题玻璃。自己放置 `WebView` 时，不要把它放进 `mochiBackdropSource`，部分设备会因此崩溃；同时给外层导航传 `windowGlass = false`。
+- 网页动画仍会实时更新玻璃背景；只有 `WebView` 滚动位置变化才会切换到低分辨率滚动档。网页内部容器滚动仍会更新背景。

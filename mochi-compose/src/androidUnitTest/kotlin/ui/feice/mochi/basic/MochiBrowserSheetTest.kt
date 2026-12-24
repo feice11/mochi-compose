@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -26,6 +27,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import ui.feice.mochi.effect.glass.GlassScroll
+import ui.feice.mochi.effect.glass.MochiBackdrop
+import ui.feice.mochi.effect.glass.SolidColorBackdrop
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.darkColorScheme
 import ui.feice.mochi.theme.lightColorScheme
@@ -35,6 +39,56 @@ import ui.feice.mochi.theme.mochiGlassMaterials
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xhdpi")
 class MochiBrowserSheetTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test
+    fun webViewRedrawDoesNotStartGlassScrollWithoutOffsetChange() {
+        val controller = BrowserWebBackdropController(
+            MochiBackdrop(SolidColorBackdrop { Color.White }),
+            Color.White,
+            Color.White,
+        )
+        controller.updateEnvironment(
+            Color.White,
+            Color.White,
+            enabled = true,
+            hasError = false,
+            isFullscreen = false,
+        )
+        try {
+            repeat(10) { controller.onWebViewDrawn(0, 0) }
+            assertFalse("连续网页重绘不应开启玻璃滚动档", GlassScroll.active)
+
+            controller.onWebViewDrawn(0, 20)
+            assertTrue("偏移变化即使只由绘制回调发现也应开启滚动档", GlassScroll.active)
+            repeat(10) { controller.onWebViewDrawn(0, 20) }
+        } finally {
+            controller.dispose()
+        }
+        assertFalse("销毁控制器应退出玻璃滚动档", GlassScroll.active)
+    }
+
+    @Test
+    fun webViewScrollCallbackStillStartsGlassScroll() {
+        val controller = BrowserWebBackdropController(
+            MochiBackdrop(SolidColorBackdrop { Color.White }),
+            Color.White,
+            Color.White,
+        )
+        controller.updateEnvironment(
+            Color.White,
+            Color.White,
+            enabled = true,
+            hasError = false,
+            isFullscreen = false,
+        )
+        try {
+            controller.onScrollChanged(0, 12)
+            assertTrue(GlassScroll.active)
+        } finally {
+            controller.dispose()
+        }
+        assertFalse(GlassScroll.active)
+    }
 
     @Test
     fun urlNormalizationDisplayHostAndSecurityStatesResolveAccurately() {
