@@ -234,8 +234,8 @@ private fun TypedSourceCard(onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .mochiNavSource(TypedSourceKey, MochiListDefaults.SectionCorner, bg)
             .mochiPressDeform()
+            .mochiNavSource(TypedSourceKey, MochiListDefaults.SectionCorner, bg)
             .background(bg, TypedSourceCardShape)
             .mochiPressGlow(glow, TypedSourceCardShape)
             .catalogTarget(TypedSourceCardShape)

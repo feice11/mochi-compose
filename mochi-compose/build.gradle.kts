@@ -32,7 +32,7 @@ android {
         // 截图测试（Robolectric + Roborazzi）要读库里的资源
         unitTests.isIncludeAndroidResources = true
         // 截图测试多，Gradle 默认的 512 MB 会在 CI 上内存溢出
-        unitTests.all { it.maxHeapSize = "2g" }
+        unitTests.all { it.maxHeapSize = if (System.getenv("CI") != null) "3g" else "2g" }
     }
 }
 
@@ -63,6 +63,13 @@ val desktopCapsule by tasks.registering(Sync::class) {
     }
 }
 
+// 单独拷一份给 commonMain：IDE 里一个源码目录只能属于一个模块，不能和桌面端共用
+val ideCapsuleSources by tasks.registering(Sync::class) {
+    from(desktopCapsule)
+    into(layout.buildDirectory.dir("generated/ideCapsule"))
+}
+tasks.matching { it.name == "prepareKotlinIdeaImport" }.configureEach { dependsOn(ideCapsuleSources) }
+
 kotlin {
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
         if (name != "compileCapsuleKotlinDesktop" && !name.contains("Test")) {
@@ -91,6 +98,17 @@ kotlin {
             api(libs.kotlinx.collections.immutable)
             implementation(libs.androidx.graphics.shapes)
             implementation(libs.materialkolor.utilities)
+            // Compose 由各平台自己声明，构建时公共代码跟着平台走。IDE 只看 commonMain 声明了什么，
+            // 不补上会整片标红。只在 IDE 导入工程时加，构建和发布的依赖都不变。
+            if (providers.systemProperty("idea.sync.active").isPresent) {
+                implementation(libs.cmp.ui)
+                implementation(libs.cmp.foundation)
+                implementation(libs.kyant.backdropCmp)
+            }
+        }
+        // capsule 没有公共代码能用的版本，导入时直接给 IDE 看源码
+        if (providers.systemProperty("idea.sync.active").isPresent) {
+            commonMain.get().kotlin.srcDir(ideCapsuleSources)
         }
         val desktopMain by getting {
             dependencies {
