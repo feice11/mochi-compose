@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
@@ -294,7 +295,8 @@ public fun <T> MochiBlurCrossfade(
             var sh = 0f
             var sp = 0f
             placeables.forEachIndexed { i, pl ->
-                val p = slots.getOrNull(i)?.p?.value?.coerceIn(0f, 1f) ?: 0f
+                // 退场内容移出 slots 后，可能先测量、后重组，按序号取会错位。进度要跟着内容自己走。
+                val p = (measurables[i].layoutId as BlurSlot<*>).p.value.coerceIn(0f, 1f)
                 sw += pl.width * p
                 sh += pl.height * p
                 sp += p
@@ -380,7 +382,7 @@ private fun <T> BlurLayer(
     } else {
         Modifier
     }
-    Box(layer, contentAlignment = alignment) { content() }
+    Box(Modifier.layoutId(s).then(layer), contentAlignment = alignment) { content() }
 }
 
 private class BlurSlotTransformElement<T>(val slot: BlurSlot<T>, val transition: MochiBlurTransition) :
