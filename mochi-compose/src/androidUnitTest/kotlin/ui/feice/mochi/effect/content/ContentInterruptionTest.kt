@@ -114,6 +114,35 @@ class ContentInterruptionTest {
         assertEquals(40, width)
     }
 
+    /** 退场内容移除的那一帧可能先测量、后重组。记录每一次测量的大小，不能有一帧塌回去。 */
+    @Test
+    fun removingTheOutgoingContentNeverCollapsesTheSizeForAFrame() {
+        val heights = mutableListOf<Int>()
+        val widths = mutableListOf<Int>()
+        var visible by mutableStateOf(false)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalMochiReduceMotion provides false) {
+                Column {
+                    MochiBlurVisibility(visible, Modifier.onSizeChanged { heights += it.height }) {
+                        Box(Modifier.size(40.dp, 200.dp))
+                    }
+                    MochiBlurCrossfade(visible, Modifier.onSizeChanged { widths += it.width }) { wide ->
+                        Box(Modifier.size(if (wide) 160.dp else 40.dp, 20.dp))
+                    }
+                }
+            }
+        }
+        advance(32L)
+        visible = true
+        advance(992L)
+        advance(992L)
+        assertEquals(200, heights.last())
+        assertEquals(160, widths.last())
+        assertTrue("heights=$heights", heights.zipWithNext().all { (a, b) -> b >= a })
+        assertTrue("widths=$widths", widths.zipWithNext().all { (a, b) -> b >= a })
+    }
+
     @Test
     fun switchingOffMotionRetiresEveryInterruptedLayerWithoutASecondTargetChange() {
         var target by mutableIntStateOf(0)
