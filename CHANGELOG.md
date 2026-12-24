@@ -1,6 +1,6 @@
 # Changelog / 更新日志
 
-## Unreleased
+## 0.7.0 — 2026-12-24
 
 - Added `MochiNavDisplay`, where your app owns the list of open pages and pages can be any type instead of strings. The optional `mochi-navigation3` module adds `MochiNav3Display`, which replaces `NavDisplay` in apps that use Navigation 3. See [the guide](docs/guide/navigation3.md).
   新增 `MochiNavDisplay`：页面列表由应用自己拿着，页面可以用任意类型表示，不再限于字符串。可选模块 `mochi-navigation3` 提供 `MochiNav3Display`，在用 Navigation 3 的应用里替换 `NavDisplay`。见 [指南](docs/zh_CN/guide/navigation3.md)。
@@ -18,6 +18,8 @@
   示例关于页的鸣谢改成可以拎、甩、串成团子的软麻薯，歪手机会滚。
 - The demo groups its catalog by purpose, merges small pages, removes redundant captions and lines everything up on one left edge. The selected item in the phone tab bar is translucent glass again.
   示例目录按用途分段，合并零碎页面，删掉多余说明，每页对齐到同一条左边线。手机底栏的选中块恢复半透明玻璃。
+- The README and the demo now link to the [docs site](https://mosky.cc/en/mochi/).
+  README 和示例加入[文档站](https://mosky.cc/mochi/)入口。
 - New guide [Run the example app](docs/guide/running-examples.md). Contributing now has separate English and Chinese pages. The demo shows translated titles for the pages renamed in this release.
   新增[运行示例](docs/zh_CN/guide/running-examples.md)指南，贡献指南拆成中英两份。示例里改过名的页面补上了英文和西班牙文标题。
 - Fixed nested navigation hosts taking the back gesture while their page was covered or closing.
@@ -30,8 +32,8 @@
   修复安卓上选择列表偶尔线性展开并定格成一个圆的问题，例如换个方向重新打开时。浮层布局再晚，菜单也会换到正确的动画。
 - The Android demo uses the system fonts again. Bundled Noto fonts remain only in the Windows builds, which makes the APK about 4 MB smaller. The library itself was not affected.
   安卓示例重新使用系统字体，内置的 Noto 字体只留在 Windows 版里，安装包小约 4 MB。组件库本身不受影响。
-- From the next release, the Android demo is signed with a fixed key. Uninstall 0.6.6 or earlier once before installing it. Later versions then install over each other.
-  从下一个版本起，安卓示例使用固定签名。安装前需要先卸载 0.6.6 及更早版本一次，之后的版本可以直接覆盖安装。
+- The Android demo is now signed with a fixed key. Uninstall 0.6.6 or earlier once before installing it. Later versions then install over each other.
+  安卓示例改用固定签名。安装前需要先卸载 0.6.6 及更早版本一次，之后的版本可以直接覆盖安装。
 - The demo has a tablet layout with a floating sidebar, back and forward history and centred panels. It also appears in wide desktop windows. Based on #11 by @xenith198.
   示例加入平板布局：悬浮侧栏、前进后退历史和居中面板，桌面宽窗口同样使用。改自 @xenith198 的 #11。
 - Added `MochiNavigationPlacementDefaults.resolve`, which picks a bottom bar, rail or sidebar from the window width and content, or follows the app's choice. The demo has a setting for it.

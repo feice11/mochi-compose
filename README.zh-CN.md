@@ -1,21 +1,15 @@
 <p align="center">
-  <img src="docs/assets/mochi-logo.svg" width="68" height="68" alt="">
+  <img src="docs/assets/mochi-cover.svg" width="100%" alt="Mochi Compose">
 </p>
-
-<h1 align="center">Mochi Compose</h1>
 
 <p align="center">面向 Jetpack Compose 的 Android 组件库</p>
 
 <p align="center">
-  <a href="README.md">English</a> &nbsp; <a href="#安装">安装</a> &nbsp; <a href="#组件">组件</a> &nbsp; <a href="#指南">指南</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
+  <a href="README.md">English</a> &nbsp; <a href="https://mosky.cc/mochi/">文档站</a> &nbsp; <a href="#安装">安装</a> &nbsp; <a href="#组件">组件</a> &nbsp; <a href="#指南">指南</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
 </p>
 
 <p align="center">
   <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-zh.svg" alt="在爱发电赞助 Mochi" height="68"></a>
-</p>
-
-<p align="center">
-  <img src="docs/assets/preview/zh-CN/demo.png" width="100%" alt="Mochi 示例应用，从组件目录进入长按预览，长按链接卡片展开菜单">
 </p>
 
 Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供 iOS 风格的分组列表、折叠大标题和从按钮展开的菜单。核心模块不依赖 `material3`。
@@ -37,7 +31,7 @@ Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform �
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.6.6")
+    implementation("io.github.feice11:mochi-compose:0.7.0")
 }
 ```
 
@@ -49,8 +43,8 @@ dependencies {
 | `io.github.feice11:mochi-ios` | iOS 外观 |
 | `io.github.feice11:mochi-nothing` | Nothing 外观 |
 | `io.github.feice11:mochi-material3` | 沿用现有 Material 3 主题，逐页迁移 |
-| `io.github.feice11:mochi-navigation3` | 用 Mochi 的转场显示 Navigation 3 的返回栈，尚未发布 |
-| `io.github.feice11:mochi-nav-typed` | 给 `MochiNavHost` 的路由加上类型，页面栈自动保存，尚未发布 |
+| `io.github.feice11:mochi-navigation3` | 用 Mochi 的转场显示 Navigation 3 的返回栈 |
+| `io.github.feice11:mochi-nav-typed` | 给 `MochiNavHost` 的路由加上类型，页面栈自动保存 |
 
 ## 用法
 
@@ -85,7 +79,7 @@ fun PlaybackScreen() {
 }
 ```
 
-页面跳转、对话框、提示条和换颜色，见[快速开始](docs/zh_CN/guide/getting-started.md)。新项目也可以直接复制[应用骨架](https://github.com/feice11/mochi-compose/blob/v0.6.6/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。
+页面跳转、对话框、提示条和换颜色，见[快速开始](docs/zh_CN/guide/getting-started.md)。新项目也可以直接复制[应用骨架](https://github.com/feice11/mochi-compose/blob/v0.7.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。
 
 ## 组件
 
@@ -104,6 +98,8 @@ fun PlaybackScreen() {
 | 图形 | [图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[隐私遮罩](docs/zh_CN/components/privacy.md)、[形状与变形](docs/zh_CN/components/shapes.md)、[实色容器与分隔线](docs/zh_CN/components/surface.md) |
 
 ## 指南
+
+也可以在[文档站](https://mosky.cc/mochi/)上阅读，能搜索，也能切换深浅色。
 
 | 分类 | 文档 |
 |---|---|
@@ -206,7 +202,7 @@ Mochi 由个人在业余时间维护，可以在 [爱发电](https://afdian.com/
 - [miuix](https://github.com/compose-miuix-ui/miuix)：工程与 API 规范参考
 - [Lucide](https://lucide.dev)（ISC）：`mochi-icons` 图标集
 
-另外感谢 [Bear](https://github.com/mif9499)、[MovTery](https://github.com/MovTery)、[N.F](https://github.com/aliencodingjava) 和 [Xenith](https://github.com/xenith198)。
+另外感谢 [Bear](https://github.com/mif9499)、[MovTery](https://github.com/MovTery)、[N.F](https://github.com/aliencodingjava)、[Xenith](https://github.com/xenith198) 和 [yushu789](https://github.com/yushu789)。
 
 ## 许可
 

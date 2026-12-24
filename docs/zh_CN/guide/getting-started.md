@@ -12,8 +12,8 @@
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.6.6")
-    implementation("io.github.feice11:mochi-icons:0.6.6") // 图标，可选
+    implementation("io.github.feice11:mochi-compose:0.7.0")
+    implementation("io.github.feice11:mochi-icons:0.7.0") // 图标，可选
 }
 ```
 

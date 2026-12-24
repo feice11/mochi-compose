@@ -14,7 +14,7 @@ Upgrading Mochi should not make you change your code. Public APIs stay as they a
 
 An API that is being replaced is first marked `@Deprecated`, and Android Studio can apply the replacement for you. It stays for at least one more full minor series and is removed only in a major release.
 
-No public signature was removed or changed between 0.4.0 and 0.6.6. Upgrading from 0.3 to 0.4 does include breaking changes. See the [changelog](../../CHANGELOG.md).
+No public signature was removed or changed between 0.4.0 and 0.7.0. Upgrading from 0.3 to 0.4 does include breaking changes. See the [changelog](../../CHANGELOG.md).
 
 ## What is not covered
 

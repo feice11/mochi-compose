@@ -1,21 +1,15 @@
 <p align="center">
-  <img src="docs/assets/mochi-logo.svg" width="68" height="68" alt="">
+  <img src="docs/assets/mochi-cover.svg" width="100%" alt="Mochi Compose">
 </p>
-
-<h1 align="center">Mochi Compose</h1>
 
 <p align="center">Android UI components for Jetpack Compose</p>
 
 <p align="center">
-  <a href="README.zh-CN.md">简体中文</a> &nbsp; <a href="#installation">Installation</a> &nbsp; <a href="#components">Components</a> &nbsp; <a href="#guides">Guides</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">Demo APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
+  <a href="README.zh-CN.md">简体中文</a> &nbsp; <a href="https://mosky.cc/en/mochi/">Docs</a> &nbsp; <a href="#installation">Installation</a> &nbsp; <a href="#components">Components</a> &nbsp; <a href="#guides">Guides</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">Demo APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
 </p>
 
 <p align="center">
   <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-en.svg" alt="Sponsor Mochi on afdian" height="68"></a>
-</p>
-
-<p align="center">
-  <img src="docs/assets/preview/en/demo.png" width="100%" alt="Mochi demo app showing the component list, Long-press Preview, and the link menu">
 </p>
 
 Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-style grouped lists, collapsing titles and menus that expand from their triggers. The core module works without a `material3` dependency.
@@ -37,7 +31,7 @@ Add `mavenCentral()` to `repositories` in `settings.gradle.kts`. Then add Mochi 
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.6.6")
+    implementation("io.github.feice11:mochi-compose:0.7.0")
 }
 ```
 
@@ -49,8 +43,8 @@ You need `minSdk` 23 or higher, `compileSdk` 36 and Kotlin 2.3. Add the modules 
 | `io.github.feice11:mochi-ios` | iOS appearance |
 | `io.github.feice11:mochi-nothing` | Nothing appearance |
 | `io.github.feice11:mochi-material3` | Keeping an existing Material 3 theme while you migrate |
-| `io.github.feice11:mochi-navigation3` | Showing a Navigation 3 back stack with Mochi transitions. Not released yet |
-| `io.github.feice11:mochi-nav-typed` | Typed `@Serializable` routes for `MochiNavHost`, saved for you. Not released yet |
+| `io.github.feice11:mochi-navigation3` | Showing a Navigation 3 back stack with Mochi transitions |
+| `io.github.feice11:mochi-nav-typed` | Typed `@Serializable` routes for `MochiNavHost`, saved for you |
 
 ## Usage
 
@@ -85,7 +79,7 @@ fun PlaybackScreen() {
 }
 ```
 
-For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/getting-started.md). For a new project you can also copy the [app starter](https://github.com/feice11/mochi-compose/blob/v0.6.6/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt).
+For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/getting-started.md). For a new project you can also copy the [app starter](https://github.com/feice11/mochi-compose/blob/v0.7.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt).
 
 ## Components
 
@@ -104,6 +98,8 @@ For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/get
 | Graphics | [Icons](docs/components/icons.md), [Symbol effects](docs/components/symbol-effects.md), [Privacy masking](docs/components/privacy.md), [Shapes and morphing](docs/components/shapes.md), [Surface and dividers](docs/components/surface.md) |
 
 ## Guides
+
+You can also read these on the [docs site](https://mosky.cc/en/mochi/), with search and a dark theme.
 
 | Category | Reference |
 |---|---|
@@ -206,7 +202,7 @@ Mochi is maintained by one person in spare time. You can sponsor it on [afdian](
 - [miuix](https://github.com/compose-miuix-ui/miuix): project and API conventions
 - [Lucide](https://lucide.dev) (ISC): icon artwork for `mochi-icons`
 
-Thanks also to [Bear](https://github.com/mif9499), [MovTery](https://github.com/MovTery), [N.F](https://github.com/aliencodingjava) and [Xenith](https://github.com/xenith198).
+Thanks also to [Bear](https://github.com/mif9499), [MovTery](https://github.com/MovTery), [N.F](https://github.com/aliencodingjava), [Xenith](https://github.com/xenith198) and [yushu789](https://github.com/yushu789).
 
 ## License
 
