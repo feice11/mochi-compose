@@ -127,7 +127,7 @@ public fun MochiAvatarGroup(
     modifier: Modifier = Modifier,
     size: Dp = 32.dp,
     max: Int = 4,
-    borderColor: Color = MochiDefaults.groupedContainer(),
+    borderColor: Color = MochiDefaults.solidGroupedContainer(),
 ) {
     val shown = if (initials.size > max) initials.take(max - 1) else initials
     val extra = initials.size - shown.size
@@ -141,7 +141,7 @@ public fun MochiAvatarGroup(
                 Box(
                     Modifier
                         .size(size)
-                        .background(MochiDefaults.fill(), CircleShape)
+                        .background(MochiDefaults.solidFill(), CircleShape)
                         .border(ring, borderColor, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {

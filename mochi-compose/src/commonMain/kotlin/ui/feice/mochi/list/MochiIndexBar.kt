@@ -275,7 +275,7 @@ private fun IndexBarBubble(
     val density = LocalDensity.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val resolvedShadow = remember(shadow, density, dark) { shadow.resolve(density, dark) }
-    val bubbleColor = MochiDefaults.groupedContainer()
+    val bubbleColor = MochiDefaults.solidGroupedContainer()
     Box(
         modifier
             // 气泡画在条外面、不占位置：索引条只有 20dp 宽，贴着屏幕边放时字母就在边上；placeRelative 保证 RTL 镜像到屏幕内侧

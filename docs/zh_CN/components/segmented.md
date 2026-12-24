@@ -4,7 +4,7 @@
 
 `ui.feice.mochi.basic.MochiSegmentedControl` 用于在 2 至 5 个紧密关联的平级视图或筛选模式之间切换。
 
-不透明的中性灰等宽胶囊轨道中承载一枚亮色选中滑块，滑块依靠轨道与自身的明度对比分层（默认无阴影、无描边），高光、跟手弹性与拖尾拉伸动画与[标签栏](tabbar.md)共用同一套引擎。作为正文区域控件，分段选择器始终绘制不透明纯色表面，不受主题液态玻璃开关影响。
+不透明的等宽胶囊轨道中承载一枚选中滑块：Mochi 外观的轨道和选中文字跟随主题色，iOS、Nothing 外观用中性灰轨道和亮色滑块，滑块依靠轨道与自身的明度对比分层（默认无阴影、无描边），高光、跟手弹性与拖尾拉伸动画与[标签栏](tabbar.md)共用同一套引擎。作为正文区域控件，分段选择器始终绘制不透明纯色表面，不受主题液态玻璃开关影响。
 
 ## 基本用法
 
@@ -72,9 +72,9 @@ MochiSegmentedControl(
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `track` | `Color` | `MochiSegmentedDefaults.trackColor()` | 胶囊轨道的不透明底色 |
-| `thumb` | `Color` | 浅色 `surfaceContainerLowest` / 深色 `surfaceBright` | 抬升选中滑块的填充色 |
-| `selectedContent` | `Color` | `onSurface` | 选中段的文字颜色 |
-| `content` | `Color` | `onSurface` | 未选中段的文字颜色（与 iOS 26 一致，默认与选中段同色，靠字重区分） |
+| `thumb` | `Color` | 浅色 `surfaceContainerLowest`；深色 `primaryContainer`，iOS、Nothing 外观为 `surfaceBright` | 抬升选中滑块的填充色 |
+| `selectedContent` | `Color` | 浅色 `primary`、深色 `onPrimaryContainer`；iOS、Nothing 外观为 `onSurface` | 选中段的文字颜色 |
+| `content` | `Color` | `onSurfaceVariant`；iOS、Nothing 外观为 `onSurface` | 未选中段的文字颜色 |
 | `shadow` | `Color` | `Color.Transparent` | 兼容保留字段（分段滑块不绘制投影，传入值不生效） |
 
 ## 默认值
@@ -83,7 +83,7 @@ MochiSegmentedControl(
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| `trackColor()` | `Color` | 将系统填充色（`MochiDefaults.fill()`）预合成至分组底色（深色）或 `surfaceContainer`（浅色）之上，生成放在卡片、面板、玻璃或网页上方都不透底的统一灰色轨道 |
+| `trackColor()` | `Color` | 将主题的 `secondaryContainer`（iOS、Nothing 外观用填充色 `MochiDefaults.fill()`）预合成至分组底色（深色）或 `surfaceContainer`（浅色）之上，生成放在卡片、面板、玻璃或网页上方都不透底的轨道 |
 | `colors(...)` | `MochiSegmentedColors` | 基于当前 `MochiTheme.colorScheme` 生成分段选择器配色 |
 | `behavior(...)` | `MochiSegmentedBehavior` | 创建尺寸、弹性形变与触感参数实例 |
 

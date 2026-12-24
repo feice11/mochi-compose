@@ -58,6 +58,7 @@ import ui.feice.mochi.effect.glass.GlassSurface
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlow
 import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiString
@@ -104,7 +105,8 @@ public fun MochiSearchBar(
         label = "cancelAlpha",
     )
     val showCancel by remember { derivedStateOf { focused || pState.value > 0.001f || cancelAlphaState.value > 0.001f } }
-    val fieldColor = cs.onSurface.copy(alpha = 0.08f)
+    // 搜索框常钉在滚动内容上面，底色不透明才不会透出后面的文字
+    val fieldColor = MochiDefaults.solidFill(cs.onSurface.copy(alpha = 0.08f))
     val hint = cs.onSurfaceVariant
     val currentQuery by rememberUpdatedState(query)
     val currentOnSearch by rememberUpdatedState(onSearch)

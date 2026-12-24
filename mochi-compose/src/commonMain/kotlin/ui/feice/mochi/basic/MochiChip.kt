@@ -95,9 +95,11 @@ public object MochiChipDefaults {
     @Composable
     public fun colors(): MochiChipColors {
         val cs = MochiTheme.colorScheme
-        return remember(cs) {
+        // 筛选芯片常横排钉在列表上面，底色不透明才不会透出滚过去的内容
+        val container = MochiDefaults.solidFill(cs.onSurfaceVariant.copy(alpha = if (cs.isDark) 0.18f else 0.10f))
+        return remember(cs, container) {
             MochiChipColors(
-                container = cs.onSurfaceVariant.copy(alpha = if (cs.isDark) 0.18f else 0.10f),
+                container = container,
                 content = cs.onSurface,
                 selectedContainer = cs.primary,
                 selectedContent = cs.onPrimary,

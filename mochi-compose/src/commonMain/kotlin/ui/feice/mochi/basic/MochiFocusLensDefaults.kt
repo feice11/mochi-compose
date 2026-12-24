@@ -51,7 +51,7 @@ public object MochiFocusLensDefaults {
     /** 解析当前主题下的焦点镜头配色。 */
     @Composable
     public fun colors(
-        lensBackgroundColor: Color = MochiDefaults.groupedContainer(),
+        lensBackgroundColor: Color = MochiDefaults.solidGroupedContainer(),
         innerRimColor: Color = Color.White.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.42f else 0.85f),
         outerRimColor: Color = if (MochiTheme.colorScheme.isDark) {
             Color.White.copy(alpha = 0.18f)

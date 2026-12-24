@@ -28,7 +28,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -68,6 +67,7 @@ import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.mochiConcentricOutline
 import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.shape.mochiKeyboardActivation
+import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
@@ -111,23 +111,37 @@ public data class MochiSegmentedBehavior(
 /** 分段选择器的配色和交互参数。 */
 public object MochiSegmentedDefaults {
     /**
-     * 轨道默认不透明：系统的填充色（半透明灰）先叠到分组底色上（深色时叠到卡片色上）再用，
-     * 放在卡片、面板、截图或网页上面时不透出下面的东西，在哪里看起来都是同一块灰
+     * 轨道默认不透明，放在卡片、面板、截图或网页上面时不透出下面的东西。
+     * 颜色跟随主题配色（莫奈取色时带同色调）；提供了 [LocalMochiControlPalette] 的外观用它的填充色
      */
     @Composable
-    public fun trackColor(): Color {
-        val base = MochiTheme.colorScheme.run { if (isDark) MochiDefaults.groupedContainer() else surfaceContainer }
-        return MochiDefaults.fill().compositeOver(base)
+    public fun trackColor(): Color = if (LocalMochiControlPalette.current != null) {
+        MochiDefaults.solidFill()
+    } else {
+        MochiTheme.colorScheme.run { MochiDefaults.solidFill(secondaryContainer.copy(alpha = if (isDark) 0.5f else 0.6f)) }
     }
 
     /** 设置底槽、选中块和文字配色，默认使用当前主题。正文分段选中块默认不投射阴影。 */
     @Composable
     public fun colors(
         track: Color = trackColor(),
-        thumb: Color = MochiTheme.colorScheme.run { if (isDark) surfaceBright else surfaceContainerLowest },
-        selectedContent: Color = MochiTheme.colorScheme.onSurface,
-        // iOS：选中和没选中都是主文字色，只靠字重区分
-        content: Color = MochiTheme.colorScheme.onSurface,
+        // 莫奈配色：浅色是带主题色调的轨道配白块，深色是暗轨道配亮一档的主题色块；iOS、Nothing 等外观保留中性的亮色块
+        thumb: Color = MochiTheme.colorScheme.run {
+            when {
+                !isDark -> surfaceContainerLowest
+                LocalMochiControlPalette.current == null -> primaryContainer
+                else -> surfaceBright
+            }
+        },
+        selectedContent: Color = MochiTheme.colorScheme.run {
+            when {
+                LocalMochiControlPalette.current != null -> onSurface
+                isDark -> onPrimaryContainer
+                else -> primary
+            }
+        },
+        // 莫奈配色下没选中的字退一档，选中的那段才是最醒目的
+        content: Color = MochiTheme.colorScheme.run { if (LocalMochiControlPalette.current == null) onSurfaceVariant else onSurface },
         shadow: Color = Color.Transparent,
     ): MochiSegmentedColors = remember(track, thumb, selectedContent, content, shadow) {
         MochiSegmentedColors(track, thumb, selectedContent, content, shadow)

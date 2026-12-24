@@ -681,7 +681,7 @@ internal fun ContextMenuPreviewStage(
     buttonContent: @Composable RowScope.() -> Unit,
 ) {
     val density = LocalDensity.current
-    val containerColor = MochiDefaults.groupedContainer()
+    val containerColor = MochiDefaults.solidGroupedContainer()
     val clipShapeCache = remember { PanelClipShapeCache() }
     val fillPathCache = remember { G2PathCache() }
     val currentOnPreviewClick by rememberUpdatedState(onPreviewClick)

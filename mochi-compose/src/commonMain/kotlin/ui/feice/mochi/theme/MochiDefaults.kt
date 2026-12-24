@@ -10,6 +10,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -138,6 +139,26 @@ public object MochiDefaults {
     @ReadOnlyComposable
     public fun fill(): Color = LocalMochiControlPalette.current?.fill?.takeIf { it != Color.Unspecified }
         ?: MochiTheme.colorScheme.onSurface.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.24f else 0.12f)
+
+    /**
+     * 把半透明的 [fill] 叠成一块不透明的底色。搜索框、分段选择器这类控件常悬浮在滚动内容上，
+     * 底色半透明会透出后面的文字；玻璃面板里的卡片色是半透明的，也不能拿来当底。
+     */
+    @Composable
+    @ReadOnlyComposable
+    internal fun solidFill(fill: Color = fill()): Color =
+        fill.compositeOver(if (MochiTheme.colorScheme.isDark) solidGroupedContainer() else MochiTheme.colorScheme.surfaceContainer)
+
+    /** 不受玻璃面板影响的卡片底色，给会浮在内容上面的小件用。 */
+    @Composable
+    @ReadOnlyComposable
+    internal fun solidGroupedContainer(): Color = MochiTheme.colorScheme.run {
+        when {
+            !isDark -> surfaceContainerLowest
+            LocalMochiElevated.current -> surfaceContainerHigh
+            else -> surfaceContainer
+        }
+    }
 
     /** 分组样式里卡片的底色（和 [groupedBackground] 配对） */
     @Composable
