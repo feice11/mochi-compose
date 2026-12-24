@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -1264,7 +1265,20 @@ private fun EntryLayer(
                         val destSolid = destFillColor.copy(alpha = (destFillColor.alpha * destBaseAlpha).coerceIn(0f, 1f))
                         val srcSolid = if (f.srcColor.alpha > 0f) f.srcColor else destSolid
 
-                        if (opaqueCover) {
+                        val snap = if (sourceAlpha > 0.004f) e.callerSnapshot ?: geo.ensureCallerSnapshot(e) else null
+                        val srcLayer = if (sourceAlpha > 0.004f) {
+                            snap?.activeLayer ?: e.source?.let { geo.nav.source(it)?.layer }
+                        } else {
+                            null
+                        }
+                        val srcSize = snap?.activeLayerSize ?: e.source?.let { geo.nav.source(it)?.size } ?: Size.Zero
+                        // 已经缩回原尺寸：来源图层自带底色。手指按住时卡片还会在图层里缩小，再铺一层原尺寸底色就会露出一圈边。
+                        val sourceOnly = srcLayer != null && sourceAlpha >= 0.999f && pageAlpha <= 0.001f &&
+                            abs(localBounds.width - srcSize.width) <= 1f && abs(localBounds.height - srcSize.height) <= 1f
+
+                        if (sourceOnly) {
+                            Unit
+                        } else if (opaqueCover) {
                             if (destSolid.alpha > 0f) {
                                 drawRect(destSolid, size = localBounds.size)
                             }
@@ -1284,9 +1298,6 @@ private fun EntryLayer(
                         }
 
                         if (sourceAlpha > 0.004f) {
-                            val snap = e.callerSnapshot ?: geo.ensureCallerSnapshot(e)
-                            val srcLayer = snap?.activeLayer ?: e.source?.let { geo.nav.source(it)?.layer }
-                            val srcSize = snap?.activeLayerSize ?: e.source?.let { geo.nav.source(it)?.size } ?: Size.Zero
                             if (srcLayer == null) {
                                 geo.nav.overlayLayerVersion
                             } else if (srcSize.width > 0f && srcSize.height > 0f) {

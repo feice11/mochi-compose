@@ -4,6 +4,10 @@
 
 - Fixed empty states jumping up for a single frame as they finish appearing. It depended on timing, so only some devices showed it. The same fix covers `MochiBlurVisibility`, `MochiBlurCrossfade` and `MochiBlurText`. Reported by @MovTery.
   修复空状态出现动画快结束时，内容偶尔往上跳一帧的问题。它和时机有关，所以只在部分设备上出现。`MochiBlurVisibility`、`MochiBlurCrossfade` 和 `MochiBlurText` 也一并修复。由 @MovTery 反馈。
+- Fixed a second, full-size background showing around a card that you press while its page is still closing back into it.
+  修复页面刚缩回卡片、动画还没收尾时按住卡片，卡片四周露出一圈原尺寸底色的问题。
+- IntelliJ IDEA and Android Studio can now resolve Compose in the shared code after you import the repository. Published dependencies are unchanged. Reported by @MovTery.
+  用 IntelliJ IDEA 或 Android Studio 导入仓库后，公共代码里的 Compose 不再标红。发布的依赖不变。由 @MovTery 反馈。
 - Rewrote the API comments shown in the IDE and the opening of each component page. They now say what a component is for, when to choose it and what each parameter does.
   重写在 IDE 里看到的接口注释和每个组件文档的开头，说明组件做什么、什么时候用、每个参数有什么作用。
 - No public API changes.
