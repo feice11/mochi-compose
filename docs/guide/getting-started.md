@@ -12,8 +12,8 @@ Check that `repositories` in `settings.gradle.kts` includes `mavenCentral()`. Th
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.7.0")
-    implementation("io.github.feice11:mochi-icons:0.7.0") // Icons, optional
+    implementation("io.github.feice11:mochi-compose:0.7.1")
+    implementation("io.github.feice11:mochi-icons:0.7.1") // Icons, optional
 }
 ```
 

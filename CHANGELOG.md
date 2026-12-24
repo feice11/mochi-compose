@@ -1,5 +1,14 @@
 # Changelog / 更新日志
 
+## 0.7.1 — 2026-12-24
+
+- Fixed empty states jumping up for a single frame as they finish appearing. It depended on timing, so only some devices showed it. The same fix covers `MochiBlurVisibility`, `MochiBlurCrossfade` and `MochiBlurText`. Reported by @MovTery.
+  修复空状态出现动画快结束时，内容偶尔往上跳一帧的问题。它和时机有关，所以只在部分设备上出现。`MochiBlurVisibility`、`MochiBlurCrossfade` 和 `MochiBlurText` 也一并修复。由 @MovTery 反馈。
+- Rewrote the API comments shown in the IDE and the opening of each component page. They now say what a component is for, when to choose it and what each parameter does.
+  重写在 IDE 里看到的接口注释和每个组件文档的开头，说明组件做什么、什么时候用、每个参数有什么作用。
+- No public API changes.
+  公开接口无变化。
+
 ## 0.7.0 — 2026-12-24
 
 - Added `MochiNavDisplay`, where your app owns the list of open pages and pages can be any type instead of strings. The optional `mochi-navigation3` module adds `MochiNav3Display`, which replaces `NavDisplay` in apps that use Navigation 3. See [the guide](docs/guide/navigation3.md).

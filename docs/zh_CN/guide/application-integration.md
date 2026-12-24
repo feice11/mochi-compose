@@ -338,7 +338,7 @@ Mochi 的侧推转场默认让顶栏在两页之间变形。顶栏控件的 `nav
 
 ### 依赖与 Activity 配置
 
-[README 安装示例](../../../README.zh-CN.md#安装)使用 0.7.0，配套的 [v0.7.0 骨架](https://github.com/feice11/mochi-compose/blob/v0.7.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide。核心和图标模块请使用相同版本。
+[README 安装示例](../../../README.zh-CN.md#安装)使用 0.7.1，配套的 [v0.7.1 骨架](https://github.com/feice11/mochi-compose/blob/v0.7.1/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide。核心和图标模块请使用相同版本。
 
 在本仓库内接入当前骨架时，启用 Compose 并使用以下本地模块依赖。工程采用 `compileSdk = 36`、`minSdk = 23`、Kotlin `2.3.21` 和 Java `17`。
 
