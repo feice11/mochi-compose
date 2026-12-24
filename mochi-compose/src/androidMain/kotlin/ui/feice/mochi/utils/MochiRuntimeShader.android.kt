@@ -141,10 +141,11 @@ internal actual class MochiRuntimeShader actual constructor(private val source: 
     }
 }
 
-internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Float): RenderEffect {
-    if (Build.VERSION.SDK_INT < 31) return glBlurEffect(radiusX, radiusY, TileMode.Clamp, saturation)
+internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Float, mirror: Boolean): RenderEffect {
+    if (Build.VERSION.SDK_INT < 31) return glBlurEffect(radiusX, radiusY, if (mirror) TileMode.Mirror else TileMode.Clamp, saturation)
 
-    val blur = AndroidEffect.createBlurEffect(radiusX, radiusY, android.graphics.Shader.TileMode.CLAMP)
+    val tile = if (mirror) android.graphics.Shader.TileMode.MIRROR else android.graphics.Shader.TileMode.CLAMP
+    val blur = AndroidEffect.createBlurEffect(radiusX, radiusY, tile)
     if (saturation == 1f) return blur.asComposeRenderEffect()
     val matrix = ColorMatrix().apply { setSaturation(saturation) }
     val filter = AndroidEffect.createColorFilterEffect(ColorMatrixColorFilter(matrix))

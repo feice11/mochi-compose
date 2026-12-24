@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -126,7 +127,6 @@ private class ScrollEdgeNode(var color: Color, var bottom: Boolean, var extent: 
     private var cachedMaskDir: Float = Float.NaN
     private var cachedMaskTop: Float = Float.NaN
     private var cachedMaskBottom: Float = Float.NaN
-    private var cachedMaskLagTint: Boolean = false
     private var cachedMaskBrush: Brush? = null
 
     private fun smoothVerticalBrush(base: Color, startY: Float, endY: Float, clearFirst: Boolean): Brush {
@@ -178,16 +178,7 @@ private class ScrollEdgeNode(var color: Color, var bottom: Boolean, var extent: 
         }
     }
 
-    private fun edgeMaskBrush(
-        c: Color,
-        baseAmount: Float,
-        line: Float,
-        soft: Float,
-        dir: Float,
-        top: Float,
-        bottom: Float,
-        lagTint: Boolean,
-    ): Brush {
+    private fun edgeMaskBrush(c: Color, baseAmount: Float, line: Float, soft: Float, dir: Float, top: Float, bottom: Float): Brush {
         val existing = cachedMaskBrush
         if (existing != null &&
             cachedMaskColor == c &&
@@ -196,8 +187,7 @@ private class ScrollEdgeNode(var color: Color, var bottom: Boolean, var extent: 
             cachedMaskSoft == soft &&
             cachedMaskDir == dir &&
             cachedMaskTop == top &&
-            cachedMaskBottom == bottom &&
-            cachedMaskLagTint == lagTint
+            cachedMaskBottom == bottom
         ) {
             return existing
         }
@@ -207,8 +197,7 @@ private class ScrollEdgeNode(var color: Color, var bottom: Boolean, var extent: 
             val t = i / (MaskStops - 1f)
             val y = top + h * t
             val m = edgeMask(dir * (line - y) / soft)
-            val tintWeight = if (lagTint) smoothstep(0.16f, 1f, m) * m else m
-            t to stopBase.copy(alpha = stopBase.alpha * baseAmount * tintWeight)
+            t to stopBase.copy(alpha = stopBase.alpha * baseAmount * m)
         }
         return colorManagedGradient(stops, Offset(0f, top), Offset(0f, bottom)).also {
             cachedMaskColor = c
@@ -218,7 +207,6 @@ private class ScrollEdgeNode(var color: Color, var bottom: Boolean, var extent: 
             cachedMaskDir = dir
             cachedMaskTop = top
             cachedMaskBottom = bottom
-            cachedMaskLagTint = lagTint
             cachedMaskBrush = it
         }
     }
@@ -255,7 +243,7 @@ private class ScrollEdgeNode(var color: Color, var bottom: Boolean, var extent: 
         val e = (edge?.extent ?: extent).toPx()
         when (style) {
             MochiTopBarStyle.Frosted -> {
-                val frostBase = if (dark) color else androidx.compose.ui.graphics.lerp(color, Color.White, 0.55f)
+                val frostBase = edgeTint(color, dark)
                 drawRect(frostBase.copy(alpha = frostBase.alpha * fill * a), Offset.Zero, size)
                 val line = if (dark) Color.White.copy(alpha = HairlineDark * a) else Color.Black.copy(alpha = Hairline * a)
                 val h = 1f.coerceAtLeast(MochiScrollEdgeDefaults.Hairline.toPx().roundToInt().toFloat())
@@ -263,14 +251,14 @@ private class ScrollEdgeNode(var color: Color, var bottom: Boolean, var extent: 
             }
 
             MochiTopBarStyle.GradientBlur -> {
-                // iOS 的阴影边遮罩：模糊先行、底色滞后（下部前段为纯净光学渐进模糊，上半段深模糊区平滑叠入底色，消除半糊灰雾）
+                // iOS 的阴影边遮罩：模糊和底色用同一条曲线，糊掉的字同时被底色盖淡，不会剩一段灰蒙蒙的残影
                 val e2 = edge!!
                 val soft = e2.softness.toPx().coerceAtLeast(0.5f)
                 val line = size.height - e2.inset.toPx()
                 val bottomY = line + soft * MaskReach
                 val h = bottomY
                 if (h > 0f && size.width > 0f && fill * a > 0.001f) {
-                    val brush = edgeMaskBrush(color, fill, line, soft, dir = 1f, top = 0f, bottom = bottomY, lagTint = true)
+                    val brush = edgeMaskBrush(edgeTint(color, dark), fill, line, soft, dir = 1f, top = 0f, bottom = bottomY)
                     drawRect(brush, Offset.Zero, Size(size.width, h), alpha = a)
                 }
             }
@@ -305,7 +293,7 @@ private class ScrollEdgeNode(var color: Color, var bottom: Boolean, var extent: 
             val topY = line - soft * MaskReach
             val h = size.height - topY
             if (h > 0f && size.width > 0f && fill * a > 0.001f) {
-                val brush = edgeMaskBrush(color, fill, line, soft, dir = -1f, top = topY, bottom = size.height, lagTint = false)
+                val brush = edgeMaskBrush(edgeTint(color, dark), fill, line, soft, dir = -1f, top = topY, bottom = size.height)
                 drawRect(brush, Offset(0f, topY), Size(size.width, h), alpha = a)
             }
             return
@@ -330,6 +318,16 @@ private class ScrollEdgeNode(var color: Color, var bottom: Boolean, var extent: 
         }
     }
 }
+
+/** 叠在模糊上面的底色：浅色往白提、深色往黑压，比页面底色更干净，模糊的内容不会泛灰 */
+internal fun edgeTint(color: Color, dark: Boolean): Color = if (dark) {
+    lerp(color, Color.Black, EdgeDarken).copy(alpha = color.alpha)
+} else {
+    lerp(color, Color.White, EdgeWhiten).copy(alpha = color.alpha)
+}
+
+private const val EdgeWhiten = 0.7f
+private const val EdgeDarken = 0.5f
 
 /** 遮罩：阴影边（标准正态累积，用 logistic 近似）再按 1.25·a − 0.25 收紧；[z] 往栏里面为正 */
 private fun edgeMask(z: Float): Float = (1.25f / (1f + exp(-1.702f * z)) - 0.25f).coerceIn(0f, 1f)

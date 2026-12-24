@@ -166,18 +166,18 @@ private val saturatedBlurCache = object : LinkedHashMap<Long, RenderEffect>(Satu
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, RenderEffect>?): Boolean = size > SaturatedBlurCacheLimit
 }
 
-internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Float): RenderEffect {
+internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Float, mirror: Boolean): RenderEffect {
     val qx = (radiusX.coerceAtLeast(0f) * 20f).roundToInt().coerceIn(0, 0xFFFFF)
     val qy = (radiusY.coerceAtLeast(0f) * 20f).roundToInt().coerceIn(0, 0xFFFFF)
-    val qs = (saturation.coerceAtLeast(0f) * 100f).roundToInt().coerceIn(0, 0xFFFF)
-    val key = (qx.toLong() shl 36) or (qy.toLong() shl 16) or qs.toLong()
+    val qs = (saturation.coerceAtLeast(0f) * 100f).roundToInt().coerceIn(0, 0x7FFF)
+    val key = (qx.toLong() shl 36) or (qy.toLong() shl 16) or (if (mirror) 0x8000L else 0L) or qs.toLong()
     synchronized(saturatedBlurCache) {
         saturatedBlurCache[key]?.let { return it }
     }
     val rx = qx / 20f
     val ry = qy / 20f
     val sat = qs / 100f
-    val blur = ImageFilter.makeBlur(blurSigma(rx), blurSigma(ry), FilterTileMode.CLAMP)
+    val blur = ImageFilter.makeBlur(blurSigma(rx), blurSigma(ry), if (mirror) FilterTileMode.MIRROR else FilterTileMode.CLAMP)
     val effect = if (qs == 100) {
         blur.use { it.asComposeRenderEffect() }
     } else {

@@ -104,8 +104,8 @@ public enum class MochiTopBarStyle {
 @Immutable
 public data class MochiScrollEdge(
     val blur: Dp = 22.dp,
-    val fill: Float = 0.58f,
-    val fillDark: Float = 0.54f,
+    val fill: Float = 0.68f,
+    val fillDark: Float = 0.64f,
     val style: MochiTopBarStyle = MochiTopBarStyle.Frosted,
     val extent: Dp = 20.dp,
     val softness: Dp = 21.5.dp,
@@ -126,8 +126,8 @@ public data class MochiScrollEdge(
             // 渐变模糊：多级各向同性高斯金字塔变半径模糊、顶部柔和度 28dp、50% 线在栏下沿往上 3dp；
             // 底部柔和度 28dp、往外 1dp、不模糊；页面底色填充调淡至浅色 55% / 深色 50%，消除顶栏上半段平顶浓雾
             MochiTopBarStyle.GradientBlur -> MochiScrollEdge(
-                blur = 8.dp, fill = 0.55f, fillDark = 0.50f, style = style, extent = 24.dp,
-                softness = 28.dp, inset = 3.dp, softnessBottom = 28.dp, insetBottom = (-1).dp,
+                blur = 8.dp, fill = 0.86f, fillDark = 0.82f, style = style, extent = 24.dp,
+                softness = 28.dp, inset = 1.dp, softnessBottom = 28.dp, insetBottom = (-1).dp,
             )
 
             MochiTopBarStyle.Frosted -> Default

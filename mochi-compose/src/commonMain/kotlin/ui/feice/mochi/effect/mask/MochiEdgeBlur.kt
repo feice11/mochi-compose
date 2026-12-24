@@ -332,9 +332,8 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
         w: Int,
         h: Int,
     ) {
-        val effMaxSigma = edge.blur.toPx() * GradientBlurSigmaScale
-        val rawSigma = effMaxSigma * a
-        val sigma = if (a >= 0.999f) effMaxSigma else (rawSigma * 4f).roundToInt() / 4f
+        // 半径固定，淡入只改各级的权重：换半径会换降采样档位，刚开始滚动时会一跳一跳
+        val sigma = edge.blur.toPx() * GradientBlurSigmaScale
         val mid = line - edge.inset.toPx()
         val soft = edge.softness.toPx().coerceAtLeast(0.5f)
         val bandBottom = min(h, ceil(mid + soft * 0.85f).toInt() + 1)
@@ -348,7 +347,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
             return
         }
 
-        val reach = progressiveBlurReachPx(effMaxSigma)
+        val reach = progressiveBlurReachPx(sigma)
         val eb = min(h, bandBottom + reach)
         val capH = min(h, max(eb, lineInt + barMargin)).coerceAtLeast(bandBottom)
         // 无论是否开启液态玻璃（target 是否为 null），始终通过 DrawScope.record 捕获顶带原始内容，
@@ -360,7 +359,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
                 this@drawGradientTopBar.drawContent()
             }
         }
-        val masks = gradMasks.get(mid, soft, bandBottom)
+        val masks = gradMasks.get(mid, soft, bandBottom, a)
         val band = gradBand ?: MultiOctaveBlurBand(boostSaturation = true).also { gradBand = it }
         val bakedBand = band.renderAndDraw(
             scope = this,
@@ -443,7 +442,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
             frostedBlurLayer = it
         }
         if (frostedEffectCache == null || rx != lastFrostedRx || ry != lastFrostedRy) {
-            frostedEffectCache = saturatedBlur(rx, ry, 1.28f)
+            frostedEffectCache = saturatedBlur(rx, ry, 1.28f, mirror = true)
             if (!needsGlBlur) input.renderEffect = frostedEffectCache
             lastFrostedRx = rx
             lastFrostedRy = ry
@@ -659,22 +658,15 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
         val leftDp = if (rtl) edges.end else edges.start
         val rightDp = if (rtl) edges.start else edges.end
 
-        fun quantizeAmt(rawAmt: Float): Float {
-            val clamped = rawAmt.coerceIn(0f, 1f)
-            if (clamped >= 0.999f) return 1f
-            if (clamped <= 0.001f) return 0f
-            return ((clamped * sigma * 4f).roundToInt() / 4f) / sigma
-        }
-
         val topLen = edges.top.toPx()
         val botLen = edges.bottom.toPx()
         val leftLen = leftDp.toPx()
         val rightLen = rightDp.toPx()
 
-        val topAmt = if (topLen > 0f) quantizeAmt(amount.amount(MochiFadeEdge.Top)) else 0f
-        val botAmt = if (botLen > 0f) quantizeAmt(amount.amount(MochiFadeEdge.Bottom)) else 0f
-        val leftAmt = if (leftLen > 0f) quantizeAmt(amount.amount(startEdge)) else 0f
-        val rightAmt = if (rightLen > 0f) quantizeAmt(amount.amount(endEdge)) else 0f
+        val topAmt = if (topLen > 0f) amount.amount(MochiFadeEdge.Top).coerceIn(0f, 1f) else 0f
+        val botAmt = if (botLen > 0f) amount.amount(MochiFadeEdge.Bottom).coerceIn(0f, 1f) else 0f
+        val leftAmt = if (leftLen > 0f) amount.amount(startEdge).coerceIn(0f, 1f) else 0f
+        val rightAmt = if (rightLen > 0f) amount.amount(endEdge).coerceIn(0f, 1f) else 0f
 
         val w = ceil(size.width).toInt()
         val h = ceil(size.height).toInt()
@@ -736,7 +728,7 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
         fun drawSlot(slot: Int, vl: Int, vt: Int, vr: Int, vb: Int, el: Int, et: Int, er: Int, eb: Int, rampPx: Float, amt: Float) {
             if (vr <= vl || vb <= vt || amt <= 0f) return
             val span = if (slot < 2) (vb - vt).toFloat() else (vr - vl).toFloat()
-            val masks = slotMasks[slot].get(span, rampPx)
+            val masks = slotMasks[slot].get(span, rampPx, amt)
             bandAt(slot).renderAndDraw(
                 scope = this,
                 ctx = ctx,
@@ -748,7 +740,7 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
                 extTop = et,
                 extRight = er,
                 extBottom = eb,
-                sigmaPx = sigma * amt,
+                sigmaPx = sigma,
                 masks = masks,
                 includeSharp = true,
                 bakeForReuse = true,
@@ -787,20 +779,20 @@ private fun uniformDownsample(sigma: Float): Int = when {
 }
 
 /**
- * 四阶高斯渐进模糊条带（L0 清晰 + L1 0.24σ + L2 0.54σ + L3 1.00σ）：
- * - 各级高斯模糊都在采样边界处延伸最外侧的像素，
- *   无论处于屏幕顶边、底边还是随卡片滚出视口裁剪区，均不存在 `MochiRuntimeShader` 图集越界采样或闪烁；
- * - 预乘空间按单位分解权重 `w0 + w1 + w2 + w3 == 1`（[BlendMode.Plus]）精确合成，无双影与半透明凹陷。
+ * 分级高斯渐进模糊条带（清晰原图加上 [OctaveScales] 几级模糊）：
+ * - 小半径的级数排得密：清晰原图只和很轻的一级混合，字边不会同时露出清晰和模糊两层影子；
+ * - 各级高斯模糊在采样边界处镜像取样，内容滚过屏幕顶边或底边时整条颜色不会跳；
+ * - 预乘空间按权重之和为 1（[BlendMode.Plus]）合成，没有半透明凹陷。
  */
 internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false) {
     private var sharedHalfLayer: GraphicsLayer? = null
-    private val blurLayers = arrayOfNulls<GraphicsLayer>(3)
-    private val maskLayers = arrayOfNulls<GraphicsLayer>(4)
+    private val blurLayers = arrayOfNulls<GraphicsLayer>(BlurLevels)
+    private val maskLayers = arrayOfNulls<GraphicsLayer>(BlurLevels + 1)
     private var compLayer: GraphicsLayer? = null
     private var compRaster: PlatformBackdropRaster? = null
-    private val cachedEffects = arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(3)
-    private val lastRx = FloatArray(3) { Float.NaN }
-    private val lastRy = FloatArray(3) { Float.NaN }
+    private val cachedEffects = arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(BlurLevels)
+    private val lastRx = FloatArray(BlurLevels) { Float.NaN }
+    private val lastRy = FloatArray(BlurLevels) { Float.NaN }
 
     fun renderAndDraw(
         scope: DrawScope,
@@ -851,11 +843,11 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
             }
         }
 
-        // 2. 三个递增模糊阶 L1 / L2 / L3（同帧共享单一 0.5x 半分辨率降采样层）
+        // 2. 半径递增的各级模糊（同帧共享单一 0.5x 半分辨率降采样层）
         var halfRecordedThisFrame = false
         val midW = ceil(ew * 0.5f).toInt().coerceAtLeast(1)
         val midH = ceil(eh * 0.5f).toInt().coerceAtLeast(1)
-        for (i in 0 until 3) {
+        for (i in 0 until BlurLevels) {
             val octSigma = sigmaPx * OctaveScales[i]
             val mLayer = maskLayers[i + 1] ?: ctx.createGraphicsLayer().also {
                 it.clip = true
@@ -896,7 +888,7 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
             }
             if (cachedEffects[i] == null || rx != lastRx[i] || ry != lastRy[i]) {
                 val saturation = if (boostSaturation) 1f + 0.18f * OctaveScales[i] else 1f
-                cachedEffects[i] = saturatedBlur(rx, ry, saturation)
+                cachedEffects[i] = saturatedBlur(rx, ry, saturation, mirror = true)
                 lastRx[i] = rx
                 lastRy[i] = ry
             }
@@ -951,7 +943,7 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
             compLayer = it
         }
         cLayer.recordClipped(safeDensity, dir, IntSize(vw, vh)) {
-            for (k in firstCompositeIndex..3) {
+            for (k in firstCompositeIndex..BlurLevels) {
                 maskLayers[k]?.let { drawLayer(it) }
             }
         }
@@ -985,14 +977,14 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
         sharedHalfLayer = null
         compRaster?.release()
         compRaster = null
-        for (i in 0 until 3) {
+        for (i in 0 until BlurLevels) {
             blurLayers[i]?.let { ctx?.releaseGraphicsLayer(it) }
             blurLayers[i] = null
             cachedEffects[i] = null
             lastRx[i] = Float.NaN
             lastRy[i] = Float.NaN
         }
-        for (i in 0 until 4) {
+        for (i in 0..BlurLevels) {
             maskLayers[i]?.let { ctx?.releaseGraphicsLayer(it) }
             maskLayers[i] = null
         }
@@ -1001,92 +993,70 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
     }
 }
 
-private val OctaveKnots = floatArrayOf(0f, 0.24f, 0.54f, 1.0f)
-private val OctaveScales = floatArrayOf(0.24f, 0.54f, 1.0f)
+/** 各级模糊的半径，相对于最大 sigma。相邻两级差得越小，混在一起越像一次真正的变半径模糊 */
+private val OctaveScales = floatArrayOf(0.08f, 0.22f, 0.5f, 1f)
+private const val BlurLevels = 4
 
+/** 目标半径 [uRaw]（0..1，相对于最大 sigma）落在哪两级之间，就按方差插值混这两级；[out] 之和恒为 1 */
 private fun evaluateOctaveWeights(uRaw: Float, out: FloatArray) {
     val u = uRaw.coerceIn(0f, 1f)
-    out[0] = 0f
-    out[1] = 0f
-    out[2] = 0f
-    out[3] = 0f
-    when {
-        u <= 0f -> out[0] = 1f
+    out.fill(0f)
+    var upper = 0
+    while (upper < BlurLevels - 1 && u > OctaveScales[upper]) upper++
+    val lo = if (upper == 0) 0f else OctaveScales[upper - 1]
+    val hi = OctaveScales[upper]
+    val t = ((u * u - lo * lo) / (hi * hi - lo * lo)).coerceIn(0f, 1f)
+    out[upper] = 1f - t
+    out[upper + 1] = t
+}
 
-        u >= 1f -> out[3] = 1f
-
-        u <= OctaveKnots[1] -> {
-            val t = smooth01(u / OctaveKnots[1])
-            out[0] = 1f - t
-            out[1] = t
-        }
-
-        u <= OctaveKnots[2] -> {
-            val t = smooth01((u - OctaveKnots[1]) / (OctaveKnots[2] - OctaveKnots[1]))
-            out[1] = 1f - t
-            out[2] = t
-        }
-
-        else -> {
-            val t = smooth01((u - OctaveKnots[2]) / (1f - OctaveKnots[2]))
-            out[2] = 1f - t
-            out[3] = t
-        }
+/** 每级一把渐变刷：[radiusAt] 给出条带上 0..1 位置处的相对半径 */
+private inline fun octaveBrushes(
+    scratch: FloatArray,
+    brush: (Array<Pair<Float, Color>>) -> Brush,
+    radiusAt: (Float) -> Float,
+): Array<Brush> {
+    val stops = Array(BlurLevels + 1) { Array(ProgressiveStops) { 0f to Color.Transparent } }
+    for (i in 0 until ProgressiveStops) {
+        val frac = i / (ProgressiveStops - 1f)
+        evaluateOctaveWeights(radiusAt(frac), scratch)
+        for (level in 0..BlurLevels) stops[level][i] = frac to Color.Black.copy(alpha = scratch[level])
     }
+    return Array(BlurLevels + 1) { brush(stops[it]) }
 }
 
-private fun smooth01(x: Float): Float {
-    val t = x.coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
-}
+/** 淡入程度按 1/64 取整，避免每帧重建渐变刷 */
+private fun quantizeStrength(strength: Float): Float = (strength.coerceIn(0f, 1f) * 64f).roundToInt() / 64f
 
-/** 顶栏与通知共用的四阶 logistic 渐变边缘权重遮罩缓存。 */
+/** 顶栏的渐变边缘权重遮罩缓存。 */
 internal class OctaveGradientMaskCache {
     private var lastMid: Float = Float.NaN
     private var lastSoft: Float = Float.NaN
     private var lastBottom: Int = -1
+    private var lastStrength: Float = Float.NaN
     private var cached: Array<Brush>? = null
-    private val weightScratch = FloatArray(4)
+    private val weightScratch = FloatArray(BlurLevels + 1)
 
-    fun get(mid: Float, soft: Float, bandBottom: Int): Array<Brush> {
+    fun get(mid: Float, soft: Float, bandBottom: Int, strength: Float): Array<Brush> {
         val qMid = (mid * 2f).roundToInt() / 2f
-        val qSoft = (soft * 2f).roundToInt() / 2f
+        val qSoft = ((soft * 2f).roundToInt() / 2f).coerceAtLeast(0.5f)
+        val qStrength = quantizeStrength(strength)
         val prev = cached
-        if (prev != null && qMid == lastMid && qSoft == lastSoft && bandBottom == lastBottom) {
-            return prev
-        }
+        if (prev != null && qMid == lastMid && qSoft == lastSoft && bandBottom == lastBottom && qStrength == lastStrength) return prev
         val h = bandBottom.coerceAtLeast(1).toFloat()
-        val stops0 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
-        val stops1 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
-        val stops2 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
-        val stops3 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
-        val w = weightScratch
-        for (i in 0 until ProgressiveStops) {
-            val frac = i / (ProgressiveStops - 1f)
-            val y = frac * h
-            val u = if (i == ProgressiveStops - 1) {
+        val brushes = octaveBrushes(weightScratch, { Brush.verticalGradient(colorStops = it, startY = 0f, endY = h) }) { frac ->
+            if (frac >= 1f) {
                 0f
             } else {
-                val z = (qMid - y) / qSoft.coerceAtLeast(0.5f)
+                val z = (qMid - frac * h) / qSoft
                 val m = (1.25f / (1f + exp(-1.702f * z)) - 0.25f).coerceIn(0f, 1f)
-                m.pow(1.15f).coerceIn(0f, 1f)
+                m.pow(1.15f) * qStrength
             }
-            evaluateOctaveWeights(u, w)
-            stops0[i] = frac to Color.Black.copy(alpha = w[0])
-            stops1[i] = frac to Color.Black.copy(alpha = w[1])
-            stops2[i] = frac to Color.Black.copy(alpha = w[2])
-            stops3[i] = frac to Color.Black.copy(alpha = w[3])
         }
-        @Suppress("UNCHECKED_CAST")
-        val brushes = arrayOf(
-            Brush.verticalGradient(colorStops = stops0 as Array<Pair<Float, Color>>, startY = 0f, endY = h),
-            Brush.verticalGradient(colorStops = stops1 as Array<Pair<Float, Color>>, startY = 0f, endY = h),
-            Brush.verticalGradient(colorStops = stops2 as Array<Pair<Float, Color>>, startY = 0f, endY = h),
-            Brush.verticalGradient(colorStops = stops3 as Array<Pair<Float, Color>>, startY = 0f, endY = h),
-        )
         lastMid = qMid
         lastSoft = qSoft
         lastBottom = bandBottom
+        lastStrength = qStrength
         cached = brushes
         return brushes
     }
@@ -1095,54 +1065,33 @@ internal class OctaveGradientMaskCache {
 private class OctaveEdgeRampMaskCache(private val axisVertical: Boolean, private val fadeFromStart: Boolean) {
     private var lastSpan: Float = Float.NaN
     private var lastRamp: Float = Float.NaN
+    private var lastStrength: Float = Float.NaN
     private var cached: Array<Brush>? = null
-    private val weightScratch = FloatArray(4)
+    private val weightScratch = FloatArray(BlurLevels + 1)
 
-    fun get(spanPx: Float, rampLenPx: Float): Array<Brush> {
+    fun get(spanPx: Float, rampLenPx: Float, strength: Float): Array<Brush> {
         val qSpan = spanPx.roundToInt().toFloat().coerceAtLeast(1f)
         val qRamp = rampLenPx.roundToInt().toFloat().coerceAtLeast(1f)
+        val qStrength = quantizeStrength(strength)
         val prev = cached
-        if (prev != null && qSpan == lastSpan && qRamp == lastRamp) return prev
-        val stops0 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
-        val stops1 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
-        val stops2 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
-        val stops3 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
-        val w = weightScratch
-        for (i in 0 until ProgressiveStops) {
-            val frac = i / (ProgressiveStops - 1f)
+        if (prev != null && qSpan == lastSpan && qRamp == lastRamp && qStrength == lastStrength) return prev
+        val brushes = octaveBrushes(
+            weightScratch,
+            {
+                if (axisVertical) {
+                    Brush.verticalGradient(colorStops = it, startY = 0f, endY = qSpan)
+                } else {
+                    Brush.horizontalGradient(colorStops = it, startX = 0f, endX = qSpan)
+                }
+            },
+        ) { frac ->
             val pos = frac * qSpan
-            val distFromOuter = if (fadeFromStart) pos else (qSpan - pos)
-            val t = (distFromOuter / qRamp).coerceIn(0f, 1f)
-            val u = if (t >= 1f) {
-                0f
-            } else {
-                val m = (1f - t * t * (3f - 2f * t)).coerceIn(0f, 1f)
-                m.pow(1.15f).coerceIn(0f, 1f)
-            }
-            evaluateOctaveWeights(u, w)
-            stops0[i] = frac to Color.Black.copy(alpha = w[0])
-            stops1[i] = frac to Color.Black.copy(alpha = w[1])
-            stops2[i] = frac to Color.Black.copy(alpha = w[2])
-            stops3[i] = frac to Color.Black.copy(alpha = w[3])
-        }
-        @Suppress("UNCHECKED_CAST")
-        val brushes = if (axisVertical) {
-            arrayOf(
-                Brush.verticalGradient(colorStops = stops0 as Array<Pair<Float, Color>>, startY = 0f, endY = qSpan),
-                Brush.verticalGradient(colorStops = stops1 as Array<Pair<Float, Color>>, startY = 0f, endY = qSpan),
-                Brush.verticalGradient(colorStops = stops2 as Array<Pair<Float, Color>>, startY = 0f, endY = qSpan),
-                Brush.verticalGradient(colorStops = stops3 as Array<Pair<Float, Color>>, startY = 0f, endY = qSpan),
-            )
-        } else {
-            arrayOf(
-                Brush.horizontalGradient(colorStops = stops0 as Array<Pair<Float, Color>>, startX = 0f, endX = qSpan),
-                Brush.horizontalGradient(colorStops = stops1 as Array<Pair<Float, Color>>, startX = 0f, endX = qSpan),
-                Brush.horizontalGradient(colorStops = stops2 as Array<Pair<Float, Color>>, startX = 0f, endX = qSpan),
-                Brush.horizontalGradient(colorStops = stops3 as Array<Pair<Float, Color>>, startX = 0f, endX = qSpan),
-            )
+            val t = ((if (fadeFromStart) pos else qSpan - pos) / qRamp).coerceIn(0f, 1f)
+            (1f - t * t * (3f - 2f * t)).coerceIn(0f, 1f).pow(1.15f) * qStrength
         }
         lastSpan = qSpan
         lastRamp = qRamp
+        lastStrength = qStrength
         cached = brushes
         return brushes
     }

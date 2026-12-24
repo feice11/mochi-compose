@@ -56,7 +56,11 @@ internal class RuntimeBrush(private val program: MochiRuntimeShader) {
         }
 }
 
-internal expect fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Float): RenderEffect
+/**
+ * 模糊后再调饱和度。[mirror] = true 时边界外按镜像取样：紧贴屏幕边的滚动内容用它，
+ * 否则最外一行像素会被无限拉长，滚动时每换一行整条就跟着变色。
+ */
+internal expect fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Float, mirror: Boolean = false): RenderEffect
 
 internal expect fun chainRenderEffect(outer: RenderEffect, inner: RenderEffect): RenderEffect
 

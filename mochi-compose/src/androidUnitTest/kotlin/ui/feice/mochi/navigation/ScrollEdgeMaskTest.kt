@@ -54,30 +54,22 @@ class ScrollEdgeMaskTest {
     @get:Rule val rule = createComposeRule()
 
     @Test
-    fun gradientBlurPresetUsesLighterFillWiderSoftnessAndStrongerBlur() {
+    fun presetsKeepTheirFillSoftnessAndBlur() {
         val gradientBlur = MochiScrollEdge.of(MochiTopBarStyle.GradientBlur)
         val frosted = MochiScrollEdge.of(MochiTopBarStyle.Frosted)
 
         assertEquals(MochiTopBarStyle.GradientBlur, gradientBlur.style)
-        assertEquals(0.55f, gradientBlur.fill, 1e-4f)
-        assertEquals(0.50f, gradientBlur.fillDark, 1e-4f)
+        assertEquals(0.86f, gradientBlur.fill, 1e-4f)
+        assertEquals(0.82f, gradientBlur.fillDark, 1e-4f)
         assertEquals(8.dp, gradientBlur.blur)
         assertEquals(28.dp, gradientBlur.softness)
-        assertEquals(3.dp, gradientBlur.inset)
+        assertEquals(1.dp, gradientBlur.inset)
         assertEquals(24.dp, gradientBlur.extent)
         assertEquals(28.dp, gradientBlur.softnessBottom)
         assertEquals((-1).dp, gradientBlur.insetBottom)
 
-        assertEquals(0.58f, frosted.fill, 1e-4f)
-        assertEquals(0.54f, frosted.fillDark, 1e-4f)
-        assertTrue(
-            "GradientBlur light fill (${gradientBlur.fill}) should stay no heavier than Frosted (${frosted.fill})",
-            gradientBlur.fill <= frosted.fill,
-        )
-        assertTrue(
-            "GradientBlur dark fill (${gradientBlur.fillDark}) should stay no heavier than Frosted (${frosted.fillDark})",
-            gradientBlur.fillDark <= frosted.fillDark,
-        )
+        assertEquals(0.68f, frosted.fill, 1e-4f)
+        assertEquals(0.64f, frosted.fillDark, 1e-4f)
     }
 
     @Test
