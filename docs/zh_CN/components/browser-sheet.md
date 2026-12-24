@@ -2,18 +2,16 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/browser-sheet.md)
 
-`ui.feice.mochi.basic.MochiBrowserSheet` 用于在 Android 应用内通过底部面板（`MochiSheet`）直接打开网页链接而无需跳转外部浏览器；嵌入自定义容器时使用 `MochiBrowserView`。加载网络地址需要 `INTERNET` 权限。
+在应用里用底部面板打开网页，看完关掉就回到原来的页面。需要把网页放进自己的布局时，用 `MochiBrowserView`。
 
-**桌面端目标不支持 WebView。** `MochiBrowserSheet` 和 [`MochiWebPreviewCard`](context-menu.md) 不显示内容，也不发起网络请求。`MochiBrowserState.isVisible` 始终为 `false`，调用 `open(url)` 和 `dismiss()` 均无效果。`ProvideMochiBrowserUriHandler` 保留宿主的 `LocalUriHandler`，桌面端可通过它打开链接。
+**只支持 Android。** 打开网络地址需要 `INTERNET` 权限。桌面端也能调用 `MochiBrowserSheet`，方便共用代码，但它不会显示任何内容；请用系统浏览器打开链接。
 
-以下功能和示例适用于 Android（`androidMain`）。`commonMain` 未声明跨平台 `expect` 浏览器接口：desktop 目标仅提供 3 参数空实现 `MochiBrowserSheet(state, modifier, onDismiss)`、`rememberMochiBrowserState(detents, initialDetent)`（仅含 `sheetState`、`isVisible`、`open(url)`、`dismiss()`）及 `ProvideMochiBrowserUriHandler`；`colors`、`behavior`、`onExternalUri`、`MochiBrowserDefaults`、`MochiBrowserView` 与 `openHtml(html)` 仅在 Android 提供。
+使用前需要知道：
 
-- **卡片堆叠与停靠档位**：默认以 `MochiSheetDetent.Large` 全屏卡片档位展开，也可配置 `Medium` + `Large` 双档停靠；在下层根页面挂载 `Modifier.mochiSheetBackdrop(browser.sheetState)` 后，根页面随面板展开向后缩小至 `0.93×` 并插值连续圆角。
-- **页内多页跳转与单页路由同步**：HTTP 与 HTTPS 链接留在面板内部完成多页前进后退，捕获单页应用 `history.pushState` / `replaceState` 路由变化，同步更新地址显示与 `canGoBack` 状态；同源或常规 `target="_blank"`、`window.open()` 请求在当前面板内打开，不跳出宿主应用。
-- **外部深链与防重定向劫持**：针对自定义 Scheme（如支付、社交客户端协议）与 `intent://` 深链提供 `MochiBrowserExternalPolicy`（`Ask`、`Allow`、`Block`）三级策略，并内置用户手势校验，拦截后台脚本或重定向链自动发起的非交互跳出请求。
-- **三级返回优先级**：系统返回键与预测性返回手势按「退出网页全屏视频 → 网页历史栈后退（`goBack()`）→ 预测性返回缩小关闭面板」的顺序依次处理。
-- **单指到顶下拉关闭**：内置 `WebView` 滚动位置与 `MochiSheet` 嵌套滚动联动。处于 `Medium` 档位时上推先把面板拉至 `Large` 再滚动网页；网页滚回顶部（`scrollY == 0`）后继续单指向下拖动直接拉动面板，松手按速度投影吸附或关闭。
-- **Vulkan 安全的液态玻璃栏**：顶栏滚动边缘模糊与栏按钮、底部浮动胶囊、「更多」菜单及外部跳转确认框从双缓冲软件光栅背景源（`isHardwareAccelerated == false`）取样，实时折射网页色彩；硬件加速 `WebView` 不进入硬件离屏 `RenderNode` 录制树，以避开 Vulkan 崩溃。网页画布延伸至透明系统导航栏背后。
+- 网页里的链接默认留在面板内打开，按返回键先退回上一个网页，没有上一页时才关闭面板。
+- 网页滚到顶部后继续下拉，可以关闭面板。
+- 网页想打开其他应用时，默认先询问用户，由 `MochiBrowserExternalPolicy` 决定。网页自动发起的跳转会被拦下。
+- 给下面的页面加上 `Modifier.mochiSheetBackdrop(browser.sheetState)`，面板展开时页面会缩小退到后面。
 
 ## 基本用法
 
@@ -268,15 +266,15 @@ MochiBrowserSheet(
 
 ### 三级返回优先级与嵌套下拉关闭
 
-- **全屏视频优先**：网页内 `<video>` 请求全屏播放时，浏览器在面板浮层顶层挂载自定义全屏容器；此时按返回键首先退出视频全屏并恢复原网页滚动位置，不会回退网页或关闭面板。
-- **网页历史与预测性返回衔接**：未处于全屏媒体且 `state.canGoBack == true` 时，返回键执行网页 `goBack()`；退回首个历史条目（`canGoBack == false`）后，返回手势自动交还外层 `MochiSheet`，执行跟手缩小至 `90%` 的预测性返回预览，松手关闭面板，滑回则复位。
-- **嵌套滚动衔接**：`WebView` 触顶后继续单指向下拖拽时，触摸增量直接转交 `MochiSheet` 竖向位移；若网页内部处于横向轮播或双指缩放手势中，面板锁定竖向拖拽，防止浏览图表或放大图片时误关面板。
+- 网页视频全屏播放时，先退出全屏。
+- 否则返回上一个网页；已经没有上一页时关闭面板。
+- 网页滚到顶部后继续下拉可以关闭面板。正在缩放图片或左右滑动网页内容时不会误关。
 
 ### 外部深链防护与弹窗路由
 
-- **防重定向劫持**：广告脚本或 302 重定向链在无用户点击的情况下尝试拉起 `intent://` 或第三方应用 Scheme 时，浏览器检测到缺少有效用户交互手势会直接丢弃请求，即使 `externalPolicy` 设为 `Ask` 或 `Allow` 也不会弹出确认框或跳出应用。当 `intent://` 被 `MochiBrowserExternalPolicy.Block` 拦截、缺少用户手势或未匹配到外部应用，且携带 `S.browser_fallback_url`（限 `https` / `http`）时，自动在当前面板内加载回退网页。
-- **新窗口页内打开**：遇到带用户手势的 `target="_blank"` 链接或 `window.open()` 调用时，浏览器在当前面板内承接目标 HTTP(S) 地址并压入同一历史栈，用户可直接后退回原页面。
+- **网页自动跳转**：没有用户点击时，网页不能打开其他应用，即使 `externalPolicy` 是 `Ask` 或 `Allow` 也一样。无法打开应用而链接里带有 `S.browser_fallback_url` 时，会在面板里打开这个备用网页。
+- 点击会打开新窗口的链接时，网页仍在当前面板里打开，可以按返回键退回。
 
-### Vulkan 安全的液态玻璃栏
+### 网页与玻璃效果
 
-- Android 硬件加速 `WebView` 直接录入离屏 `RenderNode`（`mochiBackdropSource`）时会捕获 Chromium 的 `VkFunctorDrawable`，在部分 Vulkan 驱动机型上触发渲染线程崩溃。`MochiBrowserSheet` 与 `MochiBrowserView` 让真实 `WebView` 仅直接绘制在窗口画布上（并延伸至浮动底栏胶囊下方的透明系统导航栏背后），同时通过双缓冲软件 `Bitmap`（`isHardwareAccelerated == false`，不接触 `VkFunctorDrawable`）节流采集 `0.25×` 上下预留快照，滚动期间只在 GPU 侧平移快照纹理（单帧 CPU 捕获开销为 `0ms`）。顶栏滚动边缘模糊与栏按钮、底部浮动液态玻璃胶囊、「更多」下拉菜单与外部应用确认框都能实时折射网页内容，调用方无需包裹 `MochiMaterialsScope(MochiMaterials())` 或手动关闭全局液态玻璃。
+- `MochiBrowserSheet` 和 `MochiBrowserView` 已经处理好网页上方的玻璃控件，不需要关闭主题玻璃。自己放置 `WebView` 时，不要把它放进 `mochiBackdropSource`，部分设备会因此崩溃；同时给外层导航传 `windowGlass = false`。

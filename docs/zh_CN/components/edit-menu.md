@@ -2,11 +2,17 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/edit-menu.md)
 
-`MochiEditMenu` 与 `ProvideMochiTextToolbar`（`ui.feice.mochi.basic` 包）用于在选中文本或目标元素上方悬浮展示剪切、复制、粘贴等横向胶囊快捷指令栏（配套 `Modifier.mochiEditMenu`、`MochiEditMenuBox`、`rememberMochiTextToolbar` 与 `MochiTextToolbar`）。主题开启菜单玻璃（`MochiTheme.materials.menuGlass`）且有背景取样源时，胶囊渲染为液态玻璃，前景与分隔线按玻璃调整对比度；纯色模式下为 G2 连续曲率胶囊加双层浮动投影（`MochiTheme.shadows.floating`）。
+显示在文字或内容上方的一排横向操作，例如剪切、复制和粘贴。
+
+- 让应用里选中文字后的菜单使用 Mochi 样式：在根部加上 `ProvideMochiTextToolbar`。
+- 长按任意内容时显示：`Modifier.mochiEditMenu` 或 `MochiEditMenuBox`。
+- 由自己控制显示和位置：`MochiEditMenu`。
+
+操作较多或需要预览时，用[上下文菜单](context-menu.md)。
 
 ## 文本选区工具栏
 
-用 `ProvideMochiTextToolbar`（仅 Android 目标 `androidMain` 提供；`MochiEditMenu`、`Modifier.mochiEditMenu` 与 `MochiEditMenuBox` 为 `commonMain` 跨平台可用）包裹输入框或可选文本区域后，双击选词、长按选区时弹出的系统浮动操作栏会换成 Mochi 横向胶囊编辑菜单：
+用 `ProvideMochiTextToolbar` 包住应用后，选中文字时出现的系统菜单会换成 Mochi 样式。它只支持 Android，其他组件在桌面端也能用：
 
 ```kotlin
 import androidx.compose.runtime.getValue
@@ -27,7 +33,7 @@ ProvideMochiTextToolbar {
 }
 ```
 
-- **同时接管新旧两套上下文菜单管线**：Compose Foundation 1.10 默认开启了 `LocalTextContextMenuToolbarProvider`，`BasicTextField` 与 `SelectionContainer` 会优先调用该接口，仅在未走新管线时才回退调用 `LocalTextToolbar`。`ProvideMochiTextToolbar` 在原页面同一棵布局树内记录锚点 `LayoutCoordinates`，同时提供 `LocalTextContextMenuToolbarProvider` 与 `LocalTextToolbar`，自动将选区局部边界换算为窗口坐标并将 `TextContextMenuItem` 映射为横向菜单项。
+- 输入框和可选择的文字都会生效，不需要分别设置。
 - **不阻挡选区把手拖拽**：文本工具栏模式下胶囊外侧区域不拦截触摸（`dismissOnOutsideTap = false`），菜单展开期间用户可直接拖动底层的选区水滴把手、点按其他文本位置移动光标或滚动页面，胶囊位置与可用动作随选区实时更新。
 
 ## 元素长按与受控弹出
@@ -68,11 +74,10 @@ Box(
 
 ### 交互与排版机制
 
-- **定位、翻转与安全区夹紧**：菜单挂在窗口级 `InWindowOverlay` 上，按 `WindowInsets.safeDrawing` 避让状态栏、刘海挖孔、导航栏和软键盘。默认放在锚点上方（间距 `10.dp`），上方空间不足时翻到锚点下方；多行大段全选使锚点同时贴近上下边界时，夹紧在安全区顶部内侧。水平方向对准锚点中心，左右至少留 `12.dp`；拖动选区把手时以 `0.12s` 临界阻尼弹簧跟随。
-- **水滴生长与内部透镜**：进场从朝向锚点一端的圆形水滴种子（`min(30.dp, rowHeight * 0.68)`）出发，沿空间弹簧（`stiffness = 400, dampingRatio = 0.76`）按真实像素宽高长成胶囊，高度先于宽度鼓起，并叠加 `4.5.dp` 的离锚起伏。每一帧端头半径都等于 `min(width, height) * 0.5`，不做非均匀矩阵缩放，端头和描边不会被压扁。外轮廓、高光边和投影保持清晰。Skiko 和 AndroidX API 29+（API 29–32 需 GLSL 和 `MochiGraphics.legacyFullLiquidGlass = true`）开启 `MochiGraphics.shaders` 时，内部透镜只作用于裁切区内的前景，合成边缘内向折射、五点模糊（`4.5.dp -> 0.dp`）和焦距收拢（`1.16x -> 1.0x`）。无透镜且 `MochiGraphics.blur` 可用时仅做模糊。停稳后释放离屏缓冲。收起沿 `0.26s, ζ = 0.92` 弹簧单调缩回 `0.85x` 的锚点水滴，前景在 `95ms` 内离焦淡出；中途反向打断时位置与速度连续。进入关闭状态后，`InWindowOverlay(leaving = ...)` 立即让新的触摸穿透到底层页面。
-- **多页滑移、宽度弹簧与透镜脉冲**：操作项总宽超出窗口可用宽度时，预先测量并拆分为多页（不做子组合重排），在两端显示紧凑翻页箭头（`‹` / `›`）。翻页时外层胶囊宽度按弹簧（`0.30s, ζ = 0.86`）伸缩，旧页滑出 `18.dp`、新页从 `12.dp` 处滑入，带逐项微错峰和 `6.dp` 模糊；同时由 `MochiSpringState.pulse` 驱动峰值约 `0.45` 的透镜折射。连续翻页可以中途打断。
-- **滑选高亮、分隔线淡出与越界橡皮筋**：可以直接轻点，也可以按下后在同页各项间横向滑动、松手确认。按住某项时绘制内缩 `4.dp` 的同心 G2 高亮胶囊（靠近外胶囊端头时变为半圆端头；玻璃模式下用浅色 `38%` / 深色 `20%` 的顶光白色填充，加一圈清晰的镜面内细边）。滑到相邻项时，前沿（`0.15s`）比后沿（`0.25s`）快，高亮会被拉长，两侧细竖线按距离淡出。跨项触发 `tick` 轻震，松手确认触发 `confirm` 触感。按住时手指滑出胶囊任一侧，整个胶囊经 `rememberMochiRubberBandState`（上限 `26.dp`，朝锚点方向 `0.45x` 阻力）被橡皮筋式拉动，松手后回弹。
-- **主题材质与圆肩尖角**：开启菜单玻璃时，玻璃厚度、配方短边与外投影随展开进度 `settled` 增长，并响应指尖光晕；纯色模式下按实时像素矩形绘制 G2 连续曲率胶囊、可选的等宽 `1.dp` 描边（`border`，默认 `Color.Transparent` 不绘制）、按压光晕与双层浮动投影。`arrow = true` 时，两种模式都会在朝向锚点一侧随展开进度（`smoothstep(0.35, 0.90, settled)`）长出圆肩气泡尖角。
+- **位置**：默认显示在内容上方，空间不够时移到下方，并避开状态栏和键盘。
+- **操作较多**：一行放不下时分成多页，两端出现翻页箭头。
+- **滑动选择**：可以点击，也可以按住滑到某一项再松手。
+- **外观**：跟随主题显示玻璃或纯色。`arrow = true` 时，会有一个小尖角指向内容。
 
 ## API 参考
 
@@ -92,7 +97,7 @@ Box(
 
 ### Modifier.mochiEditMenu 与 MochiEditMenuBox
 
-`MochiEditMenuBox` 为包裹 `Box(modifier.mochiEditMenu(...))` 的容器形式，除增加 `modifier: Modifier = Modifier` 与尾随 `content: @Composable BoxScope.() -> Unit` 插槽外，其余参数与 `Modifier.mochiEditMenu` 一致：
+`MochiEditMenuBox` 把 `Modifier.mochiEditMenu` 包装成容器，参数相同：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -103,7 +108,7 @@ Box(
 
 ### ProvideMochiTextToolbar 与 rememberMochiTextToolbar（仅 Android）
 
-`@Composable fun rememberMochiTextToolbar(arrow: Boolean = false, colors: MochiEditMenuColors = MochiEditMenuDefaults.colors()): MochiTextToolbar`（`androidMain`）返回实现 `androidx.compose.ui.platform.TextToolbar` 的实例并在当前组合位置挂载浮层。在 Android 上推荐直接使用 `ProvideMochiTextToolbar` 同时覆盖新旧文本菜单管线：
+`rememberMochiTextToolbar(...)`（仅 Android）返回一个 `TextToolbar`，用于自己提供 `LocalTextToolbar` 的情况。一般直接用 `ProvideMochiTextToolbar`：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -114,7 +119,7 @@ Box(
 
 ### MochiTextToolbar
 
-`MochiTextToolbar` 实现 `androidx.compose.ui.platform.TextToolbar`，提供 `status: TextToolbarStatus`、`hide()` 以及 `showMenu(...)`（同时实现 5 参数重载与带自动填充的 6 参数重载；按顺序将非空回调组装为本地化的「剪切、复制、粘贴、全选、自动填充」菜单项，全部为空时自动隐藏，点击任意项执行后自动收起）：
+`MochiTextToolbar` 会根据可用的操作显示剪切、复制、粘贴、全选和自动填充，没有可用操作时自动隐藏：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|

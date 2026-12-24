@@ -2,9 +2,13 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/chip.md)
 
-`MochiChip`, `MochiRemovableChip`, and `MochiChipGroup` (`ui.feice.mochi.basic`) provide compact `34.dp` capsule controls for list filters, removable tags, and single- or multi-select rows of short options.
+Small capsule tags for filtering content or showing conditions that were added.
 
-Built on `MochiButton`'s press deformation and radial glow (`pressScale = 1.06f`, `maxGrow = 4.dp`), chips enable `yieldToScroll = true` by default so pointer drags past `touchSlop` immediately release deformation and hand off to parent horizontal or vertical scrolling. Container and content colors animate across selection changes. As in-content controls, chips always render solid or translucent fills regardless of theme liquid glass settings.
+- `MochiChip`: tap to select or deselect. Several can be selected at once.
+- `MochiRemovableChip`: has a remove button, for tags already added.
+- `MochiChipGroup`: lays out a set of tags, scrolling sideways or wrapping.
+
+When only one of a few options can be chosen, use a [segmented control](segmented.md).
 
 ## Usage
 
@@ -125,16 +129,16 @@ Obtain default colors via `MochiChipDefaults.colors()`:
 
 | Name | Value | Description |
 |---|---|---|
-| `Height` | `34.dp` | Default minimum chip height (matches iOS 26 filter capsules) |
+| `Height` | `34.dp` | Default minimum height |
 | `ContentPadding` | `PaddingValues(horizontal = 14.dp)` | Default horizontal padding for `MochiChip` |
 | `Spacing` | `8.dp` | Default spacing between chips in `MochiChipGroup` |
 | `colors()` | `MochiChipColors` | Default chip colors derived from `MochiTheme.colorScheme` |
 
 ## Layout and Interaction Details
 
-- **Typography and animated checkmark**: Labels use `subhead` with `FontWeight.Medium` in both selected and unselected states so text width does not shift on toggle. When `showCheck = true`, `MochiDrawIcon` draws the checkmark stroke on selection while animating its slot width (`16.dp` icon plus `6.dp` gap) with `MochiMorphIconDefaults.Spring`, erasing in reverse and collapsing smoothly when deselected.
-- **Edge fade mask and press headroom**: In horizontal scroll mode (`wrap = false`), `MochiChipGroup` attaches elastic overscroll and `mochiScrollFadeMask` automatically: an edge fades whenever more content remains in that direction and turns solid at the scroll limit, so callers should not wrap it in another `mochiScrollFadeMask`. Because the fade mask clips to an offscreen layer, the group reserves `6.dp` vertical headroom above and below internally while reporting the uninflated height to its parent, preventing pressed chips from clipping.
-- **Full-bleed scrolling inside padded containers (`bleed`)**: Inside a parent that already applies horizontal padding, pass `contentPadding = PaddingValues(0.dp)` and set `bleed` to match the parent's horizontal padding (such as `16.dp`). Passing `PaddingValues(0.dp)` alone stops the scroll viewport inside the parent padding, placing the fade at the card edge with an empty margin to the screen edge.
+- **Check mark**: with `showCheck = true`, a check appears on the left when selected and the chip gets wider.
+- **Scrolling sideways**: the side with more content fades automatically, so don't add `mochiScrollFadeMask`.
+- **Scrolling to the screen edge**: when the parent already has side padding, set `bleed` to that padding (for example `16.dp`) and pass `contentPadding = PaddingValues(0.dp)`.
 - **Accessibility**: `MochiChip` sets `selected` semantics; `MochiRemovableChip` makes the entire capsule the click target and sets `contentDescription` to `removeDescription`.
 
 ## Choosing a Selection Control

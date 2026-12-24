@@ -2,11 +2,16 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/picker.md)
 
-`MochiWheelPicker`、`MochiTimePicker`、`MochiDatePicker` 与 `MochiDurationPicker`（`ui.feice.mochi.picker` 包）用于通过三维圆柱滚筒或表单行尾弹出胶囊（`MochiDateField`、`MochiTimeField` 及 `ui.feice.mochi.list.MochiListPickerRow`）选择离散枚举项、时间、日期或时长。
+用滚轮选择时间、日期、时长或一组有顺序的选项。
 
-其中 `MochiDateField`、`MochiTimeField` 与 `MochiListPickerRow` 的弹出层由 `MochiPopoverButton` 和 `MochiDropdown` 驱动，材质（液态玻璃或纯色）跟随 `MochiTheme.materials.menu`。
+- `MochiTimePicker`、`MochiDatePicker`、`MochiDurationPicker`：直接显示滚轮。
+- `MochiTimeField`、`MochiDateField`：显示为小按钮，点击后才弹出，适合列表行。
+- `MochiListPickerRow`：带下拉菜单的列表行，从几个选项里选一个。
+- `MochiWheelPicker`：自定义内容的滚轮。
 
-为兼顾 Android API 23+ 与跨平台公共代码（不强制依赖 API 26+ 的 `java.time`），日期与时间使用独立的不可变值类型 `MochiDate` 与 `MochiTime`；在 Android API 26+ 与桌面 JVM 上可通过 `toLocalDate()` / `MochiDate.fromLocalDate()` 与 `toLocalTime()` / `MochiTime.fromLocalTime()` 和 `java.time` 互转。
+需要看到星期或选一段日期时，用[日历](calendar.md)。
+
+日期和时间使用 `MochiDate` 和 `MochiTime`。在 Android 8.0 及以上和桌面端，可以用 `toLocalDate()`、`toLocalTime()` 等方法与 `java.time` 互相转换。
 
 ## 基本用法
 
@@ -111,9 +116,9 @@ MochiListSection(header = "日程") {
 }
 ```
 
-`MochiDateField` 与 `MochiTimeField` 对应 iOS `UIDatePicker` 的 `.compact` 样式。行尾胶囊本身是 `MochiPopoverButton`，按下时放大发光，胶囊底色连续融进弹出的[月历](calendar.md)（宽 `344.dp`）或时间滚筒弹出层（宽 `260.dp`）。弹出层展开期间胶囊文字变为强调色（`activeContent`），值变更时文字通过 `MochiBlurText` 模糊替换，点击外部收起。
+`MochiDateField` 和 `MochiTimeField` 显示当前的日期或时间，点击后弹出月历或滚轮，点击外面收起。
 
-`MochiListPickerRow` 对应 iOS `Picker` 的 `.menu` 样式。行尾胶囊（当前值 + 上下双箭头）由[下拉菜单](dropdown.md)（`MochiDropdown`）驱动（`liquidCover = false`，菜单始终从胶囊下方展开），支持点按展开或按住直接滑动选定，当前项带对勾标记。整行的交互触发区仅限行尾胶囊，行容器本身不叠加按下高亮。行首图标与 `MochiListRow` 一致，通过 `leadingStyle` 切换彩色图标块（`Tile`）或无底块符号（`Symbol`）。
+`MochiListPickerRow` 在行尾显示当前选项，点击后打开菜单。只有行尾的按钮可以点击，整行不能点击。
 
 ## 参数
 
@@ -247,7 +252,7 @@ MochiListSection(header = "日程") {
 
 ### 圆柱投影与阻尼吸附
 
-`MochiWheelPicker` 将可见项投影在圆柱曲面上，越靠近上下边缘纵向缩放越小、透明度越低，转至圆柱背面的项直接裁剪不绘制。拖动时 1:1 跟手，非循环滚筒越过首末项时施加橡皮筋阻尼；松手后按样条衰减计算目标格位，并以临界阻尼弹簧（`dampingRatio = 1f`，无回弹过冲）停靠。
+滚轮松手后会停在最近的一项。不循环的滚轮到两端后会轻轻弹回。
 
 ### 触觉反馈与程序化滚动
 
@@ -255,4 +260,4 @@ MochiListSection(header = "日程") {
 
 ### 区域列序与边界收敛
 
-在中文、日文、韩文（`zh` / `ja` / `ko`）环境下，`MochiTimePicker` 将「上午/下午」列置于小时列左侧，`MochiDatePicker` 按「年、月、日」顺序排列；其他语言环境下「AM/PM」置于分钟列右侧。非中日韩语言环境的日期列序根据当前平台系统区域的 `yMd` 格式确定：日位于月之前时按「日、月、年」排列（如西班牙语、英国英语），否则按「月、日、年」排列（如美国英语）。`MochiDatePicker` 的月列与日列支持循环滚动，超出当月天数（如 2 月 30 日、4 月 31 日）或超出 `min..max` 边界的项以 `disabledContent` 变灰显示，停稳后自动收敛并回滚到当月月末或有效边界。
+各列的顺序跟随系统语言，例如中文是「年、月、日」，美国英语是「月、日、年」。当月不存在或超出 `min..max` 的日期显示为灰色，松手后会自动回到有效日期。

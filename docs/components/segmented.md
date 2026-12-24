@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/segmented.md)
 
-`ui.feice.mochi.basic.MochiSegmentedControl` switches between 2 to 5 closely related views or filter modes along an equal-width horizontal capsule track.
+Choose one of two to five short options, such as "Day, Week, Month". The change applies right away. All options stay visible, and the selected segment can be dragged.
 
-An opaque neutral gray track holds a light capsule thumb separated by surface contrast (no shadow or border by default), sharing its radial glow, follow spring, and trailing-capsule deformation engine with the [Tab bar](tabbar.md). As an in-content control, it always renders solid surfaces regardless of theme liquid glass settings.
+For more options or longer text, use [chips](chip.md) or a [dropdown](dropdown.md). For switching content within a page, [tab rows](tab-row.md) also work.
 
 ## Usage
 
@@ -74,7 +74,7 @@ Create an instance with `MochiSegmentedDefaults.colors(...)`:
 | `track` | `Color` | `MochiSegmentedDefaults.trackColor()` | Opaque capsule track fill |
 | `thumb` | `Color` | `surfaceContainerLowest` (light) / `surfaceBright` (dark) | Raised selected thumb fill |
 | `selectedContent` | `Color` | `onSurface` | Text color of the selected segment |
-| `content` | `Color` | `onSurface` | Text color of unselected segments (matches `selectedContent` by default as in iOS 26, differentiated by font weight) |
+| `content` | `Color` | `onSurface` | Text color of unselected segments. Same as selected by default, told apart by weight |
 | `shadow` | `Color` | `Color.Transparent` | Unused binary-compatibility field (segmented thumbs never cast a shadow) |
 
 ## Defaults
@@ -90,6 +90,6 @@ Create an instance with `MochiSegmentedDefaults.colors(...)`:
 ## Interaction and Geometry
 
 - **Tap switching and trailing capsule**: Pressing an unselected segment dims its label to `0.55f` alpha; releasing inside the track fires a haptic tick and slides the thumb to that segment, whereas sliding outside before release cancels. When `trail > 0f`, the thumb's leading edge tracks the target while its trailing edge lags behind, forming one elongated, slightly thinned capsule that settles on arrival without mid-flight bulging.
-- **Hold and drag-scrubbing**: Pressing directly on the selected thumb scales it horizontally to `pressScale` (with `0.6×` proportional vertical growth expanding slightly past the track bounds) and lights radial glows on both the thumb and track. Dragging horizontally scrubs across segments with a haptic tick on each step; dragging past either end stretches the track around the thumb with rubber-band resistance while shifting the entire control up to `4.dp` horizontally and `2.dp` vertically.
+- Hold the selected segment and drag it sideways, with a light tick at each segment.
 - **Continuous weight crossfade**: Labels render in `footnote` style using two stacked text layers (regular weight and `FontWeight.SemiBold`) whose alphas crossfade continuously with the live thumb position, so weight and color change as the thumb passes.
-- **Width measurement and concentric corners**: The track insets the thumb by `2.dp` on all sides and applies `mochiConcentricOutline()` to keep inner and outer corners concentric. All segments share equal width: with fixed width constraints (such as `Modifier.fillMaxWidth()`), segments divide the usable width evenly; without fixed width, total width wraps tightly to `n × (widestLabel + 2 × segmentPadding) + 4.dp`. Each segment exposes `Role.Tab`, `selected`, and click semantics.
+- All segments have the same width. With `Modifier.fillMaxWidth()` they fill the row; otherwise the longest text decides.

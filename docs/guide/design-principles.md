@@ -53,7 +53,7 @@ See [Theme → MochiShapes](theme.md#mochishapes).
 
 ### Grouped list metrics and row alignment
 
-Grouped list metrics are read from iOS 26.0 (24A435) UIKit (`UITableConstants_IOS`, `UIListContentConfiguration`, `PSTableCell`). See [List spacing](../components/list.md#spacing-ios-26).
+Grouped list metrics are read from iOS 26.0 (24A435) UIKit (`UITableConstants_IOS`, `UIListContentConfiguration`, `PSTableCell`). See [List spacing](../components/list.md#spacing).
 
 | Name | Value | Description |
 |---|---|---|

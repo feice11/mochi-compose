@@ -2,9 +2,17 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/toolbar.md)
 
-`MochiToolbarScaffold` and the bottom toolbar family (`MochiBottomToolbar`, `MochiFloatingToolbar`, `MochiSelectionToolbar`, `MochiSearchToolbar`, `MochiKeyboardToolbar`, and `MochiHoldButton` in `ui.feice.mochi.basic`) float primary page actions, multi-select batch commands, bottom search capsules, or keyboard input accessories along the bottom of a screen. Wrapping a screen in `MochiToolbarScaffold` connects bottom toolbars to `MochiTheme.materials.controlGlass` so bar buttons and search capsules render as liquid glass over page content; with glass disabled they render as solid capsules and no backdrop is recorded.
+A row of actions at the bottom of a page. Wrap the page in `MochiToolbarScaffold`, then choose a toolbar:
 
-The built-in search placeholder, keyboard Done button, and previous/next accessibility labels follow the app or system locale. Mochi supplies English, Spanish, and Simplified Chinese strings. A caller can still pass a custom placeholder or Done label.
+- `MochiBottomToolbar`: buttons at both ends, for editors.
+- `MochiFloatingToolbar`: a centered capsule, for photos and maps.
+- `MochiSelectionToolbar`: for selecting list items, with the count in the middle.
+- `MochiSearchToolbar`: a search field at the bottom.
+- `MochiKeyboardToolbar`: moves between fields and hides the keyboard while it is open.
+
+`MochiHoldButton` runs only after being held for a moment, to prevent accidental taps.
+
+To switch between the app's main pages, use the [tab bar](tabbar.md).
 
 ## Imports
 
@@ -96,7 +104,7 @@ MochiToolbarScaffold(
 
 ## Floating Toolbar: MochiFloatingToolbar
 
-A centered single-capsule floating toolbar modeled on the bottom bar in iOS 26 Photos and Maps:
+A centered capsule toolbar:
 
 ```kotlin
 var menuExpanded by remember { mutableStateOf(false) }
@@ -166,7 +174,7 @@ MochiToolbarScaffold(
 ```
 
 - Built on `MochiBottomToolbar`, inheriting navigation bar clearance and the `edgeColor` scroll-edge gradient.
-- Places `leading` and `trailing` inside equal `Modifier.weight(1f)` rows so `title` (single-line ellipsized Semibold `footnote` in `onSurface`) stays centered even when the two action slots have different widths, animating visibility and count updates via `MochiBlurVisibility` and `MochiBlurText`.
+- The title stays in the middle of the screen even with a different number of buttons on each side. It updates smoothly as the count changes.
 - Use `MochiBarButton` for text actions and `MochiBarIconButton` for icon actions; tint destructive actions via `MochiButtonDefaults.barColors().copy(content = MochiTheme.colorScheme.error)`.
 
 | Parameter | Type | Default | Description |
@@ -180,7 +188,7 @@ MochiToolbarScaffold(
 
 ## Search Toolbar: MochiSearchToolbar
 
-The bottom-anchored iOS 26 search bar, with optional side actions, that rises with the software keyboard:
+A search field at the bottom, with room for buttons on both sides. It moves with the keyboard:
 
 ```kotlin
 var query by rememberSaveable { mutableStateOf("") }
@@ -205,7 +213,7 @@ MochiToolbarScaffold(
 ```
 
 - **IME inset union**: Applies `WindowInsets.navigationBars.union(WindowInsets.ime)` so the bar sits above the navigation bar at rest and tracks the top of the software keyboard when focused.
-- **Automatic height alignment**: When `leading` or `trailing` is provided, `MochiSearchBar` switches to `44.dp` (`MochiButtonDefaults.BarItemSize`) so its top and bottom edges align with adjacent bar buttons; when standalone, it keeps the standard `36.dp` iOS search field height (`MochiSearchBarDefaults.Height`). Custom layouts can pass `height` directly to `MochiSearchBar`.
+- When there are buttons next to the search field, its height matches them automatically.
 - **Independent vs fused glass**: The search capsule and adjacent buttons are separate glass surfaces without a metaball neck. To fuse capsules when moving close together (for example, a search bar absorbing a compose button on focus), draw them inside one `MochiGlassGroup`.
 
 | Parameter | Type | Default | Description |
@@ -223,7 +231,7 @@ MochiToolbarScaffold(
 
 ## Keyboard Toolbar: MochiKeyboardToolbar
 
-An `inputAccessoryView` bar that appears directly above the software keyboard only while the IME is visible:
+A toolbar shown just above the keyboard while it is open:
 
 ```kotlin
 Box(Modifier.fillMaxSize()) {
@@ -237,8 +245,8 @@ Box(Modifier.fillMaxSize()) {
 }
 ```
 
-- **Visibility and motion**: Observes `WindowInsets.ime`, composes only while the keyboard is open, applies built-in `imePadding()`, and animates opacity and a `16.dp` vertical slide with a critically damped spring (`dampingRatio = 1f`, `stiffness = 900f`).
-- **Action layout**: When at least one of `onPrevious` or `onNext` is non-null, renders a previous/next chevron `MochiBarGroup` on the left (disabling whichever callback is `null`, and omitting the group if both are `null`); places a `Filled` `MochiBarButton` (`doneLabel`) on the right; exposes `content` for extra controls in between.
+- Shown only while the keyboard is open. It moves with the keyboard, so you don't need to handle that spacing.
+- With `onPrevious` or `onNext`, arrows for moving between fields appear on the left, and a missing direction is disabled. "Done" is on the right. Add your own buttons in between with `content`.
 - **Backgroundless buttons and button groups**: The bar itself draws no background strip and no fixed outline border; standard `MochiBarGroup` and `MochiBarButton` controls float directly above the keyboard (rendering as liquid glass inside `MochiToolbarScaffold` when control glass is enabled, or borderless capsule buttons and button groups otherwise). Do not wrap `MochiKeyboardToolbar` in an extra surface background.
 
 | Parameter | Type | Default | Description |
@@ -264,12 +272,12 @@ MochiHoldButton(
 }
 ```
 
-- Each press starts a new timer. Hold continuously for `holdMillis` milliseconds, even if system animations are disabled. The system animation scale does not change the time required.
+- Each press starts over and must last `holdMillis` milliseconds, even when system animations are off.
 - With the button focused, hold Enter, numeric keypad Enter or Space to confirm. Releasing early, moving focus away, deactivating the window or disabling the button cancels the keyboard hold.
 - Keyboard, mouse and touch share one timer. When inputs overlap, only the first press counts. Key repeats cannot restart the timer or trigger another confirmation. Release all inputs before pressing again.
 - The capsule deforms slightly while held with a pointer. The `colors.progress` fill advances at a constant rate in the reading direction.
 - When the fill reaches the end, the button requests a confirmation haptic and calls `onConfirm`. After `250ms`, the fill springs back to zero (`stiffness = 300f`).
-- Releasing early, canceling the gesture or letting a parent take over scrolling cancels the hold. The fill springs back (`stiffness = 500f`) without calling `onConfirm`. With reduced motion, the fill resets without a spring.
+- Releasing early or starting to scroll cancels it without calling `onConfirm`.
 - The enabled button exposes `onLongClick` to accessibility services for direct confirmation.
 
 ### MochiHoldButton Parameters

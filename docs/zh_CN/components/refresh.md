@@ -2,11 +2,16 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/refresh.md)
 
-`MochiPullToRefreshBox`、`MochiEmptyState` 与加载进度指示器族（`ui.feice.mochi.basic` 包）用于表达页面下拉刷新、空结果占位以及确定或不确定加载进度。各组件按当前浅色或深色 `MochiTheme.colorScheme` 取色，不使用液态玻璃材质。
+告诉用户正在加载、加载到哪里，或者没有内容。
+
+- 下拉刷新：页面骨架直接传 `onRefresh`，其他滚动内容用 `MochiPullToRefreshBox`。
+- 没有内容：`MochiEmptyState`。
+- 不知道要多久：`MochiActivityIndicator`，或更有表现力的 `MochiMorphIndicator`。
+- 知道进度：`MochiProgressBar`、`MochiProgressRing`，或带波浪的 `MochiWavyProgressBar`。
 
 ## 下拉刷新
 
-参照 iOS `UIRefreshControl` 设计，可接入任意绑定了 `MochiOverscrollEffect` 的滚动容器。[大标题与紧凑标题骨架](navbar.md)（`MochiLargeTitleScaffold`、`MochiCompactTitleScaffold` 及其懒加载变体）的 `onRefresh` 参数内部就是基于这套 API 实现的。
+标题骨架直接传 `onRefresh` 就能使用。其他滚动内容用 `MochiPullToRefreshBox`，或自己组合下面这些部分。
 
 ```kotlin
 import androidx.compose.foundation.layout.Box
@@ -47,15 +52,15 @@ Box {
 
 手指下拉时，转圈的 8 根胶囊辐条从 12 点钟方向按 `pullFraction()`（`0f..1f`）顺时针逐根显出，整体透明度在空隙高度 `8dp` 至 `28dp` 之间渐变。
 
-- **拉过阈值即触发（`96dp`）**：手指主动拖拽（`overscroll.dragging == true`）且拉动距离达到 `MochiRefreshDefaults.Trigger`（`96.dp`）时立即触发刷新，无需等待松手；快速上划撞顶产生的惯性回弹不会触发。触发瞬间执行一次阈值轻震，转圈进入连续旋转并启动 `onRefresh` 协程。
-- **驻留与收回（`56dp`）**：松手后，滚动内容回弹并停在顶部下方 `MochiRefreshDefaults.Hold`（`56.dp`）处，由 `Modifier.mochiRefreshHold(state)` 在布局摆放阶段动态让出高度（不引发重组）；`onRefresh` 返回后，驻留高度按 `MochiMotionTokens.Page` 弹簧收拢归零。
+- **触发**：下拉超过 `96.dp` 就会开始刷新，不需要等松手。快速滚到顶部不会触发。
+- **刷新中**：松手后内容停在下方 `56.dp` 处，`onRefresh` 执行完后恢复原位。
 - **防重复触发（`16dp`）**：越界位移回落至 `MochiRefreshDefaults.Rearm`（`16.dp`）以内后才会重新进入待命状态；若 `onRefresh` 结束时手指仍拉在下方，不会紧接着触发第二次刷新。
 
 ### 列表接入要点
 
-- **懒加载首项锚定（`listState`）**：刷新 `LazyColumn` 时要传入 `listState`。`LazyColumn` 默认按首个可见项的 `key` 锚定滚动位置，头部新插入的条目若不做处理会留在视口上方不可见。传入 `listState` 后，若刷新完成时列表仍停在最顶部（第 `0` 项偏移为 `0`），状态会自动调用 `requestScrollToItem(0)` 钉住首项，使新内容从顶部显现、旧内容向下让位（配合 `withMochiItemAnimation()` 或 `Modifier.animateItem()` 做位移动画）；若刷新期间用户已向下滚离顶部，则保留当前滚动位置。新数据需在 `onRefresh` 返回前写入列表状态。
+- **刷新 `LazyColumn` 时传入 `listState`**：否则新增在开头的内容会留在屏幕上方，用户看不到。请在 `onRefresh` 返回前更新数据。用户已经往下滚动时，会保留当前位置。
 - **可滚动高度**：Compose 1.7 起，内容未超出视口的滚动容器不会派发越界事件，因此手动接线的独立 `LazyColumn` 或 `Column` 需保证内容高度大于视口才能拉动刷新（Mochi 的大标题与紧凑标题骨架已内置 `1px` 短页补位，不满一屏时仍可回弹与下拉刷新）。
-- **顶边对齐与按条件开关**：将 `MochiRefreshIndicator` 与滚动内容对齐同一顶边放置，指示器会在 `state.gap()` 空隙内自动垂直居中。`state.isRefreshing` 可读取当前刷新状态；向 `rememberMochiRefreshState` 传入 `onRefresh = null` 时返回不挂载手势监听的静默状态。
+- **指示器的位置**：`MochiRefreshIndicator` 与滚动内容顶部对齐。`onRefresh` 传 `null` 可以关闭下拉刷新，`state.isRefreshing` 表示是否正在刷新。
 
 ### 参数与默认值
 
@@ -101,7 +106,7 @@ Box {
 
 ## 空状态
 
-`MochiEmptyState` 参照 iOS `ContentUnavailableView` 设计，适用于空列表、搜索无结果与离线提示场景。
+没有内容时显示的说明，适合空列表、搜索无结果和没有网络的情况。
 
 ```kotlin
 import androidx.compose.ui.unit.dp
@@ -147,7 +152,7 @@ MochiEmptyState(
 
 ### 转圈加载（MochiActivityIndicator）
 
-参照 iOS `UIActivityIndicatorView` 绘制 8 根 G2 连续曲率胶囊辐条，周期 `1000ms`：亮光沿顺时针方向扫过，每根辐条在前 `10%` 周期内快速提亮至全不透明，在 `10%` 至 `50%` 周期内回落至 `30%` 基础亮度，相邻辐条依次错开 `1/8` 周期；系统开启减弱动态效果时停在静态相位而不循环刷新。无障碍语义上报 `ProgressBarRangeInfo.Indeterminate`。
+不知道要等多久时使用的转圈图标。系统减弱动态效果时不转动，读屏会读出正在加载。
 
 ```kotlin
 import androidx.compose.ui.unit.dp
@@ -163,7 +168,7 @@ MochiActivityIndicator(size = 28.dp, color = MochiTheme.colorScheme.primary)
 ### 进度条与环形进度（MochiProgressBar、MochiProgressRing）
 
 - **`MochiProgressBar`**：默认高 `6.dp`，铺满父容器宽度。
-  - 传入 `progress`（`0f..1f`）时，G2 胶囊填充随数值变化，使用 `MochiMotionTokens.Page` 过渡。非零进度下填充宽度至少等于条高，上限为轨道宽度。
+  - 传入 `progress`（`0f..1f`）时显示实际进度，变化时平滑过渡。
   - 总量未知时调用 `MochiProgressBar()`。圆头线段沿阅读方向扫过轨道，减弱动态效果时停在中间。无障碍服务读取到不确定进度。
 - **`MochiProgressRing`**：圆头描边（`StrokeCap.Round`）环形进度指示器（默认直径 `28.dp`、线宽 `3.dp`）：
   - **确定进度**（传入 `0f..1f` 的 `Float`）：从顶部顺时针绘制进度弧并随数值弹簧过渡，中心 `content` 插槽可放置停止方块或百分比文本。
@@ -189,7 +194,7 @@ MochiProgressRing(progress = downloadProgress, size = 56.dp, strokeWidth = 6.dp)
 }
 ```
 
-需要在「获取 → 等待转圈 → 带停止方块的下载环 → 打开」之间弹性变形的胶囊按钮，请使用[按钮](button.md)中的 `MochiDownloadButton`；需要带内圈刻度、数值读数与极值标签的完整仪表盘或线性容量条，请使用[徽标、头像与仪表](badge.md)中的 `MochiGauge` 与 `MochiLinearGauge`。
+按钮里需要显示下载进度时，用[下载按钮](button.md)；显示电量、容量时用[仪表](badge.md)。
 
 ### 波浪进度（MochiWavyProgressBar、MochiWavyProgressRing）
 
@@ -197,7 +202,7 @@ MochiProgressRing(progress = downloadProgress, size = 56.dp, strokeWidth = 6.dp)
 
 - **`MochiWavyProgressBar`** 沿阅读方向推进，自动适配 RTL。默认线宽 `4.dp`、波幅 `3.dp`、波长 `24.dp`。两端收回中心线，圆头之间默认留出 `6.dp` 净距。传入 `progress = null` 时，波段循环扫过轨道。波段完全离开后，轨道两端都保持完整。
 - **`MochiWavyProgressRing`** 从 12 点方向顺时针推进，默认外径 `48.dp`、线宽 `4.dp`、波幅 `2.2.dp`，整圈有 `8` 个波。可在中心 `content` 插槽放置 `MochiCounterText` 显示百分比。传入 `progress = null` 时，弧段一边旋转一边伸缩。
-- 暂停（`active = false`）或完成时，`MochiMotionTokens.Settle` 将波浪收为直线或圆弧。开启减弱动态效果时立即收平。确定进度为零、波幅归零或窗口失焦后，波浪时钟停止。运行中的不确定进度即使波幅为零也会继续扫过轨道，失焦或减弱动态效果时停止。
+- `active = false` 或进度完成时，波浪会变成直线。窗口失去焦点或系统减弱动态效果时也会停止。
 
 ```kotlin
 import kotlin.math.roundToInt
@@ -220,7 +225,7 @@ MochiWavyProgressRing(progress = transcodeProgress, active = isRunning) {
 
 ### 骨架占位（MochiSkeleton）
 
-`MochiSkeleton` 在保持真实内容排版尺寸的前提下渲染柔光扫掠占位块：`content` 照常参与测量与布局，仅在 `loading = true` 时隐藏，原位置覆盖一块同尺寸、同轮廓的填充块（默认 `8.dp` 连续曲率圆角与 `MochiDefaults.fill()` 底色），一道斜向柔光以 `1500ms` 周期沿阅读方向循环扫过（系统开启减弱动态效果时显示静态底色）。`loading` 变为 `false` 时，占位块与真实内容在 `260ms` 内原位交叉淡变；二者尺寸与坐标一致，加载完成时布局不跳动。
+用真实内容的尺寸显示占位。`loading` 为 `true` 时隐藏 `content` 并显示占位块，变为 `false` 后平滑换成真实内容，布局不会跳动。
 
 ```kotlin
 import androidx.compose.foundation.background

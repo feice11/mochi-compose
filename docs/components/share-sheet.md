@@ -2,12 +2,12 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/share-sheet.md)
 
-`ui.feice.mochi.basic.MochiShareSheet` presents a modal bottom sheet for sharing content to recent contacts, horizontal app targets, and customizable action rows (built on `MochiSheet`, an internal `MochiNavHost`, `MochiListSection`, and `rememberMochiReorderState`).
+A share panel of your own, with frequent contacts, share targets and a list of actions. If the system can handle it, use the system share sheet.
 
-- **Floating liquid glass and full-height card stack**: Opens at `MochiSheetDetent.Medium` by default and drags up to `MochiSheetDetent.Large`. When sheet glass is enabled (`MochiTheme.materials.sheetGlass`), the floating medium detent refracts the underlying window content and crossfades to an opaque sheet background as it expands to full height; on Android (or when `shrink = true` is passed explicitly), a root page carrying `Modifier.mochiSheetBackdrop(state)` scales back into a rounded stacked card (desktop leaves the rear window unscaled by default).
-- **Concentric preview header**: Reads the sheet's active top corner radius so the trailing `44.dp` circular close button aligns concentrically with the `48.dp` G2 rounded thumbnail, title, subtitle, and optional options pill; scrolling body content underneath engages scroll-edge blur and a bottom hairline.
-- **Recent contacts and app target strips**: Both horizontal `LazyRow` strips apply `mochiScrollFadeMask` edge fading and `mochiContainedScroll` rubber-band overscroll so horizontal flings stay contained within each strip.
-- **Grouped actions and in-sheet edit navigation**: Pinned actions (`pinned = true`) render in a dedicated top favorites section, while remaining actions group by `group` into separate `MochiListSection` cards. Providing `onActionsOrderChange` reveals a bottom edit button (`editActionsLabel`) that pushes an internal `"编辑操作"` subpage where users can add or remove favorites and long-press drag-reorder pinned items (with automatic divider fade and per-row haptic ticks). System Back pops the edit subpage back to the main share view before closing the sheet, and unmounting the sheet resets navigation to the root route for the next presentation.
+- It opens at half height and can be pulled up to full screen.
+- With `onActionsOrderChange`, people can favorite actions and reorder them. The app needs to save the new order.
+- Actions with `pinned = true` appear on top. The rest are split into cards by `group`.
+- Add `Modifier.mochiSheetBackdrop(state)` to the page underneath and it shrinks back when the sheet is full screen.
 
 ## Usage
 
@@ -168,7 +168,7 @@ Box(Modifier.fillMaxSize()) {
 | Name | Value | Description |
 |---|---|---|
 | `PreviewThumbnailSize` | `48.dp` | Edge length of the header preview thumbnail. |
-| `PreviewThumbnailCorner` | `12.dp` | G2 continuous corner radius of the preview thumbnail. |
+| `PreviewThumbnailCorner` | `12.dp` | Corner radius of the preview thumbnail. |
 | `ContactCellWidth` | `74.dp` | Width of each cell in the contacts strip. |
 | `ContactAvatarSize` | `56.dp` | Diameter of each circular contact avatar. |
 | `ContactBadgeSize` | `20.dp` | Diameter of the bottom-end channel badge on contact avatars. |

@@ -2,20 +2,24 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/desktop-window.md)
 
-> The desktop target is in Alpha. The APIs on this page may change in any release. Mochi targets Jetpack Compose (AndroidX) first.
+> The desktop target is in Alpha. The APIs on this page may change in any version.
 
-The desktop window host `MochiDesktopWindow`, integrated navigation top bar `MochiDesktopTopBar`, full-width scaffold `MochiDesktopTopBarScaffold`, compact window title bar `MochiWindowTitleBar`, traffic-light control cluster `MochiWindowTrafficLights`, window-level back state `MochiWindowBackState`, and desktop hover tooltip `MochiWindowTooltip` live in `ui.feice.mochi.window` (`desktopMain`).
+Windows, title bars and window buttons for desktop apps. `MochiDesktopWindow` replaces Compose's `Window` and already handles dragging, maximizing, snapping and the back shortcuts.
+
+- To show page titles, a back button and shortcuts at the top: `MochiDesktopTopBar`.
+- For a plain title bar: the `MochiWindowTitleBar` that `MochiDesktopWindow` uses by default.
+- To explain an icon-only button on hover: `MochiWindowTooltip`.
 
 ## One-line desktop window host (`MochiDesktopWindow`)
 
 `MochiDesktopWindow` packages an undecorated Compose desktop window together with native OS window integration so desktop apps do not need to duplicate native frame bridges, drag gestures, or modal dimming glue:
 
-- **Native 64-bit Windows frame bridge**: Attaches `WS_OVERLAPPEDWINDOW` and DWM attributes on supported Windows systems, preserving native open, minimize, maximize, restore, and close animations as well as Aero Snap and `Win + Arrow` tiling. `WM_NCCALCSIZE` aligns maximized bounds to the target monitor's work area without spilling onto secondary monitors or covering the taskbar, while window moves clamp `y >= rcWork.top` so the title bar never escapes above the monitor's work area.
+- **Native Windows behavior**: keeps the system animations for minimizing, maximizing and closing, and supports snapping by dragging to an edge or with `Win + arrow keys`. A maximized window never covers the taskbar.
 - **Graceful non-Windows fallback**: On macOS and Linux, falls back automatically to Compose drag gestures, double-click maximize/restore, edge and corner docking, top work-area clamping, and 8-way resize handles behind the same `MochiDesktopWindowScope` API.
 - **Window-level back routing**: Provides a built-in `MochiWindowBackState` and `NavigationEventDispatcher` host that unifies in-page `BackHandler` callbacks, the mouse back side button (`PointerButton.Back` / `XButton1`), and the `Alt + Left` keyboard shortcut.
 - **Synchronized modal dimming**: When paired with `MochiDesktopTopBar`, `MochiWindowTitleBar`, or `MochiWindowScaffold`, opening an in-window dialog, sheet, or menu dims the top bar in sync with the modal scrim while keeping the outermost window controls interactive above the overlay.
-- **Mouse wheel and Precision Touchpad routing**: Disables Compose Desktop's default 100ms linear wheel tween. Discrete mouse wheel ticks run through a frame-paced exponential decay smoother (`tau = 34ms`) that responds on the initial event frame, accumulates consecutive notches, and stops cleanly at scroll bounds without rubber-banding. Windows Precision Touchpad `WM_MOUSEWHEEL` streams pass through 1:1 with zero buffering, preserving native OS inertia and boundary elasticity.
-- **Flicker-free resize and live DPI / resolution sync**: Fills newly exposed areas with the active theme background across both Direct3D `SkiaLayer` passes and native `WM_ERASEBKGND`, and forces synchronous layout before immediate resize presents. Handles `WM_DPICHANGED`, `WM_DISPLAYCHANGE`, and `WM_SETTINGCHANGE` so runtime OS scale or resolution changes realign monitor work-area bounds, child canvas dimensions, `LocalDensity`, and top-bar hit regions.
+- **Wheel and trackpad**: the mouse wheel scrolls smoothly, and trackpads keep the system's own momentum.
+- **Display changes**: the UI adjusts when the scale or resolution changes, or when the window moves to another screen.
 
 ```kotlin
 import androidx.compose.foundation.layout.Box
@@ -96,7 +100,7 @@ fun main() = application {
 }
 ```
 
-If your application already manages its own undecorated `Window`, call `MochiDesktopWindowFrame(window = window, state = windowState, onCloseRequest = ...) { ... }` to obtain the same native frame bridge, fallback gestures, and `MochiDesktopWindowScope`.
+If the app already creates an undecorated `Window`, call `MochiDesktopWindowFrame(...)` inside it for the same window behavior.
 
 ### `MochiDesktopWindow` parameters
 
@@ -127,9 +131,9 @@ If your application already manages its own undecorated `Window`, call `MochiDes
 
 `MochiDesktopTopBar` merges hierarchical navigation and window controls into one full-width bar tailored for desktop workspaces, launchers, and multi-level utilities:
 
-- **Animated back cluster**: The top-start back button enters and exits smoothly with `MochiBlurVisibility` rather than snapping in or out. When switching between a `rootNavigationIcon` and the back state, `MochiMorphIcon` morphs strokes in place. On deep sub-pages (`canNavigateHome = true`), an additional home-reset button fades in next to the back button.
+- **Back button**: appears at the top left when there is somewhere to go back to. On deeper pages, set `canNavigateHome = true` to show a button that returns to the first page.
 - **Hierarchical breadcrumbs with blur transitions**: Passing `breadcrumbs` renders ancestor path segments alongside the active page title, transitioning labels smoothly via `MochiBlurText`. When `onBreadcrumbClick` is supplied, ancestor segments become clickable targets automatically excluded from native `HTCAPTION` drag hit-testing.
-- **Quick destinations and actions**: Supports capsule quick-destination pills (`MochiDesktopTopBarDestination`, with optional text labels and `badgeCount`) plus a trailing `actions` slot (`MochiDesktopTopBarIconButton`). Right-side actions and window controls are measured before the title area so they are never pushed off or clipped in narrow windows.
+- **Shortcuts and actions**: add shortcuts with `MochiDesktopTopBarDestination` and other buttons in `actions` (`MochiDesktopTopBarIconButton` is recommended). In a narrow window the title is shortened first, so buttons stay visible.
 - **Full-width bar across rail and content**: `MochiDesktopTopBarScaffold` places `topBar` across the entire window width above a docked `MochiNavigationRail` and the main content area, allowing `mochiScrollEdgeFade` frosted/solid materials and the bottom hairline to span rail and body without any vertical seam.
 
 ### `MochiDesktopTopBar` key parameters
@@ -157,14 +161,14 @@ If your application already manages its own undecorated `Window`, call `MochiDes
 | `leadingIcon` | `(@Composable () -> Unit)?` | `null` | Optional brand icon slot before the title |
 | `actions` | `(@Composable RowScope.() -> Unit)?` | `null` | Trailing icon action slot |
 
-When an app only needs a slim window chrome bar above self-contained page navigation, use `MochiWindowScaffold` or `MochiWindowTitleBar` directly. Custom interactive widgets placed inside a custom drag bar can apply `Modifier.mochiWindowInteractiveRegion(hitRegions)` so native Windows `HTCAPTION` hit-testing passes pointer clicks through to Compose.
+For a plain title bar, use `MochiWindowScaffold` or `MochiWindowTitleBar`. Add `Modifier.mochiWindowInteractiveRegion(hitRegions)` to your own buttons in the title bar, or clicking them drags the window.
 
 ## Theme-aware traffic lights (`MochiWindowTrafficLights`)
 
 `MochiWindowTitleBarDefaults.trafficLightColors()` adapts the three window dots to the active theme, and `MochiWindowTrafficLights` can also be rendered standalone:
 
 - **Mochi dynamic Monet palette**: Derives harmonized green (maximize/restore), amber (minimize), and coral-red (close) hues from `MochiTheme.colorScheme.primary` so the dots blend naturally with dynamic seed palettes while keeping clear action semantics.
-- **Standard iOS and Nothing palette**: Switches automatically to classic `#FF5F57`, `#FEBC2E`, and `#28C840` under `iosControlPalette` or `nothingControlPalette` (or via `MochiWindowTitleBarDefaults.monetTrafficLights(monet = false)`).
+- With the iOS or Nothing look, the window buttons are the standard red, yellow and green. For the same colors elsewhere, pass `MochiWindowTitleBarDefaults.monetTrafficLights(monet = false)`.
 - **Unfocused dimming and hover glyphs**: When `windowActive = false`, all three dots soften into neutral gray; hovering anywhere across the cluster illuminates the three colors and reveals crisp `×`, `−`, and `+` vector glyphs simultaneously.
 
 ## Desktop hover tooltip (`MochiWindowTooltip`)
@@ -172,7 +176,7 @@ When an app only needs a slim window chrome bar above self-contained page naviga
 `MochiWindowTooltip` provides a lightweight desktop hover tooltip that wraps any `MochiIconButton`, `MochiBarIconButton`, `MochiDesktopTopBarIconButton`, or custom control:
 
 - **Window-level warm-hover timing**: Opens after `420ms` on initial hover, switches across neighboring controls in `80ms` within a `600ms` warm window after pointer exit, and dismisses immediately on click.
-- **Theme material adaptation**: Renders as refractive liquid glass (`GlassRole.Menu`) automatically when menu glass is enabled in `MochiTheme.materials` and a window glass source is available; otherwise uses a solid continuous-corner surface (`MochiRoundedRectangle(8.dp)`) with `MochiTheme.shadows.low` soft shadow and no border.
+- **Appearance**: glass or solid, following the theme.
 - **Edge-aware placement**: Supports `MochiWindowTooltipPlacement.Auto` (defaults below the anchor and flips above when bottom clearance is tight), `Below`, and `Above`, clamping horizontally within an `8.dp` window margin.
 
 For cross-platform tooltips that also support Android long-press inspection, use `ui.feice.mochi.basic.MochiTooltip`; see [Tooltip](tooltip.md).

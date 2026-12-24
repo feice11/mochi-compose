@@ -2,11 +2,18 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/scroll-effects.md)
 
-`MochiScrollIndicator`, `mochiScrollTransition`, `MochiStretchyHeader`, and `mochiVelocityBlur` (`ui.feice.mochi.effect.scroll`) add interactive scrollbars, viewport-edge item transitions, pull-to-stretch hero headers, and fast-fling directional motion blur to scrollable containers. Scroll indicators adapt their contrast automatically to light and dark `MochiTheme.colorScheme.onSurface` tokens without liquid glass, and every per-frame offset, scale, blur radius, and progress value across all four APIs is evaluated during layout placement, graphics-layer update, or draw, so scrolling causes no recomposition. When system reduced motion is enabled or `LocalMochiReduceMotion` is set to `true`, overscroll compression, edge scale/offset transitions, header stretch/parallax, and velocity blur turn off automatically; standard scrolling and title-bar visibility still work.
+Effects for scrolling content. Each works on its own:
+
+- `Modifier.mochiScrollIndicator`: a scroll bar that can be dragged.
+- `Modifier.mochiScrollTransition`: items shrink or fade as they enter and leave the screen.
+- `MochiStretchyHeader`: a large image at the top that grows when pulled down.
+- `Modifier.mochiVelocityBlur`: blur while scrolling fast.
+
+With reduced motion, these animations turn off and scrolling still works as usual.
 
 ## Scroll Indicator
 
-`Modifier.mochiScrollIndicator` implements UIKit `UIScrollView` scroll-bar metrics and direct thumb scrubbing across any `ScrollableState` (with convenience overloads for `ScrollState`, `LazyListState`, `LazyGridState`, `LazyStaggeredGridState`, and `PagerState`), alongside the allocation-free `calculateMochiScrollIndicator` helper and drawing-only `Modifier.drawMochiScrollIndicator`. Attach it to the stationary viewport modifier (before `verticalScroll` / `horizontalScroll` when using `ScrollState`, not on a child layer that moves with the content):
+`Modifier.mochiScrollIndicator` works with `LazyColumn`, grids, pagers and ordinary scrolling content. With `verticalScroll`, put it before that modifier, or the bar moves away with the content:
 
 ```kotlin
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,10 +45,9 @@ LazyColumn(
 
 ### Rendering and scrub mechanics
 
-- **G2 capsule and auto-hide**: Drawn with `MochiCapsule` G2 continuous-curvature caps (`3.dp` thick at rest, inset `3.dp` from the hugged viewport edge and both track ends; placed on the trailing edge for vertical containers and the bottom edge for horizontal ones). Hidden when `viewport / content > 0.99`; appears immediately on scroll or overscroll (`fadeInMillis = 0`), stays visible for `1000ms` after scrolling stops, and fades out over `250ms` (scrolling again mid-fade reverses from the current alpha). Once faded out, metrics are no longer read, so an idle list causes no redraws.
-- **Rubber-band edge compression and overscroll drag**: Sharing the container's `overscroll` (or `overscrollEffect`) compresses the thumb against the pulled bound down to `MochiScrollIndicatorDefaults.MinimumOverscrollLength` (`7.dp`). Dragging the grabbed thumb past either bound feeds pointer pixels into `overscrollEffect.applyToScroll` so content stretches 1:1 with the finger and springs back on release.
-- **Thumb-only hit reservation and incremental scrubbing (`draggable = true`)**: Reserves only the visible thumb plus `dragHitSlop` (`12.dp`) at `PointerEventPass.Initial` so taps on the blank track do not block list items, and moving before `250ms` hands the gesture back to list scrolling. Holding past `250ms` fires `haptics.longPress()`, widens the bar to `8.dp` using `Control`, and maps incremental movement by `pointerDelta * content / track`. Updates to the estimated content size affect only later movement and do not shift content under a stationary finger. Release restores the original width using `Settle`.
-- **Accumulated line metrics**: `LazyListState` and `LazyGridState` cache measured item/row sizes into an ordered prefix sum as lines scroll past, keeping already-visited offsets exact while splitting unmeasured jump gaps locally and resetting automatically on item count, spacing, or key changes.
+- **Hides itself**: appears while scrolling and disappears after a second. It isn't shown when everything fits.
+- **Shrinks at the ends**: pass the `overscroll` shared with the scrolling content, and the bar gets shorter when pulled past the end.
+- **Draggable**: with `draggable = true`, hold the bar briefly and drag it, which helps in very long lists. Taps elsewhere are not affected.
 
 ### Parameters and defaults
 
@@ -72,7 +78,7 @@ Convenience overloads (`ScrollState` / `LazyListState` / `LazyGridState` / `Lazy
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `shape` | `Shape` | `MochiScrollIndicatorDefaults.Shape` | Thumb outline shape (`MochiCapsule` G2 continuous capsule by default) |
+| `shape` | `Shape` | `MochiScrollIndicatorDefaults.Shape` | Thumb outline shape (`MochiCapsule` capsule by default) |
 | `color` | `Color` | `Color.Unspecified` | Thumb color; resolves to `MochiTheme.colorScheme.onSurface` at `MochiScrollIndicatorDefaults.Alpha` when `Color.Unspecified` |
 | `thickness` | `Dp` | `MochiScrollIndicatorDefaults.Thickness` | Resting thumb thickness during normal scrolling |
 | `expandedThickness` | `Dp` | `MochiScrollIndicatorDefaults.ExpandedThickness` | Expanded thumb thickness while held for direct scrubbing |
@@ -93,7 +99,7 @@ Convenience overloads (`ScrollState` / `LazyListState` / `LazyGridState` / `Lazy
 
 | Name | Value | Description |
 |---|---|---|
-| `Shape` | `MochiCapsule` | Default G2 continuous capsule outline, maintaining half-thickness caps while expanding |
+| `Shape` | `MochiCapsule` | Default capsule outline, maintaining half-thickness caps while expanding |
 | `Insets` | `PaddingValues(3.dp)` | Uniform four-edge inset preset |
 | `Thickness` | `3.dp` | Resting thumb thickness while scrolling |
 | `ExpandedThickness` | `8.dp` | Thumb thickness while held for direct manipulation |
@@ -113,7 +119,7 @@ Convenience overloads (`ScrollState` / `LazyListState` / `LazyGridState` / `Lazy
 
 For custom viewport containers that compute or draw scrollbars directly without `ScrollableState` observers:
 
-`MochiScrollIndicatorGeometry` (`@JvmInline value class` packing start and length into a single allocation-free `Long`):
+`MochiScrollIndicatorGeometry` is the position and length of the bar:
 
 | Name | Type / Signature | Description |
 |---|---|---|
@@ -153,13 +159,13 @@ For custom viewport containers that compute or draw scrollbars directly without 
 | `metrics` | `MochiScrollIndicatorMetrics?` | Required | Per-frame viewport, content, and scroll-offset source (`null` skips drawing) |
 | `orientation` | `Orientation` | `Orientation.Vertical` | Main scroll axis |
 | `spec` | `MochiScrollIndicatorSpec` | `MochiScrollIndicatorSpec.Default` | Shape, color, thickness, and inset configuration |
-| `overscroll` | `() -> Float` | `{ 0f }` | Draw-phase overscroll translation in pixels (ignored when reduced motion is active) |
-| `alpha` | `() -> Float` | `{ 1f }` | Draw-phase opacity (`0f..1f`) |
-| `expansion` | `() -> Float` | `{ 0f }` | Draw-phase thickness expansion progress (`0f` = `thickness`, `1f` = `expandedThickness`) |
+| `overscroll` | `() -> Float` | `{ 0f }` | How far it is pulled past the end, in pixels |
+| `alpha` | `() -> Float` | `{ 1f }` | Opacity, `0f..1f` |
+| `expansion` | `() -> Float` | `{ 0f }` | How thick it is, from `thickness` at `0f` to `expandedThickness` at `1f` |
 
 ## Scroll Transition
 
-`Modifier.mochiScrollTransition` mirrors SwiftUI `scrollTransition`: during each lazy item placement, it computes a normalized `phase` relative to the visible viewport bounds and updates the item's hardware `GraphicsLayerScope` in the same frame. Attach it to the outermost composable inside each `LazyColumn`, `LazyRow`, `LazyGrid`, or `Pager` item (ordinary `Column + verticalScroll` containers do not re-place children per scroll frame and are not supported):
+Shrinks, fades or moves items as they enter and leave the screen. Add it to the outermost part of each item in a `LazyColumn`, `LazyRow`, grid or pager. An ordinary `Column` with `verticalScroll` isn't supported:
 
 ```kotlin
 import androidx.compose.foundation.gestures.Orientation
@@ -224,7 +230,7 @@ The `phase` passed to `transition` lies in `-1f..1f`:
 
 ## Stretchy Header
 
-`MochiStretchyHeader` (and the underlying `Modifier.mochiStretchyHeader`) models the elastic hero header from iOS App Store and Apple Music detail screens. Place it as the first item inside a full-bleed or contained scroll container and pair it with `MochiTitleBar` and `mochiScrollEdgeBlur` without recomposition:
+A large image at the top of a detail page, used as the first item of the scrolling content and often paired with `MochiTitleBar`:
 
 ```kotlin
 import androidx.compose.foundation.Image
@@ -295,9 +301,9 @@ Box(Modifier.fillMaxSize()) {
 
 ### Stretch, parallax, and title-bar coordination
 
-- **Downward stretch**: Pulling downward past the top bound anchors the header's top edge to the scroll viewport top (`y = 0`), expands visible height to `height + pull`, and scales `content` uniformly by `(height + pull) / height` around the bottom-center pivot so the bottom edge stays flush with the first row underneath. Under `ProvideMochiOverscroll`, overscroll displacement is read in the same frame from the outer scroll-viewport coordinates without an explicit `overscroll` handle; you can also pass an `overscroll` instance explicitly.
-- **Upward parallax and bottom clipping**: Scrolling upward translates `content` at `parallaxRatio` (`0.5f` half-speed by default) and clips along the header's own bottom edge so shifted imagery does not bleed into the rounded corners or horizontal margins of grouped sections below. Place bottom scrims, titles, or action buttons in `overlay` so they scroll `1:1` at native font size without stretching on pull or clipping during parallax.
-- **Collapse progress across lazy disposal**: `rememberMochiStretchyHeaderState(listState)` (or the `scrollState` overload) exposes overall `state.progress` (`0f` = expanded, `1f` = scrolled past the header bottom) as well as `MochiStretchyHeaderDefaults.barProgress(state, barBottom, fadeSpan)` for floating top bars. Binding the scroll state keeps top-bar progress pinned at `1f` even after the header item scrolls off-screen and is disposed by `LazyColumn`, or when restoring mid-list after rotation.
+- **Grows when pulled**: pulling down at the top enlarges the image without leaving a gap below.
+- **Moves slower when scrolling up**: `parallaxRatio` controls the image's speed. Put titles and buttons in `overlay`, which doesn't grow with the image.
+- **With a top bar**: create the state with `rememberMochiStretchyHeaderState(listState)` and pass `MochiStretchyHeaderDefaults.barProgress(...)` to the bar, which then appears as the image scrolls away.
 
 ### Parameters and defaults
 
@@ -326,7 +332,7 @@ Box(Modifier.fillMaxSize()) {
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `listState` / `scrollState` | `LazyListState` / `ScrollState` | Overload | Host scroll state; the parameterless overload tracks viewport coordinates while attached |
+| `listState` / `scrollState` | `LazyListState` / `ScrollState` | Optional overload | Scroll state of the page. With it, progress stays correct after the image leaves the screen |
 | `headerIndex` | `Int` | `0` | Item index of the header inside `LazyListState` |
 | `state` | `MochiStretchyHeaderState` | Required | Header state read by `barProgress` |
 | `barBottom` | `Dp` | Required | Distance from the scroll container top to the bottom edge of the top bar |
@@ -341,7 +347,7 @@ Box(Modifier.fillMaxSize()) {
 | `BarFadeSpan` | `36.dp` | Default scroll span over which the top-bar title and edge fade ramp in |
 | `state.progress` | `() -> Float` (`0f..1f`) | Parameterless collapse progress lambda (`0f` expanded, `1f` past header bottom) |
 | `state.collapseProgress(collapsedInsetPx: Float = 0f)` | `0f..1f` | Collapse progress accounting for a reserved top inset in pixels |
-| `state.heightPx` / `pullPx` / `scrollPx` | `Float` (px) | Measured resting height, downward pull distance, and upward scroll distance (read in layout or draw only) |
+| `state.heightPx` / `pullPx` / `scrollPx` | `Float` (px) | Original image height, distance pulled down and distance scrolled up |
 
 ## Velocity Blur
 
@@ -366,11 +372,10 @@ LazyColumn(
 }
 ```
 
-### Anisotropic Blur, Dead Zone, and Zero Resting Overhead
+### When it blurs
 
-- **Axis-anisotropic blur above dead-zone velocity**: When `MochiGraphics.blur` is enabled, speed below `deadZoneVelocity` (`650.dp/s`) produces `0.dp` blur so finger-tracked reading never softens text. Above `650.dp/s`, Gaussian blur ramps via `smoothstep` up to `maxBlur` (`6.dp`) at `fullBlurVelocity` (`3600.dp/s`) exclusively along the active scroll axis (`Orientation.Vertical` or `Orientation.Horizontal`, or independently per X/Y axis on the `velocityPxPerSec` overload) using per-axis `1×` / `2×` / `4×` downsampled offscreen layers.
-- **Immediate reset on touch-down and deceleration**: `LazyListState` and `ScrollState` overloads track frame-to-frame pixel travel with asymmetric exponential smoothing (`22ms` rise time constant, `10ms` decay time constant), resetting to `0.dp` blur immediately once movement stops (`isScrollInProgress == false`) or after two consecutive sub-half-pixel frames when a finger catches a fling.
-- **No offscreen layer at rest or without blur support**: Whenever speed is within the dead zone, `enabled` is `false`, `MochiGraphics.blur` is disabled, or `LocalMochiReduceMotion` is active, `mochiVelocityBlur` releases its offscreen `GraphicsLayer` and draws content directly.
+- **Only at speed**: content stays sharp while scrolling slowly. Blur starts above `deadZoneVelocity` and reaches its maximum at `fullBlurVelocity`.
+- **Sharp when stopped**: blur disappears as soon as scrolling stops.
 
 ### Parameters and defaults
 
@@ -389,7 +394,7 @@ LazyColumn(
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `velocityPxPerSec` | `() -> Offset` | Required | Draw-phase 2D velocity callback in pixels per second, mapping `abs(x)` and `abs(y)` independently |
+| `velocityPxPerSec` | `() -> Offset` | Required | Current speed in pixels per second |
 | `enabled` | `Boolean` | `true` | Enables velocity-driven motion blur |
 | `maxBlur` | `Dp` | `MochiVelocityBlurDefaults.MaxBlur` | Peak per-axis blur radius at or above `fullBlurVelocity` |
 | `deadZoneVelocity` | `Dp` | `MochiVelocityBlurDefaults.DeadZoneVelocity` | Minimum per-axis speed (dp per second) required before blur begins |

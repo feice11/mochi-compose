@@ -2,7 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/intensity-slider.md)
 
-`ui.feice.mochi.basic.MochiIntensitySlider` adjusts a single monotonically increasing strength value (such as reasoning effort, effect intensity, or translucency) along a self-contained capsule track, supporting both continuous values and discrete stops. Its geometry, easing curves, and high-intensity shader are extracted from `ModelPickerPowerSliderImpl` in the Codex 26.1013 desktop app. As an in-content control, its track and thumb always render with solid colors regardless of theme liquid glass settings.
+A slider for strength, such as reasoning effort or effect intensity, where further right means stronger. A flowing light appears near the maximum. It can be continuous or split into steps.
+
+For ordinary values such as volume or brightness, use a [slider](slider.md).
 
 ## Usage
 
@@ -83,10 +85,9 @@ Obtain an instance via `MochiIntensitySliderDefaults.colors(...)`:
 
 `highBlue` and `highPurple` use dedicated intensity colors independent of the theme brand color; override them via `MochiIntensitySliderDefaults.colors(highBlue = ..., highPurple = ...)`.
 
-## Geometry and appearance
+## Appearance
 
-- **Track and anti-aliased fill clipping**: Draws a `24dp` G2 continuous-curvature capsule track at `10%` `onSurface` with a `0.5dp` inner border. The filled segment clips via an axis-aligned `clipRect` and draws `trackPath` directly without an offscreen `saveLayer` or even-odd `BlendMode.DstOut` pass. Its right edge tracks the thumb center across the middle of the range and converges linearly to empty at `0f` or full width at `1f`.
-- **Thumb and ticks**: Draws a `28dp` white circular thumb with a `0.5dp` border and a dual-layer `MochiTheme.shadows.contact` / `contactPressed` soft shadow. Tick dots (`4dp`) appear at every stop when `stops >= 2`, or solely at `detent` when continuous; passed ticks use `30%` white and remaining ticks use `50%` `onSurfaceVariant`.
+- With steps, each level has a dot. In continuous mode, only the `detent` position has one.
 
 ## High-intensity visual effects
 
@@ -98,7 +99,7 @@ Above `MochiIntensitySliderDefaults.HighFrom` (`0.5f`), high-intensity effects r
 
 ## Animation lifecycle and fallbacks
 
-- **On-demand frame loop**: Advances per-frame time only while `value > 0.5f` (or an active burst is finishing), the control is enabled and composed, its bounds intersect the visible window, and its enclosing `MochiNavigator` route is neither covered nor mid-transition. Dropping back to `0.5f` or below, setting `enabled = false`, scrolling outside the visible window bounds, covering or transitioning its navigation route, or leaving composition stops frame invalidation, after which the slider no longer redraws.
+- The light effect plays only while the value is above `0.5f` and the slider is enabled and visible, so it uses no power otherwise.
 - **Reduced motion**: When reduced motion is active (`mochiReduceMotion()`, including `LocalMochiReduceMotion`, system accessibility reduced motion, or zero animator duration scale), the high-value gradient renders statically at frame `0` and skips the frame loop, reveal sweep, and particle burst.
 - Skiko uses SkSL for the animated field. AndroidX defaults to AGSL on API 33+. On API 23–32, the field uses GLSL when OpenGL ES 3 is available and `MochiGraphics.glslEnabled` is true. Otherwise it uses a static blue-purple gradient. The drifting stars and particle burst remain visible on both paths.
 

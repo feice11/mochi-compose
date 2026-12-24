@@ -2,11 +2,18 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/scroll-effects.md)
 
-`MochiScrollIndicator`、`mochiScrollTransition`、`MochiStretchyHeader` 与 `mochiVelocityBlur`（`ui.feice.mochi.effect.scroll` 包）用于为滚动容器添加可拖拽滚动指示器、视口边缘子项过渡、下拉拉伸弹性头图与快速甩动单向运动模糊。滚动指示器默认根据当前浅色或深色 `MochiTheme.colorScheme.onSurface` 自动适配对比度，不使用液态玻璃材质；四个能力的逐帧位置、缩放、模糊半径与进度均在布局放置、图形图层或绘制阶段读取，滚动期间不触发重组。开启系统「减弱动态效果」或通过 `LocalMochiReduceMotion` 停用动态时，越界压缩、边缘缩放位移、头图拉伸视差与速度模糊自动关闭，基础滚动与顶栏显隐照常工作。
+给滚动内容添加效果，可以单独使用：
+
+- `Modifier.mochiScrollIndicator`：可以拖动的滚动条。
+- `Modifier.mochiScrollTransition`：列表项进出屏幕时缩小或变淡。
+- `MochiStretchyHeader`：下拉时放大的顶部大图。
+- `Modifier.mochiVelocityBlur`：快速滚动时的模糊。
+
+系统减弱动态效果时，这些动画会自动关闭，滚动本身不受影响。
 
 ## 滚动指示器
 
-`Modifier.mochiScrollIndicator` 参照 UIKit `UIScrollView` 滚动条指标实现，支持任意 `ScrollableState`（并提供 `ScrollState`、`LazyListState`、`LazyGridState`、`LazyStaggeredGridState` 与 `PagerState` 便捷重载），以及无状态几何计算函数 `calculateMochiScrollIndicator` 和纯绘制修饰符 `Modifier.drawMochiScrollIndicator`。将其挂在静止视口修饰符上（对于 `verticalScroll` / `horizontalScroll` 置于滚动修饰符之前，不要挂在随内容平移的子层上）：
+`Modifier.mochiScrollIndicator` 可以用于 `LazyColumn`、网格、分页和普通滚动内容。普通滚动内容要把它放在 `verticalScroll` 之前，否则滚动条会跟着内容移走：
 
 ```kotlin
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,10 +45,9 @@ LazyColumn(
 
 ### 绘制与交互机制
 
-- **G2 胶囊与自动显隐**：指示器默认采用 `MochiCapsule` G2 连续曲率胶囊绘制（静止粗细 `3.dp`，距视口贴靠边与轨道首尾各留 `3.dp`；竖向位于阅读方向末端，横向位于底部）。可见比例 `viewport / content > 0.99` 时不显示；开始滚动或发生越界时立即显现（`fadeInMillis = 0`），停止滚动保持 `1000ms` 后在 `250ms` 内淡出，淡出途中再次滚动会从当前不透明度反向淡入。完全淡出后不再读取滚动度量，列表静止时不产生重绘。
-- **橡皮筋越界压短与拖拽联动**：传入与滚动容器共享的 `overscroll`（或通用重载的 `overscrollEffect`）后，越界拉动会将胶囊贴靠在拉伸端，并随真实越界像素将长度压短至不低于 `MochiScrollIndicatorDefaults.MinimumOverscrollLength`（`7.dp`）。长按拖拽滑块越过两端时，指针像素直接送入 `overscrollEffect.applyToScroll`，内容跟手拉伸，松手后弹簧回弹。
-- **仅占滑块热区的长按变粗与增量拖拽（`draggable = true`）**：仅在可见滑块及其外扩 `dragHitSlop`（`12.dp`）范围内于 `PointerEventPass.Initial` 预留按下事件，空白轨道不拦截列表点击；未满 `250ms` 就移动手指时，手势交还给列表滚动。按满阈值后触发 `haptics.longPress()` 反馈，滑块用 `Control` 弹簧展宽至 `8.dp`，随后按 `pointerDelta * content / track` 增量映射滚动距离。未测量行修正预估总长时只影响之后的移动，手指不动时内容不跳。松手后滑块用 `Settle` 收回原粗细。
-- **行高累加精确度量**：`LazyListState` 与 `LazyGridState` 将滚过的每一行（列表每项、网格同行最大主轴尺寸）缓存为有序前缀和，已滚过的区间是精确值；跳页或快速惯性跳过的未测量区间仅局部插入估算间隙，检测到条目总数、间距或键值变化（筛选 / 重排）时自动重置。
+- **自动隐藏**：滚动时出现，停止一秒后消失。内容没有超出屏幕时不显示。
+- **拉过头时变短**：传入与滚动内容共用的 `overscroll`，滚动条会在拉到尽头时变短。
+- **可以拖动**：设置 `draggable = true` 后，按住滚动条片刻即可拖动，适合很长的列表。点击滚动条以外的地方不受影响。
 
 ### 参数与默认值
 
@@ -72,7 +78,7 @@ LazyColumn(
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `shape` | `Shape` | `MochiScrollIndicatorDefaults.Shape` | 滑块轮廓形状（默认 `MochiCapsule` G2 连续胶囊） |
+| `shape` | `Shape` | `MochiScrollIndicatorDefaults.Shape` | 滑块轮廓形状（默认 `MochiCapsule`胶囊） |
 | `color` | `Color` | `Color.Unspecified` | 指示器颜色；为 `Color.Unspecified` 时解析为 `MochiTheme.colorScheme.onSurface` 乘以 `MochiScrollIndicatorDefaults.Alpha` |
 | `thickness` | `Dp` | `MochiScrollIndicatorDefaults.Thickness` | 常规滚动时的指示器粗细 |
 | `expandedThickness` | `Dp` | `MochiScrollIndicatorDefaults.ExpandedThickness` | 长按抓住直接拖拽时的展宽粗细 |
@@ -93,7 +99,7 @@ LazyColumn(
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| `Shape` | `MochiCapsule` | 默认 G2 连续胶囊轮廓，展宽过程中始终保持半圆端头 |
+| `Shape` | `MochiCapsule` | 默认胶囊轮廓，展宽过程中始终保持半圆端头 |
 | `Insets` | `PaddingValues(3.dp)` | 四边等距内缩快捷值 |
 | `Thickness` | `3.dp` | 常规滚动时的指示器粗细 |
 | `ExpandedThickness` | `8.dp` | 长按抓住直接操控时的指示器粗细 |
@@ -113,7 +119,7 @@ LazyColumn(
 
 面向无需挂载 `ScrollableState` 监听器、自行按帧计算或绘制滚动条的自定义视口容器：
 
-`MochiScrollIndicatorGeometry`（`@JvmInline value class`，将主轴起点与长度打包为单个零分配 `Long`）：
+`MochiScrollIndicatorGeometry` 表示滚动条的位置和长度：
 
 | 名称 | 类型 / 签名 | 说明 |
 |---|---|---|
@@ -153,13 +159,13 @@ LazyColumn(
 | `metrics` | `MochiScrollIndicatorMetrics?` | 必填 | 按帧读取的视口、内容总长与滚动偏移度量源（为 `null` 时跳过绘制） |
 | `orientation` | `Orientation` | `Orientation.Vertical` | 主滚动轴向 |
 | `spec` | `MochiScrollIndicatorSpec` | `MochiScrollIndicatorSpec.Default` | 形状、颜色、粗细与内缩边距配置 |
-| `overscroll` | `() -> Float` | `{ 0f }` | 绘制阶段读取的越界平移像素（开启减弱动态效果时自动忽略） |
-| `alpha` | `() -> Float` | `{ 1f }` | 绘制阶段读取的不透明度（`0f..1f`） |
-| `expansion` | `() -> Float` | `{ 0f }` | 绘制阶段读取的粗细展宽进度（`0f` 对应 `thickness`，`1f` 对应 `expandedThickness`） |
+| `overscroll` | `() -> Float` | `{ 0f }` | 拉过头的距离，单位是像素 |
+| `alpha` | `() -> Float` | `{ 1f }` | 不透明度，`0f..1f` |
+| `expansion` | `() -> Float` | `{ 0f }` | 变粗的程度，`0f` 是 `thickness`，`1f` 是 `expandedThickness` |
 
 ## 滚动过渡
 
-`Modifier.mochiScrollTransition` 参照 SwiftUI `scrollTransition` 设计：在懒加载列表项每次放置时计算其相对于视口可见范围的越界相位 `phase`，并在同一帧更新硬件图形图层属性。将该修饰符挂在 `LazyColumn`、`LazyRow`、`LazyGrid` 或 `Pager` 子项的最外层组件上（不支持不会逐帧重新放置子项的普通 `Column + verticalScroll`）：
+让列表项在进出屏幕时缩小、变淡或移动。把它加在 `LazyColumn`、`LazyRow`、网格或分页的每一项最外层，普通的 `Column` 加 `verticalScroll` 不支持：
 
 ```kotlin
 import androidx.compose.foundation.gestures.Orientation
@@ -224,7 +230,7 @@ LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
 
 ## 弹性头图
 
-`MochiStretchyHeader`（及底层修饰符 `Modifier.mochiStretchyHeader`）参照 iOS App Store 与 Apple Music 详情页头图设计，作为全屏或局部滚动容器的首项放置，与 `MochiTitleBar` 和 `mochiScrollEdgeBlur` 联动时不触发重组：
+详情页顶部的大图，作为滚动内容的第一项使用，可以配合 `MochiTitleBar`：
 
 ```kotlin
 import androidx.compose.foundation.Image
@@ -295,9 +301,9 @@ Box(Modifier.fillMaxSize()) {
 
 ### 拉伸、视差与顶栏联动
 
-- **下拉越界放大**：在顶部向下拉动越界时，头图顶边锚定在滚动视口顶边（`y = 0`），可见高度随越界距离实时增至 `height + pull`，背景 `content` 以底边水平中心为原点等比放大 `(height + pull) / height`，底边始终紧贴下方列表首行而不留缝隙。在应用根部已包裹 `ProvideMochiOverscroll` 的情况下，组件会自动从滚动视口外框坐标差同帧读取越界像素位移，无需手动透传 `overscroll`；也可显式传入 `overscroll` 实例。
-- **上滑视差与底边裁切**：向上正常滚动时，背景层按 `parallaxRatio`（默认 `0.5f` 半速）滞后上移，并在头图自身槽位底边裁切，不会渗入下方分组卡片的圆角外侧或左右边距。文字标题、暗角遮罩或操作按钮要叠在头图底部时放入 `overlay` 插槽，按 `1:1` 原始字号随列表移动，不随下拉放大拉伸，也不受上滑视差裁切。
-- **折叠进度与回收保持**：`rememberMochiStretchyHeaderState(listState)`（或 `scrollState` 重载）暴露整体折叠进度 `state.progress`（`0f` = 展开，`1f` = 滚过头图底边）以及面向浮动顶栏的 `MochiStretchyHeaderDefaults.barProgress(state, barBottom, fadeSpan)`。绑定列表状态后，即使头图项在长列表中滚出屏幕被销毁回收，或屏幕旋转后直接在列表半中间恢复，顶栏进度仍保持为 `1f`。
+- **下拉放大**：在页面顶部下拉时，图片会放大，下方不会露出空隙。
+- **上滑时移动较慢**：图片的移动速度由 `parallaxRatio` 控制。标题和按钮放在 `overlay` 里，它们不会跟着放大。
+- **配合顶栏**：用 `rememberMochiStretchyHeaderState(listState)` 创建状态，再把 `MochiStretchyHeaderDefaults.barProgress(...)` 传给顶栏，图片滚走后顶栏会逐渐显示。
 
 ### 参数与默认值
 
@@ -326,7 +332,7 @@ Box(Modifier.fillMaxSize()) {
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `listState` / `scrollState` | `LazyListState` / `ScrollState` | 可选重载 | 绑定的宿主滚动状态；无参重载仅依赖头图挂载期间的实测视口坐标 |
+| `listState` / `scrollState` | `LazyListState` / `ScrollState` | 可选重载 | 页面的滚动状态。传入后，图片滚出屏幕时进度仍然准确 |
 | `headerIndex` | `Int` | `0` | `LazyListState` 重载中头图所在的列表项索引 |
 | `state` | `MochiStretchyHeaderState` | 必填 | `barProgress` 读取的头图状态实例 |
 | `barBottom` | `Dp` | 必填 | 顶栏下沿距滚动容器顶边的距离 |
@@ -341,7 +347,7 @@ Box(Modifier.fillMaxSize()) {
 | `BarFadeSpan` | `36.dp` | 顶栏标题与滚动边缘渐隐在头图收起末尾的默认过渡距离 |
 | `state.progress` | `() -> Float`（`0f..1f`） | 无参折叠进度回调（`0f` 为展开，`1f` 为滚过头图底边） |
 | `state.collapseProgress(collapsedInsetPx: Float = 0f)` | `0f..1f` | 扣除顶部预留像素高度后的折叠进度 |
-| `state.heightPx` / `pullPx` / `scrollPx` | `Float`（px） | 实测基准高度、当前下拉拉伸量与向上滚动距离（仅限布局或绘制阶段读取） |
+| `state.heightPx` / `pullPx` / `scrollPx` | `Float`（px） | 图片原来的高度、下拉的距离和上滑的距离 |
 
 ## 速度感应运动模糊
 
@@ -366,11 +372,10 @@ LazyColumn(
 }
 ```
 
-### 各向异性模糊、速度死区与静止零开销
+### 什么时候模糊
 
-- **越过死区的轴向各向异性模糊**：开启 `MochiGraphics.blur` 时，滚动速度低于 `deadZoneVelocity`（`650.dp/s`）时模糊半径恒为 `0.dp`，保证慢速跟手浏览不发虚。超过 `650.dp/s` 后，按 `smoothstep` 在 `fullBlurVelocity`（`3600.dp/s`）处渐增至 `maxBlur`（`6.dp`），仅沿当前滚动轴向（`Orientation.Vertical` 或 `Orientation.Horizontal`；自定义 `velocityPxPerSec` 重载则按 X/Y 分量独立映射）执行分轴 `1×` / `2×` / `4×` 降采样离屏模糊。
-- **按停与减速时立即恢复清晰**：`LazyListState` 与 `ScrollState` 重载采用非对称指数平滑（上升时间常数 `22ms`、衰减时间常数 `10ms`）追踪帧间像素位移，一旦滚动停止（`isScrollInProgress == false`）或手指按停后连续两帧位移不足 `0.5px`，模糊半径立即归零至 `0.dp`。
-- **静止或不支持模糊时不用离屏层**：处于速度死区内、`enabled = false`、`MochiGraphics.blur` 为 `false`，或开启 `LocalMochiReduceMotion` 时，`mochiVelocityBlur` 释放离屏 `GraphicsLayer`，直接绘制原内容。
+- **只在快速滚动时出现**：慢慢滑动时内容保持清晰。速度超过 `deadZoneVelocity` 后逐渐模糊，在 `fullBlurVelocity` 达到最大。
+- **停下立即清晰**：滚动停止或手指按停后，模糊马上消失。
 
 ### 参数与默认值
 
@@ -389,7 +394,7 @@ LazyColumn(
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `velocityPxPerSec` | `() -> Offset` | 必填 | 绘制阶段读取的二维像素速度回调（px/s），独立映射 `abs(x)` 与 `abs(y)` |
+| `velocityPxPerSec` | `() -> Offset` | 必填 | 当前速度，单位是像素每秒 |
 | `enabled` | `Boolean` | `true` | 是否启用速度感应运动模糊 |
 | `maxBlur` | `Dp` | `MochiVelocityBlurDefaults.MaxBlur` | 达到或超过 `fullBlurVelocity` 时的各轴峰值模糊半径 |
 | `deadZoneVelocity` | `Dp` | `MochiVelocityBlurDefaults.DeadZoneVelocity` | 触发各轴模糊的最小速度死区（每秒 dp） |

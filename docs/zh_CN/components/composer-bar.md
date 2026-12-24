@@ -2,12 +2,12 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/composer-bar.md)
 
-`ui.feice.mochi.basic.MochiComposerBar` 用于在聊天、评论或对话助手页面底部固定多行增高输入框、`+` 附件展开按钮与发送动作。支持引用回复横幅、待发送附件预览行，以及发送键与次要动作之间的弹簧切换。
+聊天、评论或对话助手页面底部的输入栏，包含输入框、「+」按钮和发送按钮。普通表单用[文字输入](textfield.md)。
 
-- **同心增高胶囊与液态玻璃**：中心输入容器单行最小高度 `42.dp`，连续曲率圆角半径固定为 `21.dp`（单行时是 G2 胶囊；换行、出现引用回复横幅 `replyBanner` 或附件行 `attachmentsRow` 时经 `mochiAnimateHeight` 增高为同心连续圆角矩形）。主题启用控件或底栏液态玻璃且有可用的 `backdrop`（如放在 `MochiToolbarScaffold` 中）时，输入胶囊与左侧展开圆钮实时折射下方滚动的气泡，前景按背景调整对比度；纯色模式下为无描边的实色底栏表面。
-- **底部对齐与焦点互斥**：左、右 `38.dp` 圆形按钮与输入胶囊底部对齐，保留 `2.dp` 光学基线内缩；单行时与 `42.dp` 胶囊中心重合，多行时停在左下和右下角。点击左侧 `+` 圆钮时，图标按 `MochiMotionTokens.Control` 旋转 `45°` 变为 `×`，同时收起软键盘并展开底部 `attachmentTray`；输入框获焦或按系统返回键时收起已展开的附件面板。
-- **IME 组合态保护与发送按钮切换**：Android 上内部包了 `ProvideMochiTextToolbar`（横向胶囊选词菜单；桌面端保持宿主选词菜单），并在中文拼音等 IME 组合态下保持选区正确。`canSend` 为 `true` 时，右侧槽位通过 `MochiBlurCrossfade` 与 `MochiMotionTokens.Pop` 弹簧切换为主色上箭头发送圆钮，点击或按软键盘「发送」时触发确认触感并执行 `onSend`；不可发送时切换为 `secondaryAction`（如语音按钮）或 `0.38f` 透明度的禁用发送圆钮。
-- **引用回复横幅**：提供 `MochiComposerReplyBanner`，包含左侧 `3.dp` 主色竖条、发送者与摘要文案，以及右侧取消引用按钮。
+- 输入多行时自动变高。
+- 点「+」会收起键盘并展开附件面板，再次输入或按返回键收起。
+- 可以发送时显示发送按钮，不能发送时可以换成语音等其他按钮。
+- 回复某条消息时，用 `MochiComposerReplyBanner` 在输入框上方显示引用内容。
 
 ## 基本用法
 
@@ -146,7 +146,7 @@ MochiToolbarScaffold(
 |---|---|---|
 | `ButtonSize` | `38.dp` | 左右两侧圆形展开按钮与发送按钮直径。 |
 | `PlatterMinHeight` | `42.dp` | 中心输入容器单行最小高度。 |
-| `PlatterCornerRadius` | `21.dp` | 中心输入容器固定 G2 连续圆角半径（`PlatterMinHeight / 2`）。 |
+| `PlatterCornerRadius` | `21.dp` | 中心输入容器固定 圆角半径（`PlatterMinHeight / 2`）。 |
 | `BannerInset` | `6.dp` | 引用回复横幅距输入胶囊边缘的同心内缩（内圆角 `15.dp`）。 |
 | `HorizontalPadding` | `12.dp` | 输入坞整体左右内边距。 |
 | `VerticalPadding` | `8.dp` | 输入坞整体上下内边距。 |

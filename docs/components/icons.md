@@ -2,11 +2,11 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/icons.md)
 
-`ui.feice.mochi.icons.MochiLucideIcon` renders vector icons from the bundled 2,170-icon Lucide catalog across toolbars, buttons, navigation items, and list rows (shipped in the standalone `mochi-icons` module, while icon override hooks and symbol context locals live in `ui.feice.mochi.theme` inside `mochi-compose`).
+Show icons by name, with 2,170 [Lucide](https://lucide.dev/icons) icons built in. Add the separate `mochi-icons` module to use them.
 
-`mochi-icons` bundles the full [Lucide](https://lucide.dev) 1.86.0 icon set (ISC license): 2,170 vector stroke icons on a `24×24` grid, calibrated to a `1.5dp` base stroke width. Three styles are available (`Outline`, `Filled`, `Sharp`), with ink-area optical normalization, stroke width scaling via `LocalMochiSymbolWeight`, and stroke-and-fill draw-in animation via `LocalMochiIconDraw`. Legacy `MochiIonicon`, `rememberMochiIonicon`, and `MochiIonicons` entry points (including historical Ionicons names and `-outline` / `-sharp` suffixes) remain binary- and source-compatible aliases.
+Use `MochiLucideIcon` in new code. Each icon comes in outline, filled and sharp styles. The older `MochiIonicon` and its icon names still work.
 
-AndroidX and Skiko use the same components and coordinates. On desktop, omit the `Context` argument from the methods listed below, for example `MochiLucide.catalog()`, `MochiLucide.vector("heart")` and `MochiLucide.preload()`. The desktop JAR includes the icon data.
+Usage is the same on every platform, except for methods that take a `Context`: desktop leaves that parameter out, for example `MochiLucide.vector("heart")`.
 
 ```kotlin
 dependencies {
@@ -57,7 +57,7 @@ Draws a built-in Lucide icon (legacy alias: `MochiIonicon`). If `name` does not 
 
 ### `rememberMochiLucideIcon`
 
-Resolves and remembers an `ImageVector?` in composition (legacy alias: `rememberMochiIonicon`). Queries `LocalMochiIconProvider.current` first if one is installed (skipping recursive self-queries when `MochiLucide.Provider` itself is installed), falling back to the built-in Lucide store when the provider returns `null`.
+Gets an icon by name, or `null` if there is none. If you provided your own icons with `ProvideMochiIcons`, those come first.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -79,7 +79,7 @@ The `MochiLucide` singleton exposes non-composable catalog inspection, search, v
 | `search` | `fun search(catalog: List<MochiIconInfo>, query: String): List<MochiIconInfo>` | Performs case-insensitive multi-term AND matching across `name`, English `tags`, and Chinese `keywordsZh`. |
 | `preload` | `suspend fun preload(context: Context)` | Warms the raw path table, alias map, and bilingual search index on `Dispatchers.IO`. |
 
-The legacy `MochiIonicons` facade prioritizes `@ion:` compatibility overrides and exposes `Version`, `catalog`, `exists`, `vector`, `search`, and `preload` alongside `MochiIonicon`, `rememberMochiIonicon`, and `MochiIoniconDefaults` (without `Provider` or `resolveName`).
+`MochiIonicons`, used by older code, still finds icons by their old names. Use `MochiLucide` in new code.
 
 `MochiIconInfo` describes a single catalog entry:
 
@@ -140,13 +140,13 @@ The example app's Icons screen groups all 2,170 entries alphabetically with a sc
 
 Programmatically, `MochiLucide.search(catalog, query)` splits whitespace-separated terms, requires every term to match, and ranks results into four tiers: exact name match, name prefix, name substring, and English tag prefix or Chinese keyword substring, breaking ties alphabetically.
 
-Path data ships as an ~498 KiB text asset (`lucide.txt`), indexed into line offsets on first access, parsed lazily per icon, and cached in a 1024-entry LRU cache keyed by resolved entry name, style, stroke scale, and `optical`. Call `MochiLucide.preload(context)` from a background coroutine at app startup to warm the path table, alias table, and search index before the first screen renders.
+Icons are read on first use. To show the first screen sooner, call `MochiLucide.preload(context)` in a background coroutine after the app starts.
 
 ## Custom Icon Providers and Draw-In Animation
 
-Wrap the root theme in `ProvideMochiIcons(provider)` so `rememberMochiLucideIcon` and `MochiLucideIcon` query `provider.resolve(name, style == MochiIconStyle.Filled)` first, replacing icons by name across the app without touching call sites and falling back to built-in Lucide icons whenever `resolve` returns `null`. Passing `ProvideMochiIcons(MochiLucide.Provider)` also routes core `mochi-compose` component slots (`MochiSearchBar`, `MochiBackButton`, `MochiBrowserSheet`, etc.) to `mochi-icons` vectors.
+To use your own icons, add `ProvideMochiIcons(provider)` at the root and return `null` for any you don't supply to keep the built-in ones. With `MochiLucide.Provider`, icons inside components such as the search bar and back button also come from `mochi-icons`.
 
-When an ancestor provides `LocalMochiIconDraw` (such as `MochiDialog(icon = ...)`), `MochiLucideIcon` progressively trims stroke paths across `[0f, 0.85f]` (staggering stroke starts up to `0.35f`) and fades in fill paths across `[0.6f, 1f]` (or `[0f, 1f]` when the icon has no stroke segments), updating only `VectorConfig` trim and alpha values per frame without rebuilding vector paths. Use `Outline` icons such as `"triangle-exclamation-point"` in dialog headers so the stroke tracing is clearly visible; custom vector icons can read `LocalMochiIconDraw.current` to match the same entrance timing.
+In the `icon` slot of `MochiDialog`, icons are drawn stroke by stroke. Outline icons such as `"triangle-exclamation-point"` show it best. Your own icons can read `LocalMochiIconDraw.current` to do the same.
 
 ## Anti-Patterns
 

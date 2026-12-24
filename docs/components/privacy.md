@@ -2,9 +2,11 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/privacy.md)
 
-`Modifier.mochiPrivacy`, `MochiPrivacyBox`, `Modifier.mochiPrivacyOnBackground`, and `MochiPrivacyScreen` (`ui.feice.mochi.effect.privacy`) mask text, images, list rows, cards, or full screens, and can automatically cover an entire page when the app moves to the background.
+Hides sensitive content such as balances, phone numbers and photos until it is tapped. While hidden, the original is not drawn on screen, can't be recovered from a screenshot, and isn't read by screen readers.
 
-Once settled in the hidden state, original content pixels are never drawn to the screen canvas. Masks are synthesized exclusively from an offscreen low-resolution grid capped at `16×16` cells (with each cell spanning at least `14.dp`) and pre-filtered with multi-pass Gaussian smoothing. Boosting screenshot contrast, applying deconvolution, or sampling pixels cannot recover the underlying text or details. While hidden, descendant accessibility semantics are cleared, and `MochiPrivacyBox` / `MochiPrivacyScreen` disable text selection and copy even inside an outer `SelectionContainer`.
+- Hide a small piece of content: `Modifier.mochiPrivacy`.
+- When the content could be selected and copied: `MochiPrivacyBox`.
+- Hide the whole page when the app goes to the background: `MochiPrivacyScreen`. For just one area, use `Modifier.mochiPrivacyOnBackground`.
 
 ## Usage
 
@@ -78,12 +80,12 @@ MochiPrivacyBox(
 
 | Style | Appearance | Interruptible Spring Transition |
 |---|---|---|
-| `MochiPrivacyStyle.Particles` | Default style modeled after Telegram spoilers. Sparse fine particles perform independent slow random walks with fade-in / fade-out respawn lifecycles. Text and inline UI render monochrome particles matching the content ink without a background box; photos and opaque media render a smooth deep-blurred color backdrop topped with light particles. | Expands from the tap point, pushing and scattering particles outward as they shrink and fade out; gathers back when re-hidden. |
+| `MochiPrivacyStyle.Particles` | Default. Tiny drifting particles, in a color close to the text, or over a blurred background on images | Spreads out from where you tap, and gathers again when hidden |
 | `MochiPrivacyStyle.Frosted` | Evaluates 4-tap cubic B-spline interpolation, vibrancy boost, and triangular anti-banding dither over the Gaussian-preblurred low-resolution grid, producing smooth frosted glass with no grid blocks, no color banding, and no glyph detail. | Uniformly retracts the optical Gaussian blur radius from `24.dp` down to `0.dp` as content focuses into clarity; blurs back out when re-hidden. |
 | `MochiPrivacyStyle.Redacted` | Covers the shape with an opaque continuous-corner block derived from the theme surface without reading any color from the underlying content. | Wipes open horizontally from the leading edge (left-to-right in LTR, right-to-left in RTL) like erasing a strip; wipes back across when re-hidden. |
 
-- **Macro cell floor**: Each sampled color cell spans at least `MochiPrivacyDefaults.MinSampleCellSize` (`14.dp`), capped at `16×16` cells, followed by 64-step channel quantization and multi-pass separable Gaussian-approximate smoothing. Empty trailing cells on short text are equalized toward mean coverage so character counts and line lengths do not leak.
-- **Interruptible springs**: Setting `hidden = false` animates with `MochiMotionTokens.Page` (`0.42s`, critically damped); setting `hidden = true` animates with `MochiMotionTokens.Settle` (`0.28s`, critically damped). Mid-flight taps preserve current progress and spring velocity. During `Particles` scatter and `Redacted` side-wipe transitions, original content in the covered region is masked to zero alpha.
+- **Nothing to recover**: only a little color information is used while hidden, so the length of the text isn't visible and a screenshot can't be restored.
+- **Switch at any time**: the animation can be reversed mid-way, and parts not yet revealed never show early.
 - **Reduced motion**: When system animations are disabled or `LocalMochiReduceMotion` is `true`, state changes settle immediately and particles render a static frame with no frame loop.
 
 ## Auto-Masking in Background and Platform Boundaries
@@ -92,15 +94,14 @@ MochiPrivacyBox(
 
 | Platform / API | UI Masking Timing | Recents Thumbnail and Screenshot Boundaries |
 |---|---|---|
-| Android 13+ (API 33+) | Masks synchronously on `Lifecycle.Event.ON_PAUSE` without waiting for a spring, reveals on `ON_RESUME` using the active style's spring transition, and pauses the particle loop after `ON_STOP`. | `MochiRecentsPolicy.Auto` (default) and `RecentsOnly` call `Activity.setRecentsScreenshotEnabled(false)` so the system Recents overview omits the live page thumbnail while normal foreground screenshots remain allowed. `SecureWindow` additionally blocks foreground screenshots and screen recording. |
-| Android 6.0–12L (API 23–32) | Same immediate `ON_PAUSE` masking and invalidation, keeping split-screen unfocused windows and the first resumed frame masked. | `setRecentsScreenshotEnabled` is unavailable before API 33, and WindowManager may snapshot the previous buffer before an `onPause` frame commits. `Auto` (default) applies `FLAG_SECURE` while active to prevent cleartext Recents thumbnails (which also blocks foreground screenshots on that screen). Pass `RecentsOnly` if foreground screenshots must remain enabled on API 23–32 (Recents redraw is then best-effort). |
-| Desktop (Skiko, Alpha) | Observes `WindowInfo.isWindowFocused`: losing focus or minimizing switches immediately to a static mask with zero background CPU/GPU frame ticks, and regaining focus reveals smoothly. | OS task-switcher thumbnails on desktop are managed by the host window manager; `MochiRecentsPolicy` performs no native window-flag calls on desktop. |
+| Android 13+ | The page is hidden immediately and shown again on return | By default no page thumbnail is shown, and screenshots still work in the foreground. With `SecureWindow`, screenshots and recordings are blocked too |
+| Android 6–12L | Same as above | By default screenshots of the page are blocked as well, because the system can't hide the thumbnail on its own. To allow screenshots, pass `RecentsOnly`, but the thumbnail isn't guaranteed to be hidden |
+| Desktop (Alpha) | Hidden when the window loses focus or is minimized, and shown again when it regains focus | The operating system controls thumbnails in the task view, so `MochiRecentsPolicy` has no effect |
 
-## Rendering Pipeline and Performance
+## Performance
 
-- **Shader tiers**: Android 13+ hardware canvases use AGSL `RuntimeShader`; OpenGL ES 3 devices on Android 10–12L (or with `MochiGraphics.forceGlsl`) use GLSL hardware buffers; Desktop uses SkSL; Android 6.0–9, `MochiGraphicsLevel.Mid`, and software canvases fall back to native `Canvas` batch point drawing and high-quality filtered bitmaps backed by pre-allocated `FloatArray` buffers (zero per-frame heap allocations).
-- **Cached low-res sampling**: Offscreen `48×48` capture and `<= 16×16` pre-smoothed buffer generation run once on initial hide, size change, or theme change. Particle motion updates only float uniforms without re-recording child content.
-- **Offscreen culling and particle caps**: The frame loop runs only when `style == MochiPrivacyStyle.Particles`, the node is hidden or mid-transition, `boundsInWindow()` is non-empty (inside the visible viewport), the host is active, and reduced motion is off. Particle spacing widens sub-linearly on large areas and obeys `MaxParticleCount` (`1800`); the Canvas fallback caps each node at `MaxFallbackParticles` (`220`) particles.
+- **Older devices**: Android 6–9 show fewer particles and simpler animation. Content is hidden just as well.
+- **Battery**: particles stop when they are off screen, when the content is shown, or when the app is in the background.
 
 ## Parameters
 
@@ -149,7 +150,7 @@ MochiPrivacyBox(
 | Name | Value | Description |
 |---|---|---|
 | `CornerRadius` | `8.dp` | Default corner radius for privacy masks. |
-| `Shape` | `MochiRoundedRectangle(8.dp)` | Default G2 continuous-corner mask shape. |
+| `Shape` | `MochiRoundedRectangle(8.dp)` | Default mask shape. |
 | `MinSampleCellSize` | `14.dp` | Minimum width and height of each low-resolution sampled color cell. |
 | `MaxSampleGrid` | `16` | Maximum macro grid cells per axis (at most `16×16`). |
 | `MaxParticleCount` | `1800` | Logical particle threshold above which shader particle spacing widens on large surfaces. |

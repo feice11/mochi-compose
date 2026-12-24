@@ -2,7 +2,14 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/popover.md)
 
-`MochiPopoverButton` 与 `MochiPopoverBox`（`ui.feice.mochi.basic` 包）用于在触发控件旁弹出自定义浮层面板、操作确认（`MochiConfirmationDialogBox`、`MochiConfirmationDialog`）、气泡提示（`MochiTipCard`、`MochiTipPopover`）或环形轮盘菜单（`MochiRadialMenu`）而无需跳转新页面。按钮锚定弹出层与[下拉菜单](dropdown.md)共用同一套水滴托盘形变引擎，非按钮锚定弹出层按 `motion` 的空间弹簧展开并在越过 `motion.contentAt` 后显影内容；主题开启菜单玻璃（`MochiTheme.materials.menuGlass`，解析为 `menu ?: bar`）且存在背景采样源时，面板自动渲染为液态玻璃表面。
+从按钮或其他内容旁边弹出一小块界面，不离开当前页面。按用途选择：
+
+- 放自定义内容，例如简单的调节：`MochiPopoverButton`。旁边不是按钮时用 `MochiPopoverBox`。
+- 请用户确认操作：`MochiConfirmationDialogBox` 从按钮旁边弹出，`MochiConfirmationDialog` 从屏幕底部弹出。
+- 介绍新功能：`MochiTipCard` 放在页面里，`MochiTipPopover` 指向某个按钮。
+- 单手快速选择：`MochiRadialMenu` 环形菜单。
+
+只有一列选项时用[下拉菜单](dropdown.md)，内容较多时用[底部面板](sheet.md)。
 
 ## 弹出层
 
@@ -41,8 +48,8 @@ MochiPopoverButton(
 
 ### 组件选型与渲染行为
 
-- **按钮触发优先用 `MochiPopoverButton`**：触发按钮与弹出面板是同一个组件，与[下拉菜单](dropdown.md)共用底层 `DropdownCore`，带按压放大、指尖柔光、按钮底色向面板过渡融色、水滴与托盘的弹簧开合及面板外橡皮筋牵引。面板承载任意 `ColumnScope` 内容并按内容尺寸展开，内部滑块、滚筒选择器或横向列表拖动时面板让出手势。`behavior.openMode = MochiOpenMode.Cover` 时面板直接覆盖按钮位置展开。
-- **使用不透明按钮底色**：菜单打开期间原位按钮隐藏，由浮层内的克隆按钮与底部面板投影接管。半透明按钮色会让面板阴影从按钮区域透出；在卡片内放置浅灰按钮时，请先将填充色合成到卡片底色上：`MochiDefaults.fill().compositeOver(MochiDefaults.groupedContainer())`。未预先合成的半透明按钮色会由引擎作为后备合成到不透明 `panelColor` 上。
+- **旁边是按钮时用 `MochiPopoverButton`**：它把按钮和面板做成一个组件，可以放任意内容，大小跟随内容。面板里的滑块和滚轮可以正常拖动。
+- **按钮使用不透明的颜色**：半透明的按钮打开时会透出面板的阴影。卡片里的浅灰按钮可以用 `MochiDefaults.fill().compositeOver(MochiDefaults.groupedContainer())`。
 - **阴影时机**：面板投影仅随展开进度渐显，按住未展开的按钮与静态按钮本身都不带阴影。
 - **非按钮锚点使用 `MochiPopoverBox`**：仅用于锚点并非按钮的场景（如程序主动弹出的引导气泡或自定义状态组件）。由于锚点由外部自行绘制，`MochiPopoverBox` 不接管锚点按压形变：
   - 默认在锚点下方展开，下方空间不足且上方更宽裕时自动翻至上方；水平方向按 `align` 对齐锚点并夹入屏幕边距；内容高度超出安全区时自动支持垂直滚动，点击面板外侧或按返回键收起。
@@ -64,7 +71,7 @@ MochiPopoverButton(
 | `contentPadding` | `PaddingValues` | `PaddingValues(MochiPopoverDefaults.ContentPadding)` | 面板内容内边距（默认四边 `16.dp`） |
 | `colors` | `MochiDropdownColors` | `MochiDropdownDefaults.dropdownColors()` | 按钮与面板配色（`buttonColor` / `buttonContentColor` 作用于按钮，`panelColor` / `panelContentColor` 作用于面板） |
 | `behavior` | `MochiDropdownBehavior` | `MochiDropdownDefaults.behavior()` | 展开模式（`Detach` / `Cover`）、触发方式、按压样式与对齐方式 |
-| `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | 融球半径、G2 曲率平滑度、果冻拉伸与橡皮筋参数 |
+| `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | 圆角平滑程度、按钮与面板相连的范围和拖动时的拉伸幅度 |
 | `motion` | `MochiMotion` | `MochiTheme.motionScheme.menu` | 开合与内容显影动画配置 |
 | `buttonPadding` | `PaddingValues` | `MochiDropdownDefaults.ButtonPadding` | 触发按钮内容内边距 |
 | `buttonMinHeight` | `Dp` | `MochiDropdownDefaults.ButtonMinHeight` | 触发按钮最小高度（`48.dp`） |
@@ -135,8 +142,8 @@ MochiConfirmationDialog(
 )
 ```
 
-- **按钮弹出形态（`MochiConfirmationDialogBox`）**：运行在菜单引擎上（默认面板宽度 `MochiConfirmationDialogDefaults.PopoverWidth = 270.dp`，默认水平居中对齐 `MochiAlign.Center`）。`title` 与 `message` 作为顶部说明显示在选项上方（手指滑在说明区不触发选中），按下按钮后可直接滑到操作项松手执行，且自动过滤 `MochiDialogActionRole.Cancel` 项（点击面板外侧即取消）。
-- **无来源按钮形态（`MochiConfirmationDialog`）**：遵循 iOS 26 规范，委托给 [`MochiDialog`](dialog.md) 渲染为居中模态对话框（`dismissOnOutsideTap = true`，点击外部遮罩等同于取消，并继承按钮按压发光与预测性返回）。标题与说明位于上方（仅传入 `message` 未传 `title` 时，`message` 自动提升为主标题显示），两个胶囊按钮时并排、三个及以上时竖排，`Cancel` 排在末尾，`Destructive` 显示警示红字；点击按钮先执行其 `onClick`，随后调用 `onDismissRequest`。
+- **从按钮弹出（`MochiConfirmationDialogBox`）**：可以按住按钮直接滑到某个操作再松手。点击外面就是取消，所以取消操作不会显示。
+- **没有来源按钮（`MochiConfirmationDialog`）**：显示在屏幕中间，点击外面取消。只传 `message` 时，它会显示为标题。两个按钮并排，三个以上竖排，取消按钮放在最后。
 
 ### MochiConfirmationDialogBox
 
@@ -204,8 +211,8 @@ MochiTipPopover(
 }
 ```
 
-- **`MochiTipCard`**：内嵌于列表或页面流中的圆角卡片（`22.dp` G2 连续曲率圆角，`MochiDefaults.groupedContainer()` 底色），左侧可选 `32.dp` 主色图标框，中部为加粗标题与副标题，右上角带关闭按钮。外层由 `MochiBlurVisibility` 驱动，关闭时整卡模糊淡出并收起高度，下方内容随之上移。
-- **`MochiTipPopover`**：将圆形图标按钮与提示气泡合为一体，基于菜单引擎绘制（面板宽 `300.dp`、圆角 `26.dp`）：按压放大发光、按钮底色融进气泡，并以水滴融球连接替代独立的三角形尖角。传入 `onClick` 时轻点执行按钮自身业务操作、长按展开提示（`MochiTrigger.LongPress`）；`onClick` 为 `null` 时轻点直接展开提示（`MochiTrigger.Press`）。程序将 `visible` 设为 `true` 时气泡同样自按钮生长而出；点击外部、按返回键或点右上角关闭按钮都会回调 `onVisibleChange(false)`。
+- **`MochiTipCard`**：放在页面里的提示卡片，关闭后下方内容会移上来。
+- **`MochiTipPopover`**：带提示的图标按钮。传入 `onClick` 时，点击执行操作，长按显示提示；没有传时，点击显示提示。也可以把 `visible` 设为 `true` 主动显示。关闭时调用 `onVisibleChange(false)`。
 
 ### MochiTipCard
 
@@ -312,18 +319,18 @@ MochiRadialMenu(
 
 ### 交互模式与视觉机制
 
-- **按住滑选与安全区避让**：按下挂载了 `Modifier.mochiRadialMenuAnchor` 的元素立即在元素中心展开轮盘（靠近屏幕边缘时自动夹入 `WindowInsets.safeDrawing` 加 `12.dp` 边距内；命中按轮盘实际渲染中心计算，第 `0` 格位于正上方 12 点钟方向并顺时针排列，滑出盘外时继续按角度命中）。手指移出 `DeadZone`（`16.dp`）后激活选格：指向的可用扇区自内向外长出圆角强调色扇面、图标与文字放大至 `1.12×` 并伴随轻震；松手即确认触发 `onSelect`，滑回中心圆（`<= HubRadius`）松手则取消关闭。每级建议控制在 8 格以内，且打开期间保持每级格子数稳定。
-- **二级分组（`children`）悬停与越沿下钻**：`children` 非空的项为分组项（`isGroup == true`），扇区外沿绘制短圆弧提示可继续展开。按住滑动指向分组项时，停留满 `DwellMillis`（`340ms`）或继续向外滑出盘沿（`> Radius + 6.dp`），轮盘原地缩放淡入切换为该组的二级子项（伴随阈值触觉反馈，并以当前触点重新计算 `DeadZone`），不抬手就能一笔选完两级。处于二级轮盘时，中心圆由关闭图标（`×`）切换为「`‹` + 分组名」，手指滑入中心圆停留满 `340ms` 自动退回上一级。
+- **使用方法**：按住带有 `Modifier.mochiRadialMenuAnchor` 的内容，滑向某一项后松手选中，回到中间松手取消。每一级建议不超过 8 项。
+- **二级菜单**：设置了 `children` 的项可以继续展开。停留片刻或继续向外滑就会进入下一级，回到中间停留片刻返回上一级。
 - **轻点驻留模式（Sticky Mode）**：按下入口后未滑出 `DeadZone` 即松手（轻点），或在驻留态下点击分组项，轮盘保持展开等待点选。驻留态下支持点按或按住滑选扇区、点击中心圆返回上一级（一级时关闭）、再次点击底下的入口把手或点击盘外（`> Radius + 16.dp`）收起，系统返回键同样先退回上一级再关闭轮盘。
-- **长按静止切换把手拖动（`onHoldDrag`）**：向 `mochiRadialMenuAnchor` 传入非空 `onHoldDrag` 时，按下入口并保持在 `DeadZone` 内静止超过 `HoldMillis`（`460ms`），轮盘自动收起并触发长按震动，调用 `onHoldDragStart`，随后将每次指针位移增量传给 `onHoldDrag`，松手时调用 `onHoldDragEnd`。这样同一个悬浮球可以打开轮盘，也可以拖动位置。
-- **液态玻璃与背景联动**：轮盘绘制在窗口浮层（`InWindowOverlay`）内。当 `MochiTheme.materials.menuGlass`（`menu ?: bar`）开启且有背景源时，圆盘渲染为圆形液态玻璃表面（半径 `132.dp`，浅色玻璃上自动提亮强调色，背景压暗 `0.12f`）；纯色模式下使用圆形实心面板（浅色 `surfaceContainerLowest`、深色 `surfaceContainerHigh`，配 `MochiTheme.shadows.floating` 双层柔和浮动投影，背景压暗 `0.30f`）。宿主页面可读取 `state.fraction`（`0f..1f`）为页面自身图层叠加自定义模糊或压暗。
+- **按住后拖动**：传入 `onHoldDrag` 时，按住不动片刻会收起菜单，改为拖动。悬浮球可以用它同时支持打开菜单和移动位置。
+- **外观**：跟随主题显示玻璃或纯色。页面可以读取 `state.fraction`（`0f..1f`）配合打开进度做模糊或变暗。
 
 ### MochiRadialMenu
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `state` | `MochiRadialMenuState` | 必填 | 轮盘菜单状态对象（由 `rememberMochiRadialMenuState()` 创建并传给锚点修饰符） |
-| `items` | `ImmutableList<MochiRadialItem>` | 必填 | 一级扇区列表（使用 `persistentListOf(...)` 构造；重组时可更新 `checked` 等属性） |
+| `items` | `ImmutableList<MochiRadialItem>` | 必填 | 第一级的选项，用 `persistentListOf(...)` 创建 |
 | `onSelect` | `(MochiRadialItem) -> Unit` | 必填 | 选中叶子扇区时的回调（分组项展开二级轮盘，不触发此回调） |
 
 ### Modifier.mochiRadialMenuAnchor

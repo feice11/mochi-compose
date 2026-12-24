@@ -2,12 +2,12 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/share-sheet.md)
 
-`ui.feice.mochi.basic.MochiShareSheet` 用于在底部模态面板中将内容分享给最近联系人、横向应用列表及可排序操作项（由 `MochiSheet`、面板内 `MochiNavHost`、`MochiListSection` 与 `rememberMochiReorderState` 组合而成）。
+应用自己的分享面板，可以显示常用联系人、分享目标和一列操作。只需要交给系统处理时，直接使用系统分享即可。
 
-- **半屏液态玻璃与全屏堆叠**：面板默认停靠在 `MochiSheetDetent.Medium` 半屏悬浮档位，可向上拖动展开至 `MochiSheetDetent.Large`。当主题启用面板玻璃（`MochiTheme.materials.sheetGlass`）时，半屏悬浮态渲染液态玻璃并透出底层画面，拉向全屏时逐渐过渡为不透明面板底色；在 Android 上（或显式传 `shrink = true` 时），挂有 `Modifier.mochiSheetBackdrop(state)` 的下层根页面同步缩小退后为圆角堆叠卡片（桌面端默认保持原窗口尺寸不缩退）。
-- **同心预览头部**：头部读取面板当前顶部圆角，使右侧 `44.dp` 关闭圆钮与左侧 `48.dp` 连续圆角缩略图、主副标题及可选格式选项胶囊保持同心边距；正文向上滚入头部下方时自动启用滚动边缘模糊与渐隐细线。
-- **近期联系人与应用目标条带**：两排横向滚动条带均内置 `mochiScrollFadeMask` 边缘渐隐与 `mochiContainedScroll` 局部越界回弹，横向滑到尽头不会带动外层容器。
-- **分组操作与面板内编辑导航**：置顶项（`pinned = true`）独立归入首张收藏列表卡片，其余操作按 `group` 编号自动归组。传入 `onActionsOrderChange` 时，列表底部显示「编辑操作…」按钮，点击后在面板内部侧推进入编辑子页：顶部「个人收藏」支持移除与长按拖拽排序（拖动期间自动淡出卡片分隔线并伴随逐行让位轻震），下方「其他操作」可点按加入收藏；按系统返回键优先退回分享主页，停稳于根页时返回才关闭面板，且面板关闭卸载后下次重开自动复位至主页。
+- 面板先停在半屏，可以向上拉到全屏。
+- 传入 `onActionsOrderChange` 后，用户可以收藏操作并调整顺序，应用需要保存新的顺序。
+- `pinned` 为 `true` 的操作显示在最上面，其余按 `group` 分成几张卡片。
+- 给下面的页面加上 `Modifier.mochiSheetBackdrop(state)`，面板全屏时页面会缩小退到后面。
 
 ## 基本用法
 
@@ -168,13 +168,13 @@ Box(Modifier.fillMaxSize()) {
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `PreviewThumbnailSize` | `48.dp` | 预览头部左侧缩略图边长。 |
-| `PreviewThumbnailCorner` | `12.dp` | 预览缩略图 G2 连续圆角半径。 |
+| `PreviewThumbnailCorner` | `12.dp` | 预览缩略图 圆角半径。 |
 | `ContactCellWidth` | `74.dp` | 近期联系人单项宽度。 |
 | `ContactAvatarSize` | `56.dp` | 近期联系人圆形头像直径。 |
 | `ContactBadgeSize` | `20.dp` | 联系人右下角渠道角标直径。 |
 | `TargetCellWidth` | `72.dp` | 应用目标单项宽度。 |
 | `TargetIconSize` | `54.dp` | 应用目标方块边长。 |
-| `TargetIconCorner` | `54.dp * 0.2237f` | 应用目标连续曲率圆角半径（边长的 `22.37%`）。 |
+| `TargetIconCorner` | `54.dp * 0.2237f` | 应用目标圆角半径（边长的 `22.37%`）。 |
 | `ActionIconSize` | `22.dp` | 操作行尾部图标槽位边长。 |
 | `colors(...)` | `MochiShareSheetColors` | 读取 `MochiDefaults.sheetBackground()` 与 `MochiTheme.colorScheme` 构建默认配色。 |
 

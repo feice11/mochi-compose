@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/tooltip.md)
 
-`ui.feice.mochi.basic.MochiTooltip` displays a short label for one control. On Android, a long press shows the label and a tap runs the control's action. A mouse pointer entering the control shows the label and leaving it dismisses the label. Android and desktop share the same positioning and colors.
+Shows a short description on long press or hover, for icon-only buttons. A normal tap still runs the button's own action.
 
 ```kotlin
 import androidx.compose.runtime.Composable

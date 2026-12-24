@@ -2,9 +2,13 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/dialog.md)
 
-`ui.feice.mochi.basic.MochiDialog` 用于在需要用户明确知悉、确认高危操作或填写简短信息时弹出居中模态警告框。当主题启用警告框材质（`MochiTheme.materials.alertGlass`，`mochiGlassMaterials` 默认配置为厚实液态玻璃 `MochiGlassDefaults.Thick`）且窗口具备背景录制源时，卡片按[当前图形档位](../guide/compatibility.md)绘制玻璃；未启用玻璃时渲染为实色连续圆角卡片，带浮动投影（`MochiTheme.shadows.floating`）。若需点击外部即取消或从触发按钮长出的操作确认，参见[弹出层、确认与轮盘菜单](popover.md)中的 `MochiConfirmationDialog` 与 `MochiConfirmationDialogBox`。
+在屏幕中间弹出，请用户确认操作、了解重要信息或输入一小段内容。
 
-对话框在系统栏、挖孔和软键盘以外的区域居中，上下各留 `12.dp`。正文过长时，图标、标题和正文一起滚动，按钮固定在底部。若按钮和一行输入框连同上边距仍放不下，整张卡片可以滚动。这时点按按钮执行操作，按钮间的滑选暂停。
+- 从按钮旁边弹出、点外面就能取消的确认，用 [`MochiConfirmationDialog`](popover.md)。
+- 只反馈结果、不需要用户处理的，用[短提示](toast.md)。
+- 内容较多或有多个步骤的，用[底部面板](sheet.md)。
+
+正文过长时可以滚动，按钮固定在底部。键盘弹出时，对话框会自动移到键盘上方。
 
 ## 基本用法
 
@@ -74,7 +78,7 @@ MochiDialog(
 | `dismissOnOutsideTap` | `Boolean` | `false` | 点击卡片外部遮罩区域是否触发 `onDismissRequest`（与 iOS 警告框一致默认关闭）。 |
 | `dismissOnBack` | `Boolean` | `true` | 系统返回键与预测性返回手势是否允许关闭对话框；设为 `false` 时返回手势仅让卡片轻微缩小并在松手后弹回。 |
 | `colors` | `MochiDialogColors` | `MochiDialogDefaults.colors()` | 卡片、背景压暗与各角色按钮配色。 |
-| `content` | `(@Composable ColumnScope.() -> Unit)?` | `null` | 正文下方、按钮上方的自定义内容插槽（独立 `graphicsLayer` 隔离缓存，开合动画期间不重复光栅化）。 |
+| `content` | `(@Composable ColumnScope.() -> Unit)?` | `null` | 放在正文和按钮之间的自定义内容 |
 
 ### `MochiDialogAction` 与 `MochiDialogActionRole`
 
@@ -159,8 +163,7 @@ MochiDialog(
 }
 ```
 
-- **高度限制与边缘渐隐遮罩**：默认将可视区域最大高度限制为 `380.dp`（`MochiDialogScrollContentDefaults.MaxHeight`），并在 `verticalScroll` 外层内置 `mochiScrollFadeMask`（默认渐隐长度 `24.dp`）。上方或下方仍有未滚完的内容时，对应视口边缘按 S 形曲线渐隐为透明；滚到顶端或底端的一侧恢复实边。长文本或列表行因此不会被一条水平直边截断。
-- **独立图层回放**：`MochiDialog` 将 `content` 包裹在独立的 `graphicsLayer` 中；开合缩放与玻璃刷新期间，静态或未滚动的长内容直接回放缓存图层，不会在主线程逐帧重排长文本。
+- **长内容**：默认最高 `380.dp`，超出后可以滚动，上下边缘会变淡，提示还有更多内容。
 
 `MochiDialogScrollContent` 参数与默认值：
 
@@ -178,19 +181,14 @@ MochiDialog(
 
 ### 输入框与复选项
 
-- **文字输入**：在 `content` 中放置 `MochiDialogTextField`（详见[文字输入](textfield.md)）。对话框打开时先清除下层页面的输入框焦点，防止关闭后旧焦点重新唤起键盘；软键盘弹出期间通过 `safeDrawingPadding()` 将卡片保持在键盘上方居中，并在开合、返回、键盘或高度动画未停稳前暂停显示输入光标，关闭对话框时同步收起软键盘。
+- **文字输入**：在 `content` 里放 `MochiDialogTextField`，见[文字输入](textfield.md)。对话框会自动避开键盘，关闭时收起键盘。
 - **复选行（如「不再提示」）**：在 `content` 中放置整行挂有 `Modifier.toggleable(...)` 的行容器，行首放入 `MochiCheckbox(checked = checked, onCheckedChange = null)` 仅负责状态展示。
 
 ## 交互、动效与材质
 
-### 出场、退场与图标逐笔描绘
-
-- **缩放与透明度编排**：新打开对话框时先等待首帧组合与排版稳帧（`awaitFrameSettle`），随后卡片从 `1.12×` 按弹簧（`MochiMotionTokens.Pop`）缩放到位，透明度在前 `65%` 进度（`0.65f`）内完成显清，下层页面同步压暗；关闭时卡片轻微缩至 `0.94×`（`MochiMotionTokens.Settle`）并在 `72%` 进度跨度（`0.72f`）内淡出，中途反向切换时从当前缩放与不透明度接续，不跳变。
-- **图标逐笔描绘**：传入 `icon` 时，对话框在打开 `90ms` 后启动 `720ms` 线性描绘进度（`LocalMochiIconDraw`）：插槽内的 `MochiLucideIcon` 依次沿路径画出各段描边，实心填充部分在末尾淡入（详见[图标](icons.md)）；若在关闭途中再次打开，描绘进度从当前位置连续补完。
-
 ### 按下与滑选
 
-- **跨按钮滑选**：按住任意已启用且非 `holdToConfirm` 的按钮时，该按钮轻微放大（每侧最多外扩 `3.dp`）并点亮指尖高光；手指不抬起直接横向（双按钮并排）或纵向（多按钮竖排）滑向其他按钮时，按钮间 `8.dp` 缝隙对半分摊命中范围，每滑入另一个启用按钮即切换高亮并触发一次刻度轻震（`tick`）。在按钮上松手依次调用 `onClick` 与 `onDismissRequest`（首次按下与松手提交默认不震）；滑出按钮区域再松手则取消操作。滑选期间按钮不跟手位移或拉出融球颈，卡片本体保持静止。
+- **滑动选择**：按住一个按钮后可以直接滑到另一个按钮再松手，滑出按钮区域松手则取消。设置了 `holdToConfirm` 的按钮不参与。
 - **长按确认（`holdToConfirm`）**：设为 `true` 的按钮独立处理长按手势，按住期间进度层沿阅读方向填满后才执行 `onClick` 并关闭对话框，中途松手则回退，不参与跨按钮滑选。
 
 ### 预测性返回与关闭控制
@@ -201,4 +199,4 @@ MochiDialog(
 ### 液态玻璃与纯色回退
 
 - 主题启用 `MochiTheme.materials.alertGlass` 时，卡片使用厚实液态玻璃（`GlassRole.Alert`，固定跟随当前主题明暗 `adaptive = false`）；开合动画运行期间自动切换至运动渲染档（`GlassMotionWhile`），停稳后以全分辨率重绘一次。
-- 在玻璃卡片上使用默认 `MochiDialogDefaults.colors()` 时，标题、正文以及 `Default`、`Cancel` 按钮文字自动切换为玻璃标签色（`MochiGlassContent.label`；`Destructive` 按钮保留 `error` 红字），非 `Primary` 按钮使用单层低透明度底色（浅色 `8%`、深色 `14%` 不透明度，不在玻璃卡片上叠加第二层常规玻璃），`Primary` 按钮在启用控件玻璃时渲染为染色液态玻璃。调用方显式传入自定义 `colors` 时原样保留调用方配色。
+- 使用默认颜色时，玻璃对话框里的文字和按钮会自动换成清晰的颜色。自己传入 `colors` 时不会调整。

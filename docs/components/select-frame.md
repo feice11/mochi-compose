@@ -2,9 +2,13 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/select-frame.md)
 
-`MochiSelectFrame`, `MochiMiniature`, and `MochiSelectionCheck` (`ui.feice.mochi.basic`) build visual single-choice preview cards for picking appearance modes (light / dark / system), theme styles, or liquid glass presets, paired with `ui.feice.mochi.utils.MochiPrerendered` to cache static previews as bitmaps.
+Preview cards for choosing one option, such as a theme, wallpaper or layout.
 
-`MochiSelectFrame` supplies the press-deforming selection frame with a concentric active ring, `MochiMiniature` renders real UI composables scaled down at their actual proportions inside the frame, `MochiSelectionCheck` displays the check badge below the label, and `MochiPrerendered` caches expensive static previews (such as miniatures containing blur or glass) into a single `ImageBitmap` so scrolling does not redraw them.
+- `MochiSelectFrame`: the card frame, with a ring around the selected one.
+- `MochiMiniature`: shows real UI scaled down inside the card.
+- `MochiSelectionCheck`: a check mark placed below the card.
+
+When previews contain glass or blur and sit in a long list, wrap them in `MochiPrerendered` for smoother scrolling.
 
 ## Usage
 
@@ -56,7 +60,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 
 ### `MochiSelectFrame`
 
-Single-choice preview card frame. Covers its children with a top-level `selectable` overlay (`Role.RadioButton`) so live controls inside `content` never intercept touches and screen readers announce the card as a radio option, while `LocalMochiPreviewOnly` suppresses keyboard `Tab` focus inside inner preview controls and the outer frame draws an exterior concentric focus halo (`mochiFocusRing(outerShape, inset = (-3).dp)`).
+The frame of a selectable preview card. Real buttons and switches can go inside; they don't respond, and a tap only selects the card.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -77,7 +81,7 @@ Circular selection badge placed beneath a card and its caption, crossfading stat
 
 ### `MochiMiniature`
 
-Uses a custom `Layout` that measures `content` at `(maxWidth / scale) × (maxHeight / scale)` (`Constraints.fixed(...)`; the host container must supply bounded width and height constraints) and places it centered via `placeWithLayer` scaled back down by `scale`, preserving exact typography, control dimensions, corner radii, and spacing proportions. Wrap `MochiMiniature` in a nested `MochiTheme` to preview alternate color schemes or material configurations side by side.
+Shows real UI scaled down by `scale`, keeping text, corners and spacing in proportion. The parent needs a definite width and height. Wrap the content in `MochiTheme` to preview another theme.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -91,7 +95,7 @@ In `ui.feice.mochi.utils`. Records `content` into a `GraphicsLayer` for 4 initia
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `key` | `Any` | Required | Cache key; changing `key` (such as when theme shade or glass style changes) discards the bitmap and re-captures `content`. |
+| `key` | `Any` | Required | Whatever affects the preview, such as theme colors or dark mode. The image is generated again when it changes |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the live box and captured image. |
 | `settleMillis` | `Long` | `250L` | Additional delay in milliseconds after the first 4 frames before capturing, allowing glass backdrops and transitions to settle. |
 | `content` | `@Composable BoxScope.() -> Unit` | Required | Static preview content to snapshot. Do not wrap content that requires live touch handling or continuous animation after capture. |
@@ -108,8 +112,8 @@ In `ui.feice.mochi.utils`. Records `content` into a `GraphicsLayer` for 4 initia
 
 ### Scale and border interpolation
 
-An unselected `MochiSelectFrame` rests at `0.95f` scale with a `1.5.dp` `outlineVariant` border. When selected, it springs to `1.0f` via `MochiMotionTokens.Bounce` while thickening the border to `2.5.dp` and interpolating its color to `primary`. The entire frame applies `mochiPressDeform()` for finger-tracking press deformation.
+The selected card is slightly larger, with a thicker frame in the primary color.
 
 ### Concentric corners and external captions
 
-The outer border stroke draws G2 continuous curvature (`MochiRoundedRectangle(cornerRadius)`), while the `6.dp`-inset preview box clips concentrically via `MochiRoundedRectangle((cornerRadius - 6.dp).coerceAtLeast(0.dp))` to preserve the same continuous curvature. Place the option title and `MochiSelectionCheck` outside and below `MochiSelectFrame` so the frame interior displays an unobstructed screen preview.
+Put the option's name and `MochiSelectionCheck` below `MochiSelectFrame`, not inside the card.

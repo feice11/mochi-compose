@@ -2,18 +2,16 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/browser-sheet.md)
 
-`ui.feice.mochi.basic.MochiBrowserSheet` opens external or in-app web pages inside a modal `MochiSheet` on Android without leaving the application; use `MochiBrowserView` to embed `android.webkit.WebView` in a custom container. Network URLs require the `INTERNET` permission.
+Open web pages inside your app in a bottom sheet. Closing it returns to the page underneath. To place a web page in your own layout, use `MochiBrowserView`.
 
-**The desktop target does not support WebView.** `MochiBrowserSheet` and [`MochiWebPreviewCard`](context-menu.md) render nothing and make no network requests. `MochiBrowserState.isVisible` stays `false`, and `open(url)` and `dismiss()` have no effect. `ProvideMochiBrowserUriHandler` leaves the host's `LocalUriHandler` in place. Use that handler to open links on desktop.
+**Android only.** Loading network addresses needs the `INTERNET` permission. `MochiBrowserSheet` can also be called on desktop so code can be shared, but it shows nothing there; open links in the system browser instead.
 
-The features and examples below apply to Android (`androidMain`). Common `commonMain` code declares no `expect` browser API: the desktop target provides only the 3-parameter no-op stub `MochiBrowserSheet(state, modifier, onDismiss)`, `rememberMochiBrowserState(detents, initialDetent)` (`sheetState`, `isVisible`, `open(url)`, `dismiss()`), and `ProvideMochiBrowserUriHandler`; `colors`, `behavior`, `onExternalUri`, `MochiBrowserDefaults`, `MochiBrowserView`, and `openHtml(html)` exist on Android only.
+Good to know:
 
-- **Card-stack backdrop and detents**: Opens at the full-height `MochiSheetDetent.Large` card detent by default and supports `Medium` + `Large` two-detent configurations. Attaching `Modifier.mochiSheetBackdrop(browser.sheetState)` to the underlying root page scales it down to `0.93×` with continuous corner interpolation as the browser expands.
-- **In-sheet multi-page and SPA navigation**: Keeps HTTP and HTTPS navigation inside the sheet, tracks single-page application `history.pushState` / `replaceState` updates so the displayed host and `canGoBack` stay synchronized, and routes user-initiated `target="_blank"` links and `window.open()` calls inside the same sheet instead of leaving the host app.
-- **Safe external deep links and anti-hijack protection**: Governs custom app schemes and `intent://` deep links through `MochiBrowserExternalPolicy` (`Ask`, `Allow`, `Block`) with user-gesture verification that blocks background script or redirect-chain hijacks.
-- **Three-tier Back priority**: System Back and predictive back gestures resolve in this order: exit fullscreen video first, navigate back in webpage history (`goBack()`) second, and shrink-to-dismiss the sheet via predictive back once at the initial history entry.
-- **Single-finger top-pull-to-dismiss**: Coordinates `WebView` scroll offsets with `MochiSheet` nested scrolling. At `Medium`, dragging upward expands the sheet to `Large` before scrolling the page; once `WebView` reaches the top (`scrollY == 0`), pulling downward with one finger drags the sheet itself to snap or dismiss by release velocity.
-- **Vulkan-safe Liquid Glass chrome**: The top bar, bottom floating capsules, `"More"` menu, and confirmation dialogs render theme liquid glass and scroll-edge blur (`MochiTheme.materials`) by sampling a double-buffered software-rasterized backdrop (`isHardwareAccelerated == false`). The live `WebView` stays outside hardware `RenderNode` capture trees to avoid Vulkan readback crashes. Webpage content extends behind the transparent system navigation bar.
+- Links open inside the sheet. Back goes to the previous web page first, and closes the sheet when there is none.
+- When the page is scrolled to the top, pulling down closes the sheet.
+- When a page wants to open another app, the user is asked first. `MochiBrowserExternalPolicy` controls this. Redirects started by the page itself are blocked.
+- Add `Modifier.mochiSheetBackdrop(browser.sheetState)` to the page underneath and it shrinks back while the sheet is open.
 
 ## Usage
 
@@ -268,15 +266,15 @@ Use `MochiBrowserView` when embedding the browser surface directly inside a dedi
 
 ### Three-Tier Back Priority and Nested Pull-to-Dismiss
 
-- **Fullscreen video first**: When an HTML5 `<video>` element enters fullscreen mode, `MochiBrowserSheet` mounts the custom video view above the browser layout. Pressing Back exits fullscreen video first and restores webpage scroll position without popping webpage history or closing the sheet.
-- **Webpage history to predictive back**: When no fullscreen media is active and `state.canGoBack == true`, Back invokes `goBack()` on the `WebView`. Once at the root history entry (`canGoBack == false`), Back hands off to `MochiSheet` predictive back: the sheet shrinks toward `90%` scale during the swipe, dismisses on commit, and springs back on cancel.
-- **Nested scroll handoff**: Pulling downward with one finger after `WebView` reaches `scrollY == 0` transfers vertical drag deltas directly to `MochiSheet`. Multi-touch pinch-zoom gestures and active horizontal carousels inside the webpage lock out vertical sheet dragging so zooming maps or swiping galleries does not dismiss the sheet.
+- If a video is full screen, Back leaves full screen first.
+- Otherwise it goes to the previous web page, and closes the sheet when there is none.
+- Pulling down at the top of the page closes the sheet. Zooming an image or swiping page content sideways won't close it by accident.
 
 ### External Deep-Link Protection and Popup Routing
 
-- **Anti-redirect hijack**: Background scripts and automatic 302 redirect chains attempting to launch `intent://` URIs or third-party app schemes without an active user gesture are dropped, so no app switch or confirmation dialog appears, even under `Ask` or `Allow`. Whenever an `intent://` URI is blocked by `MochiBrowserExternalPolicy.Block`, lacks a user gesture, or cannot be resolved to an installed app, and carries an HTTP(S) `S.browser_fallback_url`, the browser loads that fallback URL inside the sheet.
-- **In-sheet popup routing**: User-initiated `target="_blank"` anchors and `window.open()` requests load their HTTP(S) destination inside the current sheet and push onto the same back stack so Back returns to the referring page.
+- **Redirects without a tap**: a page can't open another app unless the user tapped something, even with `Ask` or `Allow`. When the app can't be opened and the link has `S.browser_fallback_url`, that page opens in the sheet instead.
+- Links that open a new window stay in the same sheet, and Back returns to the previous page.
 
-### Vulkan-Safe Liquid Glass Chrome
+### Web pages and glass
 
-- Recording a hardware-accelerated `WebView` directly into an offscreen `RenderNode` (`mochiBackdropSource`) captures Chromium's `VkFunctorDrawable` and crashes the render thread on several Vulkan drivers. `MochiBrowserSheet` and `MochiBrowserView` render the live `WebView` exclusively onto the window canvas (extending edge-to-edge behind the transparent system navigation bar beneath the floating bottom capsules) and rasterize throttled `0.25×` overscan snapshots onto a double-buffered software `Bitmap` (`isHardwareAccelerated == false`, never touching `VkFunctorDrawable`), translating the cached `ImageBitmap` on the GPU while scrolling with `0ms` per-frame CPU capture cost. This lets the top bar's scroll-edge blur and buttons, bottom floating glass capsules, `"More"` dropdown menu, and external-link `MochiDialog` refract live webpage colors without requiring callers to wrap screens in `MochiMaterialsScope(MochiMaterials())` or disable liquid glass globally.
+- `MochiBrowserSheet` and `MochiBrowserView` already handle glass controls above a web page, so theme glass can stay on. When you place a `WebView` yourself, keep it out of `mochiBackdropSource`, which crashes some devices, and pass `windowGlass = false` to the outer navigation host.

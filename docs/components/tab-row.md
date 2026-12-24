@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/tab-row.md)
 
-`ui.feice.mochi.basic.MochiTabRow` switches between peer views of the same content along an underlined horizontal tab strip.
+A row of text tabs inside a page for switching content on the same topic, such as "All, Unread, Archived". With many tabs or long text, set `scrollable = true` to scroll sideways.
 
-Fixed tabs share the available width equally; enable `scrollable = true` for long labels or when a tab would receive less than `44dp`. Changing the selection scrolls hidden tabs into view, and the underline draws directly on the existing background without sampling glass.
+For the app's main pages, use the [tab bar](tabbar.md). For two to five short options, a [segmented control](segmented.md) also works.
 
 ## Usage
 

@@ -82,12 +82,11 @@ fun ChatWorkspace(conversations: List<String>, selectedIndex: Int, onSelect: (In
 
 ## 布局样式（MochiSidebarStyle）
 
-iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在手机端紧凑布局中，侧边导航抽屉通常将主页面向右推开。`MochiSidebarStyle` 用同一个状态提供这两种抽屉，以及平板用的常驻并排：
+`MochiSidebarStyle` 提供三种显示方式，使用同一个状态：
 
-- **`MochiSidebarStyle.Push`（默认）**：侧边栏宽度取 `min(容器宽度 × 0.82f, maxWidth)`（`maxWidth` 默认 `360.dp`）。打开时侧边栏从左侧滑入，主页面同步向右平移 `panelWidth * progress`，右侧保留一窄条可见区域并叠加轻量压暗遮罩 `colors.pushScrim`（浅色 `5%` 黑、深色 `24%` 黑），不添加额外投影或卡片圆角。侧边栏背景默认取 `MochiDefaults.groupedContainer()`，与常规 `groupedBackground()` 主页面拉开一层明暗对比，并自动包含状态栏与导航栏安全区内边距。
-- **`MochiSidebarStyle.Floating`**：对齐 iPadOS 26 浮动侧边栏几何。面板位于状态栏下方，距状态栏底边、屏幕底边与左侧边缘各 `8.dp`（`FloatingInset`），附带 `MochiTheme.shadows.floating` 阴影（完全收起时额外外移 `32.dp`，使阴影完全移出屏幕），主页面保持原位仅叠加 `colors.scrim` 压暗：
-  - **同心面板圆角**：浮动面板外框采用 `ContinuousRoundedRectangle` 配合 `MochiContinuity` 裁剪（内部列表行高亮采用 G2 `MochiRoundedRectangle`）。面板顶部两角固定为 `28.dp`（搜索框圆头半径 `18.dp` + 水平内距 `10.dp`），与距面板上、左、右各 `10.dp` 的头部搜索胶囊同心；底部两角取 `(屏幕左下物理圆角 - 8.dp).coerceAtLeast(28.dp)`，不设上限，与大曲率圆角屏幕保持同心，且面板底部留白使最底部的胶囊高亮行与面板底角同心。
-  - **临时隐藏系统导航栏**：`hideNavigationBar` 默认为 `true`，面板打开期间以 `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` 隐藏底部手势横条（从屏幕底边上滑可临时呼出），关闭后自动恢复原窗口设置。主页面内贴底摆放的输入栏等组件建议使用 `WindowInsets.navigationBarsIgnoringVisibility` 读取底部安全区，避免手势横条显隐时主页面跳动。
+- **`Push`（默认）**：侧栏占屏幕宽度的 82%，最宽 `maxWidth`。打开时，页面跟着向右移动。
+- **`Floating`**：侧栏浮在页面上面，页面不动，只会变暗：
+  - 默认会在打开时隐藏系统导航栏，关闭后恢复，用 `hideNavigationBar` 控制。页面底部有输入栏时，用 `WindowInsets.navigationBarsIgnoringVisibility` 留白，避免位置跳动。
 
 - **`MochiSidebarStyle.Docked`**：侧栏单独占一栏，正文用剩余宽度。正文不变暗，触摸和返回都留给正文，用 `open()`、`close()`、`toggle()` 控制开合。
 
@@ -136,12 +135,12 @@ MochiSidebarLayout(
 
 ### MochiSidebarState
 
-通过 `rememberMochiSidebarState(initiallyOpen: Boolean = false)` 创建（通过 `rememberSaveable` 保存 `isOpen`）。开合动画与 `MochiNavDefaults.spec().push` 共用同一条临界阻尼弹簧，途中转向保持速度连续：
+用 `rememberMochiSidebarState(initiallyOpen = false)` 创建，屏幕旋转后仍会保留打开状态：
 
 | 成员 | 类型 / 签名 | 说明 |
 |---|---|---|
 | `isOpen` | `Boolean` | 目标开合状态（正在打开或已打开时为 `true`） |
-| `progress` | `Float` | 当前实时打开进度（`0f..1f`）；建议在绘制或 `graphicsLayer` 阶段读取以避免每帧重组 |
+| `progress` | `Float` | 打开的程度，`0f` 关闭，`1f` 完全打开 |
 | `open()` | `fun open()` | 启动弹簧动画展开至 `1f`（可在任意点击回调中调用） |
 | `close()` | `fun close()` | 启动弹簧动画收起至 `0f` |
 | `toggle()` | `fun toggle()` | 在展开与收起之间切换目标状态 |
@@ -153,8 +152,8 @@ MochiSidebarLayout(
 
 - **全屏跟手右滑**：当 `swipeToOpen = true` 时，在主页面任意位置向右拖动 `1:1` 跟手展开；松手时打开进度超过 `0.5f` 或水平甩动速度超过 `500.dp/s` 即展开，否则继承末速度收回。
 - **子组件手势优先**：收起状态下仅在 `Main` 事件阶段接管未被子组件消费的横向拖动（`dx > touchSlop && dx > abs(dy) * 1.2f`），横向滚动列表、滑块、开关与 `MochiSwipeRow` 照常响应自身手势；在侧边栏行上按下后再拖动不会误触发点击。
-- **与 `MochiNavHost` 的返回优先级**：`MochiSidebarDefaults.swipeToOpen()` 在外层 `MochiNavHost` 的非根子页内自动返回 `false`（将右滑让给页面返回），在根页或独立容器内返回 `true`。当 `MochiSidebarLayout` 包裹应用自己的 `MochiNavHost` 时，内部子页的全屏右滑返回优先认领并消费触摸，逐级退回根页后再次右滑才会拉开侧边栏。
-- **点按关闭与预测性返回**：侧边栏处于打开状态（`isOpen == true`）时，在 `Initial` 阶段拦截主页面露出的区域：轻点直接关闭侧边栏且不会误触主页面控件，横向拖动跟手开合；一旦开始收起（`isOpen` 变为 `false`），主页面点击立即恢复穿透响应。系统返回与预测性返回手势在 `content` 之后注册，打开时优先收起侧边栏，左边缘预测性返回按渐进有理阻尼 `damped = (0.95f * u) / (1f + (0.95f / 2.20f) * u)` 与 `open = (startOpen - damped).coerceIn(0f, 1f)` 跟手预览（右边缘 `EDGE_RIGHT` 跳过实时跟手预览，松手提交后收起）。
+- **与页面返回配合**：在子页面里右滑是返回，回到第一页后再右滑才会打开侧栏。
+- **关闭**：点击露出的页面、向左拖动或按返回键都能关闭。点击只会关闭侧栏，不会触发页面里的按钮。
 
 ## 平板浏览历史
 
@@ -203,7 +202,7 @@ MochiSidebarLayout(
 
 ### MochiSidebarHeader 与 MochiSidebarHeaderButton
 
-顶部由搜索栏 `MochiSearchBar` 与可选的行尾操作按钮组成（水平内边距 `10.dp`、垂直内边距 `8.dp`，间距 `8.dp`）。`MochiSidebarHeaderButton` 是直径等于 `MochiSearchBarDefaults.Height`（`36.dp`）的 `MochiButtonStyle.Glass` 圆形图标按钮，主题开启 `controlGlass` 时渲染为液态玻璃，未开启时渲染为色调纯色。
+顶部是搜索栏，右侧可以放按钮。按钮用 `MochiSidebarHeaderButton`，它的高度与搜索栏一致。
 
 | 参数（`MochiSidebarHeader`） | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -231,7 +230,7 @@ MochiSidebarLayout(
 
 ### MochiSidebarItem
 
-单条会话或导航分区行，最小高度 `44.dp`（`ItemHeight`），高亮胶囊距侧边栏左右边各 `10.dp`（`ItemInset`），行内左右留白 `14.dp`（`ItemPadding`）、上下留白 `8.dp`、元素间距 `12.dp`。选中态底色（`MochiMotionTokens.Settle`）与按压态叠色都带动画过渡，切换选中项时不瞬切。
+一条对话或一个导航入口，选中时显示底色。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -287,4 +286,4 @@ MochiSidebarLayout(
 | `swipeToOpen()` | `Boolean` | `@Composable` 默认判断（`MochiNavigator.current?.canPop != true`），仅在当前导航栈无可弹出子页时开启右滑呼出 |
 | `colors(background, panel, scrim, pushScrim, selected, pressed, content, secondaryContent)` | `MochiSidebarColors` | `@Composable` 配色工厂，从 `MochiTheme.colorScheme` 与 `MochiDefaults` 解析默认侧边栏令牌 |
 
-完整交互示例见 [SidebarPage.kt](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/SidebarPage.kt)（示例本身作为目录推入的子页运行，显式传入 `swipeToOpen = true` 以演示独立应用根容器，并在个人资料设置子页中展示两种样式切换与子页右滑返回）。
+完整示例见 [SidebarPage.kt](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/SidebarPage.kt)。

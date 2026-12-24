@@ -2,7 +2,9 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/card-stack.md)
 
-`ui.feice.mochi.basic.MochiCardStack` 用于将同组通知或动态卡片折叠为紧凑堆叠并在轻点时沿纵向展开成等距列表。折叠态完整显示首张顶卡并在底部露出最多两层等比缩小的后层叠边；展开后顶部出现分组标题与紧凑「收起」胶囊按钮。按正文材质规范，卡片固定采用 `MochiDefaults.groupedContainer()` 实色分组表面与 `26.dp` G2 连续曲率圆角（`MochiRoundedRectangle`），依靠等比缩放与 `backContainerColor` 区分叠边层次，默认无外阴影且不随浮层材质切换为液态玻璃。
+把同一组通知或卡片叠在一起，点一下展开成列表，适合通知较多但不想占满屏幕的地方。
+
+收起时能看到第一张卡片，下方露出后面卡片的边缘。展开后顶部有标题和「收起」按钮。卡片一直需要全部显示时，直接用[列表](list.md)。
 
 ## 基本用法
 
@@ -57,7 +59,7 @@ MochiCardStack(
 | `onDismiss` | `((item: T) -> Unit)?` | `null` | 展开态横滑移除单张卡片时的回调；折叠态横滑且未提供 `onDismissAll` 时回退对顶层卡片触发该回调。 |
 | `onDismissAll` | `(() -> Unit)?` | `null` | 折叠态整组横向滑出清除时的回调；未提供时回退对顶卡调用 `onDismiss`。 |
 | `colors` | `MochiCardStackColors` | `MochiCardStackDefaults.colors()` | 卡片表面、后层叠边、分组标题与收起按钮配色。 |
-| `cornerRadius` | `Dp` | `MochiCardStackDefaults.CornerRadius` | 卡片表面的 G2 连续曲率圆角半径。 |
+| `cornerRadius` | `Dp` | `MochiCardStackDefaults.CornerRadius` | 卡片表面的圆角半径。 |
 | `maxVisibleBackCards` | `Int` | `MochiCardStackDefaults.MaxVisibleBackCards` | 折叠态顶卡后方最多露出的后层卡片数量。 |
 | `peekOffset` | `Dp` | `MochiCardStackDefaults.PeekOffset` | 折叠态每层可见后卡自上一层底边向下露出的叠边高度。 |
 | `cardSpacing` | `Dp` | `MochiCardStackDefaults.CardSpacing` | 展开态相邻两张卡片之间的垂直间距。 |
@@ -73,12 +75,12 @@ MochiCardStack(
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `MaxVisibleBackCards` | `2` | 折叠态顶卡后方最多露出的后层卡片数（共 3 层可见，更深层隐藏于末层位置且不透明度为 `0`）。 |
-| `ScaleStep` | `0.05f` | 折叠态每往后一层卡片的等比缩小步长（近似 iOS 26 比例：`1.0f`、`0.95f`、`0.90f`）。 |
-| `BackAlphaStep` | `0f` | 折叠态每往后一层可见卡片的不透明度递减步长（默认 `0f`：可见后层保持满不透明度，仅通过 `backContainerColor` 区分前后层深，避免静止态常驻离屏缓冲）。 |
-| `PeekOffset` | `9.dp` | 折叠态每层可见后卡在上一层底边下方露出的叠边高度（近似 iOS 26 通知堆叠的 `8–10dp` 露边）。 |
+| `ScaleStep` | `0.05f` | 收起时，每往后一层卡片缩小的比例 |
+| `BackAlphaStep` | `0f` | 收起时，每往后一层卡片变淡的程度。`0f` 表示不变淡 |
+| `PeekOffset` | `9.dp` | 收起时，每张后面的卡片在下方露出的高度 |
 | `CardSpacing` | `10.dp` | 展开态下相邻两张卡片之间的垂直间距。 |
 | `HeaderSpacing` | `10.dp` | 展开态下顶部分组标题行与首张卡片之间的垂直间距。 |
-| `CornerRadius` | `26.dp` | 卡片默认 G2 连续圆角半径（与分组列表卡片 `MochiListDefaults.SectionCorner` 一致）。 |
+| `CornerRadius` | `26.dp` | 卡片默认 圆角半径（与分组列表卡片 `MochiListDefaults.SectionCorner` 一致）。 |
 | `CollapseButtonHeight` | `32.dp` | 展开态默认「收起」胶囊按钮的视觉高度（触摸热区自动外扩至不少于 `44.dp`）。 |
 | `CollapseButtonPadding` | `PaddingValues(horizontal = 14.dp, vertical = 4.dp)` | 展开态默认「收起」胶囊按钮的内容内边距。 |
 | `DismissThresholdFraction` | `0.36f` | 横向拖动触发移除的位移占卡片宽度比例阈值。 |
@@ -102,10 +104,10 @@ MochiCardStack(
 
 ### 折叠叠边与不等高测量
 
-- **实测总高与防穿模**：所有卡片在相同水平宽度约束下独立测量真实高度，缩放仅作用于图层而不引发重排换行。折叠态以底边中心（`TransformOrigin(0.5f, 1f)`）为缩放锚点，总占位高度严格等于「顶卡实测高度 + 可见后层露边之和」。当后方卡片高于顶卡时，折叠态将其可见上边界收敛到顶卡上沿（保持完整 G2 圆角裁切），防止高卡片从顶卡上方穿出；后层内部图文在折叠态自动隐去，避免末行笔划在 `9.dp` 叠边缝隙中露出碎边。
-- **单时钟连续开合**：展开采用 `MochiMotionTokens.Present` 弹簧，收起采用临界阻尼 `MochiMotionTokens.Settle`。顶部分组标题行、每张卡片的纵坐标、缩放比例、不透明度以及外层容器布局高度均由同一进度连续插值，外层不要再叠加 `animateContentSize` 或 `mochiAnimateHeight`。开合途中再次点击时从当前位置与速度反向。
+- **高度不同的卡片**：每张卡片可以有不同高度。收起时，比第一张更高的卡片会被裁到第一张的高度，不会从上方露出来。
+- **展开和收起**：组件自己处理高度动画，外层不要再加 `animateContentSize` 或 `mochiAnimateHeight`。动画途中可以再次点击反向。
 
 ### 横滑清除、新卡进场与无障碍
 
-- **单条与整组横滑**：水平拖动越过 `touchSlop` 后 1:1 跟手平移（纵向滚动优先放行给外层列表）；越过 `36%` 宽度阈值瞬间触发一次轻触觉反馈（`rememberMochiHaptics`）。展开态松手超过距离或速度阈值后，单张卡片承接手速滑出并同步收起占位高度，下方卡片补位后回调 `onDismiss`；折叠态松手超过阈值后整组滑出并回调 `onDismissAll`（未传 `onDismissAll` 时对顶卡调用 `onDismiss`）。未提供移除回调时横向拉动受橡皮筋阻尼约束并在松手后回弹。
-- **顶部新卡进场与按压反馈**：组件挂载后向列表顶部插入新键值项时，新卡片自动从 `92%` 缩放、`-12.dp` 上移与透明态落位，同时连续推深后层卡片（开启系统或局部「减弱动态效果」时直接到位）。交互卡片内置 `mochiPressDeform` 与 `mochiPressGlow`。折叠态下后层被遮挡卡片自动清除无障碍语义（`clearAndSetSemantics`），顶层堆叠与展开态单卡均注册无障碍点击与移除自定义操作。
+- **滑动移除**：展开时左右滑动一张卡片会调用 `onDismiss`，收起时滑动会移除整组并调用 `onDismissAll`；没有传 `onDismissAll` 时只移除第一张。两个回调都不传就不能移除。
+- **新卡片**：在列表开头插入新卡片时，会自动播放出现动画。收起时，被遮住的卡片不会被读屏读到。

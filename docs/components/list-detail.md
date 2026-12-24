@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/list-detail.md)
 
-`ui.feice.mochi.navigation.MochiListDetailScaffold` coordinates a master list and a detail pane, placing the list on the start side and the detail beside it when the container has at least `840dp` of usable width.
+Shows a list on the left and details on the right on wide screens, and one at a time on narrow screens. It suits apps such as mail and settings.
 
-With less space or an unbounded width, `showDetail` selects a single pane. The scaffold leaves the background and materials to the two panes.
+Both panes are shown from `840dp` wide. Below that, `showDetail` decides which one is visible. The app keeps track of the selected item and handles Back on narrow screens.
 
 ## Selection and back navigation
 

@@ -2,9 +2,14 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/symbol-effects.md)
 
-`Modifier.mochiSymbolEffect`, `MochiSymbol`, `MochiSymbolVisibility`, and `MochiVariableColorSymbol` (`ui.feice.mochi.effect.symbol`) animate discrete triggers, continuous status loops, symbol replacement, and layered variable color on vector icons (modeled after iOS 17 / 18 SF Symbols).
+Animate icons to respond to an action or show a state.
 
-All timings, spring curves, and amplitudes are approximations set by eye against iOS 17 / 18 SF Symbols, not system constants extracted by reverse engineering. `mochiSymbolEffect` updates scale, translation, rotation, and alpha only inside `GraphicsLayerScope`; it attaches no graphics layer while idle and causes no recomposition or relayout during playback. Symbol composables are foreground in-content elements rendered without liquid glass and use the theme content color by default.
+- Bounce after favoriting, wiggle on a new message: `Modifier.mochiSymbolEffect` with `trigger`, which plays once.
+- Keep playing while recording or syncing: `Modifier.mochiSymbolEffect` with `isActive`.
+- Transition when the icon changes, appears or disappears: `MochiSymbol`.
+- Icons that light up layer by layer, such as signal strength: `MochiVariableColorSymbol`.
+
+Use continuous effects only for real states, not as decoration.
 
 ## Usage
 
@@ -89,16 +94,16 @@ MochiVariableColorSymbol(
 |---|---|---|
 | `Bounce(direction: MochiSymbolBounceDirection = Up)` | `Up` squashes slightly, rebounds past `1f` with upward lift, and settles; `Down` presses downward and rebounds on an underdamped spring. | Not applicable (implements `MochiDiscreteSymbolEffect` only). |
 | `Wiggle(direction: MochiSymbolWiggleDirection = Clockwise)` | Oscillates through two decaying cycles along `Left`, `Right`, `Forward`, `Backward`, `Up`, or `Down` translation, or `Clockwise` / `CounterClockwise` rotation; `Forward` and `Backward` mirror automatically in RTL layouts. | Not applicable (implements `MochiDiscreteSymbolEffect` only). |
-| `Rotate(direction: MochiSymbolRotateDirection = Clockwise)` | Spins one full turn on an underdamped spring (~`1.5%` overshoot) and settles. | Ramps up to constant rotational velocity while `isActive = true`; on `false`, finishes the current revolution with quadratic ease-out back to `0°` (or eases directly back if stopped immediately after starting). |
-| `Scale(direction: MochiSymbolScaleDirection = Up)` | Peaks at `ScaleUp` or `ScaleDown`, then springs back to `1f`. | Springs to the target scale (`Pop` feel) while `isActive = true` and stops the frame loop once settled while retaining the scaled layer; returns with critical damping when `false`. |
+| `Rotate(direction: MochiSymbolRotateDirection = Clockwise)` | Rotates once and stops | Keeps rotating. When turned off, it finishes the current turn |
+| `Scale(direction: MochiSymbolScaleDirection = Up)` | Grows or shrinks, then returns | Stays larger or smaller until turned off |
 | `Pulse` | Dips alpha along a cosine curve down to `PulseMinAlpha` and back once. | Cycles opacity while `isActive = true` and returns to full opacity when deactivated. |
 | `Breathe(pulse: Boolean = false)` | Slowly scales up to `BreatheScale` and back once; with `pulse = true`, alpha also dips to `BreatheMinAlpha`. | Cycles breathing while `isActive = true` and returns to rest when deactivated. |
 
 - **Rapid re-trigger coalescing**: If `trigger` changes again while a discrete effect is playing, playback restarts immediately when the current cycle is within `2%` of rest; otherwise one more run of `options.repeatCount` cycles is queued after the current cycle finishes. Playback never snaps back mid-air, and rapid taps do not build up a queue.
 - **Functional state semantics**: Indefinite effects (`MochiIndefiniteSymbolEffect`) indicate an ongoing operation (such as voice recording, cloud sync, or indexing). Do not leave them on permanently as decoration. Switching to a different `MochiIndefiniteSymbolEffect` while `isActive = true` continues from the current scale or envelope.
-- **Fixed-slot vs. layout-pushing visibility**: Setting `visible = false` on `MochiSymbol` fades and blurs the glyph out but keeps its `size` layout box, so neighboring toolbar or list items do not shift (image accessibility semantics are cleared while hidden). `MochiSymbolVisibility` wraps `MochiBlurVisibility`; its occupied width and height interpolate between `0` and the content size, so adjacent elements move with it.
+- **Keeping the space when hidden**: `MochiSymbol` keeps its space, so nothing around it moves. `MochiSymbolVisibility` gives the space up and neighbors move in.
 - **Replace styles (`MochiSymbolReplaceStyle`)**: `DownUp` (default: outgoing shrinks and blurs out while incoming grows in), `UpUp` (outgoing enlarges and fades out while incoming grows in), `OffUp` (outgoing snaps off immediately while incoming grows in), and `Magic` (delegates to `MochiMorphIcon` for contour-paired stroke morphing).
-- **Reduced motion (`LocalMochiReduceMotion`)**: When system animations are disabled or `LocalMochiReduceMotion` is `true`, discrete effects degrade to a single spatial-free opacity dip (`ReducedDip`); indefinite `Scale` snaps directly to its target scale without spring overshoot while `Rotate` and `Breathe` drop spatial transforms and keep only opacity pulsing; `MochiSymbol` visibility and replace transitions snap immediately to their target state; `MochiVariableColorSymbol` continues normally because it only modulates layer opacity.
+- **Reduced motion**: bounces and rotations become a slight change in opacity, and icons switch without animation. `MochiVariableColorSymbol` is unchanged.
 
 ## Parameters
 
@@ -179,7 +184,7 @@ MochiVariableColorSymbol(
 
 ### `MochiSymbolDefaults` transition factories
 
-When building custom layouts directly with `MochiBlurVisibility` or `MochiBlurCrossfade`, call `MochiSymbolDefaults.visibilityTransition(appear = MochiSymbolScaleDirection.Up, disappear = MochiSymbolScaleDirection.Down, size = MochiSymbolDefaults.Size): MochiBlurTransition` or `MochiSymbolDefaults.replaceTransition(style = MochiSymbolReplaceStyle.DownUp, size = MochiSymbolDefaults.Size): MochiBlurTransition` to obtain matching transition specs:
+To use the same animations in `MochiBlurVisibility` or `MochiBlurCrossfade`, use `MochiSymbolDefaults.visibilityTransition(...)` and `replaceTransition(...)`:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -202,7 +207,7 @@ When building custom layouts directly with `MochiBlurVisibility` or `MochiBlurCr
 | `WiggleDurationMillis` | `700` | Total duration of two decaying oscillation cycles in `Wiggle` (ms). |
 | `WiggleOffset` | `0.12f` | First-peak translational offset in `Wiggle` as a fraction of content width or height. |
 | `WiggleAngle` | `15f` | First-peak rotational angle in `Wiggle` (degrees). |
-| `RotateResponseMillis` | `700` | Spring response duration for a discrete full-turn `Rotate` (ms, damping ratio `0.8`). |
+| `RotateResponseMillis` | `700` | How fast one turn is, in milliseconds |
 | `RotatePeriodMillis` | `1000` | Duration of one constant-speed revolution for indefinite `Rotate` (ms). |
 | `ScaleUp` | `1.2f` | Target scale for `Scale(Up)`. |
 | `ScaleDown` | `0.8f` | Target scale for `Scale(Down)`. |

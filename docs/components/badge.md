@@ -2,9 +2,11 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/badge.md)
 
-`MochiBadgedBox` and `MochiBadge` display unread counts or status dots on icons, `MochiAvatar` (`MochiAvatarGroup`, `MochiAvatarButton`, `MochiFramedAvatar`) renders user initials or photos in rows and top bars, and `MochiGauge` (`MochiLinearGauge`) visualizes bounded capacity metrics (`ui.feice.mochi.basic`).
+Badges show unread counts or a red dot. Avatars stand for a person or a group. Gauges show values with a lower and upper limit, such as battery or temperature.
 
-The clickable `MochiAvatarButton` shares the bar-button foundation (`MochiButtonDefaults.barColors()`); inside navigation bars it follows `MochiTheme.materials` (liquid glass, scroll-edge blur translucent fill, or solid surface).
+- Put a number or dot on an icon: `MochiBadgedBox` and `MochiBadge`.
+- Show an avatar: `MochiAvatar`. Use `MochiAvatarGroup` for several members, `MochiAvatarButton` when it can be tapped, and `MochiFramedAvatar` when it can be selected.
+- Show a value: `MochiGauge` (ring) and `MochiLinearGauge` (bar). For task progress, use a [progress bar](refresh.md).
 
 ## Usage
 
@@ -136,7 +138,7 @@ Standalone badge composable positioned by the caller.
 
 #### `MochiAvatarButton`
 
-Models the iOS 26 account button: a circular toolbar button housing a concentric avatar inset by `inset`. Use `MochiAvatarButton` for clickable avatars; do not draw custom border rings around `MochiAvatar`.
+A tappable avatar for the top bar, usually to open the account. Use it whenever an avatar can be tapped, instead of drawing your own ring.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -215,7 +217,7 @@ Horizontal capacity bar (`8.dp` tall) with a top row showing the title and suffi
 
 ### Badge origin and outward growth
 
-`MochiBadge` scales around its bottom-start corner (`TransformOrigin(0f, 1f)` in LTR, mirrored to `TransformOrigin(1f, 1f)` in RTL), popping in via `MochiMotionTokens.Bounce` and retaining its last text and shape while settling out via `MochiMotionTokens.Settle` when set to `null`. Live updates trigger a `1.25f → 1f` bounce and roll numeric strings upward when increasing or downward when decreasing. Capsule width is driven solely by `MochiCounterText`'s per-digit width animation; inside `MochiBadgedBox`, the start edge stays pinned near the icon's top-end corner so multi-digit counts expand outward away from the icon without obscuring it or shifting surrounding layout.
+`MochiBadge` scales in and out, bounces when its text changes, and rolls digits. More digits only widen it away from the icon, so it never covers the icon or shifts the layout.
 
 ### Framed avatar press glow
 
@@ -223,4 +225,4 @@ Horizontal capacity bar (`8.dp` tall) with a top row showing the title and suffi
 
 ### Spring gauges and minimum pill cap
 
-Both `MochiGauge` and `MochiLinearGauge` animate arc or fill changes on springs (`MochiLinearGauge` mirrors fill direction in RTL layouts) while rolling their numeric readouts via `MochiCounterText`. Whenever the filled fraction is greater than `0`, `MochiLinearGauge` clamps its active bar width to at least the `8.dp` track height so both ends remain full semicircular caps.
+When `value` changes, the fill and the number move smoothly. `MochiLinearGauge` reverses automatically in right-to-left languages.

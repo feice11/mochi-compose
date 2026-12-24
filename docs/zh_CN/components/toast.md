@@ -2,12 +2,12 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/toast.md)
 
-`MochiToastHost` 与 `MochiNotificationHost`（`ui.feice.mochi.basic` 包）用于在窗口顶部弹出不抢焦点的操作完成提示、可撤销提示或应用内多行通知横幅，共用弹性进出场轨迹并适配主题材质（`MochiTheme.materials`）：
+从屏幕顶部出现、几秒后自动消失，不影响用户继续操作。
 
-- **横幅通知（`MochiNotificationHost`）**：宽幅顶部卡片（`MochiRoundedRectangle`，圆角 `24.dp`），左侧居中放置 `38.dp` 应用图标，右侧首行左对齐加粗标题与右对齐时间戳，其下依次排布加粗副标题与常规正文。
-- **胶囊提示（`MochiToastHost`）**：紧凑型顶部胶囊提示（`MochiCapsule`），适用于操作完成或状态切换提示。
+- `MochiToastHost` 短提示：反馈操作结果，例如「已保存」，也可以带撤销按钮。
+- `MochiNotificationHost` 通知：显示新消息等内容，包含图标、标题和正文。
 
-开启主题液态玻璃时，两类浮层通过 `GlassSurface`（`GlassRole.Sheet`）渲染；未开启液态玻璃或处于低图形档位时，自动回退为实色表面与程序化投影。浮层仅卡片自身接收触摸，其余位置的点击直接透传至下层页面。
+需要用户做决定时，用[对话框](dialog.md)。
 
 ## 基本用法
 
@@ -138,7 +138,7 @@ scope.launch { toast.enqueue("离线词典已下载") }
 | `MaxWidth` | `400.dp` | 横幅最大宽度。 |
 | `HorizontalMargin` | `12.dp` | 横幅距屏幕左右边缘留白。 |
 | `TopMargin` | `8.dp` | 稳态下横幅距状态栏下沿留白。 |
-| `CornerRadius` | `24.dp` | 连续曲率圆角半径。 |
+| `CornerRadius` | `24.dp` | 圆角半径。 |
 | `IconSize` | `38.dp` | 左侧应用图标标准尺寸。 |
 | `colors(container, title, message, time, glow)` | `MochiNotificationColors` | 纯色模式横幅配色（浅色 `surfaceContainerLowest` / 深色 `surfaceContainerHigh`、`onSurface`、`88%` 不透明度 `onSurface`、`onSurfaceVariant` 与按压高光）。 |
 
@@ -181,6 +181,5 @@ scope.launch { toast.enqueue("离线词典已下载") }
 
 ## 动效、原地替换与手势
 
-- **进出场轨迹**：两类宿主共用欠阻尼进场弹簧（`response = 0.57s`，阻尼比 `0.64`），底边自窗口顶边（`y = 0`）滑入并伴随横向展开（`42%` 至 `100%`）与纵向挤压回弹（`182%` 至 `100%`），不透明度在前 `30%` 进度内显满；退场用 `QuickSettle` 收回，途中再次调用 `show(...)` 时继承当前位移和速度。
 - **原地内容替换**：显示状态下调用 `show(...)` 时，外层边界原地变形至新内容尺寸，内部标题通过 `MochiBlurText`、其余图文插槽通过 `MochiBlurCrossfade` 过渡。
-- **手势交互**：按住期间暂停自动收起计时，触发按压放大与指尖光晕；向上拖动越过阈值或轻甩速度超过 `600 px/s` 时承接末速度（`MochiMotionTokens.Settle`）收起，向下拖动受橡皮筋阻尼约束。
+- 按住时不会自动消失，向上滑动可以提前关闭。

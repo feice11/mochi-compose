@@ -2,13 +2,13 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/dropdown.md)
 
-`MochiDropdown` and `MochiIconDropdown` (`ui.feice.mochi.basic`) open a compact action or single-choice menu from a trigger button, letting users press, slide directly onto an item without lifting, and release to select (dragging outside pulls the panel on a rubber band with `0.4×` resistance toward the trigger). When menu glass (`MochiTheme.materials.menuGlass`) is enabled with an active backdrop source, the menu switches to the iOS 27 liquid glass layout (`LiquidMenu`) and draws glass according to the [graphics tier](../guide/compatibility.md); otherwise it renders solid surfaces with metaball shading when `MochiGraphics.shaders` is enabled.
+Shows a list of actions or options when a button is tapped. You can also press the button, slide to an item and release.
 
-- `MochiDropdown`: Capsule or rounded-rectangle text button, defaulting to detached placement (`MochiOpenMode.Detach`, resting `8.dp` outside the button) and start alignment (`MochiAlign.Start`).
-- `MochiIconDropdown`: Circular `48.dp` icon button (for `⋯`, `+`, and similar triggers), defaulting to cover placement (`MochiOpenMode.Cover`, resting over the button's position) and end alignment (`MochiAlign.End`), sharing one container color between button and panel.
-- For toolbar menu triggers that participate in shared-toolbar transitions, use `MochiBarIconDropdown` (standalone `44.dp` circle) or `MochiBarGroupDropdownItem` (cell inside `MochiBarGroup`) in the same package; see [Buttons → Bar buttons](button.md#bar-buttons).
+- `MochiDropdown`: a button with text. The menu opens next to it by default, good for choosing the current value.
+- `MochiIconDropdown`: a round icon button. The menu opens from the button itself by default, good for "More" and "Add".
+- For menu buttons in a top bar, use `MochiBarIconDropdown` or `MochiBarGroupDropdownItem`; see [top bar buttons](button.md#bar-buttons).
 
-Both Cover and Detach use the original platter and droplet springs. The corners start settling 70 ms after opening begins. On dismissal the labels blur and fade within 100 ms while the panel contracts toward the trigger. In Detach mode the trigger stays visible.
+For a menu opened by long-pressing content, use a [context menu](context-menu.md). For custom content, use a [popover](popover.md).
 
 ## Usage
 
@@ -96,7 +96,7 @@ MochiIconDropdown(
 | `selectedIndex` | `Int` | `-1` | Selected item index; `-1` renders an action menu with no selection state |
 | `colors` | `MochiDropdownColors` | `MochiDropdownDefaults.dropdownColors()` | Colors for the button, panel, selection, sliding highlight, press glow, and shadow |
 | `behavior` | `MochiDropdownBehavior` | `MochiDropdownDefaults.behavior()` | Placement mode, trigger gesture, item layout, haptics, and horizontal alignment |
-| `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | G2 corner curvature smoothing and outside-panel rubber-band cap (plus metaball and jelly settings used by [`MochiPopoverBox`](popover.md)) |
+| `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | Corner smoothness and how far the menu stretches when pulled |
 | `motion` | `MochiMotion` | `MochiTheme.motionScheme.menu` | Motion spec (resolves to `MochiMotions.Ios27Menu` in liquid glass mode when left at the default); controls item `stagger` on menus and spatial/content springs on `MochiPopoverBox` |
 | `menuWidth` | `Dp` | `MochiDropdownDefaults.MenuWidth` | Base panel width (never narrower than the button and clamped to available screen width) |
 | `buttonPadding` | `PaddingValues` | `MochiDropdownDefaults.ButtonPadding` | Content padding inside the button |
@@ -150,7 +150,7 @@ MochiIconDropdown(
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `fuseRadius` | `Dp` | `28.dp` | Metaball neck radius for `MochiPopoverBox` in `Detach` mode (dropdown menus use a fixed `28.dp` droplet-platter union) |
-| `g2Smoothing` | `Float` | `1f` | Corner curvature continuity: `0f` for circular arcs, `> 0f` for G2 continuous-curvature corners |
+| `g2Smoothing` | `Float` | `1f` | How smooth the corners are. `0f` gives ordinary rounded corners |
 | `gel` | `Float` | `0.6f` | Velocity-driven jelly stretch intensity on `MochiPopoverBox`; `0f` disables |
 | `squash` | `Float` | `0.04f` | Anchor swell amplitude while `MochiPopoverBox` opens |
 | `rubberMax` | `Dp` | `72.dp` | Maximum rubber-band displacement when dragging outside the panel |
@@ -200,37 +200,27 @@ MochiIconDropdown(
 | `iconBehavior(...)` | `MochiDropdownBehavior` | Builds icon dropdown behavior (`MochiOpenMode.Cover` and `MochiAlign.End` by default) |
 | `physics(...)` | `MochiDropdownPhysics` | Builds corner continuity, rubber-band, and metaball/jelly parameters |
 
-## Morph Choreography
-
-Dropdown menus in both solid and liquid glass modes share a dual-spring droplet-and-platter choreography (parameters fitted from iOS 27 renders):
-
-- **Opening** starts at `0.41×` the short side of the trigger and preserves capsule elongation. The platter spring (stiffness 400, damping ratio 0.754) slightly overshoots. The corner spring (324, 0.75) follows after 38% of the travel. The pressed button shrinks from its live bounds into a `0.25×` droplet. The blend radius is capped at `28.dp`.
-- **Closing and interruption** use a slower return spring (165, 0.8). Content blurs and fades early with `QuickSettle`. Independent impulses make the platter dip before the droplet reaches its highest point; in cover mode the outer edge clamps at the trigger bounds so it does not overshoot past the trigger. Reopening preserves the positions and platter velocity. See the [Mochi spring system](../guide/spring-system.md).
-- **Mid-close reopen**: Reopening while closing binary-searches the opening curve for the timestamp matching the platter's current `settled` fraction so the shape does not jump.
-
 ## Nested Submenus
 
 When `MochiItem.submenu` is non-null, the row displays a trailing `›` chevron and expands a stacked child menu on selection:
 
-- **Droplet-metaball stacked morph**: The child card originates from the trigger row's live rect inside the parent panel (positioning its top edge `12.dp` above the row within safe bounds at the parent's width) and runs the same droplet and platter springs; in liquid glass mode, the submenu also merges with its trigger-row droplet on one live glass surface.
-- **Parent scale-down and dim**: As the child card settles, the parent menu scales down by `6%` (around its alignment pivot at the root level, or `topLeft` on intermediate levels) and overlays `5%` black dimming inside its panel body without darkening external shadows (skipped when reduce-motion is active).
-- **Header row and multi-level stack**: A visual header clone rides inside the shrinking/re-emerging droplet while the submenu's first row retains the parent item's label, icon, and destructive color, rotating its `13.dp` chevron clockwise from `0°` (`›`) to `90°` (`⌄`) above a group divider. Tapping the header row, tapping outside, or pressing Back collapses the topmost submenu; closing the root menu scales and fades any open submenus down with the root platter.
-- **Callback dispatch**: Submenus can nest arbitrarily. Leaf items invoke their own `MochiItem.onClick` and display checkmarks via `MochiItem.checked`, while root `onItemClick` receives first-level indices only.
+- A submenu opens near the item that was tapped, on top of its parent menu.
+- The first row of a submenu shows its parent's name. Tapping that row, tapping outside or pressing Back returns to the parent.
+- Submenus can be nested. Put their actions in each `MochiItem.onClick`; `onItemClick` only handles the first level.
 
 ## Long Lists and Gesture Details
 
-- **Safe-area height cap and virtualized scrolling**. Menus and submenus leave `ScreenMargin` (`12.dp`) inside the safe area, accounting for side system bars, cutouts and mandatory gestures. The panel stays above the keyboard. The root menu flips up if space below is insufficient and there is more room above. When items exceed the viewport, the list scrolls vertically via drag or mouse wheel with overscroll bounce at both ends, inertial fling, and `20.dp` top and bottom edge fade masks (`mochiFadeMask`) active throughout the open lifecycle (including open and close transitions): the top edge stays unfaded at the top while the bottom fades, the bottom edge stays unfaded at the bottom while the top fades, and both edges fade at intermediate scroll offsets. While scrolling, a `3.dp`-wide right-edge capsule scroll indicator appears (compressing during overscroll and fading out `700ms` after scrolling stops), and only rows within the visible window are composed.
-- **Fling catch and edge auto-scroll**: Touching a flinging list stops the fling without selecting an item. During a continuous press-and-slide from the button, holding the finger within one row height (`itemHeight`) of the top or bottom edge after entering the panel auto-scrolls the list (up to `6` base rows/s, accelerating closer to the edge). On open, a non-negative `selectedIndex` centers in the viewport automatically.
-- **Tap action + long-press menu**: Combine `onClick` with `behavior = MochiDropdownDefaults.behavior(trigger = MochiTrigger.LongPress)` so a tap runs `onClick` immediately while a long-press opens the menu (the pattern used by `MochiBackButton` history menus).
-- **Full-overlay dynamic clip**: Menu content is measured once at its final target size and clipped by a full-overlay `G2RectClipShape` layer reading the per-frame panel rect and corner radius, allowing overshoot and rubber-band pull past resting bounds without clipping the last row or triggering per-frame remeasurement.
+- **Long menus**: the menu avoids screen edges and the keyboard, and opens upward when there isn't room below. With many options it scrolls and only creates the visible ones.
+- **Press and slide**: a long menu scrolls automatically when your finger reaches its top or bottom edge. When it opens, the selected option is scrolled into view.
+- **Different actions for tap and long press**: pass `onClick` and set `behavior = MochiDropdownDefaults.behavior(trigger = MochiTrigger.LongPress)`. A tap runs the action and a long press opens the menu.
 
 ## Liquid Glass
 
-When the theme enables menu glass (`MochiTheme.materials.menuGlass`) and the page or toolbar provides a backdrop source, dropdowns, submenus, and [`MochiContextMenu`](context-menu.md) use the same glass tier. Scrolling a tall menu moves only the item list and leaves the panel material unchanged. For background on the extracted metrics, see [iOS theme](../guide/ios-theme.md).
+When the theme sets `MochiTheme.materials.menuGlass` and the page provides a background for the glass to show, dropdowns, submenus and [context menus](context-menu.md) are glass. See the [iOS look](../guide/ios-theme.md).
 
 ### Layout Metrics (LiquidMenu)
 
-Metrics read from iOS 26.0 (`24A435`) UIKit `_UIContextMenuPlatformMetrics_Glass` and cell layout constraints:
+Sizes of the glass menu:
 
 | Name | Value | Description |
 |---|---|---|
@@ -240,13 +230,6 @@ Metrics read from iOS 26.0 (`24A435`) UIKit `_UIContextMenuPlatformMetrics_Glass
 | Default width | `250.dp` | Replaces default `menuWidth` when left at `232.dp` or `220.dp` (custom widths are preserved) |
 | Horizontal text padding | `28.dp` | Adds a `15.dp` leading checkmark column when any item is selected or checked (checkmark centered at `l / 2 + 6.dp`) |
 | Leading icon box | `40.dp` | Shifted `-8.dp` horizontally with a `4.dp` gap to text; both checkmark and icon sit on the leading side with no filled selection pill |
-
-### Glass Surface Composition and Trigger Handoff
-
-- **Single-layout shader morphing (`LiquidPanelGlass`)**: On Skiko and AndroidX API 29+ (API 29–32 requires GLSL and `MochiGraphics.legacyFullLiquidGlass = true`), `GlassSurface` fills the overlay once without per-frame relayout; live panel bounds, corner radius, `settled`-scaled glass shadows, and droplet smooth-union geometry (`LiquidMergeCache`) update per frame in shader space. While holding the monotonic backdrop ROI, the menu keeps a fixed `0.5×` backdrop pyramid and `2.0×` rim-highlight face resolution across open, settled, and close frames without rebuilding the frozen pyramid.
-- **Monotonic backdrop sweep (`SweepStep`)**: The backdrop sampling rect starts at the union of trigger and target inflated by `rubberMax + 10%` of the long side; if spring overshoot or rubber-band pull crosses it, the rect expands monotonically in `32px` steps so bounce frames never re-record the backdrop.
-- **Glass vs. solid trigger handoff**: When the trigger itself renders bar glass (`MochiBarIconDropdown`, `MochiBackButton(history = ...)`, or a glass `MochiBarGroup`), the droplet and platter merge into one continuous glass union while recipe dimension (`recipeSide`) and thickness (`recipeThick`) interpolate by `settled` from the compact bar control to the menu panel. When the trigger is solid, the solid button fill fades out by `1 - settled` while the glass platter crossfades in across `0.12..0.55` of `settled` and fades out on absorption (`1 - absorbed`), preventing double-layered flashes at handoff.
-- **Toolbar button group fusion (`MochiBarGroupDropdownItem`)**: Opening a menu from inside `MochiBarGroup` hides the in-place group and hands its entire flexed capsule (`mergeGroup.visual`) and recorded icon layer to the overlay as the shrinking/re-emerging droplet (in both glass and solid modes). Pressing the trigger cell dims its icon to `0.23f` alpha while delegating press flex and glow to the group surface.
 
 ## Page Navigation
 
@@ -282,22 +265,11 @@ MochiPageMenuHost {
 }
 ```
 
-- `MochiPageMenuHost(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit)` hosts press-triggered (`MochiTrigger.Press`) item menus inside the destination's `LocalMochiNavEntry` layer so the closing menu slides away with its source page instead of floating over the incoming destination.
-- Liquid glass resolves the page backdrop (`LocalMochiBackdrop` or scaffold content backdrop), toolbar backdrop, or `MochiPageMenuHost`'s on-demand content backdrop (sampling page content only, excluding the menu panel), and releases touch interception as soon as closing starts so new gestures pass straight through to the page.
+- `MochiPageMenuHost(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit)`: wrap a page with it when choosing an item opens a new page right away, so the closing menu moves away with the old page.
+- By default the glass shows the current page. Page scaffolds and top bars already provide it; wrap custom pages in `MochiPageMenuHost`.
 
-## Architecture and Platform Requirements
+## Requirements and accessibility
 
-| Mechanism | Implementation |
-|---|---|
-| Droplet-platter smooth union | Merges the superellipse SDFs of the shrinking droplet and expanding platter with smooth-min, clamping blend radius by edge clearance when enclosed and collapsing to a single body once submerged |
-| G2 continuous-curvature corners | Button, panel, selection pill, sliding highlight, and overlay clip all use G2 continuous-curvature rounded rectangles, becoming a capsule at half the short side |
-| Two-layer Gaussian shadow | Solid mode combines a wide downward-offset ambient shadow with a soft contact layer using Gaussian shape coverage and `±0.5/255` dithering; liquid glass mode renders recipe-driven erf and rim shadows scaled by `settled` |
-| Color blend & press glow | The metaball shader interpolates from button fill to panel fill in solid mode; radial press glow falls off from the pointer and expands its radius as the finger moves from the button onto the panel |
-| Dual-spring highlight & rubber band | Fast (`0.19s`) and slow (`0.32s`) springs drive the leading and trailing edges of the hover highlight so it stretches and narrows in motion, scaling to `0.96×` and shifting up to `3.dp` toward the finger while held; outside drags follow the iOS rubber-band curve integrated per frame |
-| In-window overlay attachment | Outside `MochiPageMenuHost`, the overlay attaches directly to the current Activity's `DecorView` on Android (or the Compose window overlay on desktop), drawing over navigation bar insets without `PopupWindow` focus theft interrupting press-and-slide gestures |
-
-Platform requirements and accessibility:
-
-- With a backdrop and `MochiGraphics.shaders`, the glass droplet and panel merge without relayout. AndroidX uses AGSL on API 33+ and frosted glass by default on API 29–32. GLSL refraction on API 29–32 requires OpenGL ES 3 and `MochiGraphics.legacyFullLiquidGlass`. Without GLSL, API 31–32 uses system blur and API 30 and below use solid G2 shapes. Gestures and timing stay the same.
+- For how glass looks on different devices, see [graphics levels](../guide/compatibility.md). Where it isn't supported, blur or a solid color is used and the controls work the same.
 - **Reduce motion**: When system animations are disabled (`mochiReduceMotion()` is `true`), droplet morphing, rubber-band pull, and submenu parent shrink/dim are skipped automatically.
 - **Host window**: The window overlay intercepts Back / Escape presses (collapsing active submenus before closing the root menu); on Android it requires a `ComponentActivity` host.

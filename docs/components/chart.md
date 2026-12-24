@@ -2,7 +2,13 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/chart.md)
 
-`MochiBarChart`, `MochiLineChart`, and `MochiSectorChart` (`ui.feice.mochi.chart`) visualize categorical comparisons, continuous or spline trends, and part-to-whole proportions inside cards and detail pages. All three are in-content data visualization components rendered with solid theme tokens without liquid glass. Default geometry metrics, the `300ms` hold-to-select delay, and automatic tick density are approximations estimated from the default appearance of Swift Charts on iOS 17 / 26 (`BarMark`, `LineMark`, `AreaMark`, `SectorMark`).
+Show data on a page or in a card. Each chart has its own use:
+
+- `MochiBarChart`: compare values across categories.
+- `MochiLineChart`: see how a value changes over time.
+- `MochiSectorChart`: a ring or pie showing each part of a whole.
+
+Press or drag to read a single value. For just one value, a [gauge](badge.md) is more direct.
 
 ## Usage
 
@@ -46,11 +52,11 @@ MochiSectorChart(points = weeklySteps) { selected ->
 
 ## Interaction and geometry
 
-- **G2 continuous-curvature bars (`MochiBarChart`)**: Rounds the two top corners for positive bars and the two bottom corners for negative bars using G2 continuous curvature (`BarCornerRadius = 4.dp` by default, clamping to half the bar width on narrow bars to form round caps), while keeping the `0`-baseline edge flat. Multi-series charts support side-by-side (`MochiBarArrangement.Grouped`) and stacked (`MochiBarArrangement.Stacked`, rounding only the outermost segment) layouts, transitioning horizontal slots and vertical spans together on a spring when switching modes.
-- **Monotone cubic spline and area fill (`MochiLineChart`)**: Draws a polyline when `smooth = false` and a Fritsch–Carlson monotone cubic Hermite spline when `smooth = true`, zeroing tangents at local extrema and flat segments while constraining slopes within the monotonicity circle so the curve never overshoots adjacent data bounds. `showArea = true` fills between the line and baseline with a vertical gradient (`0.20f` peak alpha for single series, `0.14f` for multi-series); `showPoints = true` draws circular markers framed by a card-colored cutout ring.
-- **Parallel seams and rounded sectors (`MochiSectorChart`)**: Lays out sectors clockwise starting from 12 o'clock with a golden-ratio inner hole by default (`SectorInnerRadiusRatio = 0.618f`; pass `0f` for a solid pie chart). When two or more sectors are non-zero, each radial edge insets perpendicularly by `SectorAngularInset` (`1.5.dp`, producing a uniform `3.dp` parallel seam) with tangent circular fillets on all four corners; a single `100%` sector draws as a full ring with no seam. Selecting a sector shifts it `5.dp` outward along its bisector and expands its outer radius by `1.5.dp` while dimming unselected sectors to `dimAlpha`.
-- **Axes and selection gestures**: Cartesian charts place Y-axis ticks on the trailing side (right in LTR) snapped to `1 / 2 / 5 × 10ⁿ` steps and X-axis category labels along the bottom with automatic stride thinning when labels would collide. Holding for `300ms` or dragging horizontally past touch slop activates `chartXSelection`, displaying a vertical rule line and a G2 rounded annotation bubble with light tick haptics (vertical swipes yield immediately to enclosing scroll containers). `MochiSectorChart` defaults to `keepSelection = true`, supporting tap-to-toggle selection and continuous angular scrubbing around the ring.
-- **Transitions, accessibility, and zero draw allocations**: Initial entry waits for frame settle before growing bars, tracing lines, or sweeping sectors with `MochiMotionTokens.Page`; data updates interpolate continuously from current displayed values without snapping back on interruption, and fall back to in-place crossfades when system animations are disabled or `LocalMochiReduceMotion` is active. Axis `TextLayoutResult` instances are pre-measured on data changes, while draw passes reuse `Path`, float buffers, and cached gradient brushes with zero per-frame allocations; every point and sector exposes an individual semantics node.
+- **Bar chart**: several series in one category can sit side by side (`Grouped`) or stack (`Stacked`), with an animated switch. Negative values point down.
+- **Line chart**: `smooth = true` draws a curve that never goes beyond the highest and lowest values. `showArea` fills the area under the line, and `showPoints` marks the data points.
+- **Sector chart**: sectors run clockwise from 12 o'clock. Set `innerRadiusRatio` to `0f` for a pie. The selected sector moves outward and the others fade.
+- **Reading values**: hold briefly or drag sideways to show the value; vertical drags still scroll the page. Sectors are selected with a tap. Axis ticks are rounded automatically, and labels are thinned out when they don't fit.
+- **Animation and accessibility**: charts animate when first shown and when data changes, or fade with reduced motion. Screen readers can read each data point.
 
 ## Multi-series usage
 
@@ -94,7 +100,7 @@ MochiBarChart(
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the chart; defaults to `200.dp` tall when height is unbounded |
 | `color` | `Color` | `Color.Unspecified` | Bar color for the single-series overload; falls back to the first color in `colors.palette` |
 | `arrangement` | `MochiBarArrangement` | `MochiBarArrangement.Grouped` | Multi-series bar layout: `Grouped` (side-by-side) or `Stacked` |
-| `cornerRadius` | `Dp` | `MochiChartDefaults.BarCornerRadius` | G2 continuous corner radius at the free end of each bar |
+| `cornerRadius` | `Dp` | `MochiChartDefaults.BarCornerRadius` | Corner radius at the free end of each bar |
 | `yTickCount` | `Int` | `MochiChartDefaults.YTickCount` | Target number of horizontal Y-axis grid lines |
 | `xLabelStride` | `Int` | `0` | Step between visible X-axis labels; `0` computes stride automatically from label width |
 | `valueFormatter` | `(Float) -> String` | `MochiChartDefaults.ValueFormatter` | Formats values in the selection bubble and accessibility descriptions |
@@ -163,7 +169,7 @@ Only positive weights are selectable. When the selected weight becomes zero, the
 | Name | Value | Description |
 |---|---|---|
 | `Height` | `200.dp` | Default chart height when unbounded (also default width and height for sector charts) |
-| `BarCornerRadius` | `4.dp` | Default G2 continuous corner radius at the free end of bars |
+| `BarCornerRadius` | `4.dp` | Default corner radius at the free end of bars |
 | `LineWidth` | `2.dp` | Default stroke width for polylines and smooth curves |
 | `PointRadius` | `3.dp` | Default radius for line data point markers |
 | `SectorInnerRadiusRatio` | `0.618f` | Default inner-to-outer radius ratio for donut charts |

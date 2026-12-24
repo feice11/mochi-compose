@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/log-view.md)
 
-`ui.feice.mochi.basic.MochiLogView` displays streaming or diagnostic plain-text entries in a read-only monospace scroll region with optional tail following. Android and desktop lay out entries lazily over a solid background by default. Long lines wrap, and text selection stays within one entry. The component reads no files and imposes no limit on the number of entries.
+Shows read-only logs such as build output or diagnostics, and can scroll to the bottom as new lines arrive. It stays smooth with many entries, and text can be selected.
 
 ```kotlin
 import androidx.compose.foundation.lazy.rememberLazyListState

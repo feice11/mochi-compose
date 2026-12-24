@@ -2,9 +2,13 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/dialog.md)
 
-`ui.feice.mochi.basic.MochiDialog` interrupts the current flow with a centered modal alert when an action requires explicit acknowledgement, destructive confirmation, or short text input. When alert glass is enabled in the theme (`MochiTheme.materials.alertGlass`, configured as thick liquid glass `MochiGlassDefaults.Thick` by default in `mochiGlassMaterials`) and a window backdrop source is available, the card uses the [current graphics tier](../guide/compatibility.md) to draw glass; otherwise it renders an opaque continuous rounded card with a floating shadow (`MochiTheme.shadows.floating`). For action sheets that dismiss on outside tap or pop out of an anchor button, see `MochiConfirmationDialog` and `MochiConfirmationDialogBox` in [Popover, Confirmation, and Radial Menu](popover.md).
+Appears in the middle of the screen to confirm an action, explain something important or ask for a short input.
 
-The dialog centers within the area clear of system bars, cutouts and the keyboard, with `12.dp` above and below. The icon, title and body scroll together while actions stay at the bottom. If the available height cannot fit the actions plus one input row and its top padding, the whole card scrolls. Tap an action to select it. Slide selection pauses while the card can scroll.
+- For a confirmation that opens next to a button and closes on an outside tap, use [`MochiConfirmationDialog`](popover.md).
+- For feedback that needs no response, use a [toast](toast.md).
+- For more content or several steps, use a [bottom sheet](sheet.md).
+
+Long text scrolls while the buttons stay at the bottom. The dialog moves above the keyboard when it opens.
 
 ## Usage
 
@@ -74,7 +78,7 @@ Use a standard tap action for consent prompts (such as power or mobile-data noti
 | `dismissOnOutsideTap` | `Boolean` | `false` | Whether tapping the scrim outside the card invokes `onDismissRequest` (off by default, matching iOS alerts). |
 | `dismissOnBack` | `Boolean` | `true` | Whether the system Back key or predictive back gesture dismisses the dialog; when `false`, predictive back shrinks the card slightly and springs back on release. |
 | `colors` | `MochiDialogColors` | `MochiDialogDefaults.colors()` | Colors for the card, scrim, and action roles. |
-| `content` | `(@Composable ColumnScope.() -> Unit)?` | `null` | Custom content slot between `message` and `actions` (isolated in its own `graphicsLayer` so complex content does not re-rasterize each frame during open/close animations). |
+| `content` | `(@Composable ColumnScope.() -> Unit)?` | `null` | Custom content between the text and the buttons |
 
 ### `MochiDialogAction` and `MochiDialogActionRole`
 
@@ -159,8 +163,7 @@ MochiDialog(
 }
 ```
 
-- **Height cap and scroll-edge fade mask**: Caps viewport height at `380.dp` by default (`MochiDialogScrollContentDefaults.MaxHeight`) and wraps `verticalScroll` inside `mochiScrollFadeMask` (`24.dp` default fade extent). When more content remains above or below the viewport, that edge fades to transparent along an S-curve; an edge scrolled to its end stays solid. Text and rows are therefore not cut off by a hard horizontal line.
-- **Cached layer playback**: Because `MochiDialog` isolates `content` in its own `graphicsLayer`, static or unscrolled content inside `MochiDialogScrollContent` replays its cached layer during entry, exit, and glass transitions without re-laying out long text on the main thread every frame.
+- **Long content**: the default maximum height is `380.dp`. Beyond that it scrolls, with faded edges showing there is more.
 
 `MochiDialogScrollContent` parameters and defaults:
 
@@ -178,19 +181,14 @@ MochiDialog(
 
 ### Text Input and Checkboxes
 
-- **Text input**: Place `MochiDialogTextField` in `content` (see [Text Input](textfield.md)). Opening the dialog clears focus on the underlying page first so closing does not re-raise the page's keyboard; `safeDrawingPadding()` keeps the alert centered above the software keyboard as it animates, the text caret stays hidden until entry, back, IME, and height animations settle, and closing hides the keyboard in tandem.
+- **Text input**: put a `MochiDialogTextField` in `content`; see [text fields](textfield.md). The dialog moves out of the keyboard's way and hides it when closing.
 - **Checkbox rows (such as "Don't show again")**: Add a row with `Modifier.toggleable(...)` in `content` and place `MochiCheckbox(checked = checked, onCheckedChange = null)` at the leading edge as a display-only indicator.
 
 ## Interaction, Motion, and Materials
 
-### Entry, Exit, and Stroke-by-Stroke Icon Draw-in
-
-- **Scale and opacity choreography**: On a fresh open, the overlay waits for the initial frame to settle (`awaitFrameSettle`), then scales the card from `1.12×` to `1.0×` (`MochiMotionTokens.Pop`) while fading in over the first `65%` of progress (`0.65f`) and dimming the background; closing shrinks the card to `0.94×` (`MochiMotionTokens.Settle`) and fades out over `72%` of progress (`0.72f`), and reversing mid-transition continues from the current scale and opacity without a jump.
-- **Stroke-by-stroke icon draw-in**: When `icon` is provided, `MochiDialog` starts a `720ms` linear draw progression (`LocalMochiIconDraw`) `90ms` after opening. Any `MochiLucideIcon` in the slot traces its vector strokes sequentially and fades in filled regions at the end (see [Icons](icons.md)); reopening mid-close continues from the current draw progress.
-
 ### Press and Slide Selection
 
-- **Cross-button slide selection**: Pressing any enabled non-hold button expands it slightly (`3.dp` max grow per side) and shows a fingertip press glow. Sliding across buttons without lifting (horizontally for two side-by-side buttons, vertically for stacked buttons; the `8.dp` gap is split evenly between neighbors) moves the highlight and fires a light `tick` haptic on each enabled button entered. Lifting over a button runs `onClick` and calls `onDismissRequest` (press-down and release taps do not emit haptics); lifting outside the button area cancels without action. Buttons do not translate or form metaball necks, and the card stays stationary.
+- **Slide to choose**: press one button and slide to another before releasing. Releasing outside the buttons cancels. Buttons with `holdToConfirm` are excluded.
 - **Hold-to-confirm (`holdToConfirm`)**: Buttons with `holdToConfirm = true` handle their own press-and-hold gesture, sweeping a progress fill from start to end and firing `onClick` plus dismissal only once full (rolling back if released early). They do not participate in slide selection.
 
 ### Predictive Back and Dismissal
@@ -201,4 +199,4 @@ MochiDialog(
 ### Liquid Glass and Solid Fallback
 
 - When `MochiTheme.materials.alertGlass` is active, the card renders thick liquid glass (`GlassRole.Alert`, locking its tone to the theme with `adaptive = false`); during open and close animations it switches to the motion rendering tier (`GlassMotionWhile`) and re-renders at full resolution once settled.
-- When default `MochiDialogDefaults.colors()` are used on a glass card, `title`, `message`, and `Default`/`Cancel` button labels adapt to `MochiGlassContent.label` (`Destructive` keeps `error` red), non-primary buttons draw a single low-opacity fill (`8%` alpha in light mode, `14%` in dark mode) without stacking a second glass layer, and `Primary` buttons render tinted prominent control glass when control glass is enabled. Explicit custom `colors` passed by callers are preserved unchanged.
+- With the default colors, text and buttons on a glass dialog automatically use readable colors. Your own `colors` are left as they are.

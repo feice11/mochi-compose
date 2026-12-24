@@ -2,13 +2,15 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/editable-grid.md)
 
-`ui.feice.mochi.list.MochiEditableGrid` arranges a small set of dashboard or control-center tool cards into an equal-height multi-column grid that users can reorder and resize by column span. The available width determines the number of columns. Each card occupies one or more columns in a single row. Cards that do not fit start a new row. Narrow screens limit the visible span while the app keeps the requested span.
+A grid of cards that can be reordered by long-pressing and dragging, for a limited number of items such as quick actions or widgets. A card can also span several columns; drag or tap the handle at the bottom to change its width.
 
-Long-press and drag over another card to move it. Other cards make room as you drag. Drag the bottom trailing handle to resize in column steps. Tap it to widen by one column or wrap to one column at full width. Changes commit on release. Cancelling, changing the column count or leaving edit mode discards the preview. A regular tap on a card invokes `onItemClick`.
+- Dragging only shows a preview. The app is told to update its data on release.
+- When space is short, cards get narrower for the moment. The column count stored by the app stays the same.
+- All cards are created at once. For large data sets, use a lazy grid.
+- Inside a scrolling page, pass its scroll state so dragging to the edge scrolls automatically.
+- Screen reader users can move and resize cards from the actions menu.
 
-The grid lays out every card at once. Use it for a small set of tools in a parent with bounded width. Pass the surrounding column’s `ScrollState` or a `LazyColumn`’s `LazyListState` to scroll automatically near the top or bottom of the visible area. Use a regular top-to-bottom scroll container.
-
-Screen readers can move a card earlier or later and widen or narrow it by one column. Only available actions are exposed at boundaries. The [tools example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/EditableGridPage.kt) saves order and span.
+The [tools page](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/EditableGridPage.kt) shows how to save the order and widths.
 
 ## Usage
 

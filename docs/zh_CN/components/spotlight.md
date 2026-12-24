@@ -2,14 +2,14 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/spotlight.md)
 
-`MochiLightbox` 与 `MochiFocusLens`（`ui.feice.mochi.basic` 包）用于通过背景模糊突出缩略图或目标控件，分别适用于大图全屏缩放浏览与局部放大高亮检视：
+看清图片的两种方式：
 
-- **图片灯箱（`MochiLightbox` 与 `Modifier.mochiLightboxSource`）**：从源缩略图的真实位置与 G2 圆角放大至全屏居中画幅，支持背景模糊与透明度随单指拖拽连续消退，以及双击放大与单指平移浏览。
-- **焦点镜头（`MochiFocusLens`）**：单次录制子画布内容，外圈呈现缓存复用的散焦模糊层，镜头视窗内呈现锐利放大画面，支持按住激活与常驻拖动两种模式。
+- `MochiLightbox`：点击缩略图后放大到全屏，可以双击缩放，拖动图片关闭。
+- `MochiFocusLens`：放大手指附近的一小块，其余部分变模糊，适合查看局部细节。
 
 ## 背景模糊架构与减弱动态效果
 
-- **单次背景录制**：`MochiLightbox` 读取同级页面容器提供的 `MochiBackdrop`（默认读取 `LocalMochiBackdrop.current`，也可显式传入挂载于底层页面的 `rememberMochiBackdrop()` 实例），底层页面每次重绘仅录制一次；`MochiLightbox` 必须作为背景来源容器的同级后置兄弟节点放置，不可嵌在背景来源内部。`MochiFocusLens` 直接将自身 `content` 单次录制进清晰 `GraphicsLayer`，并从同一份录制图层派生外圈缓存模糊层。
+- `MochiLightbox` 要和页面放在同一层，并写在页面后面，不能放进页面里，否则背景无法模糊。
 - Skiko 和 AndroidX API 29+（API 29–30 需 GLSL）支持背景模糊。渲染时根据半径选择 `1×`、`2×` 或 `4×` 降采样，越界采样沿用边缘像素。`MochiGraphics.blur` 为 `false` 或缺少所需背景源时，组件使用 `fallbackScrimColor`。
 - **减弱动态效果（`LocalMochiReduceMotion`）**：系统关闭动画或 `LocalMochiReduceMotion` 为 `true` 时，展开与收起进度直接跳变至 `0f` 或 `1f`，`MochiFocusLens` 停用弹出缩放与边缘橡皮筋越界拉伸。
 
@@ -99,8 +99,8 @@ Box(Modifier.fillMaxSize()) {
 
 ### 几何变形、拖拽归位与双击缩放
 
-- **源缩略图矩形与圆角插值**：`Modifier.mochiLightboxSource` 记录缩略图在根坐标中的边界与圆角，并在 `state.isItemHidden(key)` 为 `true` 期间（涵盖打开展示态与关闭缩回动画全程）将原位缩略图透明度置为 `0f`，避免背景重影或点击关闭首帧原位缩略图提前闪回。打开时按 `MochiMotionTokens.Present` 将矩形与 G2 圆角（从源 `cornerRadius` 插值至 `4.dp`）连续过渡至容器居中、最高占 `72%` 容器高度的 `targetAspectRatio` 目标画幅。
-- **跟手拖拽消退与速度交接**：未放大状态（`1×`）下向任意方向单指拖动时，媒体卡片 1:1 跟手平移并按纵向位移比例最多缩小至 `0.66×`、圆角恢复至源圆角的 `75%`，同时右上角 `44.dp` 关闭按钮、底部 `caption` 图注以及背景毛玻璃与遮罩不透明度连续消退。纵向位移跨越 `MochiLightboxDefaults.DismissDragThreshold`（`104.dp`）时触发 `haptics.threshold()`。松手时若纵向偏移达到 `104.dp` 或纵向轻甩速度达到 `880.dp/s`（`MochiLightboxDefaults.DismissVelocityThreshold`），组件直接锁住松手帧的卡片实时矩形并将纵向速度交给 `MochiMotionTokens.Settle` 缩回源缩略图，不会先弹回全屏再缩回；未达阈值松手则弹回居中。`1×` 状态下点击图片外部空白、点击右上角关闭按钮或触发系统返回键均可关闭查看器。
+- 给缩略图加上 `Modifier.mochiLightboxSource`，图片会从缩略图的位置放大，关闭时缩回去。
+- 图片没有放大时，上下拖动或快速轻扫可以关闭。点击图片外面、关闭按钮或按返回键也能关闭。
 - **双击局部放大与平移**：双击画面按点击坐标偏移以 `MochiMotionTokens.Pop` 放大至 `2.2f`（`MochiLightboxDefaults.DoubleTapZoom`），已放大时再次双击复位至 `1f`。处于放大态时，单指拖动切换为在放大画幅边界内平移浏览细节，不会误触拖拽关闭。
 
 ### 状态与参数
@@ -122,7 +122,7 @@ Box(Modifier.fillMaxSize()) {
 |---|---|---|---|
 | `state` | `MochiLightboxState` | 必填 | 绑定的 `MochiLightbox` 状态控制器。 |
 | `key` | `Any` | 必填 | 与 `state.open(key)` 对应的媒体唯一标识。 |
-| `cornerRadius` | `Dp` | `16.dp` | 源缩略图的 G2 连续圆角半径，作为展开与归位插值的起止圆角。 |
+| `cornerRadius` | `Dp` | `16.dp` | 源缩略图的圆角半径，作为展开与归位插值的起止圆角。 |
 
 `MochiLightbox` 参数：
 
@@ -196,12 +196,11 @@ MochiFocusLens(
 }
 ```
 
-### 光学渲染管线与交互模式
+### 两种显示方式
 
-- **单次内容录制与外圈模糊缓存**：未激活（`presence <= 0.002f`）时，`MochiFocusLens` 释放全部离屏图层并直接绘制 `content`。激活期间每帧将 `content` 单次录制到清晰 `GraphicsLayer`；外圈画布在模糊半径达到 `8px` 时按 `2×` 降采样录制 `TileMode.Clamp` 模糊 `GraphicsLayer`，在模糊半径恒定的拖动游走期间直接复用同一 `BlurEffect` 实例，不逐帧重建模糊着色器。镜头 G2 连续圆角孔径内先铺 `colors.lensBackgroundColor` 衬底，再围绕焦点中心按 `magnification`（默认 `1.65f`）放大回放清晰录制层，外侧依次绘制 `MochiTheme.shadows.floating` 投影、`1.dp` 外轮廓线与内缩 `1.25.dp` 的内圈菲涅尔高光线。
 - **按住激活与常驻拖动两种模式**：
-  - **按住激活（`pinned = false`）**：手指按下时置 `state.pressing = true`，镜头从 `0.62×` 弹出至 `1×`（`MochiMotionTokens.Pop`），且镜头中心相对触点向上偏移 `fingerOffset`（默认 `52.dp`）以避免手指遮挡放大视野；松手后按 `MochiMotionTokens.Settle` 收起。
-  - **常驻放大镜（`pinned = true`）**：镜头常驻在画布上（`initialCenter = Offset.Unspecified` 时默认居中），拖动时按指针增量 1:1 移动且不叠加 `fingerOffset`；点击距当前镜头中心超过 `64.dp` 的位置时直接移焦至触点并开始跟手。靠近画布边缘时以 `24.dp` 橡皮筋限位，松手后收敛至安全边界内。
+  - **按住时显示（`pinned = false`）**：按住内容时出现，松手消失。镜头显示在手指上方，避免被挡住。
+  - **一直显示（`pinned = true`）**：镜头留在画面上，可以拖动，也可以点击其他位置移过去。
 
 ### 状态与参数
 
@@ -231,7 +230,7 @@ MochiFocusLens(
 | `modifier` | `Modifier` | `Modifier` | 作用于镜头宿主容器的修饰符。 |
 | `enabled` | `Boolean` | `true` | 是否响应画布上的按压与拖动触摸手势。 |
 | `lensSize` | `DpSize` | `MochiFocusLensDefaults.LensSize` | 镜头视窗宽高尺寸（上限为宿主宽高的 `85%`）。 |
-| `cornerRadius` | `Dp` | `MochiFocusLensDefaults.CornerRadius` | 镜头孔径的 G2 连续曲率圆角半径（默认 `136.dp` 边长配 `68.dp` 即为正圆）。 |
+| `cornerRadius` | `Dp` | `MochiFocusLensDefaults.CornerRadius` | 镜头孔径的圆角半径（默认 `136.dp` 边长配 `68.dp` 即为正圆）。 |
 | `magnification` | `Float` | `MochiFocusLensDefaults.Magnification` | 镜头孔径内的清晰画面放大倍率（内部下限 `1f`）。 |
 | `backdropBlur` | `Dp` | `MochiFocusLensDefaults.BackdropBlur` | 镜头外圈画布的散焦高斯模糊半径。 |
 | `fingerOffset` | `Dp` | `MochiFocusLensDefaults.FingerOffset` | 按住激活模式（`pinned = false`）下镜头中心相对触点向上的避让距离。 |

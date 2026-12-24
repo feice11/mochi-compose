@@ -2,7 +2,15 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/textfield.md)
 
-`MochiTextField` 及其余 5 个配套输入组件（`ui.feice.mochi.basic` 包）用于独立表单（`MochiTextField`）、标题原地改名（`MochiInlineTextField`）、分组卡片输入与选择行（`MochiListTextFieldRow`、`MochiListFormRow`）、对话框输入（`MochiDialogTextField`）和分格验证码输入（`MochiCodeField`），同包还提供基础文本组件 `Text` 与字体模糊切换开关 `LocalMochiFontCrossfade`。这组输入组件属于正文内控件，用纯色或半透明填充底色，不用液态玻璃材质。
+输入文字。按使用的地方选择：
+
+- 普通表单：`MochiTextField`。
+- 设置列表里：`MochiListTextFieldRow` 直接输入，`MochiListFormRow` 点击后选择。
+- 点击文字原地改名：`MochiInlineTextField`。
+- 对话框里：`MochiDialogTextField`。
+- 验证码：`MochiCodeField`。
+
+只输入整数用[整数输入框](int-field.md)，需要候选列表用[带候选的输入框](suggestion-field.md)。本页最后介绍显示文字的 `Text`。
 
 ## MochiTextField
 
@@ -57,14 +65,14 @@ MochiTextField(
 
 ### 尺寸与槽位对齐
 
-`MochiTextFieldDefaults.Height` 与 `MochiButtonDefaults.Height`（`48dp`）一致，同排并列的默认尺寸 `MochiButton` 或 `MochiIconButton` 与输入框等高且中线对齐。`singleLine = false` 时随内容动画增高，外形保持 `24dp` 连续圆角矩形；多行输入时，`leading`、清除按钮、密码眼睛与 `trailing` 都与最后一行底部对齐。
+输入框默认与 `MochiButton` 一样高，可以并排放置。`singleLine = false` 时随内容变高，按钮保持在最后一行旁边。
 
-- **同心嵌入槽位**：行尾嵌入圆形或胶囊按钮时，尺寸使用 `MochiTextFieldDefaults.TrailingButtonSize`（`36dp`），与外框上下右三边各留 `TrailingInset`（`6dp`）保持同心；行首嵌入胶囊控件（如区号下拉菜单）时，将 `leadingInset` 设为 `MochiTextFieldDefaults.LeadingControlInset`（`6dp`）并使用 `TrailingButtonSize` 高度。
-- **清除按钮与密码切换**：`clearButton = true` 时，聚焦且内容非空会在右侧原位模糊渐显清除按钮，槽位宽度固定保留，文字不因按钮显隐发生横向位移。`secure = true` 时将输入掩码为圆点，并在右侧显示眼睛切换按钮（斜杠原位绘制与收回），切换时回调 `onRevealChange(revealed)`；未显式指定键盘类型时自动切换为关闭自动纠错的密码键盘。
+- **在输入框里放按钮**：尾部的按钮用 `MochiTextFieldDefaults.TrailingButtonSize`。开头放区号菜单这类控件时，把 `leadingInset` 设为 `MochiTextFieldDefaults.LeadingControlInset`。
+- **清除和密码**：`clearButton = true` 时，输入内容后出现清除按钮。`secure = true` 时隐藏输入的内容，并提供显示密码的按钮。
 
 ### 校验、字数限制与焦点
 
-- `error` 非 `null` 时，底色过渡到 `colors.errorContainer`，光标切换为 `colors.error`，下方淡入错误说明。`shakeTrigger` 默认跟随 `error`：组件首次组合挂载时若已非空则不抖动，挂载后每次切换为新的非 `null` 且非 `false` 值时触发拒绝触感与横向抖动。重复提交同一错误时可传递增计数。开启减弱动态效果后只保留触觉反馈。
+- `error` 不为 `null` 时，输入框变红并在下方显示说明，同时轻轻抖动。同一个错误要再次抖动，改变 `shakeTrigger` 的值。
 - **字数上限与辅助说明**：传入 `maxLength` 时超出上限的字符会被截断，右下角以滚动计数器样式显示 `当前字数 / maxLength`（达到上限时转为警示色）；`supportingText` 在未报错时显示于左下方。两者都为空时不占用垂直空间。
 - **代码聚焦与全选**：需要从代码主动请求焦点时，在 `modifier` 上挂载 `Modifier.focusRequester(...)`。设置 `selectAllOnFocus = true` 可在每次获得焦点时自动全选现有文本。
 
@@ -153,7 +161,7 @@ MochiInlineTextField(
 
 - **进入编辑**：`editing` 状态由调用方持有。点击文本自身（当 `editOnTap = true` 时）或通过外部「重命名」菜单项把 `editing` 设为 `true` 都可进入编辑。
 - **提交与取消**：按下软键盘「完成」或移出焦点时提交修改，`onValueChange` 仅在提交且内容实际改变时调用。提交前会自动去除首尾空白；若结果为空且 `allowEmpty = false`，则放弃修改并恢复原值。按下系统返回键会取消编辑并恢复原文本。
-- **零位移高亮**：圆角底色（`10dp` 连续圆角）在绘制阶段按每行文字实际墨迹边界向外扩展绘制，不改变组件测量尺寸。
+- 高亮不会改变文字的位置和大小。
 
 ### 参数
 
@@ -174,7 +182,7 @@ MochiInlineTextField(
 
 ## MochiListTextFieldRow 与 MochiListFormRow
 
-用于 `MochiListSection` 或 `MochiListCard` 内的设置与资料表单行，可与标准 `MochiListRow` 混排。`MochiListTextFieldRow` 提供行内文本输入；`MochiListFormRow` 用于点击弹窗或跳页选值的表单项（如生日、地区），使所选值与上下输入行的输入区左对齐在同一列。
+设置列表里的表单行。`MochiListTextFieldRow` 直接在行内输入；`MochiListFormRow` 用于点击后再选择的内容，例如生日和地区。两者的内容左侧对齐，可以放在一起使用。
 
 ```kotlin
 import androidx.compose.foundation.text.KeyboardOptions
@@ -209,7 +217,7 @@ MochiListSection(header = "联系人") {
 
 - **行高与分隔线**：最小行高（`MochiListDefaults.RowMinHeight`，`52dp`）、上下留白（`RowVerticalPadding`，`15dp`）及卡片首末行留白规则与 `MochiListRow` 一致；分隔线从左侧文字起点（`16dp`）延伸至卡片右缘。
 - **列对齐**：左侧标签默认占 `MochiListTextFieldDefaults.LabelWidth`（`88dp`）；同一张卡片内各行保持相同 `labelWidth`，右侧输入区与表单值对齐为同一列。
-- **交互细节**：点击 `MochiListTextFieldRow` 任意位置都会聚焦输入框，聚焦且内容非空时行尾原位模糊渐显清除按钮；`singleLine = false` 时随文本行数增高。`MochiListFormRow` 点击整行带有列表按压高亮，`value` 为 `null` 时显示淡色 `placeholder`，值更新时执行模糊过渡替换。
+- 点击 `MochiListTextFieldRow` 的任何位置都会开始输入。`MochiListFormRow` 的 `value` 为 `null` 时显示 `placeholder`。
 
 ### MochiListTextFieldRow 参数
 
@@ -322,7 +330,7 @@ MochiCodeField(
 ### 行为说明
 
 - **输入与自动填充**：默认 6 格（单格最小高 `56dp`、最大宽 `56dp`、间距 `8dp`、`14dp` 连续圆角），仅接收数字字符并拉起数字键盘，支持整段粘贴与系统短信验证码自动填充。
-- **焦点描边与动效**：当前待输入格在 `drawWithContent` 中直接通过缓存的 G2 连续圆角路径绘制 `2dp` 聚焦描边（取 `colors.cursor`，报错时取 `colors.error`）并显示闪烁光标；输入数字时模糊放大淡入，删除时沿原路径退回。
+- 正在输入的格子带有外框和光标，报错时变红。
 - **完成与错误态**：输入满 `length` 位时触发 `onComplete`；`error = true` 时所有格子切换为警示底色与警示描边，`shakeTrigger` 变化时整排格子横向抖动并伴随触觉反馈。
 
 ### 参数
@@ -341,15 +349,15 @@ MochiCodeField(
 
 ## 键盘
 
-`MochiTextField`、`MochiListTextFieldRow` 与 `MochiCodeField` 内置了与 `WindowInsets.imeAnimationTarget` 同步的视口滚动请求：聚焦且软键盘升起时，组件在第一帧即按软键盘目标高度将整个输入框（含下方说明、字数统计及 `16dp` 底部留白）随键盘动画同步滚入可见区域，并在键盘停稳后自动释放请求，避免拦截页面内其他按钮的首次点击。
+键盘弹出时，输入框和下方的说明会自动滚到键盘上方，`MochiTextField`、`MochiListTextFieldRow` 和 `MochiCodeField` 都支持。
 
 在自定义可滚动页面中使用上述输入框时，请为滚动容器添加 `Modifier.imePadding()`，使可见视口随软键盘收缩；`MochiDialog` 与 `MochiSheet` 已内置软键盘避让，无需额外配置。
 
 ## Text 与 LocalMochiFontCrossfade
 
-`ui.feice.mochi.basic.Text` 是 Mochi 组件与业务页面通用的基础文本组件。当 `color` 为 `Color.Unspecified`（且 `style.brush` 为 `null`）时，依次回退读取 `style.color` 与 `LocalContentColor.current`；`style` 默认读取 `LocalTextStyle.current`，放入按钮、菜单、标题栏或列表插槽时自动继承容器的当前前景色与字阶。
+用来显示文字，会自动使用所在容器的颜色和字体，例如按钮和列表行里的文字。
 
-位于 `MochiButton` 与 `MochiBarGroup` 内部时，不含换行符 `\n` 且未显式指定多行 `maxLines` 的单行 `Text` 会自动启用 `maxLines = 1`、`softWrap = false`、`overflow = TextOverflow.Ellipsis` 与 `minFontScale = 0.8f`。
+在 `MochiButton` 和 `MochiBarGroup` 里，文字默认只显示一行，放不下时先缩小，再省略。
 
 ### Text 参数
 
@@ -366,4 +374,4 @@ MochiCodeField(
 
 ### LocalMochiFontCrossfade
 
-`LocalMochiFontCrossfade: ProvidableCompositionLocal<Boolean>`（默认 `false`）。在子树中提供为 `true` 时，`Text` 会仅比较去除 `color` 与 `brush` 后的排版属性（字族、字重、字号等，避免主题颜色插值每帧触发重绘），在字体排版切换时通过 `MochiBlurCrossfade` 原位模糊过渡替换。长列表页面保持默认 `false`，仅在主题或字体预览等局部区域按需开启。
+`LocalMochiFontCrossfade` 默认是 `false`。设为 `true` 后，字体、字重或字号变化时会带过渡，适合字体预览。长列表里保持关闭，滚动更流畅。

@@ -2,7 +2,14 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/popover.md)
 
-`MochiPopoverButton` and `MochiPopoverBox` (`ui.feice.mochi.basic`) anchor custom floating content, action confirmations (`MochiConfirmationDialogBox`, `MochiConfirmationDialog`), contextual tips (`MochiTipCard`, `MochiTipPopover`), or radial gestures (`MochiRadialMenu`) to a trigger control without leaving the current screen. Button-anchored popovers share the droplet-platter morph engine of [`MochiDropdown`](dropdown.md), while non-button popovers expand along `motion` spatial springs and reveal their content past `motion.contentAt`; when menu glass (`MochiTheme.materials.menuGlass`, resolving `menu ?: bar`) is enabled with an active backdrop source, panels render automatically as liquid glass.
+Opens a small piece of UI next to a button or other content without leaving the page. Choose by purpose:
+
+- Custom content, such as a quick adjustment: `MochiPopoverButton`, or `MochiPopoverBox` when the anchor isn't a button.
+- Confirming an action: `MochiConfirmationDialogBox` opens next to a button, and `MochiConfirmationDialog` opens from the bottom of the screen.
+- Introducing a feature: `MochiTipCard` sits in the page, and `MochiTipPopover` points at a button.
+- Quick one-handed choices: `MochiRadialMenu`.
+
+For a single list of options, use a [dropdown](dropdown.md). For more content, use a [bottom sheet](sheet.md).
 
 ## Popover
 
@@ -41,8 +48,8 @@ MochiPopoverButton(
 
 ### Choosing a Variant and Rendering Behavior
 
-- **Use `MochiPopoverButton` whenever a button triggers the popover**: The trigger button and panel are one component built on the same `DropdownCore` as [`MochiDropdown`](dropdown.md), with press scale, radial finger glow, button-to-panel color blending, the spring-driven droplet and platter morph, and rubber-band pull outside the panel. The panel sizes to arbitrary `ColumnScope` content and yields pointer drags to inner sliders, wheel pickers, or horizontal scroll strips. Setting `behavior.openMode = MochiOpenMode.Cover` expands the panel over the button's position.
-- **Keep button fills opaque**: While open, the in-place button hides and an overlay clone draws above the panel shadow. A translucent button fill would let the panel shadow show through the button; for a gray button inside a grouped card, composite the fill over the card background first: `MochiDefaults.fill().compositeOver(MochiDefaults.groupedContainer())`. Any remaining translucent button fill is composited onto opaque `panelColor` by the engine as a fallback.
+- **Use `MochiPopoverButton` when the anchor is a button**: the button and panel are one component. It takes any content and sizes to fit, and sliders and wheels inside work as usual.
+- **Use an opaque button color**: a translucent button shows the panel's shadow through it while open. For a light gray button in a card, use `MochiDefaults.fill().compositeOver(MochiDefaults.groupedContainer())`.
 - **Shadow timing**: The panel shadow appears only as the popover opens; neither a resting button nor a held-but-unopened button casts a shadow.
 - **Use `MochiPopoverBox` for non-button anchors**: Reserved for anchors managed outside the popover (such as programmatically triggered tips or custom status indicators). Because `MochiPopoverBox` does not own the anchor's pointer input, it omits button press scaling:
   - Opens below the anchor by default, flipping above when space below is insufficient and more room exists above; aligns horizontally by `align` within screen margins, scrolls vertically when content exceeds safe bounds, and closes on outside tap or Back.
@@ -64,7 +71,7 @@ MochiPopoverButton(
 | `contentPadding` | `PaddingValues` | `PaddingValues(MochiPopoverDefaults.ContentPadding)` | Inner padding around `popover` content (`16.dp` on all sides by default) |
 | `colors` | `MochiDropdownColors` | `MochiDropdownDefaults.dropdownColors()` | Button and panel colors (`buttonColor` / `buttonContentColor` style the button; `panelColor` / `panelContentColor` style the panel) |
 | `behavior` | `MochiDropdownBehavior` | `MochiDropdownDefaults.behavior()` | Open mode (`Detach` / `Cover`), trigger gesture, press style, and alignment |
-| `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | Metaball radius, G2 curvature smoothing, jelly stretch, and rubber-band pull |
+| `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | Corner smoothness, how far the button and panel stay joined, and stretching when pulled |
 | `motion` | `MochiMotion` | `MochiTheme.motionScheme.menu` | Open, close, and content reveal motion spec |
 | `buttonPadding` | `PaddingValues` | `MochiDropdownDefaults.ButtonPadding` | Content padding inside the trigger button |
 | `buttonMinHeight` | `Dp` | `MochiDropdownDefaults.ButtonMinHeight` | Minimum trigger button height (`48.dp`) |
@@ -135,8 +142,8 @@ MochiConfirmationDialog(
 )
 ```
 
-- **Button-anchored form (`MochiConfirmationDialogBox`)**: Runs on the dropdown menu engine (`MochiConfirmationDialogDefaults.PopoverWidth = 270.dp`, centered via `MochiAlign.Center` by default). Displays `title` and `message` as a non-selectable header above the options, supports continuous press-and-slide selection and rubber-band pull, and omits `MochiDialogActionRole.Cancel` actions (tapping outside cancels).
-- **Standalone form (`MochiConfirmationDialog`)**: Following iOS 26, delegates to [`MochiDialog`](dialog.md) as a centered modal dialog with `dismissOnOutsideTap = true` (tapping the scrim cancels, inheriting press glow and predictive back). Places `title` and `message` at the top (promoting `message` to the title slot when `title` is `null`), arranges capsule buttons side by side when there are two or vertically when there are three or more, puts `Cancel` last, and tints `Destructive` labels red. Tapping an action runs its `onClick` and then invokes `onDismissRequest`.
+- **From a button (`MochiConfirmationDialogBox`)**: press the button, slide to an action and release. Tapping outside cancels, so cancel actions aren't shown.
+- **Without a source button (`MochiConfirmationDialog`)**: appears in the middle of the screen, and tapping outside cancels. If only `message` is given, it becomes the title. Two buttons sit side by side, three or more stack, and cancel comes last.
 
 ### MochiConfirmationDialogBox
 
@@ -204,8 +211,8 @@ MochiTipPopover(
 }
 ```
 
-- **`MochiTipCard`**: An inline rounded card (`22.dp` G2 continuous-curvature radius over `MochiDefaults.groupedContainer()`) with an optional `32.dp` primary-tinted leading icon box, semi-bold title and subhead message, and a top-end close button. Wrapped in `MochiBlurVisibility`, dismissing blur-fades the card and collapses its height; content below moves up.
-- **`MochiTipPopover`**: Combines a circular icon button and a tip bubble on the menu engine (`300.dp` width, `26.dp` panel radius), with press scale and glow, button-to-bubble color blending, and a droplet-metaball bridge to the button instead of a separate triangle arrow. When `onClick` is non-null, tapping runs `onClick` and long-pressing opens the tip (`MochiTrigger.LongPress`); when `onClick` is `null`, tapping opens the tip (`MochiTrigger.Press`). Setting `visible = true` programmatically also grows the bubble from the button; tapping outside, pressing Back, or tapping the close button calls `onVisibleChange(false)`.
+- **`MochiTipCard`**: a tip card inside the page. When closed, the content below moves up.
+- **`MochiTipPopover`**: an icon button with a tip. With `onClick`, a tap runs the action and a long press shows the tip; without it, a tap shows the tip. Set `visible` to `true` to show it yourself. Closing calls `onVisibleChange(false)`.
 
 ### MochiTipCard
 
@@ -312,18 +319,18 @@ MochiRadialMenu(
 
 ### Interaction Modes and Visual Behavior
 
-- **Press-and-slide selection and safe-area clamping**: Touching an element with `Modifier.mochiRadialMenuAnchor` opens the disk centered on the anchor (clamped inside `WindowInsets.safeDrawing` plus a `12.dp` margin near screen edges; hit-testing uses the actual rendered wheel center, placing index `0` at 12 o'clock clockwise, and continues selecting by angle when dragging past the outer rim). Moving beyond `DeadZone` (`16.dp`) arms selection: the targeted enabled sector grows a rounded primary-accent annular wedge outward, scales its icon and label to `1.12×`, and fires a haptic tick. Releasing on a leaf sector confirms and invokes `onSelect`; sliding back inside the center hub (`<= HubRadius`) and releasing cancels. Keep each ring to roughly 8 items or fewer and keep the item count per level constant while open.
-- **Second-level groups (`children`) via dwell or rim cross**: An item with non-empty `children` (`isGroup == true`) draws a short arc along the outer rim to indicate a nested ring. While sliding over a group sector, either dwelling for `DwellMillis` (`340ms`) or sliding past the outer rim (`> Radius + 6.dp`) drills into its `children` in place with a scale-and-fade transition, firing threshold haptics and re-arming `DeadZone` from the current pointer position so two-level selection completes in one continuous stroke. In a second level, the center hub switches from close (`×`) to back (`‹` plus the group label); dwelling inside the center hub for `340ms` steps back to the parent ring.
+- **How it works**: press content with `Modifier.mochiRadialMenuAnchor`, move toward an item and release to choose it. Release in the middle to cancel. Keep each level to 8 items or fewer.
+- **Second level**: items with `children` can open further. Pause on one or keep moving outward to enter it, and pause in the middle to go back.
 - **Sticky tap mode**: Releasing before crossing `DeadZone` (a quick tap on the anchor), or tapping a group sector while open, keeps the disk open in sticky mode. In sticky mode, users can tap or drag-release on sectors to select, tap the center hub to step back (or close from the root ring), tap the underlying anchor again or tap outside (`> Radius + 16.dp`) to close, or press the system Back button (`BackHandler` pops one level before closing).
-- **Hold-to-drag handle (`onHoldDrag`)**: When `onHoldDrag` is provided to `mochiRadialMenuAnchor`, holding still within `DeadZone` for `HoldMillis` (`460ms`) closes the radial menu, fires long-press haptics, invokes `onHoldDragStart`, streams pointer deltas in pixels to `onHoldDrag`, and calls `onHoldDragEnd` on release. The same floating button can then open the menu or be dragged.
-- **Liquid glass and backdrop integration**: Draws inside `InWindowOverlay`. When `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled with a backdrop source, the disk renders as a circular liquid glass surface (`132.dp` radius, adaptive accent brightening on light glass, `0.12f` backdrop dim); in solid mode it draws a circular card (`surfaceContainerLowest` in light mode, `surfaceContainerHigh` in dark mode, dual-layer `MochiTheme.shadows.floating` soft shadow, `0.30f` backdrop dim). Host screens can read `state.fraction` (`0f..1f`) to drive custom blur or dimming on their own content layers.
+- **Hold to drag**: with `onHoldDrag`, holding still for a moment closes the menu and starts dragging instead. A floating button can use this both to open the menu and to be moved.
+- **Appearance**: glass or solid, following the theme. The page can read `state.fraction` (`0f..1f`) to blur or dim along with it.
 
 ### MochiRadialMenu
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `state` | `MochiRadialMenuState` | Required | State holder created via `rememberMochiRadialMenuState()` and shared with `mochiRadialMenuAnchor` |
-| `items` | `ImmutableList<MochiRadialItem>` | Required | Root-level sector items (construct with `persistentListOf(...)`; properties such as `checked` can update across recompositions) |
+| `items` | `ImmutableList<MochiRadialItem>` | Required | First-level items, created with `persistentListOf(...)` |
 | `onSelect` | `(MochiRadialItem) -> Unit` | Required | Callback invoked when an enabled leaf item is selected (group items drill into `children` without calling `onSelect`) |
 
 ### Modifier.mochiRadialMenuAnchor

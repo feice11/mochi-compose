@@ -2,12 +2,12 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/toast.md)
 
-`MochiToastHost` and `MochiNotificationHost` (`ui.feice.mochi.basic`) present non-blocking top-anchored feedback for brief status confirmations, undoable actions, or multi-line in-app notification banners, sharing elastic entry/exit motion and adapting to `MochiTheme.materials`:
+Appears at the top of the screen and goes away after a few seconds, without getting in the way.
 
-- **Notification banner (`MochiNotificationHost`)**: A wide top card (`MochiRoundedRectangle`, `24.dp` corner radius) with a vertically centered `38.dp` leading app icon, a bold primary title paired with a baseline-aligned trailing timestamp, an optional bold subtitle, and a regular body message.
-- **Capsule toast (`MochiToastHost`)**: A compact top capsule (`MochiCapsule`) for brief status updates and confirmations.
+- `MochiToastHost`: feedback on an action, such as "Saved", optionally with an undo button.
+- `MochiNotificationHost`: new messages and similar content, with an icon, title and text.
 
-When Liquid Glass is enabled in `MochiTheme.materials`, both overlays render via `GlassSurface` (`GlassRole.Sheet`); when Liquid Glass is disabled or graphics tiers step down, they fall back to solid theme surfaces with procedural shadows. Only the active surface intercepts touch input; taps elsewhere pass through to the underlying page.
+When the user has to decide something, use a [dialog](dialog.md).
 
 ## Usage
 
@@ -181,6 +181,5 @@ scope.launch { toast.enqueue("Offline dictionary downloaded") }
 
 ## Motion, In-Place Replacement, and Gestures
 
-- **Entry and exit**: Both hosts share an underdamped entry spring (`response = 0.57s`, `dampingRatio = 0.64`) emerging from the top window edge (`y = 0`) with horizontal expansion (`42%` to `100%`) and vertical squash-and-stretch (`182%` to `100%`), reaching full opacity over the first `30%` of progress. Exit uses `QuickSettle`. Calling `show(...)` during dismissal preserves position and velocity.
 - **In-place replacement**: Calling `show(...)` while already visible updates the outer bounds in place while `MochiBlurText` and `MochiBlurCrossfade` transition text and icon slots.
-- **Gestures**: Holding pauses the auto-dismiss timer and applies press scale and fingertip glow; dragging upward past threshold or flinging faster than `600 px/s` dismisses along release velocity (`MochiMotionTokens.Settle`), while downward drag is restrained by a rubber band.
+- It stays while pressed, and can be swiped up to dismiss it early.

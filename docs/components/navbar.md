@@ -23,22 +23,22 @@ fun LibraryScreen(albums: List<String>, onOpen: (String) -> Unit) {
 
 ## Overview
 
-`MochiLargeTitleScaffold` and `MochiCompactTitleScaffold` (plus their lazy variants and `MochiTitleBar` in `ui.feice.mochi.navigation`) provide top navigation bars for root tabs and pushed detail screens, coordinating scroll-edge fades (`mochiScrollEdgeFade`, `ui.feice.mochi.effect.mask.mochiScrollEdgeBlur`, and `ui.feice.mochi.theme.MochiScrollEdge` / `MochiTopBarStyle`) and embedded search bars (`ui.feice.mochi.basic.MochiSearchBar`). When `MochiTheme.materials.controlGlass` is enabled, top-bar action buttons and a `MochiSearchBar` placed inside a bar sample the recorded backdrop as liquid glass; scroll-edge blur and translucent fill follow `MochiTheme.materials.scrollEdge`.
+Root pages can use the large title `MochiLargeTitleScaffold`; other pages use `MochiCompactTitleScaffold`. Use their lazy versions for long content. When the page has its own scrolling container, use only the bar, `MochiTitleBar`.
 
 ## Default title policy
 
 - **Start from the page level**: Large titles are for root pages, meaning tabs and the app's home. Pages opened from somewhere else, such as details, editors and settings subpages, use `MochiCompactTitleScaffold` or `MochiLazyCompactTitleScaffold`. A large title on every page puts all the weight at the top and leaves the rest looking empty.
-- **On root pages, look at section headings next**: When outside-card section headings (such as `MochiListSection(header = "...")` for "Color settings" or "General") organize the body, use `MochiCompactTitleScaffold` or `MochiLazyCompactTitleScaffold` (or standalone `MochiTitleBar` when using an existing scroll container). Keep only the compact top bar and omit a standalone body large title or empty title placeholder, while keeping the section headings themselves.
-- **Pages without outside-card section headings**: Inboxes, flat lists, and catalog tabs can use a large title when they are root pages. Base this choice strictly on outside-card section headings, not on descriptive text or card presence; introduction headings inside cards are unaffected. Temporarily hiding section labels while filtering search results should not switch the page between scaffolds.
+- **Root pages with section headers**: use `MochiCompactTitleScaffold`. With headers such as "Colors" and "General" in the page, a large title would feel repetitive.
+- **Root pages without section headers**: pages such as an inbox or a directory can use the large title. Don't switch scaffolds when headers are hidden during a search.
 - **Scroll-driven collapse on catalog and tab pages**: At window heights of `480dp` or more, top-level catalog tabs with a large title start expanded at scroll offset `0`, collapse into the centered top-bar title on upward scroll, and expand again when scrolled back to the top. Inside `MochiTabScaffold`, each tab preserves its scroll position independently, and reselecting the active tab scrolls back to the expanded top.
 
 Below `480dp` of window height the large-title scaffolds keep only the compact title. The lazy version keeps item index `0` for the header so restoring the scroll position still selects the same body item. The search slot remains available.
 
-All four scaffolds handle horizontal safe insets and keyboard padding. They center the top bar and body within `640dp` by default, including `16dp` on each side of the body. [Wide screens and landscape](../guide/wide-screens.md) shows how to set `LocalMochiContentMaxWidth`. A standalone `MochiTitleBar` handles horizontal insets but leaves width to its parent.
+Content keeps clear of screen edges and the keyboard, and is centered with a maximum width of `640dp`. To change that, see [wide screens](../guide/wide-screens.md). When `MochiTitleBar` is used alone, its parent decides the width.
 
 ## MochiLargeTitleScaffold and MochiCompactTitleScaffold
 
-`MochiLargeTitleScaffold` implements an iOS `UINavigationBar` large-title page backed by a vertically scrolling `Column`. `MochiCompactTitleScaffold` has the same parameter signature but keeps the centered compact title permanently visible (`titleProgress = 1f`) with no body large title, placeholder, or title snap. It keeps the `searchBar` slot, pull to refresh, overscroll, default fling, drag-to-dismiss keyboard, system insets, and shared-toolbar integration.
+`MochiLargeTitleScaffold` is a complete scrolling page whose large title collapses into the bar as you scroll up. `MochiCompactTitleScaffold` takes the same parameters and always shows the title in the bar.
 
 Both scaffolds own body scrolling as well as status-bar and bottom-bar insets (reserving bottom clearance automatically through `MochiTabScaffoldDefaults.contentBottomPadding()`) and maintain vertical bounce even when content is shorter than the viewport; do not wrap them in another `verticalScroll` modifier or add duplicate status-bar padding.
 
@@ -108,27 +108,26 @@ fun SettingsScreen() {
 | `onRefresh` | `(suspend () -> Unit)?` | `null` | Optional suspend pull-to-refresh callback; `null` disables pull to refresh |
 | `content` | `@Composable ColumnScope.() -> Unit` | Required | Scrollable body content (padded `16.dp` horizontally; compact scaffolds add `12.dp` top padding below the bar) |
 
-Use `MochiBackButton`, `MochiBarButton`, `MochiBarIconButton`, `MochiBarIconDropdown`, or `MochiBarGroup` in the top bar (`44.dp` tall, `16.dp` from the screen edges, aligned with grouped card edges below); see [Button → Bar buttons](button.md#bar-buttons). On push pages, register stable `navId` and icon `contentKey` values on `actions`; see [Navigation → Shared toolbar](../guide/navigation.md#shared-toolbar). For sample implementations, see [NavBarPage.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/NavBarPage.kt), [PushPage.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/PushPage.kt), and [SharedBarPage.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/SharedBarPage.kt).
+For actions in the bar, use `MochiBackButton`, `MochiBarButton`, `MochiBarIconButton`, `MochiBarIconDropdown` or `MochiBarGroup`; see [bar buttons](button.md#bar-buttons). To keep buttons in place while pages change, see [shared toolbar](../guide/navigation.md#shared-toolbar). The demo is in [NavBarPage.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/NavBarPage.kt).
 
 ### Collapsing title, snapping, and optical leading
 
-- **Typography and optical leading**: The body large title uses `MochiTheme.textStyles.largeTitle` (`34.sp` Bold, `41.sp` line height), shrinking down to `70%` before truncating with an ellipsis on a single line; the collapsed bar title uses `MochiTheme.textStyles.navTitle` (`17.sp` SemiBold, `22.sp` line height). `Modifier.mochiOpticalLeading(style)` shifts the large title's `graphicsLayer` by `-0.04em` horizontally to compensate for bold glyph side-bearing, aligning its visual start edge flush with cards and the search bar below without affecting layout measurement.
-- **Blur handoff and overscroll scaling**: As the large title scrolls under the top bar, it blurs (up to `4.dp`, cached across frames) and fades out over `0.3..1.0` of its height while the centered `navTitle` unblurs, fades in, and rises `6.dp` into place over `0.5..1.0` via `Modifier.mochiBlurReveal`, holding any intermediate state if scrolling stops midway. Pulling down at the top scales the large title from its bottom-start origin up to `1.12x` over `160.dp` of overscroll.
+- **Long titles**: the font shrinks first, and the text is shortened only if it still doesn't fit.
 - **Header snapping**: When a fling or drag would come to rest mid-header (across the large title and `searchBar`), the scaffold snaps to fully expanded or fully collapsed around the compact-title fade midpoint by scaling the fling deceleration or settling with `MochiMotionTokens.Settle`.
 - **Shared title flight**: Providing `LocalMochiNavTitleSharedKey` around a page registers `navTitle` as a `ContentScale.Fit` `mochiNavSharedElement` so a card's title can fly into the top bar during a source morph.
 
 ### Subtitle
 
-Passing `subtitle` adds an iOS 26 navigation subtitle: a `MochiTheme.textStyles.subhead` (`15.sp`, `onSurfaceVariant`) line `2.dp` below the large title, paired with a `12.sp` (`14.sp` line height) line beneath the centered `navTitle` once collapsed. Both use `MochiBlurText` and blur-replace in place whenever the text changes.
+With `subtitle`, a line appears below the large title, and below the bar title once collapsed.
 
 ### Pull to refresh and keyboard dismissal
 
-- **Pull to refresh**: Passing a non-null suspend `onRefresh` callback shows a `UIRefreshControl`-style `MochiRefreshIndicator` centered between the bar's bottom edge and the pulled content. Spokes appear one by one while pulling; crossing the threshold triggers a haptic tick and starts spinning immediately before release. Releasing settles the body below the spinner until `onRefresh` completes, then retracts. For custom scroll containers, see [Pull to refresh](refresh.md).
-- **Keyboard dismissal on scroll**: Dragging the body hides the software keyboard automatically via `LocalSoftwareKeyboardController.hide()` (matching iOS `scrollDismissesKeyboard`) without clearing focus, keeping an active `MochiSearchBar` and its circular dismiss button visible.
+- **Pull to refresh**: pass `onRefresh` to enable it. The animation ends when the function returns. For other scrolling content, see [pull to refresh](refresh.md).
+- **Hiding the keyboard**: the keyboard closes when the page starts scrolling, and the search text is kept.
 
 ## Lazy scaffolds (MochiLazyLargeTitleScaffold / MochiLazyCompactTitleScaffold)
 
-`MochiLazyLargeTitleScaffold` and `MochiLazyCompactTitleScaffold` replace `scrollState: ScrollState` with `listState: LazyListState = rememberLazyListState()` and `content` with `LazyListScope.() -> Unit`. All other parameters, title handoff, header snapping, overscroll scaling, pull to refresh, and drag-to-dismiss keyboard behave identically, with the large title and `searchBar` rendered as item `0`. Use the lazy variants for long pages that exceed one screen; see [Design principles → Long pages use lazy lists](../guide/design-principles.md#10-long-pages-use-lazy-lists).
+When content is longer than a screen, use `MochiLazyLargeTitleScaffold` or `MochiLazyCompactTitleScaffold`. There are only two differences: the scroll state is `listState`, and content is added with `item` and `items`. The large title and search bar count as item `0`.
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -177,15 +176,15 @@ fun SourcesScreen(sources: List<String>, onDelete: (String) -> Unit) {
 }
 ```
 
-- **Section granularity and state retention**: Place each standard `MochiListSection` in its own `item { ... }`, and use `mochiListSection` for sections with many rows (`LocalMochiListItemSpacing` is provided automatically so per-row items bridge `contentSpacing` into one continuous rounded card). Because offscreen items are disposed, store user-editable per-item state in `rememberSaveable`.
-- **Built-in item animations (`withMochiItemAnimation`)**: Lazy scaffolds run `content` inside `LazyListScope.withMochiItemAnimation()`, applying a `220ms` insertion fade-in, a critically damped placement spring when neighbors reflow, and immediate removal without overlapping fade-out (`mochiListSection` rows skip insertion fade-in so bridged card segments never expose seams).
-- **16dp horizontal padding and full-bleed rows**: Title scaffolds pad their body `16.dp` on the start and end edges for inset-grouped cards. To place full-bleed rows (such as a Messages-style conversation list or edge-to-edge `MochiSwipeRow` items), expand measured width by `32.dp` and place at `-16.dp` with a `Modifier.layout` block so leading avatars align with the large title and unread indicators or swipe actions reach the screen edges.
+- **Groups**: put each `MochiListSection` in one `item`, or use `mochiListSection` for many rows. Content that scrolls away is released, so keep its state with `rememberSaveable`.
+- **Animations**: new items fade in and others move smoothly, with no extra setup.
+- **Full-width rows**: scaffolds have `16.dp` side padding. For rows that reach the screen edges, such as a chat list, use `Modifier.layout` to widen them by `32.dp` and move them `16.dp` to the left.
 
 ## MochiTitleBar
 
-Standalone compact top bar, also rendered internally by all four title scaffolds. Use `MochiTitleBar` directly when a page manages its own `LazyColumn`, `LazyVerticalGrid`, or pager. It applies `statusBarsPadding()` plus `barHeight` internally and lifts its row content upward by `MochiTitleBarDefaults.ContentLift` (`3.dp`) visually, placing button and title centers `22.dp` below the status bar (`44.dp` bar buttons sit flush against the status-bar bottom) without changing layout height. Do not add status-bar padding to `MochiTitleBar` a second time; reserve the status-bar inset plus `MochiTitleBarDefaults.Height` in the scrolling content's top padding. See [DemoApp.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/DemoApp.kt) for complete catalog and Theme setups.
+When a page has its own `LazyColumn`, grid or pager, place `MochiTitleBar` directly. It already includes the status bar height, so don't add that again. Leave the status bar height plus `MochiTitleBarDefaults.Height` above the content below it.
 
-For persistent tablet controls, provide `LocalMochiTitleBarReservation` with a `MochiTitleBarReservation(leadingWidth, centerWidth, centerOffset)` around the page host. Measure from the content pane, excluding the sidebar. The leading width includes the outer margin and history buttons. The center width includes the whole tab bar, including search. A positive offset moves the tabs toward the end. The collapsed title appears between history and tabs only when the entire title fits. Actions use the remaining space at the end. Sheets ignore this reservation.
+When pages on a tablet share a tab bar at the top, use `LocalMochiTitleBarReservation` to say how much width it takes, and titles avoid it. Titles are hidden when there isn't enough room.
 
 ```kotlin
 import androidx.compose.foundation.layout.Box
@@ -257,8 +256,8 @@ fun CustomListScreen() {
 | `actions` | `(@Composable RowScope.() -> Unit)?` | `null` | Trailing action slot (`8.dp` spacing, `16.dp` from end edge) |
 | `background` | `Color` | `MochiDefaults.groupedBackground()` | Scroll-edge fill color |
 | `barHeight` | `Dp` | `MochiTitleBarDefaults.Height` (`50.dp`) | Bar height excluding status-bar insets |
-| `titleProgress` | `() -> Float` | `{ 1f }` | Draw-phase visibility (`0f..1f`) of the centered title and subtitle; pass a scroll-driven callback when handing off from a custom body large title |
-| `backgroundProgress` | `() -> Float` | `titleProgress` | Draw-phase opacity (`0f..1f`) of the scroll-edge fill and bar-button glass outer shadow; when `titleProgress` stays at `{ 1f }`, pass `MochiScrollEdgeDefaults.progress(state)` so the fade stays `0f` at scroll rest and does not cover the first row |
+| `titleProgress` | `() -> Float` | `{ 1f }` | How visible the title is, from `0f` hidden to `1f` fully shown. Pass scroll progress if you have your own large title |
+| `backgroundProgress` | `() -> Float` | `titleProgress` | How visible the bar's background is. When the title is always shown, pass `MochiScrollEdgeDefaults.progress(state)` so it doesn't cover content at the top |
 | `backdrop` | `MochiBackdrop?` | `null` | Recorded body backdrop (`rememberMochiBarBackdrop` paired with `mochiBackdropSource`) sampled by liquid-glass bar buttons; `null` inherits `LocalMochiBackdrop.current` |
 
 ### MochiTitleBarDefaults
@@ -272,10 +271,10 @@ fun CustomListScreen() {
 
 Top-bar scroll-edge rendering splits work across two modifiers so neither samples itself and no divider line is needed when resting at the top:
 
-1. **On the scrolling container (`Modifier.mochiScrollEdgeBlur(top, alpha)`)**: in `ui.feice.mochi.effect.mask`; blurs content above `top` (status-bar inset plus `barHeight`) according to `MochiTheme.materials.scrollEdge` when `MochiGraphics.blur` is true.
+1. **Add `Modifier.mochiScrollEdgeBlur(top, alpha)` to the scrolling content**: `top` is the status bar height plus the bar height. Content scrolled into that area is blurred.
 2. **On the bar (`Modifier.mochiScrollEdgeFade(color, bottom, extent, alpha, tone)`)**: in `ui.feice.mochi.navigation`; draws the translucent or fading page fill and attaches `mochiNavOccluder()` automatically.
 
-All four title scaffolds wire both modifiers automatically (ramping `0f -> 1f` over the first `8.dp` of scroll). On custom pages, feed `MochiScrollEdgeDefaults.progress(state, extent)` (accepting `ScrollState`, `LazyListState`, or `LazyGridState`; `extent` defaults to `MochiScrollEdgeDefaults.Extent` = `16.dp`) into both `mochiScrollEdgeBlur`'s `alpha` and the bar's `backgroundProgress` so blur and fill remain `0f` until content scrolls beneath the bar. Never overlay a page-wide fade outside the bar, which would paint on top of top-bar buttons.
+Title scaffolds already do this. On custom pages, get the progress from `MochiScrollEdgeDefaults.progress(state)` and pass it to both `alpha` of `mochiScrollEdgeBlur` and `backgroundProgress` of the bar, so there is no blur at the top.
 
 ### Top-bar styles (MochiTopBarStyle and MochiScrollEdge)
 
@@ -283,12 +282,12 @@ Configure top-bar scroll-edge behavior via `MochiMaterials(scrollEdge = ...)` (s
 
 | Style | Behavior and preset (`MochiScrollEdge.of(style)`) |
 |---|---|
-| `MochiTopBarStyle.Frosted` | Default style (iOS 27 uniform frosted bar, `MochiScrollEdge.Default`): blurs content uniformly (`blur = 22.dp`), overlays the page `color`, whitened in light mode and darkened in dark mode (`fill = 0.68f` light / `fillDark = 0.64f` dark), cuts off cleanly at the bar's bottom edge, and draws a `0.5.dp` (at least `1px`) hairline (`10%` black in light mode, `12%` white in dark mode) |
-| `MochiTopBarStyle.GradientBlur` | iOS 26.5 `ScrollEdgeEffectView` soft pocket blur: places a `50%` shadow-edge line `inset = 1.dp` above the bar bottom (`softness = 28.dp`), applying a blend of Gaussian blur levels (`blur = 8.dp`) and a matching tint, whitened in light mode and darkened in dark mode (`fill = 0.86f` light / `fillDark = 0.82f` dark); bottom bars use the corresponding unblurred soft mask (`softnessBottom = 28.dp`, `insetBottom = -1.dp`) |
+| `MochiTopBarStyle.Frosted` | Default. Content behind the bar is evenly blurred, with a thin line at the bottom edge |
+| `MochiTopBarStyle.GradientBlur` | Blur fades out from top to bottom, with no line |
 | `MochiTopBarStyle.SolidFade` | Covers the bar with opaque page `color` and fades out over `extent` (`16.dp`) toward content without blur. Used automatically when `materials.scrollEdge == null` or `MochiGraphics.blur` is false for a blur style |
 | `MochiTopBarStyle.TranslucentFade` | Runs a single purely linear fade from the bar's start edge to the end of its outer extension (total span `barHeight + extent`, default `extent = 20.dp`), ramping linearly from peak page `color` (`0.86f` light / `0.8f` dark) down to `0` with no flat solid plateau at the leading segment and no blur |
 
-Bottom bars (`Modifier.mochiScrollEdgeFade(color, bottom = true, extent = 16.dp, alpha = ...)`) draw only the upward page-color fade without blurring. Top-bar titles and subtitles always use theme text colors (`onSurface` / `onSurfaceVariant`); `MochiScrollEdgeTone` (`darkText` is always `null`) and `MochiScrollEdgeDefaults.textColor(...)` remain for source compatibility with custom bars. `ui.feice.mochi.navigation.mochiScrollFadeMask` is deprecated; use `ui.feice.mochi.effect.mask.mochiScrollFadeMask` for local scroll-container edge fades.
+For bottom bars, use `Modifier.mochiScrollEdgeFade(color, bottom = true)`, which fades content without blurring it. To fade the edges of a small scrolling area, use `mochiScrollFadeMask`.
 
 ## MochiSearchBar
 
@@ -296,7 +295,7 @@ In `ui.feice.mochi.basic`. Renders a capsule text field with a leading magnifier
 
 - **Focused circular dismiss button**: Focusing the field slides and fades in a circular `✕` button (`MochiButtonStyle.Glass`, matching `height`, with press deformation and glow) on the right while the capsule narrows by weight. Tapping `✕` clears `query`, clears focus to dismiss the keyboard, invokes `onCancel()`, and slides the button back out.
 - **Material adaptation**: Inside a bar providing a glass source when `MochiTheme.materials.controlGlass != null`, both the field and the `✕` button render as liquid glass; inside scrollable scaffold headers or regular page bodies, the capsule uses a solid `onSurface 8%` fill (suppressing outer glass shadow in scaffold headers so scrolling lists never sample themselves).
-- **Height alignment (36dp vs. 44dp)**: Defaults to `MochiSearchBarDefaults.Height` (`36.dp`), matching `MochiSidebarHeaderButton`. When placing `MochiSearchBar` inline beside `44.dp` top-bar buttons (`MochiBackButton`, `MochiBarIconButton`, `MochiBarButton`), pass `height = MochiButtonDefaults.BarItemSize` (`44.dp`) so top and bottom edges align.
+- **Height**: `36.dp` by default. Next to top bar buttons, pass `height = MochiButtonDefaults.BarItemSize` so the edges line up.
 
 ```kotlin
 import androidx.compose.foundation.layout.Arrangement

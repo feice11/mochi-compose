@@ -2,9 +2,10 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/color-picker.md)
 
-`MochiColorWell` and `MochiColorPickerSheet` (`ui.feice.mochi.picker`) let users inspect and pick custom colors in a modal bottom sheet, while `MochiSeedPalette` and `MochiSeedSwatch` preview and switch Material You theme seed colors.
+Let people choose a color.
 
-`MochiColorPickerSheet` builds on [Bottom Sheet](sheet.md) (`MochiSheet`) and takes its surface from `MochiTheme.materials.sheetGlass` (`sheet ?: bar`, liquid glass or solid surface).
+- Any color, such as for a brush or a label: `MochiColorWell` is a round button that opens the `MochiColorPickerSheet` panel.
+- The app's theme color: `MochiSeedPalette` shows a row of swatches, each previewing the colors generated from it.
 
 ## Presets and pasted colors
 
@@ -76,7 +77,7 @@ MochiColorPickerSheet(
 
 ## Monet seed palette
 
-`MochiSeedPalette` provides a theme seed selector modeled after Android's "Wallpaper & style" picker. Each circular swatch previews the Material 3 scheme generated from its seed under the given `PaletteStyle` (`ui.feice.mochi.theme.PaletteStyle`, with the top semicircle in `primary` and the bottom-left and bottom-right quadrants in `secondary` and `tertiary`):
+`MochiSeedPalette` chooses the app's theme color. Each swatch previews the generated colors for the current `PaletteStyle`: primary on top, secondary and tertiary below.
 
 ```kotlin
 import androidx.compose.runtime.remember
@@ -92,15 +93,15 @@ MochiSeedPalette(
 )
 ```
 
-Swatches default to `52.dp` in diameter and wrap into columns based on available width and `MinGap` (`12.dp`), distributing horizontal spacing evenly while keeping the final row aligned with the columns above. Selecting a swatch shrinks its inner disc to leave a `3.dp` concentric gap as a `2.5.dp` `primary` ring pops in around it; presses deform elastically, changing seeds triggers a haptic tick, and `MochiTheme` interpolates to the resulting scheme (see [Theme](../guide/theme.md)).
+Swatches wrap to fit the width, and the selected one has a ring. The whole page changes color smoothly after switching; see [Theme](../guide/theme.md).
 
-When `custom = true`, a trailing rainbow swatch with a plus glyph opens `MochiColorPickerSheet` (`supportsAlpha = false`, opening at `Large` detent with pull-down to `Medium`). The custom seed ARGB value is saved across configuration changes via `rememberSaveable`. Dragging inside the sheet updates only the custom swatch preview in real time and invokes `onSelect` once the sheet closes if the color was modified during that sheet session; opening and dismissing the sheet without making edits preserves any currently selected preset swatch instead of overwriting it with an earlier draft. A `selected` color absent from `seeds` maps automatically onto the trailing custom swatch, while `null` leaves all swatches unselected (for example when following dynamic wallpaper colors). Use `MochiSeedSwatch` to render an individual swatch.
+With `custom = true`, a rainbow ring at the end opens a picker for any color. `onSelect` is called after the panel closes, and only if the color changed. When `selected` isn't in `seeds`, the custom swatch is selected. Pass `null` when nothing is selected, for example while using wallpaper colors. For a single swatch, use `MochiSeedSwatch`.
 
 ## Parameters
 
 ### `MochiColorWell`
 
-Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-inset checkerboard behind translucent colors to prevent anti-aliased fringe bleed), expands its touch target to at least `44.dp` with elastic press deformation, opens a `MochiColorPickerSheet` at the `Large` detent (`Medium` also available), and records the chosen color into recent history deduplicated by ARGB (up to 8 entries) when dismissed. An overload accepting `state` lets the host page attach `Modifier.mochiSheetBackdrop(state)` and supply `presets` placed ahead of recent colors.
+A round color button that opens the picker. After the panel closes, the chosen color is added to the recent ones, up to 8. To make the page underneath shrink back, create the `state` yourself and pass it to `Modifier.mochiSheetBackdrop(state)`. Use `presets` for fixed colors.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -161,17 +162,17 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
 
 ## Sheet Picking Modes, Continuous Session, and Gamut Mapping
 
-`MochiColorPickerSheet` holds a session-level continuous color state across `MochiBlurCrossfade` mode transitions (`rememberSaveable` preserves the active mode, spectrum color space, and slider mode; mode tabs localize automatically via `stringResource`). Dragging into pure black (`V = 0` / `L = 0`), pure white (`S = 0` / `L = 1`), grayscale, or `alpha = 0` retains the underlying hue, saturation, and unpremultiplied RGB channels without snapping back to `0°` red or black, and `360°` right-edge coordinates remain anchored at `1.0`.
+The panel has three ways to choose a color. You can switch between them without losing the current color, and the hue is kept even after passing through black, white or gray.
 
-1. **Grid**: A `12 × 10` swatch matrix with a white-to-black grayscale top row followed by 9 lightness/saturation rows across 12 hues. Supports tap and continuous drag selection with system gesture exclusion, cross-cell haptic ticks, concentric outer G2 corner strokes on corner cells, dark inner/outer contrast hairlines on light cells (`#FFFFFF`), and a floating follow-finger `38.dp` preview loupe (`44.dp` above the touch point).
+1. **Grid**: tap one of 120 common colors, or press and slide to preview them.
 2. **Spectrum**: A secondary segmented control switches across five color spaces, pairing an unclipped high-contrast 2D cursor and floating loupe with a live-gradient slider for the third axis:
-   - **HSB** (default): Saturation horizontally (`0%..100%`), brightness vertically (`100%` at top, `0%` at bottom), hue on the slider (`0°..360°`), drawn directly on the GPU with two analytic gradients and zero Bitmap allocation.
+   - **HSB** (default): saturation across, brightness down, and a slider for hue.
    - **HSL**: Hue horizontally (`0°..360°`), lightness vertically (white at top, black at bottom), saturation on the slider (`0%..100%`).
    - **HCT** (Material Hue–Chroma–Tone): Hue horizontally, tone vertically (`100` at top, `0` at bottom), chroma on the slider (`0..150`).
    - **Lab**: `a` axis horizontally (green on left, red on right), `b` axis vertically (yellow at top, blue at bottom), lightness `L` on the slider (`0..100`).
    - **LCH**: Hue horizontally, lightness `L` vertically (`100` at top, `0` at bottom), chroma `C` on the slider (`0..150`).
 
-   `HSL`, `HCT`, `Lab`, and `LCH` pre-render their initial frame synchronously and compute slider updates on `Dispatchers.Default` while retaining the previous valid frame (eliminating gray flashes). Entering `HSL`, `HCT`, or `LCH` from pure white or pure black keeps a high third-axis saturation/chroma so the 2D plane shows the full spectrum. Out-of-gamut HCT, Lab, and LCH coordinates hold lightness and hue constant while reducing chroma to the sRGB boundary, preventing hue-shifted bands.
-3. **Sliders**: Switches between RGB (`0..255` per channel) and HSB (`0°..360°` hue, `0%..100%` saturation, `0%..100%` brightness) `24.dp` G2 capsule live-gradient sliders (`44.dp` touch target). Pressing the thumb performs jump-free relative fine-tuning; tapping the open track jumps directly and rolls `MochiCounterText` (`tnum` text updates directly per frame while dragging).
+Colors beyond what the screen can show appear as the closest available color.
+3. **Sliders**: adjust RGB or HSB separately, with exact values while dragging.
 
-Below the active mode sit the optional checkerboard-backed opacity gradient slider, a `48.dp` G2 dual-half comparison tile (showing the session's initial color on the left half once modified; tap it to revert), a `#RRGGBB` / `#RRGGBBAA` hex input capsule (also accepting `0xRRGGBB` and Android `0xAARRGGBB` color literals, supporting `#RGB` 3-digit shorthand on commit, and protecting active IME input), and horizontally scrollable preset and recent swatches (hiding the divider when empty).
+At the bottom, you can adjust opacity, compare the original and current colors (tap the left half to restore the original), or type `#RRGGBB`, `#RRGGBBAA` or `0xAARRGGBB`. Preset and recent colors are below.

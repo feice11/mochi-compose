@@ -2,9 +2,10 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/pager.md)
 
-`MochiCarousel` 与 `MochiPageControl`（`ui.feice.mochi.basic` 包）用于横向轮播焦点卡片、媒体画廊或引导页，并指示与快速拖选当前页码。
+横向滑动浏览一组卡片，并用圆点显示当前在第几页。
 
-`MochiCarousel` 提供横向单页卡片轮播，左右露出相邻卡片边缘并随滑动距离连续缩放与淡化，可选在底部挂载 `MochiPageControl`；`MochiPageControl` 对应 iOS 的 `UIPageControl`，支持活动圆点胶囊连续形变、左右半区点按翻页、长按横向拖选（Scrubbing）以及多页滑动窗口裁剪。
+- `MochiCarousel`：一次显示一张大卡片，两侧露出相邻卡片，适合推荐内容和图片。
+- `MochiPageControl`：一排页码圆点，可以单独与 `HorizontalPager` 搭配。点两侧翻页，按住拖动可以快速翻页。
 
 ## 基本用法
 
@@ -83,7 +84,7 @@ MochiPageControl(state = pagerState)
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `pageCount` | `Int` | 必填 | 总页数。 |
-| `position` | `() -> Float` | 必填 | 在绘制阶段读取的带小数页码（取值范围 `0f..(pageCount - 1)`，如 `currentPage + currentPageOffsetFraction`）。 |
+| `position` | `() -> Float` | 必填 | 当前位置，可以带小数，例如 `currentPage + currentPageOffsetFraction` |
 | `onPageSelect` | `(Int) -> Unit` | 必填 | 用户通过左右半区点按或长按拖选请求跳转到目标页时的回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `maxVisible` | `Int` | `MochiPageControlDefaults.MaxVisible` | 同时可见的最大圆点数量。 |
@@ -118,12 +119,12 @@ MochiPageControl(state = pagerState)
 
 ### 轮播离焦变换
 
-`MochiCarousel` 根据每张卡片与视口中心的归一化偏移量 `off`（`0f..1f`），在绘制层连续插值缩放（`1f` 至 `0.92f`）与不透明度（`1f` 至 `0.6f`），不触发内容重组。
+离开中间的卡片会略微缩小并变淡。
 
 ### 胶囊连续转移与多页窗口
 
-翻页过程中，`MochiPageControl` 在绘制阶段读取 `position()`，使活动点的额外宽度（`20.dp - 8.dp`）与颜色在离开页与进入页两个圆点之间逐帧线性转移。当 `pageCount > maxVisible` 时，仅渲染当前窗口内的圆点；窗口两端若仍有隐藏页，边缘圆点按比例缩小以提示溢出内容，到达真正的首页或末页时恢复完整尺寸。
+圆点会跟随滑动逐渐变化。页数超过 `maxVisible` 时只显示一部分，两端较小的圆点表示还有更多页。
 
 ### 点按翻页与长按拖选
 
-轻点指示器起始半区切至上一页、末尾半区切至下一页（RTL 布局下自动镜像）。手指按住原地停留满 `300ms`（不超过系统 `longPressTimeoutMillis`）后触发长按震动，指示器放大至 `1.08f` 并淡入 G2 连续曲率圆角胶囊底衬（`track`），此后横向拖动手指即可连续快速翻页，每跨过一页触发一次刻度轻震；若在等待期内手指移动超出 `touchSlop`，手势交还给外层滚动容器。
+点击左半边到上一页，点击右半边到下一页；从右到左的语言方向相反。按住片刻后左右拖动，可以快速翻页。

@@ -2,9 +2,17 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/toolbar.md)
 
-`MochiToolbarScaffold` 与底部工具栏族（`MochiBottomToolbar`、`MochiFloatingToolbar`、`MochiSelectionToolbar`、`MochiSearchToolbar`、`MochiKeyboardToolbar` 及长按防误触按钮 `MochiHoldButton`，位于 `ui.feice.mochi.basic` 包）用于在页面底部悬浮页面主操作、多选批处理栏、底部搜索框或软键盘上方辅助输入栏。当页面包裹在 `MochiToolbarScaffold` 中且主题开启 `MochiTheme.materials.controlGlass` 时，底部工具栏内的栏按钮与搜索框自动渲染为液态玻璃；关闭玻璃时渲染为纯色胶囊且不产生额外离屏录制开销。
+页面底部的一排操作。先用 `MochiToolbarScaffold` 包住页面，再选择合适的工具栏：
 
-搜索占位文字、键盘工具栏的完成按钮以及上一项和下一项的无障碍标签会跟随应用或系统语言设置。Mochi 内置英语、西班牙语和简体中文，调用方仍可自定义搜索占位文字和完成按钮文案。
+- `MochiBottomToolbar`：按钮分布在两端，适合编辑器。
+- `MochiFloatingToolbar`：居中的胶囊，适合照片、地图。
+- `MochiSelectionToolbar`：列表多选时使用，中间显示已选数量。
+- `MochiSearchToolbar`：放在底部的搜索框。
+- `MochiKeyboardToolbar`：键盘弹出时，用来切换输入框和收起键盘。
+
+`MochiHoldButton` 需要按住一会儿才会执行，适合防止误触。
+
+切换应用的主要页面用[底部标签栏](tabbar.md)。
 
 ## 引入
 
@@ -96,7 +104,7 @@ MochiToolbarScaffold(
 
 ## 浮动工具栏：MochiFloatingToolbar
 
-对应 iOS 26「照片」「地图」底部的居中单胶囊浮动工具栏：
+居中的胶囊工具栏：
 
 ```kotlin
 var menuExpanded by remember { mutableStateOf(false) }
@@ -166,7 +174,7 @@ MochiToolbarScaffold(
 ```
 
 - 底层基于 `MochiBottomToolbar` 构建，自带导航栏安全区与 `edgeColor` 滚动边缘渐隐。
-- `leading` 与 `trailing` 各自占据 `Modifier.weight(1f)` 的等分剩余宽度，即使两侧按钮数量或文案宽度不对称，中间的 `title`（单行省略 Semibold `footnote` 字阶，颜色 `onSurface`）始终处于屏幕水平中心，并通过 `MochiBlurVisibility` 与 `MochiBlurText` 执行显隐和数量变更的内容变换。
+- 标题始终在屏幕中间，两侧按钮数量不同也不受影响。选中数量变化时，文字会平滑更新。
 - 文字操作用 `MochiBarButton`，图标操作用 `MochiBarIconButton`；删除等危险操作通过 `MochiButtonDefaults.barColors().copy(content = MochiTheme.colorScheme.error)` 将前景色设为错误色。
 
 | 参数 | 类型 | 默认值 | 说明 |
@@ -180,7 +188,7 @@ MochiToolbarScaffold(
 
 ## 底部搜索工具栏：MochiSearchToolbar
 
-对应 iOS 26 移到底部的搜索栏，两侧可放栏按钮，随软键盘升降：
+放在底部的搜索框，两侧可以放按钮，会跟随键盘移动：
 
 ```kotlin
 var query by rememberSaveable { mutableStateOf("") }
@@ -205,7 +213,7 @@ MochiToolbarScaffold(
 ```
 
 - **随键盘升降**：内部对 `WindowInsets.navigationBars.union(WindowInsets.ime)` 取并集，静止时停在系统导航栏上方，弹出键盘时贴着键盘上沿升起。
-- **自适应胶囊高度对齐**：传入 `leading` 或 `trailing` 时，中间的 `MochiSearchBar` 高度自动切换为 `44.dp`（`MochiButtonDefaults.BarItemSize`），与两侧栏按钮上下边缘齐平；两侧都未传时保持 iOS 标准搜索框高度 `36.dp`（`MochiSearchBarDefaults.Height`）。自定义布局可直接调用 `MochiSearchBar(height = ...)`。
+- 搜索框旁边有按钮时，高度会自动与按钮对齐。
 - **独立玻璃与融合边界**：搜索胶囊与两侧按钮各自为独立的玻璃表面，靠近时不生成融球颈；若需要搜索框聚焦展开时将相邻按钮融球并入，可将它们放在同一个 `MochiGlassGroup` 中绘制。
 
 | 参数 | 类型 | 默认值 | 说明 |
@@ -223,7 +231,7 @@ MochiToolbarScaffold(
 
 ## 键盘工具栏：MochiKeyboardToolbar
 
-对应 iOS `inputAccessoryView`，仅在软键盘弹出期间显示于键盘正上方：
+键盘弹出时，显示在键盘上方的工具栏：
 
 ```kotlin
 Box(Modifier.fillMaxSize()) {
@@ -237,8 +245,8 @@ Box(Modifier.fillMaxSize()) {
 }
 ```
 
-- **显隐与避让**：监听 `WindowInsets.ime`，仅当键盘高度大于 `0` 时渲染，内置 `imePadding()` 并以临界阻尼弹簧（`dampingRatio = 1f`、`stiffness = 900f`）驱动透明度与 `16.dp` 纵向位移，随键盘同步升降。
-- **左右分区**：`onPrevious` 或 `onNext` 至少有一项非 `null` 时，左侧渲染「上一项 / 下一项」箭头 `MochiBarGroup`（单个回调为 `null` 时对应箭头置灰禁用；两者都为 `null` 时隐藏整组箭头）；右侧固定为 `Filled` 样式的「完成」按钮；`content` 可在两者之间插入快捷输入按钮。
+- 只在键盘弹出时显示，并跟随键盘移动，不需要自己处理键盘留白。
+- 传入 `onPrevious` 或 `onNext` 后，左侧显示切换输入框的箭头，没有传的方向不可用。右侧是「完成」按钮。用 `content` 在中间添加自己的按钮。
 - **无底栏按钮与按钮组**：整条工具栏不绘制通栏底板，不添加固定外描边，直接由标准栏按钮组（`MochiBarGroup`）与栏按钮（`MochiBarButton`）悬浮在键盘上方（在 `MochiToolbarScaffold` 中且开启控件玻璃时渲染为液态玻璃，否则渲染为无描边胶囊按钮与按钮组）。不要在外部额外包裹背景容器。
 
 | 参数 | 类型 | 默认值 | 说明 |
@@ -264,12 +272,12 @@ MochiHoldButton(
 }
 ```
 
-- 每次按下都从零开始计时，需要连续按住 `holdMillis` 毫秒。系统动画倍率不改变确认时间，关闭动画也需要按满。
+- 每次都从头计时，需要连续按住 `holdMillis` 毫秒。关闭系统动画后也需要按满。
 - 按钮获得焦点后，按住回车键、数字键盘回车键或空格键可以确认。提前松键、焦点移走、窗口失去焦点或按钮变为禁用时，取消本次键盘计时。
 - 键盘、鼠标和触摸共用一次计时。多种输入重叠时只认最先按下的一项，系统自动连发不会重启计时或重复确认。全部松开后可以再次按住。
 - 指针按住时按钮轻微形变，`colors.progress` 图层沿阅读方向匀速填充。
 - 填满时按钮请求一次确认触感并调用 `onConfirm`。停顿 `250ms` 后，填充进度用弹簧退回起点（`stiffness = 300f`）。
-- 提前松手、手势取消或外层滚动接管时，按钮取消计时，进度用弹簧退回起点（`stiffness = 500f`），不调用 `onConfirm`。开启减弱动态效果时，进度直接归零。
+- 提前松手或开始滚动时取消，不会调用 `onConfirm`。
 - 按钮可用时，读屏服务可通过 `onLongClick` 直接确认。
 
 ### MochiHoldButton 参数

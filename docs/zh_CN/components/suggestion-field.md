@@ -2,11 +2,14 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/suggestion-field.md)
 
-`ui.feice.mochi.basic.MochiSuggestionField` 用于在输入框获焦后于下方内联展开搜索建议、标签或动态候选列表，后续内容随之下移。应用负责筛选和排序。没有候选时不占空间，超过 `maxHeight` 的列表可在输入框下方滚动。
+带候选列表的输入框，例如搜索历史或标签补全。获得焦点后，候选显示在输入框下方，后面的内容会往下移。
 
-点击一行或用上下方向键与回车（`Enter` / `NumPadEnter`）选中，按 `Escape` 清除焦点并收起列表；默认将选中文本写入输入框，传入 `onSuggestionSelect` 后由调用方处理选择。输入法搜索键（或无高亮项时按回车）将原文传给 `onSearch`。选择、搜索、按 `Escape`、失焦或禁用都会退出焦点并收起列表。
+- 应用负责根据输入筛选和排序候选。
+- 点击候选会把它填入输入框，传入 `onSuggestionSelect` 可以改成其他操作。
+- 键盘的搜索键会把当前文字交给 `onSearch`。
+- 桌面端可以用上下方向键选择、回车确认、`Esc` 收起。
 
-[文字输入示例](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TextInputPage.kt)演示边输入边筛选饮品。
+[文字输入示例](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TextInputPage.kt)演示了边输入边筛选。
 
 ## 基本用法
 

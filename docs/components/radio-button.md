@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/radio-button.md)
 
-`ui.feice.mochi.basic.MochiRadioButton` selects one option from a mutually exclusive group in forms or tappable list rows.
+Choose exactly one of several options, when the options need explanation or should all be visible. For short options, use a [segmented control](segmented.md). When several can be chosen, use a [checkbox](switch.md).
 
-Place standalone groups under `Modifier.selectableGroup()` and give each standalone button an accessible name. Inside a tappable `MochiListRow`, pass `onClick`, `selected`, and `role = Role.RadioButton` to the row and `onClick = null` to the indicator. The ring is solid and ignores glass settings.
+In a `MochiListRow`, make the whole row tappable: pass `onClick`, `selected` and `role = Role.RadioButton` to the row, and `onClick = null` to the button. On its own, add `Modifier.selectableGroup()` to the container and give each button an accessible name.
 
 ## Usage
 

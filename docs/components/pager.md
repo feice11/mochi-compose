@@ -2,9 +2,10 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/pager.md)
 
-`MochiCarousel` and `MochiPageControl` (`ui.feice.mochi.basic`) page horizontally through featured cards, media galleries, or onboarding slides while indicating and scrubbing across pages.
+Swipe through a set of cards, with dots showing which page you are on.
 
-`MochiCarousel` renders a horizontal single-card-per-page carousel that peeks adjacent cards on both sides while continuously scaling and fading off-center cards, optionally pairing a `MochiPageControl` underneath. `MochiPageControl` models iOS `UIPageControl`, featuring continuous active-capsule morphing, left/right half tap-to-step, hold-and-drag scrubbing, and windowed edge scaling for large page counts.
+- `MochiCarousel`: shows one large card at a time with its neighbors peeking in, for featured content and photos.
+- `MochiPageControl`: a row of page dots that also works with `HorizontalPager`. Tap either side to turn a page, or hold and drag to move quickly.
 
 ## Usage
 
@@ -83,7 +84,7 @@ Low-level overload decoupled from `PagerState`, suitable for custom scroll conta
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `pageCount` | `Int` | Required | Total number of pages. |
-| `position` | `() -> Float` | Required | Fractional page index read during draw (`0f..(pageCount - 1)`, such as `currentPage + currentPageOffsetFraction`). |
+| `position` | `() -> Float` | Required | Current position, which can be fractional, such as `currentPage + currentPageOffsetFraction` |
 | `onPageSelect` | `(Int) -> Unit` | Required | Callback invoked when the user taps left/right or scrubs to a target page index. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the control canvas. |
 | `maxVisible` | `Int` | `MochiPageControlDefaults.MaxVisible` | Maximum number of dots shown at once. |
@@ -118,12 +119,12 @@ Constructed via `MochiPageControlDefaults.colors(...)`:
 
 ### Draw-phase carousel transforms
 
-`MochiCarousel` computes each card's normalized distance `off` (`0f..1f`) from the centered page inside `graphicsLayer`, interpolating scale (`1f` to `0.92f`) and alpha (`1f` to `0.6f`) continuously without triggering recomposition.
+Cards away from the center shrink slightly and fade.
 
 ### Continuous capsule transfer and windowing
 
-During swipes, `MochiPageControl` reads `position()` on every draw frame, transferring the extra capsule width (`20.dp - 8.dp`) and color interpolation between departing and arriving dots. When `pageCount > maxVisible`, only a window of `maxVisible` dots is drawn; dots bordering hidden pages shrink proportionally to indicate overflow, returning to full size once the true first or last page enters the window.
+Dots follow the swipe. When there are more pages than `maxVisible`, only some are shown, and smaller dots at the ends mean there are more.
 
 ### Tap stepping and hold-to-scrub
 
-Tapping the start half steps back one page and tapping the end half advances one page (mirrored automatically in RTL layouts). Holding still for up to `300ms` (bounded by `viewConfiguration.longPressTimeoutMillis`) enters scrub mode with a long-press haptic, scaling the bar to `1.08f` and revealing the G2 continuous-corner `track` capsule; dragging horizontally then scrubs rapidly across pages with a haptic tick per page crossed. Moving past `touchSlop` before the hold threshold yields the gesture to parent scroll containers.
+Tap the left half for the previous page and the right half for the next. This is reversed in right-to-left languages. Hold briefly and drag to move through pages quickly.

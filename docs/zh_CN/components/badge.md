@@ -2,9 +2,11 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/badge.md)
 
-`MochiBadgedBox` 与 `MochiBadge` 用于在图标角落显示未读数或状态红点，`MochiAvatar`（及 `MochiAvatarGroup`、`MochiAvatarButton`、`MochiFramedAvatar`）用于在列表行与顶栏展示用户缩写或头像图片，`MochiGauge`（及 `MochiLinearGauge`）用于展示电量、存储空间等有界数值仪表（均位于 `ui.feice.mochi.basic` 包）。
+角标显示未读数或小红点，头像代表一个人或一个群，仪表显示电量、温度这类有上下限的数值。
 
-其中可点击的 `MochiAvatarButton` 复用顶栏按钮底座（`MochiButtonDefaults.barColors()`），在顶栏中按 `MochiTheme.materials` 呈现液态玻璃、滚动边缘模糊半透明底或纯色样式。
+- 在图标角上显示数字或红点：`MochiBadgedBox` 和 `MochiBadge`。
+- 显示头像：`MochiAvatar`。一组成员用 `MochiAvatarGroup`，可以点击的用 `MochiAvatarButton`，需要表示选中的用 `MochiFramedAvatar`。
+- 显示数值：`MochiGauge`（环形）和 `MochiLinearGauge`（横条）。显示任务进度用[进度条](refresh.md)。
 
 ## 基本用法
 
@@ -136,7 +138,7 @@ MochiLinearGauge(
 
 #### `MochiAvatarButton`
 
-对应 iOS 26 顶栏账户按钮：外层为圆形顶栏按钮，内部同心放置缩进 `inset` 的圆形头像。所有可点击头像都应使用此组件，不要在外层手写圆圈描边。
+顶栏里可以点击的头像，用于打开账户。需要能点击的头像都用这个组件，不用自己画圆圈。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -215,7 +217,7 @@ MochiLinearGauge(
 
 ### 徽标弹出与外侧延展
 
-`MochiBadge` 以下起始角为缩放中心（LTR 为左下角 `TransformOrigin(0f, 1f)`，RTL 自动镜像为 `TransformOrigin(1f, 1f)`），出现时通过 `MochiMotionTokens.Bounce` 弹出，置为 `null` 时保留最后一次的形状与文本并通过 `MochiMotionTokens.Settle` 原位缩回；可见状态下文本变更会触发 `1.25f → 1f` 的弹性跳动，纯数字文本按数值增减方向上下滚动。胶囊宽度由 `MochiCounterText` 的逐位宽度动画单一驱动；在 `MochiBadgedBox` 中，角标起始边固定在图标上末尾角外侧基准点，位数增多时只向图标外侧伸展，不遮挡图标，也不影响外层布局。
+`MochiBadge` 出现和消失时带缩放动画，文字变化时轻轻跳动，数字会上下滚动。位数变多时只向图标外侧变宽，不会挡住图标，也不影响周围布局。
 
 ### 框式头像按压反馈
 
@@ -223,4 +225,4 @@ MochiLinearGauge(
 
 ### 仪表弹簧与胶囊圆头
 
-`MochiGauge` 与 `MochiLinearGauge` 在 `value` 变化时同步以弹簧推进弧长或填充条宽（`MochiLinearGauge` 在 RTL 布局下自动反向填充），并以 `MochiCounterText` 滚动数值；当填充比例大于 `0` 时，`MochiLinearGauge` 保证填充宽度至少等于条高（`8.dp`），使两端保持完整的半圆胶囊形态。
+`value` 变化时，进度和数字会平滑过渡。`MochiLinearGauge` 在从右到左的语言里会自动反向。

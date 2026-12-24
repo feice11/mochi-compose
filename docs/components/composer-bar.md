@@ -2,12 +2,12 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/composer-bar.md)
 
-`ui.feice.mochi.basic.MochiComposerBar` docks a growing multi-line text platter, expandable `+` attachment button, and send/secondary action at the bottom of chat, comment, or assistant screens. It supports quote-reply banners, pending attachment preview chips, and spring transitions between the send and secondary actions.
+The input bar at the bottom of a chat, comment or assistant page, with a text field, a "+" button and a send button. For ordinary forms, use [text fields](textfield.md).
 
-- **Concentric growing platter and liquid glass**: The center input platter has a `42.dp` single-line minimum height and a fixed `21.dp` continuous corner radius (a G2 capsule on a single line; when text wraps or `replyBanner` / `attachmentsRow` appear, it grows via `mochiAnimateHeight` into a concentric continuous rounded rectangle). When control or bar glass is active in `MochiTheme.materials` with a non-null `backdrop` (for example inside `MochiToolbarScaffold`), the platter and the leading expand button refract the chat bubbles scrolling underneath and adjust foreground contrast; in solid mode they render borderless opaque bar surfaces.
-- **Bottom alignment and focus/tray coordination**: The `38.dp` leading and trailing circles align to the bottom of the platter with a `2.dp` optical baseline inset. On a single line they share the centerline of the `42.dp` capsule; as the platter grows, they stay at the bottom corners. Tapping the leading `+` button rotates the glyph `45°` (`MochiMotionTokens.Control`) into `×`, dismisses the software keyboard, and expands `attachmentTray`; focusing the text field or pressing Back collapses an open tray.
-- **IME composition safety and send button transition**: Wraps `BasicTextField` in `ProvideMochiTextToolbar` on Android (Mochi's horizontal capsule selection menu; desktop uses the host selection menu) and preserves active IME composition ranges (such as uncommitted Pinyin text). When `canSend` becomes `true`, the trailing slot crossfades via `MochiBlurCrossfade` and `MochiMotionTokens.Pop` into an accent circle with an upward arrow; tapping it or pressing keyboard `ImeAction.Send` fires a confirmation haptic and calls `onSend`. When `canSend` is `false`, it crossfades to `secondaryAction` (such as a voice input button) or a `0.38f`-alpha disabled send circle.
-- **Reply banner**: `MochiComposerReplyBanner` has a `3.dp` primary accent bar, sender title, single-line message preview, and dismiss button.
+- It grows as more lines are typed.
+- "+" hides the keyboard and opens the attachment tray. Typing again or pressing Back closes it.
+- The send button appears when there is something to send. Otherwise another button, such as voice input, can take its place.
+- When replying to a message, show the quote above the field with `MochiComposerReplyBanner`.
 
 ## Usage
 
@@ -146,7 +146,7 @@ Circular `38.dp` action button for the `leadingButton` and `secondaryAction` slo
 |---|---|---|
 | `ButtonSize` | `38.dp` | Diameter of the leading expand circle and trailing send circle. |
 | `PlatterMinHeight` | `42.dp` | Minimum single-line height of the center input platter. |
-| `PlatterCornerRadius` | `21.dp` | Fixed G2 continuous corner radius of the input platter (`PlatterMinHeight / 2`). |
+| `PlatterCornerRadius` | `21.dp` | Fixed corner radius of the input platter (`PlatterMinHeight / 2`). |
 | `BannerInset` | `6.dp` | Concentric inset around the inline reply banner (producing a `15.dp` inner radius). |
 | `HorizontalPadding` | `12.dp` | Outer start and end padding of the composer bar. |
 | `VerticalPadding` | `8.dp` | Outer top and bottom padding of the composer bar. |

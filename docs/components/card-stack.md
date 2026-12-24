@@ -2,7 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/card-stack.md)
 
-`ui.feice.mochi.basic.MochiCardStack` groups related notification or feed cards into a collapsible stack that expands into a uniformly spaced vertical list on tap. When collapsed, the top card renders in full with up to two proportionally scaled backing layers peeking beneath its bottom edge; tapping the stack reveals a group header with a compact "Show Less" capsule button. Following body surface conventions, cards always use opaque `MochiDefaults.groupedContainer()` surfaces and `26.dp` G2 continuous corners (`MochiRoundedRectangle`), separating stacked layers through proportional scale and `backContainerColor` with no outer drop shadow by default and without switching to liquid glass.
+Stacks a group of notifications or cards, and spreads them into a list on tap. It suits places with many items that shouldn't fill the screen.
+
+When collapsed, the first card is visible with the edges of the next ones below it. When expanded, a title and a collapse button appear on top. If every card should always be visible, use a [list](list.md).
 
 ## Usage
 
@@ -57,7 +59,7 @@ MochiCardStack(
 | `onDismiss` | `((item: T) -> Unit)?` | `null` | Invoked when swiping an individual card away while expanded, or as a fallback for the top card when swiping the collapsed stack without `onDismissAll`. |
 | `onDismissAll` | `(() -> Unit)?` | `null` | Invoked when swiping the entire collapsed stack past the dismissal threshold; falls back to `onDismiss` on the top card when `null`. |
 | `colors` | `MochiCardStackColors` | `MochiCardStackDefaults.colors()` | Colors for card surfaces, backing stack layers, header title, collapse button, and press glow. |
-| `cornerRadius` | `Dp` | `MochiCardStackDefaults.CornerRadius` | G2 continuous corner radius applied to each card surface. |
+| `cornerRadius` | `Dp` | `MochiCardStackDefaults.CornerRadius` | Corner radius applied to each card surface. |
 | `maxVisibleBackCards` | `Int` | `MochiCardStackDefaults.MaxVisibleBackCards` | Maximum number of backing card layers visible behind the top card when collapsed. |
 | `peekOffset` | `Dp` | `MochiCardStackDefaults.PeekOffset` | Vertical peek distance exposed beneath each visible backing card when collapsed. |
 | `cardSpacing` | `Dp` | `MochiCardStackDefaults.CardSpacing` | Vertical spacing between adjacent cards when expanded. |
@@ -73,12 +75,12 @@ Geometry and interaction constants:
 | Name | Value | Description |
 |---|---|---|
 | `MaxVisibleBackCards` | `2` | Maximum backing layers visible behind the top card when collapsed (3 total visible layers; deeper items rest at the last slot with `0` opacity). |
-| `ScaleStep` | `0.05f` | Uniform scale reduction per backing layer when collapsed (approximating iOS 26 ratios: `1.0f`, `0.95f`, `0.90f`). |
-| `BackAlphaStep` | `0f` | Opacity reduction per visible backing layer when collapsed (defaults to `0f` so visible backing layers stay opaque and convey depth via `backContainerColor` without allocating persistent offscreen buffers). |
-| `PeekOffset` | `9.dp` | Bottom peek height exposed per visible backing card when collapsed (approximating the `8–10dp` iOS 26 notification stack edge). |
+| `ScaleStep` | `0.05f` | How much each card further back shrinks when collapsed |
+| `BackAlphaStep` | `0f` | How much each card further back fades when collapsed. `0f` means no fading |
+| `PeekOffset` | `9.dp` | How much of each card behind shows below when collapsed |
 | `CardSpacing` | `10.dp` | Vertical gap between adjacent cards when expanded. |
 | `HeaderSpacing` | `10.dp` | Vertical gap between the group header row and the first card when expanded. |
-| `CornerRadius` | `26.dp` | Default G2 continuous corner radius (matching `MochiListDefaults.SectionCorner`). |
+| `CornerRadius` | `26.dp` | Default corner radius (matching `MochiListDefaults.SectionCorner`). |
 | `CollapseButtonHeight` | `32.dp` | Visual height of the default collapse capsule button (touch target automatically expands to at least `44.dp`). |
 | `CollapseButtonPadding` | `PaddingValues(horizontal = 14.dp, vertical = 4.dp)` | Content padding inside the default collapse capsule button. |
 | `DismissThresholdFraction` | `0.36f` | Horizontal drag fraction of card width required to arm swipe dismissal. |
@@ -102,10 +104,10 @@ Geometry and interaction constants:
 
 ### Collapsed Peek Edges and Variable-Height Measurement
 
-- **Measured bounds without top protrusion**: Every card is measured at full container width so layer scaling never causes text reflow during transitions. Anchored at `TransformOrigin(0.5f, 1f)`, the collapsed container height equals `topCardHeight + visibleBackLayers * peekOffset`. When a backing card is taller than the front card, its collapsed upper bound clamps to the top card's upper edge (retaining full G2 corner clipping) so tall backing cards never protrude above the stack; backing card body content fades out while collapsed so clipped text strokes never appear inside the `9.dp` peek strip.
-- **Single-clock continuous interpolation**: Expanding uses `MochiMotionTokens.Present` and collapsing uses critically damped `MochiMotionTokens.Settle`. Header reveal, per-card vertical offset, scale, opacity, and outer layout height all interpolate from the same spring progress. Do not wrap `MochiCardStack` in an extra `animateContentSize` or `mochiAnimateHeight`. Tapping mid-flight reverses from the current position and velocity.
+- **Cards of different heights**: each card can have its own height. When collapsed, taller cards are clipped to the first one so they never stick out above it.
+- **Expanding and collapsing**: height is animated for you, so don't add `animateContentSize` or `mochiAnimateHeight` outside. Tap again mid-way to reverse.
 
 ### Swipe Dismissal, Top-Card Entry, and Accessibility
 
-- **Single-card and whole-group swipe**: Horizontal drags past `touchSlop` track the finger 1:1 while vertical scrolls yield immediately to parent lists; crossing `36%` width fires a light threshold haptic (`rememberMochiHaptics`). Releasing past the distance or velocity threshold while expanded slides the card off-screen with its release velocity while collapsing its layout slot before invoking `onDismiss`; swiping while collapsed slides the entire stack out and invokes `onDismissAll` (falling back to `onDismiss` on the top card when `onDismissAll` is `null`). When no dismiss callback is supplied, horizontal pulls are restrained by a rubber band and spring back on release.
-- **Top-card insertion and press feedback**: Prepending a new key after initial mount animates the incoming top card from `92%` scale, `-12.dp` vertical offset, and `0` opacity while continuously pushing backing layers one slot deeper (snapping immediately when Reduce Motion is enabled). Interactive cards combine `mochiPressDeform` and `mochiPressGlow`. Occluded backing cards in the collapsed state clear their semantics (`clearAndSetSemantics`), while the collapsed stack and expanded cards expose button roles and custom accessibility dismiss actions.
+- **Swipe to remove**: swiping a card while expanded calls `onDismiss`. While collapsed, it removes the whole group and calls `onDismissAll`, or just the first card if `onDismissAll` is missing. Without either callback, cards can't be removed.
+- **New cards**: a card inserted at the start of the list animates in. While collapsed, hidden cards are skipped by screen readers.

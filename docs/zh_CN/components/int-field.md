@@ -2,13 +2,13 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/int-field.md)
 
-`ui.feice.mochi.basic.MochiIntField` 用于在单行输入框中编辑份数、端口号或阈值等有界整数，数值在允许范围内改变时立即回调。编辑中可以暂时清空、只写负号或输入越界值。越界和整数溢出会显示错误，混有其他字符的输入会整次拒绝。
+输入一个整数，适合端口号、预算这类范围较大的值。范围很小时用[步进器](stepper.md)，点按钮就能调整。
 
-按完成、失焦、禁用、重建或外部更改数值或范围时，丢弃临时文本并重新显示 `value`。用 `rememberSaveable` 保存已接受的数值。组件不会把外部传入的值自动夹到上下限。
+- 输入过程中可以暂时清空或超出范围，此时会显示提示，但不会改变 `value`。
+- 按完成或点击别处后，没有被接受的内容会恢复成当前值。
+- `value` 本身超出范围时不会自动修正，需要应用先处理好。
 
-仅接收 `0` 至 `9` 和负数开头的 `-`。非负范围请求数字键盘，允许负数时请求 ASCII 键盘。输入法决定实际按键布局，负号可能在符号页。
-
-[步进器与数量示例](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/StepperPage.kt)演示输入杯数和超出范围时的提示。
+[数量示例](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/StepperPage.kt)演示了输入杯数和超出范围时的提示。
 
 ## 基本用法
 
@@ -78,8 +78,8 @@ fun PasscodeKeypad(onDigit: (Int) -> Unit, onDelete: () -> Unit) {
 }
 ```
 
-- **按下即时输入与滚动防误触**：手指按下瞬间即触发 `onDigit(0..9)` 并切换为 `pressedContainer` 高亮圆底（在可滚动容器内自动等待 `90ms` 防误触），松手后按 `ReleaseFadeMillis`（`420ms`）平滑淡回 `container`；传入非空 `onDigitLongPress` 时，按满系统长按时长额外触发 `onDigitLongPress`（如电话拨号长按 `0` 将刚输入的 `0` 替换为 `+`）。
-- **窄屏自适应缩放与壁纸活力层**：圆键默认直径 `78.dp`（`KeySize`），横向间距 `26.dp`、纵向间距 `16.dp`；窄容器内按比例缩小（不低于 `MinKeySize = 56.dp`），大字号下自动撑开圆径防裁切。常规页面底色使用 `MochiKeypadDefaults.colors()`，照片或深色壁纸上方可搭配 `MochiKeypadDefaults.wallpaperColors()` 与 `MochiKeypadVibrancy(backdrop, matrix, blur)`（10 个圆键共用一层 `MochiVibrant` 背景采样）。
+- **长按**：传入 `onDigitLongPress` 可以给按键加长按操作，例如长按 `0` 输入 `+`。
+- **尺寸和颜色**：空间较窄时按键会自动缩小，字体较大时会自动变大。放在照片或深色背景上时，使用 `MochiKeypadDefaults.wallpaperColors()`。
 
 ### MochiKeypad 参数
 

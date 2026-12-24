@@ -2,7 +2,14 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/slider.md)
 
-`MochiSlider`, `MochiVerticalSlider`, and `MochiStepSlider` (`ui.feice.mochi.basic`) adjust continuous values, vertical channel levels, or discrete stepped settings along a solid G2 continuous-curvature capsule track without liquid glass; use `ui.feice.mochi.list.MochiListSliderRow` when embedding sliders inside grouped list cards.
+Drag to adjust a value, for settings such as volume or brightness that don't need an exact number.
+
+- `MochiSlider`: an ordinary horizontal slider.
+- `MochiVerticalSlider`: a vertical slider, for equalizers.
+- `MochiStepSlider`: choose one of a few fixed levels.
+- Inside a list card: `MochiListSliderRow`.
+
+For an exact whole number, use a [stepper](stepper.md). For strength, use the [intensity slider](intensity-slider.md).
 
 ## Vertical volume
 
@@ -48,10 +55,9 @@ MochiSlider(
 
 ## Interaction and geometry
 
-- **Metrics and track alignment**: Measures `44dp` tall for its touch target, drawing a `6dp` track and a `38×24dp` thumb as G2 continuous-curvature capsules. The track spans the full width of the component so its ends align with surrounding text, while the thumb sits flush inside the track ends at `0%` and `100%`.
-- **Press and relative drag**: Holding enlarges the thumb (`1.2×` width, `1.25×` height), softly widens its `contactPressed` shadow, activates a pointer-tracking glow, and thickens the track to `1.35×`. Dragging is relative: pressing anywhere starts from the current value without jumping the thumb to the finger. The slider claims the gesture once movement crosses touch slop with horizontal delta at least equal to vertical delta (capturing diagonal drags while letting vertical swipes scroll the page), then tracks horizontal movement exclusively.
-- **Jelly stretch and overscroll**: Fast dragging stretches the thumb along its direction of travel. Dragging past either end stretches the entire slider toward that side on a rubber band (up to `MochiSliderDefaults.MaxStretch`, `10dp`), slightly squashes the thumb, and plays a light tick when hitting `0%` or `100%`.
-- **Control palette**: `MochiSliderDefaults.colors()` uses theme `primary` for `activeTrack` and reads `MochiDefaults.controlTrack()` and `sliderThumb()` from the active theme and `LocalMochiControlPalette` (defaulting to `MochiDefaults.fill()` and `Color.White`). Explicit `colors` arguments take precedence.
+- The track lines up with text above and below, and the thumb stays within its ends.
+- Drag from anywhere on the track without the thumb jumping. Vertical swipes still scroll the page.
+- Uses the theme's primary color by default. Change one slider with `colors`, or all of them with `LocalMochiControlPalette`.
 
 ## Neutral origin and detents
 
@@ -73,8 +79,8 @@ MochiSlider(
 ```
 
 - **Discrete ticks (`steps > 0`)**: Draws tick dots across the track, snaps values to ticks, and plays a tick haptic at each step. Thumb travel is inset by half a thumb at both ends, placing tick `i` at `ThumbWidth / 2 + i × (width - ThumbWidth) / (steps + 1)`; use this formula when aligning custom labels beneath the ticks.
-- **Neutral origin (`origin`)**: Fills the active track bidirectionally from `origin` toward the thumb (for centered adjustments such as tint or stereo balance), marks the origin with a vertical tick, and plays a tick haptic when crossing or landing on it.
-- **Magnetic detents (`detents`)**: When `steps == 0`, draws a vertical tick at each value in `detents` and snaps with a haptic whenever dragged within `MochiSliderDefaults.DetentPull` (`2.5%` of the range). `MochiListSliderRow` exposes the same `origin` and `detents` parameters.
+- **Starting point (`origin`)**: the fill starts from `origin` instead of the left end, for settings with zero in the middle such as color temperature or balance. Passing it gives a light tick.
+- **Detents**: marks set positions with ticks. Dragging near one snaps to it with a light tick, which is useful for marking a default. `MochiListSliderRow` supports this too.
 
 ## Parameters
 
@@ -105,7 +111,7 @@ MochiSlider(
 
 ## MochiVerticalSliderDefaults
 
-`MochiVerticalSlider(value, onValueChange, modifier, enabled, valueRange, steps, origin, detents, onValueChangeFinished, colors, gel, hapticProfile)` accepts the same 12 parameters and defaults as `MochiSlider` (increasing upward from bottom to top):
+`MochiVerticalSlider` takes the same parameters as `MochiSlider`, with values increasing upward:
 
 | Name | Value | Description |
 |---|---|---|
@@ -134,7 +140,7 @@ MochiStepSlider(
 ### Interaction and geometry
 
 - **Concentric three-layer capsule**: Renders a `56dp`-tall solid outer capsule (with no outer drop shadow by default), an inner fill segment inset by `Padding` (`8dp`) that extends from the start to the right edge of the thumb, and a white circular thumb framed by a `ThumbRing` (`4dp`) ring of the fill color, keeping the outer shell, fill, and thumb concentric.
-- **Ticks and snapping**: Draws one dot per level (`tickOnFill` over the filled segment, `tick` ahead, hidden beneath the thumb). Tapping jumps to the nearest level; dragging scales the thumb slightly, tracks the finger, and invokes `onValueChange` with a tick haptic immediately as each level is crossed, settling onto the nearest level with a slight spring bounce on release (and using the same spring when `value` changes externally).
+- Each step has a dot. Tap to choose the nearest step. While dragging, `onValueChange` is called at each step.
 - **Pairing with level labels**: To display the active level name, place a header row above the slider and render the level text in the primary color with `MochiBlurText` so it blur-crossfades when the level changes.
 
 ### MochiStepSlider parameters

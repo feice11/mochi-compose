@@ -2,11 +2,16 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/picker.md)
 
-`MochiWheelPicker`, `MochiTimePicker`, `MochiDatePicker`, and `MochiDurationPicker` (`ui.feice.mochi.picker`) select discrete options, times, calendar dates, or durations via 3D cylindrical wheels or compact form-row popovers (`MochiDateField`, `MochiTimeField`, and `ui.feice.mochi.list.MochiListPickerRow`).
+Pick a time, date, duration or one of an ordered set of options with wheels.
 
-The popup panels of `MochiDateField`, `MochiTimeField`, and `MochiListPickerRow` are powered by `MochiPopoverButton` and `MochiDropdown`; their material (liquid glass or solid surface) follows `MochiTheme.materials.menu`.
+- `MochiTimePicker`, `MochiDatePicker`, `MochiDurationPicker`: show the wheels directly.
+- `MochiTimeField`, `MochiDateField`: a small button that opens the picker on tap, good for list rows.
+- `MochiListPickerRow`: a list row with a dropdown for choosing one of a few options.
+- `MochiWheelPicker`: a wheel with your own content.
 
-To support Android API 23+ and shared multiplatform code without requiring API 26+ `java.time`, dates and times use the built-in immutable value types `MochiDate` and `MochiTime`. On Android API 26+ and desktop JVM, convert to and from `java.time` with `toLocalDate()` / `MochiDate.fromLocalDate()` and `toLocalTime()` / `MochiTime.fromLocalTime()`.
+To see weekdays or pick a range of days, use the [calendar](calendar.md).
+
+Dates and times use `MochiDate` and `MochiTime`. On Android 8.0 and later and on desktop, convert to and from `java.time` with methods such as `toLocalDate()` and `toLocalTime()`.
 
 ## Usage
 
@@ -111,9 +116,9 @@ MochiListSection(header = "Schedule") {
 }
 ```
 
-`MochiDateField` and `MochiTimeField` match iOS `UIDatePicker` `.compact`. The trailing capsule is a `MochiPopoverButton` that scales and glows on press while morphing its fill color into the emerging [calendar](calendar.md) (`344.dp` wide) or time-wheel (`260.dp` wide) popover. While open, the capsule text switches to `activeContent`; value updates crossfade via `MochiBlurText`, and tapping outside dismisses the popover.
+`MochiDateField` and `MochiTimeField` show the current date or time. Tap to open a calendar or wheels, and tap outside to close.
 
-`MochiListPickerRow` matches iOS `Picker` `.menu`. The trailing capsule (current value + up/down chevrons) is backed by [Dropdown Menu](dropdown.md) (`MochiDropdown` with `liquidCover = false`, expanding below the capsule), supporting both tap-to-open and press-and-drag selection with a checkmark on the active item. Only the trailing capsule triggers the menu; the row container draws no press highlight. Like `MochiListRow`, `leadingStyle` selects between a `28.dp` icon tile (`Tile`) and a `24.dp` bare symbol slot (`Symbol`).
+`MochiListPickerRow` shows the current option at the end of the row and opens a menu. Only that button can be tapped, not the whole row.
 
 ## Parameters
 
@@ -247,7 +252,7 @@ In `ui.feice.mochi.list`.
 
 ### Cylindrical projection and damped snapping
 
-`MochiWheelPicker` maps visible rows onto a 3D cylinder, progressively compressing scale and opacity away from the center while culling back-facing rows. Dragging tracks 1:1 with rubber-band resistance past the first and last items when `cyclic = false`; releasing computes fling target decay and settles onto the nearest row with a critically damped spring (`dampingRatio = 1f`, no overshoot).
+The wheel settles on the nearest item when released. Wheels that don't loop bounce gently at the ends.
 
 ### Haptics and programmatic scrolling
 
@@ -255,4 +260,4 @@ Passing each row boundary triggers a light `MochiHapticProfile.IosLike` tick, an
 
 ### Locale column order and boundary clamping
 
-Under Chinese, Japanese, and Korean locales (`zh`, `ja`, `ko`), `MochiTimePicker` places the AM/PM column before the hour and `MochiDatePicker` orders columns as Year–Month–Day; all other locales place AM/PM after the minute. For non-CJK locales, the date picker inspects the platform's locale-specific `yMd` pattern to choose Day–Month–Year when the day precedes the month (for example, Spanish or British English), and Month–Day–Year otherwise (for example, US English). Both month and day columns in `MochiDatePicker` loop cyclically: entries exceeding the current month's length (such as February 30 or April 31) or falling outside `min..max` render in `disabledContent` and automatically roll back to the month end or valid boundary once the wheel settles.
+Column order follows the system language, for example month, day, year in US English and year, month, day in Chinese. Days that don't exist or fall outside `min..max` are gray, and the wheel returns to a valid date on release.

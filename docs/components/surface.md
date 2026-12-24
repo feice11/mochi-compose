@@ -2,7 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/surface.md)
 
-`ui.feice.mochi.basic.MochiSurface` wraps custom cards or tiles in a shape-clipped solid container where nested `Text` and icons inherit `LocalContentColor` by default. The surface adds no padding or shadow and stays solid when the theme enables glass. For a floating bar that samples its backdrop, see [Custom controls](../guide/custom-controls.md).
+A basic container with a background and shape, for building cards or blocks the library doesn't have. Text inside automatically uses a suitable color. Add your own padding.
+
+For settings, use a [list](list.md). For floating bars with glass, see [custom controls](../guide/custom-controls.md).
 
 ## Usage
 
@@ -66,8 +68,8 @@ A horizontal divider fills the available width. A vertical divider fills the ava
 | Name | Value | Description |
 |---|---|---|
 | `MochiSurfaceDefaults.MinSize` | `44.dp` | Minimum width and height of a clickable surface, subject to parent constraints. |
-| `MochiSurfaceDefaults.shape()` | `MochiTheme.shapes.large` | Continuous G2 corners by default. |
+| `MochiSurfaceDefaults.shape()` | `MochiTheme.shapes.large` | Corners by default. |
 | `MochiSurfaceDefaults.color()` | `MochiTheme.colorScheme.surface` | Theme surface color. |
-| `MochiSurfaceDefaults.contentColor(color)` | Paired foreground | Primary, secondary, tertiary and error colors and their containers use the corresponding foreground. Surface and container levels use `onSurface`, `surfaceVariant` uses `onSurfaceVariant`, inverse surface uses `inverseOnSurface` and background uses `onBackground`. Other colors inherit the parent’s `LocalContentColor`. |
+| `MochiSurfaceDefaults.contentColor(color)` | Matching foreground color | Chooses a suitable text color for the background. For colors outside the theme, the surrounding text color is used |
 | `MochiDividerDefaults.Thickness` | `Dp.Hairline` | One physical pixel. |
 | `MochiDividerDefaults.color()` | `MochiListDefaults.colors().divider` | Follows the list appearance. |

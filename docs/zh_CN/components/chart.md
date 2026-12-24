@@ -2,7 +2,13 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/chart.md)
 
-`MochiBarChart`、`MochiLineChart` 与 `MochiSectorChart`（`ui.feice.mochi.chart` 包）用于在详情页或统计卡片内展示类别对比柱状图、折线与单调三次样条趋势图以及环形 / 饼图占比。三者均属于正文与卡片内的数据展示组件，采用主题语义令牌纯色绘制，不使用液态玻璃材质。默认几何尺寸、按住选点延迟（`300ms`）与自动刻度密度参照 iOS 17 / 26 Swift Charts（`BarMark`、`LineMark`、`AreaMark`、`SectorMark`）的默认观感估算，属于近似值。
+在页面或卡片里显示数据。三种图表各有用途：
+
+- `MochiBarChart` 柱状图：比较几个类别的大小。
+- `MochiLineChart` 折线图：查看随时间的变化。
+- `MochiSectorChart` 环形图或饼图：查看各部分的占比。
+
+按住或拖动可以查看单个数值。只有一个数值时，用[仪表](badge.md)更直接。
 
 ## 基本用法
 
@@ -46,11 +52,11 @@ MochiSectorChart(points = weeklySteps) { selected ->
 
 ## 交互与几何细节
 
-- **G2 连续圆角柱体（`MochiBarChart`）**：正值柱体顶部两角、负值柱体底部两角采用 G2 连续曲率圆角（默认 `BarCornerRadius = 4.dp`，窄柱体自动收敛至半宽形成圆头），贴靠 `0` 基线的一侧保持直角平齐。多系列支持同一类别下并排（`MochiBarArrangement.Grouped`）与堆叠（`MochiBarArrangement.Stacked`，仅最外侧分段带圆角），切换排列方式时水平槽位与纵向高度同步弹簧过渡。
-- **单调三次样条与面积填充（`MochiLineChart`）**：`smooth = false` 绘制折线；`smooth = true` 采用 Fritsch–Carlson 单调三次 Hermite 样条插值，在局部极值与水平段将切线归零，并将斜率限制在单调圆域内，曲线不会在相邻数据点之外过冲出假极值。`showArea = true` 在折线与基线之间绘制纵向线性渐变（单系列顶部透明度 `0.20f`、多系列 `0.14f`）；`showPoints = true` 在数据点处绘制带底色描边隔离的圆点。
-- **平行细缝与圆角扇区（`MochiSectorChart`）**：自 12 点钟方向顺时针排布扇区，默认采用黄金比例内径（`SectorInnerRadiusRatio = 0.618f`；设为 `0f` 即为实心饼图）。多个非零扇区之间沿两侧法向各内缩 `SectorAngularInset`（`1.5.dp`，总缝宽 `3.dp`）形成等宽平行细缝，扇区内外四角用相切圆弧倒圆；只有一个 `100%` 扇区时绘制为没有接缝的完整圆环。选中扇区沿角平分线向外平移 `5.dp`、外径微增 `1.5.dp`，其余扇区淡化至 `dimAlpha`。
-- **坐标轴与手势选点**：直角坐标图表将纵轴刻度置于尾侧（LTR 右侧），步长自动对齐至 `1 / 2 / 5 × 10ⁿ`；横轴标签置于底部并在放不下时自动按步长稀疏化。按住 `300ms` 或横向拖动越过触摸阈值后激活 `chartXSelection`，显示竖向规则线、G2 圆角注释气泡并逐格触发轻刻度触感（先发生纵向滑动则立即让给外层滚动容器）。`MochiSectorChart` 默认开启 `keepSelection = true`，支持轻点切换选中扇区与沿圆环角度连续滑选。
-- **动态过渡、无障碍与零绘制分配**：首次进场等待首帧排版回稳后按 `MochiMotionTokens.Page` 播放柱体生长、折线描绘或扇区扫开动画；数据变更时从当前显示值连续插值（中途改数据不跳回起点）；开启系统减弱动态或 `LocalMochiReduceMotion` 时自动切换为原位淡入淡出。坐标轴 `TextLayoutResult` 在数据变化时预测量，绘制阶段复用 `Path`、浮点缓冲与渐变画刷，不逐帧分配对象；每个数据点与扇区均提供独立的无障碍语义节点。
+- **柱状图**：同一类别有多个系列时，可以并排（`Grouped`）或堆叠（`Stacked`），切换时带动画。负数向下显示。
+- **折线图**：`smooth = true` 时用平滑曲线，曲线不会超出数据的最高和最低值。`showArea` 填充线下方的区域，`showPoints` 显示数据点。
+- **环形图**：从 12 点方向顺时针排列。`innerRadiusRatio` 设为 `0f` 时变成饼图。选中的部分会向外移动，其他部分变淡。
+- **查看数值**：按住片刻或横向拖动后显示数值气泡，上下滑动仍然滚动页面。环形图点一下就能选中。坐标轴刻度会自动取整，标签放不下时自动减少。
+- **动画和读屏**：首次显示和数据变化时带动画，系统减弱动态效果时改为淡入。读屏可以逐个读出数据点。
 
 ## 多系列用法
 
@@ -94,7 +100,7 @@ MochiBarChart(
 | `modifier` | `Modifier` | `Modifier` | 修饰符；未指定固定高度时默认高 `200.dp` |
 | `color` | `Color` | `Color.Unspecified` | 单系列重载的柱体颜色；未指定时取 `colors.palette` 首色 |
 | `arrangement` | `MochiBarArrangement` | `MochiBarArrangement.Grouped` | 多系列重载的排列方式：`Grouped`（并排）或 `Stacked`（堆叠） |
-| `cornerRadius` | `Dp` | `MochiChartDefaults.BarCornerRadius` | 柱体自由端的 G2 连续圆角半径 |
+| `cornerRadius` | `Dp` | `MochiChartDefaults.BarCornerRadius` | 柱体自由端的圆角半径 |
 | `yTickCount` | `Int` | `MochiChartDefaults.YTickCount` | 纵轴期望网格线数量 |
 | `xLabelStride` | `Int` | `0` | 横轴标签步长；`0` 表示按标签宽度自动稀疏化 |
 | `valueFormatter` | `(Float) -> String` | `MochiChartDefaults.ValueFormatter` | 选择气泡与无障碍朗读的数值格式化函数 |
@@ -163,7 +169,7 @@ MochiBarChart(
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `Height` | `200.dp` | 未指定固定高度时的默认图表高度（环形图同时作为默认宽高） |
-| `BarCornerRadius` | `4.dp` | 柱体自由端的默认 G2 连续圆角半径 |
+| `BarCornerRadius` | `4.dp` | 柱体自由端的默认 圆角半径 |
 | `LineWidth` | `2.dp` | 折线与曲线的默认描边宽度 |
 | `PointRadius` | `3.dp` | 折线数据点圆点的默认半径 |
 | `SectorInnerRadiusRatio` | `0.618f` | 环形图默认内半径占外半径的比例 |

@@ -2,9 +2,13 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/select-frame.md)
 
-`MochiSelectFrame`、`MochiMiniature` 与 `MochiSelectionCheck`（`ui.feice.mochi.basic` 包）用于构建外观模式（浅色/深色/跟随系统）、主题风格或材质方案的单选可视化预览卡片，可配合 `ui.feice.mochi.utils.MochiPrerendered` 将静态预览缓存为位图。
+可以单选的预览卡片，适合选择主题、壁纸或布局。
 
-外层由 `MochiSelectFrame` 提供带同心选中环和弹性按压的单选卡片，内部由 `MochiMiniature` 按真实比例缩放完整界面组件，底部搭配标题文字与 `MochiSelectionCheck` 勾选指示圆；在长列表或包含实时模糊/玻璃的静态预览中，可外包 `MochiPrerendered` 将稳定后的画面固化为位图，滚动时不再重绘。
+- `MochiSelectFrame`：卡片外框，选中时外圈亮起。
+- `MochiMiniature`：把真实界面缩小显示在卡片里。
+- `MochiSelectionCheck`：放在卡片下方的勾选标记。
+
+预览里有玻璃或模糊、又放在长列表里时，用 `MochiPrerendered` 包住预览，滚动会更流畅。
 
 ## 基本用法
 
@@ -56,7 +60,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 
 ### `MochiSelectFrame`
 
-单选预览卡片容器。顶层覆盖一层 `Role.RadioButton` 的透明点击拦截层，确保内部放置的真实按钮、开关等预览组件不会响应误触并向无障碍服务暴露单选语义；同时通过 `LocalMochiPreviewOnly` 屏蔽内部预览子控件的键盘 `Tab` 焦点，并由外框统一绘制外扩同心键盘焦点光环（`mochiFocusRing(outerShape, inset = (-3).dp)`）。
+单选预览卡片的外框。里面可以放真实的按钮和开关，它们不会响应点击，点击只会选中这张卡片。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -77,7 +81,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 
 ### `MochiMiniature`
 
-通过自定义 `Layout` 按 `(maxWidth / scale) × (maxHeight / scale)` 的固定约束测量子组合（`Constraints.fixed(...)`，外层容器需具备有界宽高约束），并在居中摆放时通过 `placeWithLayer` 整体缩放回 `scale` 倍，使字号、控件尺寸、圆角和留白保持真实界面的精确比例。外包一层 `MochiTheme` 即可在同一屏内并排预览不同配色或材质方案。
+按 `scale` 把真实界面整体缩小显示，字号、圆角和间距保持原来的比例。外层需要有确定的宽高。套一层 `MochiTheme` 可以预览其他主题。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -91,7 +95,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `key` | `Any` | 必填 | 缓存键；当预览依赖的主题色、深浅模式或玻璃开关变化时更新 `key`，即可触发重新渲染与截图。 |
+| `key` | `Any` | 必填 | 主题颜色、深浅模式等会影响预览的内容。它变化时重新生成图片 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `settleMillis` | `Long` | `250L` | 经过初始 4 帧后额外等待的稳定毫秒数，确保背景录制与入场动画收敛后再截图。 |
 | `content` | `@Composable BoxScope.() -> Unit` | 必填 | 需要预渲染固化的静态预览内容。截图完成后位图保持静态，不响应后续动画或交互，动态或可交互区域不要使用。 |
@@ -108,8 +112,8 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 
 ### 缩放与描边过渡
 
-`MochiSelectFrame` 未选中时整体缩放为 `0.95f`、外框为 `1.5.dp` 的 `outlineVariant` 细描边；选中时通过 `MochiMotionTokens.Bounce` 带回弹放大至 `1.0f`，外框加粗至 `2.5.dp` 并插值过渡到 `primary`。整张卡片挂载 `mochiPressDeform()`，按压时产生跟手形变。
+选中的卡片略微放大，外框变粗并显示主题主色。
 
 ### 同心圆角与外部标签
 
-外圈描边绘制 G2 连续圆角路径（`MochiRoundedRectangle(cornerRadius)`），内部预览容器四边同心内缩 `6.dp` 并通过 `MochiRoundedRectangle((cornerRadius - 6.dp).coerceAtLeast(0.dp))` 裁剪，与外圈保持相同的连续曲率。选项名称与 `MochiSelectionCheck` 应排列在 `MochiSelectFrame` 下方外部，让卡片内部完整呈现目标界面画面。
+选项名称和 `MochiSelectionCheck` 放在 `MochiSelectFrame` 下面，不要放进卡片里。

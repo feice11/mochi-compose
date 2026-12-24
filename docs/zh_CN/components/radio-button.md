@@ -2,9 +2,9 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/radio-button.md)
 
-`ui.feice.mochi.basic.MochiRadioButton` 用于在表单或整行可点击列表中从互斥选项组里选择唯一一项。
+从几个选项里只选一个，适合选项需要说明、或希望全部列出来的情况。选项很短时用[分段选择器](segmented.md)，可以选多个时用[勾选框](switch.md)。
 
-独立分组外层用 `Modifier.selectableGroup()` 标记，并为独立按钮提供无障碍名称。放在 `MochiListRow` 中且整行可点时，给行传 `onClick`、`selected` 与 `role = Role.RadioButton`，圆点传 `onClick = null`。圆环用实色，不受玻璃设置影响。
+放在 `MochiListRow` 里时让整行可点：给行传 `onClick`、`selected` 和 `role = Role.RadioButton`，按钮的 `onClick` 传 `null`。单独使用时，给外层加 `Modifier.selectableGroup()`，并为每个按钮设置读屏名称。
 
 ## 基本用法
 

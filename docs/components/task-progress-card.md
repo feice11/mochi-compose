@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/task-progress-card.md)
 
-`ui.feice.mochi.basic.MochiTaskProgressCard` displays the live status, transfer rate, progress bar, and trailing action for a single background export, upload, or download task. On Android and desktop the card uses a solid grouped surface, and [MochiMarqueeText](marquee-text.md) scrolls a long title once. The app runs the task, calculates the transfer rate and manages actions.
+Shows a task in progress, such as a download, export or sync, with its name, status, progress and a cancel button. If you only need a bar, use a [progress bar](refresh.md).
 
-An unknown total shows an indeterminate bar without a percentage. Pass `0f` for a determinate bar at `0%`. The percentage rounds down and only reaches `100%` on completion. See cancel and retry in the [loading demo](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/LoadingPage.kt).
+The app runs the task and updates the data here. When the total is unknown, pass `progress = null`. The [loading page](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/LoadingPage.kt) shows canceling and sending again.
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -39,4 +39,4 @@ fun ExportTask(name: String, progress: Float?, onCancel: () -> Unit) {
 | `Padding` | `16.dp` | Inset on all sides from `MochiDefaults.PageHorizontalPadding`. |
 | `Spacing` | `12.dp` | Gap between the main content, action and progress area. |
 | `DetailSpacing` | `4.dp` | Spacing between detail lines. |
-| `colors(container, title, detail, progress, track)` | `MochiTaskProgressCardColors` | `container = MochiDefaults.groupedContainer()`, `title = onSurface`, `detail = onSurfaceVariant`, `progress = primary`, `track = progress.copy(alpha = progress.alpha * MochiProgressDefaults.TrackAlpha)`. |
+| `colors(container, title, detail, progress, track)` | `MochiTaskProgressCardColors` | Card background, title, detail, progress and track colors, from the theme by default |

@@ -2,13 +2,13 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/int-field.md)
 
-`ui.feice.mochi.basic.MochiIntField` edits a bounded integer on a single line for quantities, ports, or numeric limits, invoking the callback as soon as the number changes within range. An empty field, a lone minus sign or an out-of-range number can stay on screen while editing. Overflow and out-of-range numbers show an error. An edit containing other characters is rejected in full.
+Enter a whole number, for wide ranges such as a port or a budget. For small ranges, a [stepper](stepper.md) is easier to adjust.
 
-Done, focus loss, disabling, recreation and changes to the external value or range discard temporary text and display `value`. Use `rememberSaveable` for the last accepted number. Values passed in by the caller are never clamped.
+- While typing, the field may be empty or out of range. A message appears, and `value` does not change.
+- Pressing Done or tapping elsewhere restores the current value if the text wasn't accepted.
+- A `value` that is itself out of range is not corrected. Handle that in the app first.
 
-The field accepts digits `0` through `9` and an initial `-` for signed ranges. It requests a number keyboard for nonnegative ranges and an ASCII keyboard for signed ranges. The keyboard app controls the layout and may place the minus sign on a symbols page.
-
-The [stepper and quantity example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/StepperPage.kt) shows a quantity field and its out-of-range message.
+The [quantity example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/StepperPage.kt) shows entering a number of cups and the out-of-range message.
 
 ## Usage
 
@@ -78,8 +78,8 @@ fun PasscodeKeypad(onDigit: (Int) -> Unit, onDelete: () -> Unit) {
 }
 ```
 
-- **Immediate press input and scroll-safe rhythm**: Pressing a key emits `onDigit(0..9)` on press-down (matching iOS PIN and Phone pads, waiting `90ms` inside scrollable containers to avoid accidental entry during scrolling), swaps the circle fill to `pressedContainer` immediately, and fades back to `container` over `ReleaseFadeMillis` (`420ms`) on release. When `onDigitLongPress` is non-null, holding past the system long-press timeout invokes `onDigitLongPress` after the initial `onDigit` (for example replacing a trailing `0` with `+`).
-- **Responsive key sizing and wallpaper vibrancy**: Keys default to `78.dp` diameter (`KeySize`) with `26.dp` horizontal and `16.dp` vertical spacing, scaling down proportionally in narrow containers (floored at `MinKeySize = 56.dp`) while expanding under large accessibility font scales so digits never clip. Use `MochiKeypadDefaults.colors()` on themed surfaces, or `MochiKeypadDefaults.wallpaperColors()` paired with `MochiKeypadVibrancy(backdrop, matrix, blur)` over photos and dark wallpapers (all 10 circles share a single `MochiVibrant` sampling pass).
+- **Long press**: pass `onDigitLongPress` to add a long-press action to a key, such as entering `+` by holding `0`.
+- **Size and color**: keys shrink in narrow spaces and grow with large text. On photos or dark backgrounds, use `MochiKeypadDefaults.wallpaperColors()`.
 
 ### MochiKeypad Parameters
 

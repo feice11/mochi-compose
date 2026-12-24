@@ -2,9 +2,9 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/list-detail.md)
 
-`ui.feice.mochi.navigation.MochiListDetailScaffold` 用于组织主列表与详情双栏布局，在容器可用宽度达到 `840dp` 时将列表置于起始侧、详情并排置于另一侧。
+宽屏上左边显示列表、右边显示详情，窄屏上一次只显示一个。适合邮件、设置这类应用。
 
-宽度不足或没有宽度约束时，由 `showDetail` 决定显示哪一栏。骨架只负责排版，两栏各自设置背景与材质。
+宽度达到 `840dp` 时并排显示，否则由 `showDetail` 决定显示哪一个。选中了哪一项，以及窄屏上的返回，都由应用处理。
 
 ## 选择与返回
 

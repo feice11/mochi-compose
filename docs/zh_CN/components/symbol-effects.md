@@ -2,9 +2,14 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/symbol-effects.md)
 
-`Modifier.mochiSymbolEffect`、`MochiSymbol`、`MochiSymbolVisibility` 与 `MochiVariableColorSymbol`（`ui.feice.mochi.effect.symbol` 包）用于在矢量图标上播放离散触发反馈、持续状态循环、原位显隐替换与分层可变颜色动效（对应 iOS 17 / 18 SF Symbols）。
+让图标动起来，用来回应操作或表示状态。
 
-所有时序、弹簧曲线与变换幅度均按 iOS 17 / 18 SF Symbols 的视觉观感设定为近似值（非逆向提取的系统参数）。`mochiSymbolEffect` 仅在图形图层（`GraphicsLayerScope`）中读取动画状态修改缩放、位移、旋转与透明度，静止态不挂载硬件图层，播放期间不触发重组或重新测量。符号控件属于前景与行内元素，不使用液态玻璃材质，默认取主题前景色。
+- 收藏后弹一下、来消息时晃一下：`Modifier.mochiSymbolEffect` 加 `trigger`，播放一次。
+- 录音、同步期间持续播放：`Modifier.mochiSymbolEffect` 加 `isActive`。
+- 切换图标或显示隐藏时带过渡：`MochiSymbol`。
+- 信号强度这类逐层亮起的图标：`MochiVariableColorSymbol`。
+
+持续播放的效果只用来表示真实状态，不要当作装饰。
 
 ## 基本用法
 
@@ -89,16 +94,16 @@ MochiVariableColorSymbol(
 |---|---|---|
 | `Bounce(direction: MochiSymbolBounceDirection = Up)` | `Up` 先微压扁再弹起放大并上抬后落回；`Down` 快速下压下沉再按弹性弹簧弹回。 | 不适用（仅实现 `MochiDiscreteSymbolEffect`）。 |
 | `Wiggle(direction: MochiSymbolWiggleDirection = Clockwise)` | 朝指定方向（`Left`、`Right`、`Forward`、`Backward`、`Up`、`Down` 平移，或 `Clockwise`、`CounterClockwise` 旋转）摆动两个衰减来回后停稳；`Forward` / `Backward` 自动跟随 RTL 阅读方向。 | 不适用（仅实现 `MochiDiscreteSymbolEffect`）。 |
-| `Rotate(direction: MochiSymbolRotateDirection = Clockwise)` | 按欠阻尼弹簧加速旋转整圈（带约 `1.5%` 轻微过冲）后停稳。 | `isActive = true` 时加速至匀速旋转；变为 `false` 时转完当前整圈并以二次缓出停回原角度（刚起转即关闭则直接退回原位）。 |
-| `Scale(direction: MochiSymbolScaleDirection = Up)` | 放大至 `ScaleUp` 或缩小至 `ScaleDown` 峰值后弹回原尺寸。 | `isActive = true` 时以 `Pop` 手感缩放到目标比例，停稳后自动结束帧循环仅保留图层缩放；变为 `false` 时临界阻尼收回。 |
+| `Rotate(direction: MochiSymbolRotateDirection = Clockwise)` | 旋转一圈后停下 | 持续旋转，关闭后转完当前一圈再停下 |
+| `Scale(direction: MochiSymbolScaleDirection = Up)` | 放大或缩小后恢复 | 保持放大或缩小，关闭后恢复 |
 | `Pulse` | 透明度按余弦曲线降至 `PulseMinAlpha` 再恢复一次。 | `isActive = true` 期间周期性明暗起伏，关闭时回到完全不透明。 |
 | `Breathe(pulse: Boolean = false)` | 缓慢放大至 `BreatheScale` 再缩回一次；`pulse = true` 时透明度同步降至 `BreatheMinAlpha`。 | `isActive = true` 期间周期性呼吸起伏，关闭时回到静止。 |
 
 - **连点衔接与防堆积**：离散效果播放途中若 `trigger` 再次变为新值，当前周期已接近静止（偏差小于 `2%`）时直接从头重播；正处于动作峰值阶段时，排在当前周期结束后再补播一次 `options.repeatCount` 遍。这样不会从半空跳回起点，快速连点也不会积压队列。
 - **状态驱动原则**：持续状态效果（`MochiIndefiniteSymbolEffect`）用于表示正在进行的业务状态（如录音中、同步中、后台索引），不要常驻开启当装饰。运行中直接切换为另一种 `MochiIndefiniteSymbolEffect` 时，从当前尺寸或包络接续。
-- **显隐占位差异**：`MochiSymbol` 的 `visible` 在隐藏后仍保留 `size` 固定槽位，工具栏或行首对齐不会跳动（隐藏后移除无障碍图片语义）；`MochiSymbolVisibility` 基于 `MochiBlurVisibility` 构建，占位宽高随显隐进度在 `0` 与内容尺寸间插值，相邻元素随之移动。
+- **隐藏后是否保留位置**：`MochiSymbol` 隐藏后仍占用原来的空间，旁边的内容不会移动。`MochiSymbolVisibility` 会收起空间，旁边的内容会移过来。
 - **替换样式（`MochiSymbolReplaceStyle`）**：`DownUp`（默认，旧图标缩小模糊淡出、新图标从小长出）、`UpUp`（旧图标放大淡出、新图标从小长出）、`OffUp`（旧图标立即移除、新图标从小长出）与 `Magic`（委托 `MochiMorphIcon` 执行轮廓配对逐笔变形）。
-- **减弱动态效果（`LocalMochiReduceMotion`）**：系统关闭动画或显式开启减弱动态效果时，离散效果退化为一次不带空间变换的轻微透明度起伏（`ReducedDip`）；状态效果中的 `Scale` 跳过弹簧直接切换至目标比例，`Rotate` 与 `Breathe` 去除旋转和缩放、只保留透明度起伏；`MochiSymbol` 的显隐与替换直接到位；仅改变各层透明度的 `MochiVariableColorSymbol` 照常运行。
+- **减弱动态效果**：弹跳和旋转会改为轻微的明暗变化，切换图标不再带动画。`MochiVariableColorSymbol` 不受影响。
 
 ## 参数
 
@@ -179,7 +184,7 @@ MochiVariableColorSymbol(
 
 ### `MochiSymbolDefaults` 过渡工厂函数
 
-需要直接配合 `MochiBlurVisibility` 或 `MochiBlurCrossfade` 自定义组合时，可调用 `MochiSymbolDefaults.visibilityTransition(appear = MochiSymbolScaleDirection.Up, disappear = MochiSymbolScaleDirection.Down, size = MochiSymbolDefaults.Size): MochiBlurTransition` 或 `MochiSymbolDefaults.replaceTransition(style = MochiSymbolReplaceStyle.DownUp, size = MochiSymbolDefaults.Size): MochiBlurTransition` 获取同款 `MochiBlurTransition`：
+要在 `MochiBlurVisibility` 或 `MochiBlurCrossfade` 里使用相同的动画，用 `MochiSymbolDefaults.visibilityTransition(...)` 和 `replaceTransition(...)`：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -202,7 +207,7 @@ MochiVariableColorSymbol(
 | `WiggleDurationMillis` | `700` | 单次 `Wiggle` 摆动两个衰减来回的总时长（毫秒）。 |
 | `WiggleOffset` | `0.12f` | 平移类 `Wiggle` 第一峰相对于内容宽或高的最大偏移比例。 |
 | `WiggleAngle` | `15f` | 旋转类 `Wiggle` 第一峰的最大摆动角度（度）。 |
-| `RotateResponseMillis` | `700` | 离散 `Rotate` 旋转一周弹簧的响应时长（毫秒，阻尼比 `0.8`）。 |
+| `RotateResponseMillis` | `700` | 旋转一圈的快慢，单位是毫秒 |
 | `RotatePeriodMillis` | `1000` | 持续状态 `Rotate` 匀速旋转一周的周期时长（毫秒）。 |
 | `ScaleUp` | `1.2f` | `Scale(Up)` 的放大目标比例。 |
 | `ScaleDown` | `0.8f` | `Scale(Down)` 的缩小目标比例。 |

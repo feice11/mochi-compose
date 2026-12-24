@@ -264,7 +264,7 @@ fun AppTheme(
 
 - **动画平滑排版（`TextMotion.Animated`）**：所有内置字阶与 `ui.feice.mochi.basic.Text` 默认启用 `TextMotion.Animated`，关闭字形像素网格 hinting 并采用亚像素定位与非取整字宽，消除标题缩放、位移或字号插值时的逐字跳动。需要传统静态栅格对齐时可在自定义 `TextStyle` 中显式设置 `textMotion = TextMotion.Static`。
 - **动态缩字（`minFontScale`）**：`Text(minFontScale = 0.85f)` 在单行宽度不足时先按比例缩小字号（最低缩至 `fontSize × minFontScale`），仍放不下时再按 `overflow` 截断。大标题（`0.7f`）与上下文菜单项默认开启此行为；标准列表行固定保持主题字号，标题单行省略、副标题最多两行。
-- **行高居中与双行紧凑间距**：字阶统一配置 `LineHeightStyle(Alignment.Center, Trim.None)`，使中日韩与拉丁字形在行框内垂直居中，与行首图标、开关、复选标记及 `›` 箭头的墨迹中心对齐。双行列表行内部移除标题与副标题外侧行高留白（`Trim.Both`），两块文字间距固定为 `MochiListDefaults.SupportingTextGap`（`4.dp`），详见[列表间距规范](../components/list.md#间距规范照-ios-26)。菜单项图标容器固定为 `22.dp`，匹配 `17sp` 正文旁的符号比例。
+- **行高居中与双行紧凑间距**：字阶统一配置 `LineHeightStyle(Alignment.Center, Trim.None)`，使中日韩与拉丁字形在行框内垂直居中，与行首图标、开关、复选标记及 `›` 箭头的墨迹中心对齐。双行列表行内部移除标题与副标题外侧行高留白（`Trim.Both`），两块文字间距固定为 `MochiListDefaults.SupportingTextGap`（`4.dp`），详见[列表间距规范](../components/list.md#间距规范)。菜单项图标容器固定为 `22.dp`，匹配 `17sp` 正文旁的符号比例。
 - **光学左对齐（`mochiOpticalLeading`）**：大号粗体字形自带约 `0.04em` 的左侧字面留白，直接左对齐时视觉上会比下方卡片边缘略微内缩。`Modifier.mochiOpticalLeading(style)` 在绘制图层中将文字向左平移 `0.04em`，不影响布局测量，大标题默认应用此修饰符。
 
 ## MochiShapes

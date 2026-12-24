@@ -82,12 +82,11 @@ fun ChatWorkspace(conversations: List<String>, selectedIndex: Int, onSelect: (In
 
 ## Styles (MochiSidebarStyle)
 
-iPadOS and macOS 26 specify an inset floating sidebar panel with rounded corners over stationary content, while compact phone apps commonly use a full-height drawer that shifts the main canvas aside. `MochiSidebarStyle` provides both drawers, plus a docked column for tablets, with one shared state:
+`MochiSidebarStyle` offers three ways to show it, all with the same state:
 
-- **`MochiSidebarStyle.Push` (default)**: Panel width equals `min(containerWidth * 0.82f, maxWidth)` (`maxWidth` defaults to `360.dp`). As the sidebar slides in from the start edge, the main page translates right alongside it by `panelWidth * progress`, leaving an exposed strip on the right dimmed with `colors.pushScrim` (`5%` black in light mode, `24%` in dark mode) without rounding or drop shadow. The drawer background defaults to `MochiDefaults.groupedContainer()`, one step apart from a `groupedBackground()` main page, and applies status-bar and navigation-bar insets automatically.
-- **`MochiSidebarStyle.Floating`**: Matches the iPadOS 26 floating sidebar geometry. The panel sits below the status bar, inset `8.dp` (`FloatingInset`) from the status-bar bottom, screen bottom edge, and start edge, cast with `MochiTheme.shadows.floating` (translating an extra `32.dp` past the edge when closed so its shadow clears the screen), while the main page stays stationary and dims with `colors.scrim`:
-  - **Concentric panel corners**: The floating panel clips with `ContinuousRoundedRectangle` and `MochiContinuity` (while inner item rows draw G2 `MochiRoundedRectangle` highlights). Top corners are `28.dp` (`18.dp` search-capsule end radius + `10.dp` `ItemInset`), concentric with the header search field inset `10.dp` from the panel's top, start, and end edges. Bottom corners equal `(screenBottomLeftRadius - 8.dp).coerceAtLeast(28.dp)` with no upper cap so large-radius displays stay concentric, and bottom padding aligns the lowest capsule row concentrically with the panel's bottom corners.
-  - **Transient system navigation bar**: When `hideNavigationBar = true` (default), opening the floating panel hides the system navigation bar handle with `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` (swiping up from the bottom reveals it temporarily) and restores it when closed. Bottom-pinned bars on the main page (such as a message composer) should read `WindowInsets.navigationBarsIgnoringVisibility` so hiding the handle does not shift main-page layout.
+- **`Push` (default)**: the sidebar takes 82% of the width, up to `maxWidth`. The page moves right as it opens.
+- **`Floating`**: the sidebar floats above the page, which stays in place and only dims:
+  - The system navigation bar is hidden while it is open and returns after closing; control this with `hideNavigationBar`. If the page has an input bar at the bottom, use `WindowInsets.navigationBarsIgnoringVisibility` for its spacing so it doesn't jump.
 
 - **`MochiSidebarStyle.Docked`**: The sidebar takes its own column and the page uses the remaining width. The page is not dimmed and keeps its touches and Back events. Use `open()`, `close()` or `toggle()`.
 
@@ -136,12 +135,12 @@ MochiSidebarLayout(
 
 ### MochiSidebarState
 
-Create and persist state via `rememberMochiSidebarState(initiallyOpen: Boolean = false)` (`isOpen` is saved via `rememberSaveable`). Opening and closing share the critically damped `MochiNavDefaults.spec().push` spring and preserve velocity when reversed mid-flight:
+Create it with `rememberMochiSidebarState(initiallyOpen = false)`. It stays open across rotation:
 
 | Member | Type / Signature | Description |
 |---|---|---|
 | `isOpen` | `Boolean` | Target open state (`true` while opening or open) |
-| `progress` | `Float` | Live openness (`0f..1f`); read inside draw or `graphicsLayer` scopes to avoid per-frame recomposition |
+| `progress` | `Float` | How far it is open, from `0f` closed to `1f` fully open |
 | `open()` | `fun open()` | Launches the spring animation toward `1f` (callable from click callbacks) |
 | `close()` | `fun close()` | Launches the spring animation toward `0f` |
 | `toggle()` | `fun toggle()` | Toggles `isOpen` between open and closed |
@@ -153,8 +152,8 @@ This section applies to `Push` and `Floating` only.
 
 - **Full-page swipe to open**: When `swipeToOpen = true`, dragging right anywhere on the main page tracks `1:1` with the finger; releasing past `0.5f` progress or flinging faster than `500.dp/s` settles open, otherwise settles closed at release velocity.
 - **Child gesture priority**: When closed, only horizontal drags (`dx > touchSlop && dx > abs(dy) * 1.2f`) left unconsumed in the `Main` pointer pass are claimed, preserving horizontal lists, sliders, switches, and `MochiSwipeRow` items; pressing a sidebar row and dragging does not trigger `onClick`.
-- **Back priority with `MochiNavHost`**: `MochiSidebarDefaults.swipeToOpen()` returns `false` automatically inside a child page of an outer `MochiNavHost` (leaving right-swipe to back navigation) and `true` on a root page or outside navigation. When `MochiSidebarLayout` wraps an app's own `MochiNavHost`, child pages inside that host claim and consume full-screen right-swipe back first; once popped back to the root page, swiping right opens the sidebar.
-- **Tap-to-close and predictive back**: While `isOpen` is `true`, pointers on the exposed main-page region are intercepted in the `Initial` pass so tapping closes the sidebar without triggering underlying controls, and horizontal drags anywhere track open or closed; as soon as closing starts (`isOpen` becomes `false`), taps pass through to the main page immediately. A `PredictiveBackHandler` registered after `content` closes an open sidebar first before inner navigation handlers run, tracking left-edge drags with progressive rational damping `damped = (0.95f * u) / (1f + (0.95f / 2.20f) * u)` and `open = (startOpen - damped).coerceIn(0f, 1f)` (skipping live preview on right-edge `EDGE_RIGHT` swipes and settling closed on commit).
+- **With page navigation**: on a deeper page, swiping right goes back. Only on the first page does it open the sidebar.
+- **Closing**: tap the visible part of the page, drag left or press Back. That tap only closes the sidebar and doesn't press anything on the page.
 
 ## Tablet browsing history
 
@@ -203,7 +202,7 @@ MochiSidebarLayout(
 
 ### MochiSidebarHeader and MochiSidebarHeaderButton
 
-Combines a leading `MochiSearchBar` with an optional trailing action (`10.dp` horizontal padding, `8.dp` vertical padding, `8.dp` item spacing). `MochiSidebarHeaderButton` renders a circular `MochiButtonStyle.Glass` icon button sized to `MochiSearchBarDefaults.Height` (`36.dp`), drawing as liquid glass when `materials.controlGlass` is active and tonal solid otherwise.
+A search bar at the top, with room for buttons on the right. Use `MochiSidebarHeaderButton`, which matches the search bar's height.
 
 | Parameter (`MochiSidebarHeader`) | Type | Default | Description |
 |---|---|---|---|
@@ -231,7 +230,7 @@ Renders group labels such as `"Today"` or `"Previous 7 days"` in SemiBold `footn
 
 ### MochiSidebarItem
 
-Navigation or conversation row with a `44.dp` minimum height (`ItemHeight`), a G2 capsule highlight inset `10.dp` (`ItemInset`) from the panel edges, `14.dp` (`ItemPadding`) inner horizontal padding, `8.dp` vertical padding, and `12.dp` slot spacing. The `selected` fill (`MochiMotionTokens.Settle`) and the `pressed` highlight both animate; switching the selected row does not snap.
+A conversation or navigation entry, with a background when selected.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -287,4 +286,4 @@ Account or profile row at the bottom of the sidebar (`52.dp` minimum height with
 | `swipeToOpen()` | `Boolean` | `@Composable` default (`MochiNavigator.current?.canPop != true`), enabling edge/right-swipe opening only when no child route can pop |
 | `colors(background, panel, scrim, pushScrim, selected, pressed, content, secondaryContent)` | `MochiSidebarColors` | `@Composable` color factory resolving default sidebar tokens from `MochiTheme.colorScheme` and `MochiDefaults` |
 
-See [SidebarPage.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/SidebarPage.kt) for a complete interactive example (because the demo page itself is pushed from the catalog, it passes `swipeToOpen = true` explicitly to simulate a standalone root workspace, with a settings child page demonstrating style switching and child swipe-back priority).
+See [SidebarPage.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/SidebarPage.kt) for a complete example.

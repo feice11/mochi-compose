@@ -2,23 +2,24 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/shapes.md)
 
-`MochiRoundedRectangle`, `MochiCapsule`, and `MochiPolygon` (`ui.feice.mochi.shape`, alongside `MochiExpressiveShapes` and `MochiShapeMorph`) draw G2 continuous-curvature corners and morphable 40-preset rounded polygons, powering polygon-morphing loading indicators (`MochiMorphIndicator`, `MochiContainedMorphIndicator`) and interactive morphing containers (`MochiMorphBox` in `ui.feice.mochi.basic`).
+Smooth corners used by cards and buttons, plus shapes such as petals and stars that can morph into each other.
 
-All polygon geometry and feature-matched interpolation are built on `androidx.graphics:graphics-shapes` with no `androidx.compose.material3` dependency. Components read colors, spatial/effects springs, and continuous corner tokens from `MochiTheme`.
-
-**Corners in motion.** Identical bounds and radii should produce the same contour on initial, moving and resting frames. Carousels, lifted list rows, selection frames and metaballs keep G2 curvature in motion. Translation reuses the local path. Resizing rebuilds it for the current geometry. An explicit `smoothing = 0f` retains circular arcs.
+- Ordinary corners and capsules: `MochiRoundedRectangle` and `MochiCapsule`. Most of the time, use `MochiTheme.shapes`.
+- 40 ready-made shapes: `MochiExpressiveShapes`, which can clip images directly.
+- Animate between shapes: `rememberMochiMorphShape`. When you also need a background and clicks, use `MochiMorphBox`.
+- A morphing loading icon: `MochiMorphIndicator`.
 
 ## Relationship with Theme Shapes
 
-Mochi divides shape primitives across `ui.feice.mochi.shape` and `ui.feice.mochi.theme` into three families according to their geometry and GPU rendering path:
+Choose a shape by purpose:
 
-| Shape Family | Geometry and Rendering Path | Typical Placement |
+| API | Appearance | Use for |
 |---|---|---|
-| `MochiTheme.shapes`, `MochiRoundedRectangle`, `MochiCapsule` | Kyant `Capsule` G2 continuous-curvature corners (`MochiContinuity`): straight edges blend smoothly into circular arcs and assemble into strictly convex paths free of join kinks so Skia uses fast GPU convex-polygon antialiasing. See [Theme](../guide/theme.md#mochishapes). | Cards, grouped list sections, dialogs, bottom sheets, dropdown and context menus, text fields, capsule buttons, and progress bars. |
-| `MochiSuperellipse` | Lamé superellipse curve $|x/a|^n + |y/b|^n = 1$ (default exponent $n = 5$), fitted across 8-fold symmetry into 16 cubic Bézier segments with continuous curvature along the entire perimeter and no straight segments. | Square app icon tiles and standalone square feature badges. |
-| `MochiPolygon`, `MochiExpressiveShapes`, `MochiShapeMorph` | Unit-box normalized closed cubic Bézier rings supporting feature-aligned cross-topology morphing, arbitrary rotation, and aspect-preserving inset fitting. | Decorative avatar clips, badge and sticker backings, interactive blocks whose contour morphs on press or selection, and multi-stage morphing loading indicators. |
+| `MochiTheme.shapes`, `MochiRoundedRectangle`, `MochiCapsule` | Rounded rectangles and capsules whose straight edges flow smoothly into the corners. See [Theme](../guide/theme.md#mochishapes) | Cards, lists, dialogs, sheets, menus and buttons |
+| `MochiSuperellipse` | A square with slightly curved sides, like a home screen icon | Square app icons and badges |
+| `MochiPolygon`, `MochiExpressiveShapes`, `MochiShapeMorph` | Petals, stars and similar shapes that can rotate and morph into each other | Avatars, badges, buttons that change shape when pressed, and loading icons |
 
-Standard rounded child blocks nested inside rounded cards should continue deriving concentric inner radii via `MochiConcentric` (see [Concentric corners](../guide/theme.md#concentric-corners)) rather than replacing structural container corners with polygons.
+For rounded blocks inside a rounded card, use `MochiConcentric` to get a matching radius; see [Concentric corners](../guide/theme.md#concentric-corners).
 
 ## Usage
 
@@ -89,7 +90,7 @@ val interactiveShape = rememberMochiInteractivePolygonShape(
     selectedShape = MochiExpressiveShapes.Clover4Leaf,
 )
 
-// 4. Animate G2 continuous-curvature corner radii with a spatial spring
+// 4. Animate corner radii with a spatial spring
 val cardShape = rememberMochiAnimatedCornerShape(radius = if (favorited) 28.dp else 12.dp)
 
 // 5. Morphing loading indicators and interactive morphing container
@@ -112,7 +113,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 ## Preset Shape Catalog
 
-`MochiExpressiveShapes` ships 40 prebuilt immutable `MochiPolygon` singletons: all 35 standard Material 3 Expressive shapes (`MochiExpressiveShapes.materialCatalog`, `isMaterialExpressive = true`) plus 5 Mochi extended shapes (`isMaterialExpressive = false`), organized into four `MochiShapeCategory` groups (each exposing `titleEn: String` and `titleZh: String`):
+`MochiExpressiveShapes` has 40 ready-made shapes: 35 from Material 3 Expressive and 5 added by Mochi. `MochiShapeCategory` splits them into four groups:
 
 | Category (`MochiShapeCategory`) | Material 3 Expressive Shapes (35) | Mochi Extended Shapes (5) | Typical Placement |
 |---|---|---|---|
@@ -154,7 +155,7 @@ The `MochiPolygon` companion object provides 5 normalized polygon factory functi
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `vertices` | `Int` | `10` | Vertex count approximating the circle (clamped to at least `3`); higher counts distribute feature points more evenly when morphing into multi-point stars. |
+| `vertices` | `Int` | `10` | How many points form the circle, at least `3`. More points look better when morphing into a star with many tips |
 
 #### `MochiPolygon.regular`
 
@@ -204,7 +205,7 @@ The `MochiExpressiveShapes` singleton exposes preset catalogs, corner-scale meta
 | `Version` | `const val Version: String` | Catalog specification version (`"MD3E-Mochi-1.0"`). |
 | `catalog` | `val catalog: ImmutableList<MochiShapeInfo>` | Metadata for all 40 preset shapes (35 MD3 Expressive + 5 Mochi extended). |
 | `materialCatalog` | `val materialCatalog: ImmutableList<MochiShapeInfo>` | Subset containing only the 35 standard Material 3 Expressive shapes. |
-| `cornerScaleCatalog` | `val cornerScaleCatalog: ImmutableList<MochiCornerScaleInfo>` | Metadata for all 9 G2 continuous-curvature corner tiers in `MochiTheme.shapes` (`extraSmall` through `full`). |
+| `cornerScaleCatalog` | `val cornerScaleCatalog: ImmutableList<MochiCornerScaleInfo>` | Metadata for all 9 corner tiers in `MochiTheme.shapes` (`extraSmall` through `full`). |
 | `byId` | `fun byId(id: String): MochiShapeInfo?` | Resolves an entry by `PascalCase` ID or `kebab-case` name (case-, hyphen-, and underscore-insensitive); returns `null` if unknown. |
 | `get` | `operator fun get(name: String): MochiPolygon?` | Resolves the `MochiPolygon` directly by name; returns `null` if unknown. |
 | `search` | `fun search(query: String, category: MochiShapeCategory? = null, source: List<MochiShapeInfo> = catalog): List<MochiShapeInfo>` | Performs optional category filtering and ranked multi-term AND search across English and Chinese metadata. |
@@ -232,7 +233,7 @@ The `MochiExpressiveShapes` singleton exposes preset catalogs, corner-scale meta
 | `keywordsZh` | `ImmutableList<String>` | Chinese search keywords. |
 | `isMaterialExpressive` | `Boolean` | `true` for the 35 standard Material 3 Expressive shapes; `false` for Mochi extended shapes. |
 
-`MochiCornerScaleInfo` describes a G2 continuous-curvature corner tier in `cornerScaleCatalog`:
+`MochiCornerScaleInfo` describes one corner size:
 
 | Member | Type | Description |
 |---|---|---|
@@ -291,7 +292,7 @@ Morphs between three polygons based on `pressed` and `selected` control states (
 
 #### `rememberMochiAnimatedCornerShape`
 
-Animates G2 continuous-curvature corner radii, available in uniform-radius and per-corner overloads:
+Animates changes in corner size, either for all corners together or for each one:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -316,7 +317,7 @@ Draws an antialiased stroke inset by half the stroke width along `shape` without
 
 #### `Modifier.mochiFocusRing`
 
-Draws a concentric G2 continuous focus ring only during keyboard navigation (`Tab`, `Shift+Tab`, or arrow keys); pointer and touch focus suppresses the ring automatically, and nested controls with their own `mochiFocusRing` take precedence over outer focus rings on the same node:
+An outline shown only when focus moves with the keyboard, not on mouse clicks or touch:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -340,7 +341,7 @@ Draws a concentric G2 continuous focus ring only during keyboard navigation (`Ta
 | `Minimum` | `val Minimum: Dp` | Minimum inner corner radius (`4.dp`) when `inset` exceeds `outer`. |
 | `inner` | `fun inner(outer: Dp, inset: Dp, minimum: Dp = Minimum): Dp` | Computes `(outer - inset).coerceAtLeast(minimum)`. |
 | `current` | `val current: Dp?` | Current concentric inner radius provided by an enclosing `MochiConcentricContainer`, or `null` outside one. |
-| `shape` | `@Composable fun shape(fallback: Dp = 16.dp, extraInset: Dp = 0.dp): Shape` | Returns a cached `MochiRoundedRectangle` using `inner(current, extraInset)` inside a container or `fallback` outside. |
+| `shape` | `@Composable fun shape(fallback: Dp = 16.dp, extraInset: Dp = 0.dp): Shape` | Returns a shape concentric with the container, or `fallback` when there is none |
 
 `MochiConcentricContainer` parameters:
 
@@ -358,7 +359,7 @@ Loading and progress indicator that morphs continuously across a sequence of pol
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `progress` | `() -> Float` | Required (determinate overload) | Lambda returning current progress in `0f..1f`, read during draw without triggering recomposition. |
+| `progress` | `() -> Float` | Required for the version with progress | Current progress, `0f..1f` |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the indicator canvas. |
 | `size` | `Dp` | `MochiMorphIndicatorDefaults.Size` | Overall width and height of the indicator. |
 | `color` | `Color` | `Color.Unspecified` | Single-color override for the indicator glyph; falls back to `colors.indicatorColor` when `Color.Unspecified`. |
@@ -389,7 +390,7 @@ Places `MochiMorphIndicator` inside a high-contrast circular backing container f
 
 #### `MochiMorphBox`
 
-Interactive surface available in two overloads: a single-target morphing overload (`shape: MochiPolygon` with optional `pressedShape`) and a three-state interactive overload (`selected: Boolean` morphing across `restShape`, `pressedShape`, and `selectedShape` with animated container/content colors). Passing a non-`null` `onClick` enables press glow, elastic press deformation, click handling, keyboard focus ring (`mochiFocusRing(animatedShape)`), and haptic feedback; `onClick = null` renders a non-interactive or state-driven morphing surface.
+A container that changes shape. It either becomes `pressedShape` while pressed, or switches between `restShape` and `selectedShape` with `selected`. Without `onClick` it can't be tapped.
 
 Single-target overload (`MochiMorphBox(shape, ...)`):
 
@@ -446,7 +447,7 @@ Three-state overload (`MochiMorphBox(selected = ..., ...)`):
 | `MochiShapeMorphDefaults.PressDownSpring` | `MochiMotionTokens.PressDown` | Spring used when morphing into `pressedShape` on pointer down. |
 | `MochiShapeMorphDefaults.PressReleaseSpring` | `MochiMotionTokens.PressRelease` | Spring used when releasing from `pressedShape`. |
 | `MochiShapeMorphDefaults.SelectSpring` | `MochiMotionTokens.Control` | Spring used when toggling between `restShape` and `selectedShape`. |
-| `MochiShapeMorphDefaults.CornerSpring` | `spring(dampingRatio = 0.8f, stiffness = 380f)` | Default spatial spring for animated G2 corner radii. |
+| `MochiShapeMorphDefaults.CornerSpring` | `spring(dampingRatio = 0.8f, stiffness = 380f)` | Default spatial spring for animated corner radii. |
 | `MochiMorphIndicatorDefaults.Size` | `38.dp` | Default width and height of standalone `MochiMorphIndicator`. |
 | `MochiMorphIndicatorDefaults.ContainerSize` | `48.dp` | Outer container diameter of `MochiContainedMorphIndicator` (alias: `ContainedSize`). |
 | `MochiMorphIndicatorDefaults.ContainedIndicatorSize` | `28.dp` | Inner morphing glyph size of `MochiContainedMorphIndicator`. |
@@ -461,13 +462,12 @@ Three-state overload (`MochiMorphBox(selected = ..., ...)`):
 
 ## Geometry, Caching, and Spring Overshoot Protection
 
-- **Unit-box normalization and `aspectFit`**: Every preset and factory `MochiPolygon` measures its raw cubic bounds at construction time and normalizes coordinates into a centered unit square. With `aspectFit = false` (default), path generation scales `x` and `y` independently to match `size.width` and `size.height`; with `aspectFit = true`, both axes scale uniformly by `min(size.width, size.height)` and center inside `size`, keeping stars, cookies, or intrinsic ovals proportional inside rectangular bounds. `rotationDegrees` always rotates around `(size.width / 2, size.height / 2)`.
-- **Thread-isolated outline caching and zero-allocation path writes**: When passed as a static `Shape` to `Modifier.clip` or `Modifier.background`, `MochiPolygon.createOutline` caches `Outline.Generic` instances in bounded `0.5px`-quantized LRU caches (guarded by a 2-hit probation filter so one-off animation sizes do not evict resting shapes), isolating a lock-free main-thread fast path from a synchronized background/test cache. During per-frame animations, `MochiShapeMorph.writePath` and `MochiMorphIndicator` rewind and populate a single caller-owned `Path` in place without allocating per-frame `Path` objects or segment lists.
-- **Spring overshoot and non-finite guards**: Underdamped spatial springs (such as `dampingRatio = 0.6f`) briefly overshoot `[0f, 1f]` near settling (for example `-0.1f` or `1.12f`). Because underlying cubic Bézier morphing is only guaranteed non-self-intersecting within `[0f, 1f]`, `MochiShapeMorph` filters `NaN` and infinite inputs first, clamps contour interpolation to `[0f, 1f]`, and maps small overshoot into a slight bounded radial scale or saturation. No spring frame produces inverted control points, spikes, or `NaN` coordinates.
+- **Keeping proportions**: shapes stretch to fill their container by default. To keep the original proportions in a rectangle, set `aspectFit = true`.
+- **Springs that overshoot**: these are safe to use. The shape stays valid when progress goes slightly below `0f` or above `1f`.
 
 ## Search Ranking and Reduced Motion
 
-- **Multi-term AND matching and four-tier ranking**: `MochiExpressiveShapes.search` splits queries on whitespace into lowercased tokens and compares each token both directly and with internal hyphens (`-`) and underscores (`_`) stripped, requiring every query token to match across `id`, `kebabName`, `titleEn`, `titleZh`, English `tags`, or Chinese `keywordsZh`. Matching entries are ranked into four tiers:
+- **Searching shapes**: `MochiExpressiveShapes.search` accepts English and Chinese names and several keywords. Results must match every keyword and are ordered as follows:
   1. Exact match on `id`, `kebabName`, `titleEn`, or `titleZh` (for example, `"sunny"` ranks `Sunny` ahead of `VerySunny`, and `"burst"` ranks `Burst` ahead of `SoftBurst`);
   2. Prefix match on identifier or title (for example, `"cir"` ranks `Circle` ahead of `SemiCircle` and `PixelCircle`);
   3. Substring match on identifier or title;
@@ -475,7 +475,7 @@ Three-state overload (`MochiMorphBox(selected = ..., ...)`):
   Ties preserve the deterministic order of `catalog`. `byId` and `get` resolve `"Cookie9Sided"`, `"cookie-9-sided"`, and `"cookie_9_sided"` identically.
 - **Reduced motion and screen-reader semantics**: All dynamic shape state helpers and morphing indicators read `mochiReduceMotion()` (honoring `LocalMochiReduceMotion` first and falling back to system animator duration scale):
   - When reduced motion is active, `rememberMochiMorphShape`, `rememberMochiInteractivePolygonShape`, and `rememberMochiAnimatedCornerShape` snap immediately to the target contour without spring interpolation;
-  - Indeterminate `MochiMorphIndicator` and `MochiContainedMorphIndicator` stop continuous rotation and cyclic morphing, rendering the initial polygon statically while still reporting `ProgressBarRangeInfo.Indeterminate` to accessibility semantics; determinate overloads map directly to the corresponding progress contour and report `ProgressBarRangeInfo(progress, 0f..1f)`.
+  - With reduced motion, loading icons stop rotating and morphing. Screen readers still announce loading and progress.
 
 ## Anti-Patterns
 

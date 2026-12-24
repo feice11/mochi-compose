@@ -21,15 +21,15 @@ MochiListSection(header = "Network") {
 
 ## Overview
 
-`MochiListSection` and `MochiListRow` (`ui.feice.mochi.list`) group settings, navigation entries, and form controls into inset rounded cards modeled on iOS 26 Settings and grouped tables.
+A list is made of cards and rows, for settings, entries and forms:
 
-- **`MochiListSection`**: A rounded card (`26dp` continuous corner radius) with an optional `header` above and `footer` below. Cards default to `MochiDefaults.groupedContainer()` over a `MochiDefaults.groupedBackground()` page background. `0.5dp` hairline dividers between rows start at the row's text start inset and extend to the trailing card edge; pressing a row fades out both adjacent dividers in sync with the press highlight and fades them back in on release.
-- **`MochiListRow`**: Standard list cell supporting an optional leading icon (`Tile` or `Symbol`), a single-line truncated `title`, a `subtitle` of up to two lines, an inline `titleTrailing` dot, a bottom-right `status` slot, and trailing accessories (`value`, `loading` spinner, custom `trailing` control, `checked` checkmark, and `chevron`). Pressing a clickable row activates a full-row highlight after a `70ms` scroll-disambiguation delay so touch scrolling never flashes rows, fading out smoothly on release, while exposing a hand pointer icon and keyboard focus activation (Enter or Space) by default.
+- **`MochiListSection`**: a group of related rows with an optional `header` and `footer`. Dividers appear between rows automatically.
+- **`MochiListRow`**: one setting or entry, with an icon, title, subtitle, and a value, check, arrow or custom control at the end. Subtitles show up to two lines.
 - **`MochiListButton`**: Text-only action row rendered in the accent or destructive color. Left-aligned at `16dp` by default like standard rows; pass `centered = true` for standalone actions such as "Sign Out".
 - **`MochiListCard`**: Card-only container without header or footer, suited for combining dense status content with action rows. Custom children declare their divider start inset via `Modifier.mochiListDivider(inset)`.
 - **`MochiSwipeRow`**: Bidirectional swipeable row wrapper that reveals `MochiCapsule` action buttons, snaps open or closed by position and velocity projection, runs the outermost action on a full swipe past `60%` width, and on deletion slides out while collapsing row height.
 
-List cards are page-content surfaces that always use solid grouped container colors regardless of whether bar and menu liquid glass is enabled. Standalone spinners, progress bars, progress rings, and skeleton placeholders (`MochiActivityIndicator`, `MochiProgressBar`, `MochiProgressRing`, and `MochiSkeleton` in `ui.feice.mochi.basic`) are documented in [Pull to refresh, empty state, and loading](refresh.md); gauges (`MochiGauge` and `MochiLinearGauge`) are in [Badges, avatars, and gauges](badge.md).
+For loading placeholders, see [loading and progress](refresh.md). For battery and capacity, see [gauges](badge.md).
 
 ## Basic usage and lazy sections
 
@@ -95,7 +95,7 @@ MochiListSection {
 
 ### Lazy sections
 
-When a section holds many rows (such as feeds, logs, or search results) inside a lazy list, use `LazyListScope.mochiListSection(key, header = null, footer = null, colors = null, content)`. `MochiListSectionScope` provides `row(key = null, contentType = null, content)`, `rows(count, key = null, contentType = { null }, itemContent)`, and `rows(items, key = null, contentType = { null }, itemContent)`: each row is emitted as an individual `LazyColumn` item so only rows near the viewport are composed, while visually and interactively behaving as one `MochiListSection` card (rounded top corners on the first row, rounded bottom corners on the last, text-aligned dividers between segments, and synchronized divider fade across segment boundaries when a row is pressed).
+For many rows, such as history or search results, use `mochiListSection` in a lazy list. Add one row with `row` or a set of data with `rows`. Only visible rows are created, and they still look like one card.
 
 ```kotlin
 import ui.feice.mochi.list.MochiListButton
@@ -124,12 +124,12 @@ MochiLazyCompactTitleScaffold(title = "Sources") {
 Follow these rules when wiring `mochiListSection`:
 
 - **Unique keys**: `key` must be unique within the `LazyColumn`. Each row's lazy item key is joined as `"mochi-section:$key:$rowKey"`, so row keys must produce distinct `toString()` representations.
-- **Bridging item spacing (`LocalMochiListItemSpacing`)**: Non-final rows extend across the list's item spacing to form one continuous card, reading that gap from `LocalMochiListItemSpacing` (`0.dp` by default). `MochiLazyLargeTitleScaffold` and `MochiLazyCompactTitleScaffold` provide it automatically; wrap a custom `LazyColumn` that uses `Arrangement.spacedBy(x)` in `CompositionLocalProvider(LocalMochiListItemSpacing provides x)`.
+- **Spacing in your own `LazyColumn`**: if you use `Arrangement.spacedBy(x)`, wrap the list in `CompositionLocalProvider(LocalMochiListItemSpacing provides x)` so the card isn't split. Title scaffolds already do this.
 - **Section integrity**: Do not wrap each row of a `LazyColumn` in its own `MochiListCard` (which produces separate small cards), and do not emit `MochiListSectionHeader` as a standalone list item (which adds `28dp` of `SectionSpacing` so the header sits `38dp` above the card instead of the `10dp` `HeaderGap`).
 
 ### Lazy item animations
 
-`LazyListScope.withMochiItemAnimation()` wraps a `LazyListScope` so every standard `item` and `items` call automatically applies `LazyItemScope.animateItem` using `MochiLazyItemDefaults` (`stickyHeader` passes through unchanged, and re-wrapping is idempotent). `MochiLazyLargeTitleScaffold` and `MochiLazyCompactTitleScaffold` apply this wrapper automatically; use it directly in a custom `LazyColumn`:
+Animates items as they are added, removed or moved. Lazy title scaffolds enable it by default. In your own `LazyColumn`, call it directly:
 
 ```kotlin
 LazyColumn {
@@ -145,15 +145,15 @@ LazyColumn {
 
 | Name | Value | Description |
 |---|---|---|
-| `MochiLazyItemDefaults.FadeIn` | `tween(220)` | Fade-in spec for inserted items. Rows inside `mochiListSection` skip fade-in so offscreen alpha compositing never clips the inter-row spacing bridge |
-| `MochiLazyItemDefaults.Placement` | `spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium, visibilityThreshold = IntOffset(1, 1))` | Critically damped placement spring that slides sibling items with minimal lag alongside card height animations |
+| `MochiLazyItemDefaults.FadeIn` | `tween(220)` | Fade-in for new items. Not used for rows in `mochiListSection` |
+| `MochiLazyItemDefaults.Placement` | `spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium, visibilityThreshold = IntOffset(1, 1))` | Animation for other items moving to their new places |
 | `MochiLazyItemDefaults.FadeOut` | `null` | Removed items disappear immediately without lingering in layout, preventing overlapping items during batch key swaps and avoiding the `LayoutNode not found in RectList` crash in Compose 1.10 |
 
 Initial composition and items entering the viewport during scroll do not animate (distinguished by `LazyItemScope.animateItem`).
 
 ## Info cards and action cards
 
-Following the iOS Storage settings page, split status and actions on one screen into two kinds of cards:
+When a settings page has both states and actions, split them into two kinds of cards:
 
 - **Info cards** summarize state with dense content and accent colors (such as a title, metric, `MochiProgressBar`, and explanatory copy), optionally followed by a single accent-colored navigation row.
 - **Action cards** hold only tappable rows, one action per row.
@@ -180,9 +180,9 @@ MochiListCard {
 }
 ```
 
-- **Custom divider insets**: Attach `Modifier.mochiListDivider(inset)` to custom composables inside `MochiListCard` or `MochiListSection` to set where the divider below starts (such as `16.dp`); `MochiListRow`, `MochiListButton`, and `MochiListSliderRow` report their own insets automatically.
-- **Standalone headers and footers**: When building custom grouped cards without `MochiListSection`, use `MochiListSectionHeader(text, modifier, color)` (`17sp` Semibold `navTitle`, secondary color, `16dp` horizontal padding, `10dp` bottom padding) and `MochiListSectionFooter(text, modifier, color)` (`13sp` `footnote`, secondary color, `16dp` horizontal padding, `8dp` top padding).
-- **Card height animation and G2 shape clipping**: `MochiListSection` and `MochiListCard` default to `animateHeight = true`, smoothly resizing the card via `MochiTransition.current.spatial` and shifting footers and following sections when content changes while rendering initial layout immediately. When a child `MochiSwipeRow` animates deletion collapse, the enclosing card follows frame by frame without layering a second animation; pass `animateHeight = false` only when an external gesture explicitly owns height (see [Effects → Card height](../guide/effects.md#card-height)). Card content (including boundary segments of `mochiListSection`) is always clipped to the card's `26dp` continuous G2 corner outline, keeping press highlights (`350ms` release fade, `120ms` cancel fade) and concentric keyboard focus rings strictly inside the rounded contour. Wire whole-row radio, checkbox, and tri-state rows through `MochiListRow`'s `onClick`, `selected`, `toggleableState`, and `role` parameters rather than attaching external `clickable`, `selectable`, or `toggleable` modifiers with an `indication`.
+- **Custom dividers**: for your own content inside a card, set where the divider below it starts with `Modifier.mochiListDivider(inset)`. The library's rows do this automatically.
+- **Header and footer on their own**: `MochiListSectionHeader` and `MochiListSectionFooter`.
+- **Height animation**: the card's height changes smoothly as content is added, removed or expanded. Pass `animateHeight = false` when the parent controls the height. For selectable rows, use `onClick`, `selected`, `toggleableState` and `role` on `MochiListRow` instead of adding `clickable` outside.
 
 ## Row anatomy and variants
 
@@ -190,8 +190,8 @@ MochiListCard {
 
 Select between the two iOS list leading styles with `MochiListRow(leadingStyle = ...)`:
 
-- **`MochiListLeadingStyle.Symbol` (default)**: Unbacked symbol icon matching UIKit's default cell `image`. Reserves a box `24` wide scaled with font size (`MochiListDefaults.SymbolWidth`) and one body line tall, centers the icon inside, and leaves `16dp` to the text (`56dp` text start at default font scale). Provides `colors.accent` via `LocalContentColor` and the title's `FontWeight` via `LocalMochiSymbolWeight`, so stroke icons such as `MochiLucideIcon` match the weight of adjacent text automatically.
-- Use `MochiListLeadingStyle.Tile` with `MochiListIconTile(containerColor, modifier = Modifier, contentColor = Color.White, size = MochiListDefaults.LeadingSize, cornerRadius = size * 0.2237f, content)` for colored icons in a top-level directory. The default tile is `28.dp` wide with a `15.dp` gap before the text. Set both `leadingSize` and the tile’s `size` when resizing it.
+- **`MochiListLeadingStyle.Symbol` (default)**: a single-color icon in the accent color, with strokes matching the title's weight.
+- **`MochiListLeadingStyle.Tile`**: an icon on a colored tile, used with `MochiListIconTile` for top-level lists such as a settings home. When changing the size, keep the row's `leadingSize` and the tile's `size` the same.
 
 ```kotlin
 MochiListRow(
@@ -212,7 +212,7 @@ When `enabled = false`, the leading tile or symbol dims together with the text a
 ### Status indicators and status chips
 
 - **Unread dot (`titleTrailing`)**: Placed `8dp` to the right of `title` and vertically centered on the title line, reserved for compact indicators such as unread dots while trailing `value` strings (such as dates) stay aligned to the far right.
-- **Named status chips (`status` and `MochiListStatusChip`)**: Read-only named states such as "Pinned" or "Flagged" (never interactive buttons) use `MochiListStatusChip(text, modifier = Modifier, icon = null, containerColor = MochiTheme.colorScheme.primary, contentColor = MochiTheme.colorScheme.onPrimary)` inside the `status` slot. `MochiListStatusChip` draws a filled `MochiCapsule` using `primary` / `onPrimary` by default, with an optional `14dp` icon, `4dp` icon-to-text gap, `13sp` Semibold single-line ellipsis text, `8dp` horizontal padding, and `3dp` vertical padding. Inside `status`, it sits at the bottom-right, bottom-aligned with `subtitle` with an `8dp` gap between them; without a `subtitle`, it occupies its own line below `title`, truncating its own label when space is tight without displacing the trailing date. Wrap conditional chips in `MochiBlurVisibility`.
+- **Status chip**: for states that can't be tapped, such as "Pinned" or "Flagged", put a `MochiListStatusChip` in `status`. It appears at the bottom right, and only its text is shortened when space is tight. Wrap it in `MochiBlurVisibility` to show and hide it.
 
 ```kotlin
 MochiListRow(
@@ -232,15 +232,14 @@ MochiListRow(
 
 Trailing slots render from left to right in the order `value` → `loading` → `trailing` → `checked` → `chevron`, sitting `16dp` (`RowPadding`) from the right card edge with at least `16dp` from main content and `8dp` between adjacent trailing items:
 
-- **Baseline vs. row-center alignment**: Only `value` shares `FirstBaseline` with `title`. On single-line rows, `value` sits in the trailing slot (`168dp` max width, `body` `17sp`); when `subtitle` or `status` is present, it moves inline to the right end of the title row in `subhead` (`15sp`). In both layouts, `value` truncates to one line with ellipsis and crossfades with blur when updated. `chevron`, `checked`, and `loading` belong to the whole row and align their optical ink centers to the vertical center of the full row even when a `subtitle` or `status` increases row height. Custom controls in `trailing` also center vertically in the row, and compound controls such as steppers keep one shared center across digits and buttons whether enabled or disabled.
-- **Chevron sizing**: The trailing `›` scales to the measured ink height of capital "H" (`capHeight`) in the current `body` font (height = `capHeight`, width = `0.6 × capHeight`, roughly `7×12dp` with a `1.65dp` round stroke). Font cap height determines only the chevron's glyph dimensions, never its vertical placement.
-- **Dividers and control palette overrides**: Dividers run from the row's text start (`16dp` on text-only rows, `59dp` after a `28dp` `Tile`, `56dp` after a `Symbol`) to the right card edge regardless of trailing control shape. `LocalMochiControlPalette.current` can override default divider and chevron colors via `listDivider` (fallback: `outlineVariant` at `60%` alpha; the iOS theme uses the system translucent separator) and `listChevron` (fallback: `onSurface` at `30%` alpha). `Color.Unspecified` keeps the Mochi defaults, and explicit `MochiListColors` values take precedence.
+- **Trailing content**: `value` sits on the title's line and is shortened when too long. Arrows, checks, loading indicators and custom controls are vertically centered in the row.
+- **Colors**: change one list with `MochiListColors`, or change dividers and arrows everywhere with `listDivider` and `listChevron` in `LocalMochiControlPalette`.
 
 ### Slider rows and action rows
 
 - **Slider rows (`MochiListSliderRow`)**:
   - **Single-row mode** (`title == null && supportingText == null`): Places an optional `leading` icon, `MochiSlider`, and optional `trailing` icon on one row (`12dp` spacing, `colors.secondary` tint), matching Volume and Brightness in iOS Settings. When a section contains a single slider, put its label in the section `header`.
-  - **Titled multi-slider mode** (`title != null || supportingText != null`): When grouping several sliders in one section, pass `title` and a formatted live `valueText` to each row. `title` and right-aligned tabular-numeral (`tnum`) `valueText` share a baseline on the top line, the slider sits below, and optional `supportingText` (`footnote`, up to three lines) appears underneath, all measured as one list item with standard `15dp` vertical padding and dividers without manually stacking a text row and slider in a `Column`. `origin`, `gel`, `detents`, `onValueChangeFinished`, and `hapticProfile` forward directly to `MochiSlider`.
+  - **Several sliders**: with a `title`, the title and `valueText` appear above the slider and `supportingText` below it. Use this when a group has more than one slider.
 
 ```kotlin
 MochiListSection(header = "Haptics") {
@@ -263,21 +262,20 @@ MochiListSection(header = "Haptics") {
 }
 ```
 
-- **Text action rows (`MochiListButton`)**: Signature `MochiListButton(text, onClick, modifier = Modifier, destructive = false, centered = false, colors = MochiListDefaults.colors())`. Left-aligned at `16dp` by default for in-group actions such as "Add Fingerprint…"; pass `destructive = true, centered = true` for standalone actions such as "Sign Out".
+- **Text action (`MochiListButton`)**: a whole row as a text button, for actions such as "Add fingerprint". Put actions such as signing out or deleting in their own group with `destructive = true, centered = true`.
 
 ## Swipe actions
 
-`MochiSwipeRow` reveals trailing `actions` when swiped left (ordered right-to-left, outermost first) and `leadingActions` when swiped right (ordered left-to-right, outermost first, for actions such as "Mark as Read" or "Pin"). Any side without actions resists dragging with a `24dp` rubber band; when closed with no `leadingActions`, a rightward drag starting within `24dp` of the left edge yields immediately to navigation back gestures. All swipe actions also register as `CustomAccessibilityAction` entries for accessibility services.
+Wrap a row in `MochiSwipeRow`. Swiping left shows `actions` and swiping right shows `leadingActions`. Without `leadingActions`, swiping from the left edge still goes back. Screen reader users find these in the actions menu.
 
-- **Single-open coordination and snap physics**: Only one `MochiSwipeRow` stays open at a time; starting a swipe on another row automatically closes the open one. Releasing faster than `250dp/s` opens or closes in the fling direction regardless of distance traveled (without flinging across from one side directly into the other), whereas slower releases snap by position plus projected velocity. Tapping an open row closes it without invoking the inner row's `onClick`; as soon as closing begins, the tap interceptor is removed so taps trigger the row normally.
-- **Capsule growth and `8dp` full-row bounds**: Action capsule subtrees stay uncomposed while closed and mount on demand when swiped open. Action buttons use `MochiCapsule` with bounded press deformation and press glow. As revealed width increases, each button grows from a small dot into a circle and stretches horizontally into a capsule. At full reveal, top, bottom, outer-edge, and inter-button gaps are all `8dp` (including on tall rows and enlarged text sizes), measured against the complete visible row bounds including card edge insets. Labels fade and scale in as the capsule widens without spilling outside, and dynamic label changes ("Read" ↔ "Unread") blur-crossfade via `MochiBlurText`. While closed, the row draws no opaque background so card corners remain rounded without continuous clipping; `background` is drawn only while open, when the enclosing card enables rounded clipping.
-- **Full-swipe threshold and continuous collapse**: When `fullSwipe = true` and the drag passes `fullSwipeFraction` (`0.6f` by default), the outermost capsule stretches across the revealed space with its label sliding toward the finger side while sibling capsules tuck underneath, accompanied by a threshold haptic and a subtle pop; releasing executes that action immediately (tapping a regular capsule also pops with confirmation haptics and waits `120ms` before closing and invoking `onClick`). When `removesRow = true`, the row keeps the release velocity as it slides offscreen and begins collapsing its height `140ms` into the slide without pausing, bringing layout height to `0` before invoking `onClick`, so no gap is left behind at removal.
+- **One row at a time**: swiping another row closes the open one. Tapping an open row only closes it and doesn't run `onClick`.
+- **Full swipe**: with `fullSwipe = true`, swiping far enough and releasing runs the outermost action. Set `removesRow = true` when the action removes the row, and `onClick` is called after the removal animation.
 
 ## Disclosure, edit mode, reordering, and index bar
 
 ### Disclosure rows
 
-Place `MochiListDisclosure(title, expanded, onExpandedChange, modifier = Modifier, subtitle = null, value = null, leading = null, colors = MochiListDefaults.colors(), leadingStyle = MochiListLeadingStyle.Symbol, leadingSize = MochiListDefaults.LeadingSize, content)` inside `MochiListCard` or `MochiListSection`. Tapping the header row rotates its trailing chevron `90°` downward and expands `content` below as sibling rows in the same card, keeping standard dividers and animating card height smoothly; on collapse, child rows fade out over `120ms` in the draw phase without recomposing children.
+`MochiListDisclosure` is an expandable row for use in `MochiListCard` or `MochiListSection`. Tapping it reveals the rows in `content` within the same card.
 
 ```kotlin
 MochiListSection {
@@ -294,7 +292,7 @@ MochiListSection {
 
 ### Multi-select edit mode
 
-`rememberMochiListEditState(editing = false)` creates `MochiListEditState` (`editing`, `selected`, `isSelected(key)`, `toggle(key)`, `selectAll(all)`, and `clear()`). Setting `editState.editing = true` slides a `40dp` leading check-circle slot into `MochiSelectableRow(state, key, title, modifier = Modifier, onClick = null, subtitle = null, value = null, leading = null, colors = MochiListDefaults.colors(), leadingStyle = MochiListLeadingStyle.Symbol, leadingSize = MochiListDefaults.LeadingSize)` while shifting row content and divider insets right. Because the circle belongs to the row's internal prefix, the press highlight and tap area cover the full row width including the circle. While editing, tapping a row draws the checkmark in one stroke with a tick haptic; outside edit mode, tapping runs `onClick`. Place batch actions in a [bottom toolbar](toolbar.md) (`MochiSelectionToolbar`).
+`rememberMochiListEditState()` keeps whether the list is being edited and which rows are selected. While editing, `MochiSelectableRow` shows a check circle and a tap toggles the row; otherwise a tap runs `onClick`. Put bulk actions in `MochiSelectionToolbar`; see [toolbars](toolbar.md).
 
 ```kotlin
 val editState = rememberMochiListEditState()
@@ -313,7 +311,7 @@ MochiListCard {
 
 ### Drag to reorder
 
-Create reorder state with `rememberMochiReorderState { from, to -> ... }` (exposing `isDragging: Boolean` and `draggingKey: Any?`), and attach `Modifier.mochiReorderable(state, key, index, liftedColor)` to every row under the same parent container (wrapped in `key(item.id)` using a stable data key).
+Create the state with `rememberMochiReorderState { from, to -> ... }`, add `Modifier.mochiReorderable(state, key, index)` to each row, and wrap rows in `key(item.id)`.
 
 ```kotlin
 val reorder = rememberMochiReorderState { from, to ->
@@ -337,12 +335,12 @@ MochiListCard(showDividers = !reorder.isDragging) {
 }
 ```
 
-Long-pressing a row fires a haptic and lifts the row (`1.03x` scale, soft elevation shadow, and `12dp` rounded container fill) to follow the finger vertically; crossing the midpoint of a sibling row shifts that row out of the way with a tick haptic. Releasing calls `onMove(from, to)` and settles the lifted row from the finger's release position into its new slot. Passing `showDividers = !reorder.isDragging` fades dividers out while dragging, and updated trailing values blur-crossfade automatically.
+Long-press and drag. Other rows make room, and `onMove(from, to)` is called on release. Pass `showDividers = !reorder.isDragging` to hide dividers while dragging.
 
 ### Alphabet index bar and picker rows
 
-- **Alphabet index bar (`MochiIndexBar`)**: Vertical strip (such as A–Z in Contacts) accepting `labels: ImmutableList<String>` and `onSelect: (Int) -> Unit`. Pressing or sliding fires a tick haptic and calls `onSelect` on each label change so the caller can scroll its list; a `56dp` circular magnified letter bubble pops out `12dp` to the left of the strip, tracking the finger vertically and displaying the active letter in real time. The strip occupies `MochiIndexBarDefaults.Width` (`20dp`) while the bubble draws outside layout bounds without taking space: align `MochiIndexBar` flush to the right screen edge with `Alignment.CenterEnd` and no extra end padding (placing letter centers `10dp` from the screen edge), and add `MochiIndexBarDefaults.Width` of trailing padding to adjacent list content.
-- **Menu picker rows (`MochiListPickerRow`)**: Row with a trailing capsule dropdown (`MochiDropdown`) and up/down chevron; see [Wheels, time, and date → In forms](picker.md#in-forms). For inline text-input and form rows (`MochiListTextFieldRow`, `MochiListFormRow`), see [Text input](textfield.md).
+- **Letter index (`MochiIndexBar`)**: the column of letters beside a contact list. Tapping or sliding calls `onSelect`, and the app scrolls the list. Place it at the right edge and leave `MochiIndexBarDefaults.Width` free on the right of the list.
+- **Picker row (`MochiListPickerRow`)**: choose one of a few options; see [pickers in forms](picker.md#in-forms). To enter text, use `MochiListTextFieldRow`; see [text fields](textfield.md).
 
 ```kotlin
 import androidx.compose.ui.Alignment
@@ -490,24 +488,24 @@ Dimension constants:
 | `destructive` | `Color` | `MochiTheme.colorScheme.error` | Destructive title and action color |
 | `chevron` | `Color` | `LocalMochiControlPalette.current?.listChevron` (fallback `onSurface.copy(alpha = 0.3f)`) | Trailing `›` chevron color |
 
-## Spacing (iOS 26)
+## Spacing
 
-Metrics read from iOS 26.0 (24A435) UIKit: `UITableConstants_IOS`, the default `UIListContentConfiguration` cell configuration, `UIListContentView` layout, the Settings app's `PSTableCell` constraints, and the IconServices `TableUIName` icon size.
+Sizes used by lists:
 
-| Item | iOS 26 | Mochi |
-|---|---|---|
-| Minimum row height | body line height `22` + `15` top and bottom = `52` | `RowMinHeight` `52.dp`; grows as `body line height + 30.dp` at larger text sizes |
-| Vertical padding | `15` | `RowVerticalPadding` `15.dp` |
-| Side margins | `16` | `RowPadding` `16.dp`: leading icons, text-only rows, and trailing values and controls all sit `16dp` from the card edge |
-| Settings-style icon tile | `28×28`, `15` to text (text starts at `59`) | `LeadingSize` `28.dp`, `LeadingCorner` `6.25.dp` (`22.37%` of side), `LeadingGap` `15.dp` |
-| Bare symbol | reserved width `24` (scaled with Dynamic Type), height = body line height, `16` to text (text starts at `56`) | `leadingStyle = MochiListLeadingStyle.Symbol`; `SymbolWidth` `24.dp` (scaled with font size), `SymbolGap` `16.dp` |
-| Title to subtitle | `4` | `SupportingTextGap` `4.dp` by default; override locally with `CompositionLocalProvider(LocalMochiListSupportingTextGap provides 2.dp)` |
-| Main content to trailing accessory | `16` | `16dp` minimum; `8dp` between adjacent trailing items (such as `value` and `›`) |
-| Grouped card corner | `26` | `SectionCorner` `26.dp` |
-| Section rhythm | `28` between groups, `10` below header, `8` above footer | `SectionSpacing` `28.dp`, `HeaderGap` `10.dp`, `FooterGap` `8.dp` |
-| Typography | `17` title/value, `15` subtitle, `17` Semibold header, `13` footer | `body` (`17/22sp`), `subhead` (`15/20sp`), `navTitle` (`17sp` Semibold), `footnote` (`13sp`) |
-| Separators | start at text start, end at card edge | `0.5dp` hairline from text start to trailing card edge |
+| Item | Size |
+|---|---|
+| Minimum row height | `RowMinHeight` `52.dp`; grows as `body line height + 30.dp` at larger text sizes |
+| Vertical padding | `RowVerticalPadding` `15.dp` |
+| Side margins | `RowPadding` `16.dp`: leading icons, text-only rows, and trailing values and controls all sit `16dp` from the card edge |
+| Settings-style icon tile | `LeadingSize` `28.dp`, `LeadingCorner` `6.25.dp` (`22.37%` of side), `LeadingGap` `15.dp` |
+| Bare symbol | `leadingStyle = MochiListLeadingStyle.Symbol`; `SymbolWidth` `24.dp` (scaled with font size), `SymbolGap` `16.dp` |
+| Title to subtitle | `SupportingTextGap` `4.dp` by default; override locally with `CompositionLocalProvider(LocalMochiListSupportingTextGap provides 2.dp)` |
+| Main content to trailing accessory | `16dp` minimum; `8dp` between adjacent trailing items (such as `value` and `›`) |
+| Grouped card corner | `SectionCorner` `26.dp` |
+| Section rhythm | `SectionSpacing` `28.dp`, `HeaderGap` `10.dp`, `FooterGap` `8.dp` |
+| Typography | `body` (`17/22sp`), `subhead` (`15/20sp`), `navTitle` (`17sp` Semibold), `footnote` (`13sp`) |
+| Separators | `0.5dp` hairline from text start to trailing card edge |
 
 First, middle, last, and single-row card cells share one height calculation, and cards add no extra vertical padding above the first standard row or below the last; rows with identical styles and line counts have equal heights. Icon tiles, symbol icons, the text block (title and subtitle/status as one unit), and trailing controls all center vertically within the row.
 
-When `subtitle` or `status` is present, `title` keeps the theme's `body` style (`17/22sp` by default) while `subtitle` and inline `value` use `subhead` (`15/20sp`), all setting `includeFontPadding = false` and `LineHeightStyle.Trim.Both` to strip outer line-height leading above the first line and below the last (matching `UILabel` heights), separated by `SupportingTextGap` (`4.dp`); wrapped subtitles preserve theme line spacing internally. Wrapped lines, enlarged accessibility text, and tall controls expand row height naturally to fit measured content, keeping theme font, icon, and control sizes without clipping text or scaling layers by card height or row count.
+Rows grow when text wraps, the system font is larger or a control is taller. Text is never cut off.

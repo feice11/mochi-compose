@@ -2,7 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/stepper.md)
 
-`ui.feice.mochi.basic.MochiStepper` increments or decrements small integer counts in fixed steps, displaying a rolling counter value on the start side and a pair of `−` / `+` capsule buttons separated by `2dp` on the end side. Built with `MochiButtonStyle.Tonal`, it is an in-content and list-row control rendered with solid tonal fills without liquid glass.
+Adjust a whole number with minus and plus buttons, for small ranges such as portions or people. Holding a button repeats, and each button is disabled at its limit.
+
+For wide ranges, type the number in an [integer field](int-field.md). For continuous values, use a [slider](slider.md).
 
 ## Usage
 
@@ -37,7 +39,7 @@ MochiListSection {
 
 - **Single tap and rolling counter**: Each tap adds or subtracts `step` with a tick haptic. When `showValue = true`, `MochiCounterText` renders the value `12dp` to the start of the buttons, rolling upward when increasing and downward when decreasing. Pass `showValue = false` when displaying the value elsewhere.
 - **Hold-to-repeat acceleration**: Holding a button for `500ms` starts auto-repeating at `180ms` intervals, multiplying each subsequent interval by `0.86` down to a `40ms` floor. Auto-repeat cancels immediately if an enclosing scroll container consumes pointer movement, and releasing after repeating skips a duplicate single-tap increment.
-- **Button group fusion and boundary release**: Both `46×34dp` buttons sit inside a `MochiButtonGroup` (`maxGrow = 3.dp`), expanding on press to fuse via a metaball neck with the adjacent button. Reaching `range.first` or `range.last`, setting `enabled = false`, or cancelling the gesture disables the corresponding button, stops auto-repeat, and releases both press deformation and metaball fusion without changing dimensions or spacing.
+- A long press stops automatically at the limits of `range` or when the stepper is disabled.
 - **List row alignment**: Placed in `MochiListRow`'s `trailing` slot, the stepper sits `16dp` from the card's trailing edge. The counter text and button group share a single centered `Row` across all rows (including boundary rows), while `mochiConcentricOutline()` reports the button group's outline to the enclosing card.
 
 ## Parameters

@@ -2,14 +2,14 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/spotlight.md)
 
-`MochiLightbox` and `MochiFocusLens` (`ui.feice.mochi.basic`) isolate a media thumbnail or target widget against a blurred backdrop for full-screen zoom inspection or focused callouts:
+Two ways to look closer at an image:
 
-- **Lightbox (`MochiLightbox` & `Modifier.mochiLightboxSource`)**: Expands a registered thumbnail from its on-screen bounds and G2 corner radius into a centered media stage with continuous drag-to-dismiss, backdrop blur decay, and double-tap zoom/pan.
-- **Focus lens (`MochiFocusLens`)**: Renders a sharp magnified aperture over a cached blurred recording of its child canvas, supporting press-to-activate inspection or a pinned draggable loupe.
+- `MochiLightbox`: tap a thumbnail to open it full screen. Double-tap to zoom, and drag the image to close.
+- `MochiFocusLens`: magnifies the area under your finger and blurs the rest, for checking details.
 
 ## Backdrop Blur Architecture and Reduced Motion
 
-- **Single-pass backdrop capture**: `MochiLightbox` reads a sibling `MochiBackdrop` (`LocalMochiBackdrop.current` by default, or an explicit `rememberMochiBackdrop()` instance attached to the underlying page container via `Modifier.mochiBackdropSource(backdrop)`) so the page is recorded once per redraw. Place the backdrop source as a sibling before `MochiLightbox`; never put `MochiLightbox` inside it. `MochiFocusLens` records its own `content` directly into a sharp `GraphicsLayer` and derives a cached blurred outer layer from that single recording.
+- Place `MochiLightbox` next to the page and after it, not inside it, or the background can't be blurred.
 - Skiko and AndroidX API 29+ (GLSL required on API 29–30) support backdrop blur. The renderer selects `1×`, `2×` or `4×` downsampling based on the radius and clamps samples to the edge. When `MochiGraphics.blur` is false or a required backdrop is missing, the component uses `fallbackScrimColor`.
 - **Reduced motion (`LocalMochiReduceMotion`)**: When system animations are disabled or `LocalMochiReduceMotion` is `true`, open and close transitions snap directly to `0f` or `1f` without springs, and `MochiFocusLens` omits pop-in scaling and edge rubber-banding.
 
@@ -99,8 +99,8 @@ Box(Modifier.fillMaxSize()) {
 
 ### Morphing, Drag-to-Dismiss, and Zoom
 
-- **Source-thumbnail geometry morph**: `Modifier.mochiLightboxSource` tracks each thumbnail's root coordinates and corner radius, hiding the source (`alpha = 0f`) whenever `state.isItemHidden(key)` is `true` (during inspection and the whole return animation), so the thumbnail does not appear twice or flash back on the first frame of dismissal. Opening interpolates bounds and G2 corner radius (`cornerRadius` to `4.dp`) into a centered `targetAspectRatio` rectangle fitted within `72%` of the host height (`MochiMotionTokens.Present`).
-- **Continuous drag-to-dismiss and velocity handoff**: At resting zoom (`1×`), dragging in any direction translates the media stage 1:1 while shrinking it down to `0.66×`, restoring `75%` of the source corner radius, fading the `44.dp` top-end close button and bottom `caption`, and decaying backdrop blur and scrim alpha continuously with vertical displacement. Crossing `MochiLightboxDefaults.DismissDragThreshold` (`104.dp`) vertically triggers `haptics.threshold()`. Releasing past `104.dp` vertical offset or `880.dp/s` (`MochiLightboxDefaults.DismissVelocityThreshold`) vertical fling velocity locks the card rectangle at the release frame and hands vertical velocity into `MochiMotionTokens.Settle` to shrink back into the origin thumbnail without snapping back to full screen first; smaller drags spring back to center. Tapping outside the media bounds (at `1×` zoom), tapping the top-end close button, or pressing system Back also dismisses.
+- Add `Modifier.mochiLightboxSource` to a thumbnail and the image grows from it, then shrinks back when closed.
+- While not zoomed in, drag or flick the image up or down to close it. Tapping outside, the close button and Back also work.
 - **Double-tap zoom and pan**: Double-tapping zooms to `2.2f` (`MochiLightboxDefaults.DoubleTapZoom`) biased toward the tap location with `MochiMotionTokens.Pop`, or resets to `1f` when already zoomed. While zoomed in, single-finger drag pans within the expanded media bounds instead of dragging to dismiss.
 
 ### State and Parameters
@@ -122,7 +122,7 @@ Box(Modifier.fillMaxSize()) {
 |---|---|---|---|
 | `state` | `MochiLightboxState` | Required | Target `MochiLightbox` state controller. |
 | `key` | `Any` | Required | Unique media identifier matching `state.open(key)`. |
-| `cornerRadius` | `Dp` | `16.dp` | Source thumbnail G2 corner radius used as the start/end radius of the morph. |
+| `cornerRadius` | `Dp` | `16.dp` | Source thumbnail corner radius used as the start/end radius of the morph. |
 
 `MochiLightbox` parameters:
 
@@ -196,12 +196,11 @@ MochiFocusLens(
 }
 ```
 
-### Optical Pipeline and Modes
+### Two ways to show it
 
-- **Single recording with cached outer blur**: When inactive (`presence <= 0.002f`), `MochiFocusLens` releases its offscreen layers and draws `content` directly. While active, `content` is recorded once into a sharp `GraphicsLayer`; the outer canvas renders a downsampled (`2×` when scaled blur radius `>= 8px`) `TileMode.Clamp` blurred `GraphicsLayer` whose `BlurEffect` instance is cached while the radius stays constant, so moving the lens does not rebuild the blur each frame. Inside the G2 continuous-corner aperture, the sharp recording is filled over `colors.lensBackgroundColor`, scaled by `magnification` (`1.65f` default) around the focal center, and framed by `MochiTheme.shadows.floating`, a `1.dp` outer rim, and a `1.25.dp`-inset inner Fresnel rim.
 - **Press-to-activate vs. pinned draggable loupe**:
-  - **Press-to-activate (`pinned = false`)**: Touching down sets `state.pressing = true`, pops the aperture from `0.62×` to `1×` (`MochiMotionTokens.Pop`), and shifts the lens center upward by `fingerOffset` (`52.dp`) so the finger does not cover the magnified view. Lifting the finger settles the lens back out (`MochiMotionTokens.Settle`).
-  - **Pinned loupe (`pinned = true`)**: The lens remains visible on the canvas (`initialCenter = Offset.Unspecified` defaults to the container center) and tracks pointer deltas 1:1 without applying `fingerOffset`; touching more than `64.dp` away from the current lens center jumps focus to the touch position immediately. Near canvas boundaries, the center soft-clamps with a `24.dp` rubber band during drag and clamps inside safe margins on release.
+  - **While pressing (`pinned = false`)**: appears while the content is pressed and goes away on release. The lens sits above your finger so it isn't covered.
+  - **Always shown (`pinned = true`)**: the lens stays on screen. Drag it, or tap elsewhere to move it there.
 
 ### State and Parameters
 
@@ -231,7 +230,7 @@ MochiFocusLens(
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the lens host container. |
 | `enabled` | `Boolean` | `true` | Enables press and drag pointer gestures on the canvas. |
 | `lensSize` | `DpSize` | `MochiFocusLensDefaults.LensSize` | Aperture viewport width and height (clamped to `85%` of host dimensions). |
-| `cornerRadius` | `Dp` | `MochiFocusLensDefaults.CornerRadius` | G2 continuous corner radius of the lens aperture (half of `136.dp` forms a circle by default). |
+| `cornerRadius` | `Dp` | `MochiFocusLensDefaults.CornerRadius` | Corner radius of the lens aperture (half of `136.dp` forms a circle by default). |
 | `magnification` | `Float` | `MochiFocusLensDefaults.Magnification` | Zoom factor applied to the sharp content inside the aperture (clamped to `>= 1f`). |
 | `backdropBlur` | `Dp` | `MochiFocusLensDefaults.BackdropBlur` | Gaussian blur radius applied to the defocused outer canvas. |
 | `fingerOffset` | `Dp` | `MochiFocusLensDefaults.FingerOffset` | Upward offset from the touch point to the lens center in press-to-activate mode (`pinned = false`). |

@@ -2,11 +2,14 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/suggestion-field.md)
 
-`ui.feice.mochi.basic.MochiSuggestionField` expands an inline completion list below a focused text input for search queries, tags, or dynamic candidates, pushing the following content down. The app filters and ranks results. Empty results take no space. Lists taller than `maxHeight` scroll independently.
+A text field with a list of suggestions, such as search history or tags. On focus, suggestions appear below the field and push the following content down.
 
-Tap a row or use the up and down arrow keys and Enter (`Enter` / `NumPadEnter`) to pick a suggestion, or press `Escape` to clear focus and dismiss the list. By default, picking a suggestion fills the field. Supplying `onSuggestionSelect` gives the caller control over selection. The IME search action (or pressing Enter with no highlighted item) sends the raw text to `onSearch`. Selecting, searching, pressing `Escape`, losing focus, or disabling the field clears focus and closes the list.
+- The app filters and sorts suggestions based on the input.
+- Tapping a suggestion fills it in. Pass `onSuggestionSelect` to do something else.
+- The keyboard's search key sends the current text to `onSearch`.
+- On desktop, use the arrow keys to choose, Enter to confirm and `Esc` to close.
 
-The [text input example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TextInputPage.kt) filters a list of drinks as you type.
+The [text input example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TextInputPage.kt) shows filtering while typing.
 
 ## Usage
 

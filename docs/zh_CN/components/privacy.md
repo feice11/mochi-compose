@@ -2,9 +2,11 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/privacy.md)
 
-`Modifier.mochiPrivacy`、`MochiPrivacyBox`、`Modifier.mochiPrivacyOnBackground` 与 `MochiPrivacyScreen`（`ui.feice.mochi.effect.privacy` 包）用于遮盖界面中的文本、图片、列表行、卡片或完整页面，并在应用切入后台时自动对整页打码。
+遮住余额、手机号、照片等敏感内容，点击后再显示。遮住时屏幕上不会画出原内容，截图也无法还原，读屏同样读不到。
 
-隐藏态落定后，组件不会向屏幕画布绘制任何原内容像素，仅从单格跨度不小于 `14.dp`、单边上限 `16×16` 的低分辨率离屏采样中提取同色系墨迹与多遍高斯预平滑色块。对截图拉高对比度、反卷积或逐像素取色均无法还原原文。隐藏期间同时清除子树全部无障碍语义；`MochiPrivacyBox` 与 `MochiPrivacyScreen` 还会阻断外层 `SelectionContainer` 的文本选中和复制。
+- 遮住一小块内容：`Modifier.mochiPrivacy`。
+- 内容可能被选中和复制：`MochiPrivacyBox`。
+- 应用切到后台时遮住整个页面：`MochiPrivacyScreen`。只遮住其中一块用 `Modifier.mochiPrivacyOnBackground`。
 
 ## 基本用法
 
@@ -78,12 +80,12 @@ MochiPrivacyBox(
 
 | 样式 | 视觉形态 | 显隐弹簧过渡（均可中途打断折返） |
 |---|---|---|
-| `MochiPrivacyStyle.Particles` | 默认样式，参照 Telegram 剧透原版。稀疏微粒各自独立执行缓慢随机游走与淡入淡出重生周期；文本与行内控件采用与原文字同色系的单色颗粒（无杂色底框），图片与媒体铺设深度平滑模糊色底并叠加微光颗粒。 | 从点按处向外扩散，波前边缘颗粒被向外推散、缩小并柔和淡出；重新遮盖时反向聚拢。 |
+| `MochiPrivacyStyle.Particles` | 默认样式。缓慢飘动的细小颗粒：文字上使用与文字相近的颜色，图片上叠加在模糊的底色上 | 从点击的位置向外散开；重新遮住时聚拢 |
 | `MochiPrivacyStyle.Frosted` | 基于低清高斯预平滑色块做四抽头三次 B 样条连续插值、鲜艳度提亮与三角分布微抖动，呈现没有色块和色带的毛玻璃，不保留任何字形高频特征。 | 整块区域的光学高斯模糊半径从 `24.dp` 平滑收回至清晰对焦；重新遮盖时反向失焦并合拢磨砂雾层。 |
 | `MochiPrivacyStyle.Redacted` | 使用与主题表面调和的连续圆角实色块完全覆盖，不读取原内容的任何颜色信息。 | 实色涂抹块像擦除一样从起始侧（LTR 从左向右、RTL 从右向左）平滑抹开；重新遮盖时反向推回覆盖。 |
 
-- **低清取样与平滑下限**：单格采样跨度不小于 `MochiPrivacyDefaults.MinSampleCellSize`（`14.dp`），总格数不超过 `16×16`，随后执行 64 级量化与多遍分离式对称高斯近似平滑。短文本末尾的空白格自动按平均覆盖率均衡，不暴露字数与行长。
-- **可打断弹簧**：`hidden` 变为 `false` 时采用 `MochiMotionTokens.Page`（`0.42s` 临界阻尼），变为 `true` 时采用 `MochiMotionTokens.Settle`（`0.28s` 临界阻尼）；中途再次点击会沿用当前进度与弹簧速度平滑折返。点云散逸与涂抹单侧擦除期间，未揭开区域的原内容像素均通过遮罩擦除为零。
+- **看不出原内容**：遮住时只使用很少量的颜色信息，看不出字数，也无法从截图还原。
+- **随时切换**：显示或隐藏的动画途中可以反向，还没有显示的部分不会提前露出。
 - **减弱动态效果**：系统关闭动画或 `LocalMochiReduceMotion` 为 `true` 时，显隐状态直接切换，点云保持静止帧，不启动连续帧循环。
 
 ## 后台自动打码与平台边界
@@ -92,15 +94,14 @@ MochiPrivacyBox(
 
 | 平台与版本 | 界面遮盖时机 | 最近任务缩略图与截屏边界 |
 |---|---|---|
-| Android 13+（API 33+） | `Lifecycle.Event.ON_PAUSE` 同步一步到位切换为遮盖态（不等弹簧），`ON_RESUME` 按样式弹簧揭开；`ON_STOP` 后停止粒子帧循环。 | `MochiRecentsPolicy.Auto`（默认）与 `RecentsOnly` 调用 `Activity.setRecentsScreenshotEnabled(false)`，系统最近任务概览不显示页面缩略图，前台仍可正常截屏；选 `SecureWindow` 时额外禁止前台截屏与录屏。 |
-| Android 6.0–12L（API 23–32） | 同上，`ON_PAUSE` 立即同步遮盖并请求重绘，分屏失焦与回前台首帧均处于打码态。 | 系统缺少 `setRecentsScreenshotEnabled`，WindowManager 可能在 `onPause` 新帧合成前抓取旧缓冲。`Auto`（默认）在生效期间启用 `FLAG_SECURE` 以保证最近任务缩略图不泄密（同时会拦截该页的前台截屏）；若业务需在低版本保留前台截屏，可改传 `RecentsOnly`（此时系统缩略图仅作尽力重绘，不保证绝对拦截）。 |
-| Desktop（Skiko，Alpha） | 监听 `WindowInfo.isWindowFocused`：窗口失焦或最小化时立即切换为静止遮盖态并暂停帧循环（后台零 CPU/GPU 占用），重获焦点时平滑揭开。 | 桌面操作系统任务视图缩略图由宿主窗口管理器控制，`MochiRecentsPolicy` 在桌面端无额外系统标志操作。 |
+| Android 13+ | 立即遮住页面，回来后再显示 | 默认不显示页面缩略图，前台仍可截屏。选择 `SecureWindow` 时，前台也不能截屏和录屏 |
+| Android 6–12L | 同上 | 默认会同时禁止这个页面截屏，因为系统没有单独隐藏缩略图的方法。需要允许截屏时传 `RecentsOnly`，但缩略图不保证完全遮住 |
+| Desktop（Alpha） | 窗口失去焦点或最小化时遮住，重新获得焦点后显示 | 系统任务视图的缩略图由操作系统决定，`MochiRecentsPolicy` 不起作用 |
 
-## 渲染管线与性能
+## 性能
 
-- **着色器分级**：Android 13+ 硬件画布使用 AGSL `RuntimeShader`；支持 OpenGL ES 3 的 Android 10–12L（或开启 `MochiGraphics.forceGlsl`）走 GLSL 硬件缓冲；Desktop 使用 SkSL；Android 6.0–9、图形档位 `MochiGraphicsLevel.Mid` 或软件画布自动回退为预分配 `FloatArray` 的原生 `Canvas` 批量点绘制与高品质插值位图（每帧零对象分配）。
-- **低清采样缓存**：`48×48` 离屏缩略图与 `<= 16×16` 预平滑缓冲仅在首次隐藏、尺寸变化或主题色板变化时执行一次；粒子游走期间每帧只更新浮点时间参数，不重复录制子组件。
-- **离屏与上限控制**：点云帧循环仅在 `style == MochiPrivacyStyle.Particles`、处于隐藏或过渡态、`boundsInWindow()` 非空（位于可见滚动视口内）、宿主处于前台且未开启减弱动态效果时运行。大面积遮罩随面积亚线性放宽间距并受 `MaxParticleCount`（`1800`）约束；Canvas 回退路径单节点最多绘制 `MaxFallbackParticles`（`220`）颗粒子。
+- **旧设备**：Android 6–9 上颗粒较少，动画简化，遮挡效果不变。
+- **省电**：看不见、已经显示或应用在后台时，颗粒会停止运动。
 
 ## 参数
 
@@ -110,7 +111,7 @@ MochiPrivacyBox(
 |---|---|---|---|
 | `hidden` | `Boolean` | 必填 | 是否处于隐私遮盖状态。 |
 | `style` | `MochiPrivacyStyle` | `MochiPrivacyStyle.Particles` | 遮罩视觉样式（`Particles`、`Frosted`、`Redacted`）。 |
-| `shape` | `Shape` | `MochiPrivacyDefaults.Shape` | 遮罩裁剪轮廓（G2 连续圆角或其他 `Shape`）。 |
+| `shape` | `Shape` | `MochiPrivacyDefaults.Shape` | 遮罩裁剪轮廓（圆角或其他 `Shape`）。 |
 | `onClick` | `(() -> Unit)?` | `null` | 非空时由遮罩拦截轻点（不阻断外层列表滚动）并触发回调。 |
 | `hiddenContentDescription` | `String?` | `null` | 隐藏态替代子树暴露给读屏服务的说明；为 `null` 且无 `onClick` 时对无障碍隐藏。 |
 | `blockTouchesWhenHidden` | `Boolean` | `false` | `hidden = true` 且 `onClick == null` 时是否拦截投向内部子控件的手势。 |
@@ -149,7 +150,7 @@ MochiPrivacyBox(
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `CornerRadius` | `8.dp` | 默认遮罩圆角半径。 |
-| `Shape` | `MochiRoundedRectangle(8.dp)` | 默认 G2 连续曲率圆角遮罩形状。 |
+| `Shape` | `MochiRoundedRectangle(8.dp)` | 默认圆角遮罩形状。 |
 | `MinSampleCellSize` | `14.dp` | 低分辨率颜色采样的最小单格宽高。 |
 | `MaxSampleGrid` | `16` | 低分辨率宏观平滑网格单边最大格数（最高 `16×16`）。 |
 | `MaxParticleCount` | `1800` | 着色器路径大面积自适应间距的逻辑粒子数上限。 |

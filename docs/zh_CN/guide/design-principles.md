@@ -53,7 +53,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 ### 分组列表尺寸与行内对齐
 
-分组列表尺寸数值取自 iOS 26.0（24A435）UIKit（`UITableConstants_IOS`、`UIListContentConfiguration`、`PSTableCell`）。详见 [列表间距规范](../components/list.md#间距规范照-ios-26)。
+分组列表尺寸数值取自 iOS 26.0（24A435）UIKit（`UITableConstants_IOS`、`UIListContentConfiguration`、`PSTableCell`）。详见 [列表间距规范](../components/list.md#间距规范)。
 
 | 名称 | 值 | 说明 |
 |---|---|---|

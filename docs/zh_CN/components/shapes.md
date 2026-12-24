@@ -2,23 +2,24 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/shapes.md)
 
-`MochiRoundedRectangle`、`MochiCapsule` 与 `MochiPolygon`（`ui.feice.mochi.shape` 包，含 40 项预设目录 `MochiExpressiveShapes` 与轮廓插值 `MochiShapeMorph`）用于绘制 G2 连续曲率圆角及可连续变形的圆角多边形，并驱动变形加载指示器（`MochiMorphIndicator`、`MochiContainedMorphIndicator`）与可交互变形容器（`ui.feice.mochi.basic.MochiMorphBox`）。
+卡片和按钮使用的平滑圆角，以及花瓣形、星形等可以互相变形的形状。
 
-多边形几何与特征对齐插值基于 `androidx.graphics:graphics-shapes` 实现，不引入 `androidx.compose.material3` 依赖；组件的颜色角色、空间/效果弹簧与连续圆角刻度从 `MochiTheme` 读取。
-
-**运动中的圆角。** 相同尺寸和半径在首帧、运动帧和静止帧应有相同轮廓。轮播滚动、列表行拖动、选择框缩放及融球形变时保持 G2 曲率。平移时复用局部路径，尺寸变化时按当前几何重建。显式设置 `smoothing = 0f` 时保留普通圆弧。
+- 普通圆角和胶囊：`MochiRoundedRectangle` 和 `MochiCapsule`。大多数时候直接用 `MochiTheme.shapes`。
+- 现成的 40 种形状：`MochiExpressiveShapes`，可以直接用来裁切图片。
+- 在形状之间播放动画：`rememberMochiMorphShape`。同时需要底色和点击时，用 `MochiMorphBox`。
+- 变形的加载图标：`MochiMorphIndicator`。
 
 ## 与主题形状体系的分工
 
-Mochi 在 `ui.feice.mochi.shape` 与 `ui.feice.mochi.theme` 中按几何特性与渲染路径将形状原语划分为三类：
+按用途选择形状：
 
-| 原语体系 | 几何模型与渲染路径 | 适用位置 |
+| 接口 | 外观 | 适合用在 |
 |---|---|---|
-| `MochiTheme.shapes`、`MochiRoundedRectangle`、`MochiCapsule` | Kyant `Capsule` G2 连续曲率圆角（`MochiContinuity`）：直边经贝塞尔过渡段平滑接入圆弧，拼合无浮点折角的严格凸路径，由 Skia 直接走 GPU 凸多边形硬件抗锯齿。详见[主题](../guide/theme.md#mochishapes)。 | 卡片、列表分组容器、弹窗、底部面板、下拉与上下文菜单、文本输入框、胶囊按钮及进度条。 |
-| `MochiSuperellipse` | Lamé 超椭圆曲线 $|x/a|^n + |y/b|^n = 1$（默认指数 $n = 5$），按 8 重对称拟合为 16 段三次贝塞尔，整条边曲率连续变化、不含直边段。 | 方形应用图标底块、独立方形功能徽章。 |
-| `MochiPolygon`、`MochiExpressiveShapes`、`MochiShapeMorph` | 单位包围盒归一化的闭合三次贝塞尔环，支持特征点对齐的跨拓扑连续变形、任意角度旋转与等比内切适配。 | 装饰性头像裁剪框、徽章与贴纸底托、按压或选中时改变轮廓的交互块、多阶段变形加载指示器。 |
+| `MochiTheme.shapes`、`MochiRoundedRectangle`、`MochiCapsule` | 直边与圆角平滑连接的圆角矩形和胶囊。详见[主题](../guide/theme.md#mochishapes) | 卡片、列表、对话框、面板、菜单和按钮 |
+| `MochiSuperellipse` | 四边都略微弯曲的方形，类似手机桌面图标 | 方形的应用图标和徽章 |
+| `MochiPolygon`、`MochiExpressiveShapes`、`MochiShapeMorph` | 花瓣形、星形等形状，可以旋转和互相变形 | 头像、徽章、按下时变形的按钮和加载图标 |
 
-嵌套在圆角卡片内部的常规圆角子块应继续使用 `MochiConcentric` 计算同心半径（见[同心圆角](../guide/theme.md#同心圆角)），不以多边形替代标准容器圆角。
+圆角卡片里面的圆角块，用 `MochiConcentric` 计算合适的大小，见[同心圆角](../guide/theme.md#同心圆角)。
 
 ## 基本用法
 
@@ -89,7 +90,7 @@ val interactiveShape = rememberMochiInteractivePolygonShape(
     selectedShape = MochiExpressiveShapes.Clover4Leaf,
 )
 
-// 4. 连续曲率圆角半径的动态弹簧过渡
+// 4. 圆角半径的动态弹簧过渡
 val cardShape = rememberMochiAnimatedCornerShape(radius = if (favorited) 28.dp else 12.dp)
 
 // 5. 变形加载指示器与可交互变形容器
@@ -112,7 +113,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 ## 预设形状目录
 
-`MochiExpressiveShapes` 提供 40 个预构建的不可变 `MochiPolygon` 单例，包含全部 35 个 Material 3 Expressive 标准形状（`MochiExpressiveShapes.materialCatalog`，`isMaterialExpressive = true`）与 5 个 Mochi 扩展形状（`isMaterialExpressive = false`），按 `MochiShapeCategory` 划分为四个类别（各枚举项均暴露 `titleZh: String` 与 `titleEn: String`）：
+`MochiExpressiveShapes` 提供 40 种现成的形状，其中 35 种来自 Material 3 Expressive，5 种由 Mochi 增加。按 `MochiShapeCategory` 分为四类：
 
 | 类别（`MochiShapeCategory`） | Material 3 Expressive 标准形状（35 项） | Mochi 扩展形状（5 项） | 典型用途 |
 |---|---|---|---|
@@ -154,7 +155,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `vertices` | `Int` | `10` | 近似圆周的顶点数（最小约束为 `3`）；顶点数越多，与其他多顶点数星形变形时特征点分布越均匀。 |
+| `vertices` | `Int` | `10` | 用多少个点组成这个圆，至少 `3`。变形成多个角的星形时，数量多一些更自然 |
 
 #### `MochiPolygon.regular`
 
@@ -204,7 +205,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `Version` | `const val Version: String` | 形状目录规范版本标识（`"MD3E-Mochi-1.0"`）。 |
 | `catalog` | `val catalog: ImmutableList<MochiShapeInfo>` | 全部 40 个预设形状的元数据列表（35 个 MD3 Expressive + 5 个 Mochi 扩展）。 |
 | `materialCatalog` | `val materialCatalog: ImmutableList<MochiShapeInfo>` | 仅包含 35 个 Material 3 Expressive 标准形状的子集列表。 |
-| `cornerScaleCatalog` | `val cornerScaleCatalog: ImmutableList<MochiCornerScaleInfo>` | 对应 `MochiTheme.shapes` 全部 9 档 G2 连续曲率圆角刻度的元数据列表（`extraSmall` 至 `full`）。 |
+| `cornerScaleCatalog` | `val cornerScaleCatalog: ImmutableList<MochiCornerScaleInfo>` | 对应 `MochiTheme.shapes` 全部 9 档圆角刻度的元数据列表（`extraSmall` 至 `full`）。 |
 | `byId` | `fun byId(id: String): MochiShapeInfo?` | 按 `PascalCase` ID 或 `kebab-case` 名称（忽略大小写、连字符与下划线）查找元数据；不存在时返回 `null`。 |
 | `get` | `operator fun get(name: String): MochiPolygon?` | 按名称直接获取对应的 `MochiPolygon`；不存在时返回 `null`。 |
 | `search` | `fun search(query: String, category: MochiShapeCategory? = null, source: List<MochiShapeInfo> = catalog): List<MochiShapeInfo>` | 支持分类过滤与中英文多词交集检索，按相关性分档排序。 |
@@ -232,7 +233,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `keywordsZh` | `ImmutableList<String>` | 中文检索关键词列表。 |
 | `isMaterialExpressive` | `Boolean` | 是否属于 35 个 Material 3 Expressive 官方标准形状。 |
 
-`MochiCornerScaleInfo` 描述 `cornerScaleCatalog` 中的单档 G2 连续曲率圆角刻度：
+`MochiCornerScaleInfo` 描述其中一种圆角：
 
 | 成员 | 类型 | 说明 |
 |---|---|---|
@@ -291,11 +292,11 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 #### `rememberMochiAnimatedCornerShape`
 
-对 G2 连续曲率圆角半径执行动画过渡，提供四边统一半径与四角独立半径两个重载：
+让圆角大小的变化带动画，可以四角一起变，也可以分别设置：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `radius` | `Dp` | 必填（统一重载） | 四角共用的目标连续曲率圆角半径。 |
+| `radius` | `Dp` | 必填（统一重载） | 四角共用的目标圆角半径。 |
 | `topLeft` | `Dp` | 必填（四角重载） | 左上角目标圆角半径。 |
 | `topRight` | `Dp` | 必填（四角重载） | 右上角目标圆角半径。 |
 | `bottomRight` | `Dp` | 必填（四角重载） | 右下角目标圆角半径。 |
@@ -316,7 +317,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 #### `Modifier.mochiFocusRing`
 
-仅在键盘导航（`Tab`、`Shift+Tab` 或方向键）聚焦时绘制 G2 同心连续圆角焦点环；鼠标与触摸点击获焦自动抑制描边，同一聚焦节点存在内外嵌套的 `mochiFocusRing` 时外层自动让位给内层轮廓：
+只在使用键盘移动焦点时显示的外框，鼠标点击和触摸不会显示：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -340,7 +341,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `Minimum` | `val Minimum: Dp` | `inset` 大于 `outer` 时的保底最小内圈圆角（`4.dp`）。 |
 | `inner` | `fun inner(outer: Dp, inset: Dp, minimum: Dp = Minimum): Dp` | 计算同心内圈圆角 `(outer - inset).coerceAtLeast(minimum)`。 |
 | `current` | `val current: Dp?` | 当前外层 `MochiConcentricContainer` 提供的同心内圈圆角；容器外为 `null`。 |
-| `shape` | `@Composable fun shape(fallback: Dp = 16.dp, extraInset: Dp = 0.dp): Shape` | 在同心容器内按 `inner(current, extraInset)` 返回缓存的 `MochiRoundedRectangle`，容器外使用 `fallback`。 |
+| `shape` | `@Composable fun shape(fallback: Dp = 16.dp, extraInset: Dp = 0.dp): Shape` | 返回与外层圆角同心的形状，外面没有同心容器时使用 `fallback` |
 
 `MochiConcentricContainer` 参数：
 
@@ -358,7 +359,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `progress` | `() -> Float` | 仅定进度重载必填 | 返回 `0f..1f` 当前进度的回调，在绘制阶段按需读取以避免重组。 |
+| `progress` | `() -> Float` | 有进度的版本必填 | 当前进度，`0f..1f` |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `size` | `Dp` | `MochiMorphIndicatorDefaults.Size` | 指示器整体宽高。 |
 | `color` | `Color` | `Color.Unspecified` | 单色前景覆盖；保持 `Color.Unspecified` 时使用 `colors.indicatorColor`。 |
@@ -389,7 +390,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 #### `MochiMorphBox`
 
-可交互多边形表面，提供两个重载：单目标变形重载（`shape: MochiPolygon` 配可选 `pressedShape`）与三态交互重载（随 `selected: Boolean` 在 `restShape`、`pressedShape` 与 `selectedShape` 间变形并过渡容器/内容配色）。传入非空 `onClick` 时启用指尖按压柔光、跟手弹性形变、点击处理、键盘同心焦点环（`mochiFocusRing(animatedShape)`）与触感反馈；`onClick = null` 时作为纯展示或状态驱动的变形表面。
+可以变形的容器，有两种用法：按下时变成 `pressedShape`，或者跟随 `selected` 在 `restShape` 和 `selectedShape` 之间切换。不传 `onClick` 时不能点击。
 
 单目标变形重载（`MochiMorphBox(shape, ...)`）：
 
@@ -446,7 +447,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `MochiShapeMorphDefaults.PressDownSpring` | `MochiMotionTokens.PressDown` | 按下切入 `pressedShape` 的变形弹簧。 |
 | `MochiShapeMorphDefaults.PressReleaseSpring` | `MochiMotionTokens.PressRelease` | 从 `pressedShape` 松开恢复的弹簧。 |
 | `MochiShapeMorphDefaults.SelectSpring` | `MochiMotionTokens.Control` | `restShape` 与 `selectedShape` 选中切换弹簧。 |
-| `MochiShapeMorphDefaults.CornerSpring` | `spring(dampingRatio = 0.8f, stiffness = 380f)` | 动态 G2 连续圆角半径过渡弹簧。 |
+| `MochiShapeMorphDefaults.CornerSpring` | `spring(dampingRatio = 0.8f, stiffness = 380f)` | 动态 圆角半径过渡弹簧。 |
 | `MochiMorphIndicatorDefaults.Size` | `38.dp` | `MochiMorphIndicator` 独立展示时的标准宽高。 |
 | `MochiMorphIndicatorDefaults.ContainerSize` | `48.dp` | `MochiContainedMorphIndicator` 外层底托容器宽高（同别名 `ContainedSize`）。 |
 | `MochiMorphIndicatorDefaults.ContainedIndicatorSize` | `28.dp` | `MochiContainedMorphIndicator` 内部变形图形宽高。 |
@@ -461,13 +462,12 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 ## 几何、缓存与弹簧过冲保护
 
-- **单位包围盒归一化与 `aspectFit`**：所有内置与工厂创建的 `MochiPolygon` 在构建阶段均调用边界测量并平移缩放至单位正方形居中坐标系。当 `aspectFit = false`（默认）时，路径生成按容器的 `width` 与 `height` 分别缩放；当 `aspectFit = true` 时，统一按 `min(width, height)` 缩放并将图形置于容器正中，保证星形、曲奇或预设椭圆在任意长方形布局内维持恒定几何比例。`rotationDegrees` 始终绕目标区域中心点 `(width / 2, height / 2)` 旋转。
-- **双路隔离缓存与零分配写入**：作为静态 `Shape` 传给 `Modifier.clip` 或 `Modifier.background` 时，`MochiPolygon.createOutline` 对常规像素尺寸按 `0.5px` 量化键做有界 LRU 缓存（配合 2-hit 晋升过滤排除一次性过渡尺寸），并将主线程无锁快路径与后台/测试线程同步缓存隔离，静态布局重绘无需重复生成贝塞尔分段。在逐帧动画中，`MochiShapeMorph.writePath` 与 `MochiMorphIndicator` 直接复用同一个 `Path` 实例原位重写控制点，避免每帧产生临时路径与装箱对象。
-- **弹簧过冲与非有限值保护**：采用欠阻尼空间弹簧（如 `dampingRatio = 0.6f`）驱动变形时，动画进度在抵达终点附近会短暂越出 `[0f, 1f]`（如 `-0.1f` 或 `1.12f`）。由于底层三次贝塞尔特征插值仅在 `[0f, 1f]` 内保证拓扑不自交，`MochiShapeMorph` 对传入进度先过滤 `NaN` 与无穷大，再将几何插值参数钳制在 `[0f, 1f]` 内，并将越界余量转化为有界的轻微中心缩放或饱和。任何弹簧过冲帧都不会产生控制点翻转、尖刺或 `NaN` 坐标。
+- **保持比例**：默认会拉伸到填满容器。在长方形里要保持原来的比例，设置 `aspectFit = true`。
+- **带回弹的动画**：可以放心使用会超出目标的弹簧动画，进度略小于 `0f` 或大于 `1f` 时形状不会错乱。
 
 ## 检索排序与无障碍降级
 
-- **多词检索与相关性分档**：`MochiExpressiveShapes.search` 按空白字符将查询拆分为小写词元，并对每个词元同时比较原始文本与剥离内部连字符（`-`）和下划线（`_`）后的紧凑形式，要求所有词元均命中目标条目的 `id`、`kebabName`、`titleEn`、`titleZh`、`tags` 或 `keywordsZh`（AND 交集语义）。命中结果按四档优先级排序：
+- **搜索形状**：`MochiExpressiveShapes.search` 支持中英文名称和多个关键词，结果必须包含所有关键词，排列顺序为：
   1. `id`、`kebabName` 或中英文标题完全相等（如查询 `"sunny"` 时 `Sunny` 排在 `VerySunny` 之前，查询 `"burst"` 时 `Burst` 排在 `SoftBurst` 之前）；
   2. 名称或标题前缀匹配（如查询 `"cir"` 时 `Circle` 排在 `SemiCircle` 与 `PixelCircle` 之前）；
   3. 名称或标题子串包含；
@@ -475,7 +475,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
   同档内部保持 `catalog` 原始稳定顺序。`byId` 与 `get` 对 `"Cookie9Sided"`、`"cookie-9-sided"`、`"cookie_9_sided"` 等写法返回完全相同的条目。
 - **减弱动态效果（Reduced Motion）与读屏语义**：全部动态形状状态函数与变形组件均接入 `mochiReduceMotion()`（优先读取 `LocalMochiReduceMotion`，未覆盖时实时跟随系统动画缩放开关）：
   - 当减弱动态效果开启时，`rememberMochiMorphShape`、`rememberMochiInteractivePolygonShape` 与 `rememberMochiAnimatedCornerShape` 跳过中间插值帧，立即切换至目标轮廓；
-  - `MochiMorphIndicator` 与 `MochiContainedMorphIndicator` 的不定进度模式停止连续旋转与周期性变形，静态绘制序列首个多边形，同时继续向无障碍树上报 `ProgressBarRangeInfo.Indeterminate`；定进度模式按返回值直接映射对应进度位置并上报 `ProgressBarRangeInfo(progress, 0f..1f)`。
+  - 系统减弱动态效果时，加载图标停止旋转和变形，读屏仍会读出加载状态和进度。
 
 ## 使用禁忌
 

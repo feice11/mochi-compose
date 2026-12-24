@@ -2,7 +2,9 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/surface.md)
 
-`ui.feice.mochi.basic.MochiSurface` 用于包裹自定义卡片或色块，以同一形状裁切底色与子内容并向子树下发 `LocalContentColor`。它不添加内边距或阴影，也不随主题玻璃开关变化。需要取样背景的浮动栏见[手写组件指南](../guide/custom-controls.md)。
+带底色和形状的基础容器，用来搭建库里没有的卡片或色块。里面的文字会自动使用合适的颜色，内边距需要自己添加。
+
+排列设置项用[列表](list.md)。需要玻璃效果的浮动栏见[手写组件指南](../guide/custom-controls.md)。
 
 ## 用法
 
@@ -66,8 +68,8 @@ fun StorageSummary(title: String, used: String, free: String, openDetails: () ->
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `MochiSurfaceDefaults.MinSize` | `44.dp` | 可点击容器的最小宽高，受父布局约束。 |
-| `MochiSurfaceDefaults.shape()` | `MochiTheme.shapes.large` | 默认 G2 连续圆角。 |
+| `MochiSurfaceDefaults.shape()` | `MochiTheme.shapes.large` | 默认 圆角。 |
 | `MochiSurfaceDefaults.color()` | `MochiTheme.colorScheme.surface` | 主题表面色。 |
-| `MochiSurfaceDefaults.contentColor(color)` | 对应的前景色 | 主色、辅色、第三色、错误色及其容器色各用配对前景色。表面色及各档容器色用 `onSurface`，`surfaceVariant` 用 `onSurfaceVariant`，反色表面用 `inverseOnSurface`，背景色用 `onBackground`。其他颜色继承父级 `LocalContentColor`。 |
+| `MochiSurfaceDefaults.contentColor(color)` | 对应的前景色 | 根据底色选择合适的文字颜色。底色不是主题颜色时，沿用外层的文字颜色 |
 | `MochiDividerDefaults.Thickness` | `Dp.Hairline` | 一个物理像素。 |
 | `MochiDividerDefaults.color()` | `MochiListDefaults.colors().divider` | 随列表外观变化。 |

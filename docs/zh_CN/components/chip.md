@@ -2,9 +2,13 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/chip.md)
 
-`MochiChip`、`MochiRemovableChip` 与 `MochiChipGroup`（`ui.feice.mochi.basic` 包）提供 `34.dp` 高的胶囊标签控件，适用于列表筛选条件、可移除标签及一排短选项的单选或多选。
+小号的胶囊标签，用来筛选内容或显示已经添加的条件。
 
-组件底层复用 `MochiButton` 的按压形变与径向高光（`pressScale = 1.06f`、`maxGrow = 4.dp`），默认开启 `yieldToScroll = true`：手指滑过触摸阈值后立即释放形变并把事件让给外层横向或纵向滚动。切换选中态时底色与文字颜色平滑过渡；芯片属于正文内容控件，不受主题液态玻璃开关影响。
+- `MochiChip`：点击选中或取消，可以同时选多个。
+- `MochiRemovableChip`：带删除按钮，用来显示已添加的标签。
+- `MochiChipGroup`：排列一组标签，可以横向滑动或自动换行。
+
+只能选一个、选项又很少时，用[分段选择器](segmented.md)。
 
 ## 基本用法
 
@@ -125,16 +129,16 @@ MochiRemovableChip(
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| `Height` | `34.dp` | 芯片默认最小高度（对应 iOS 26 筛选胶囊尺寸） |
+| `Height` | `34.dp` | 默认最小高度 |
 | `ContentPadding` | `PaddingValues(horizontal = 14.dp)` | `MochiChip` 默认左右内边距 |
 | `Spacing` | `8.dp` | `MochiChipGroup` 默认芯片间距 |
 | `colors()` | `MochiChipColors` | 基于当前 `MochiTheme.colorScheme` 生成芯片配色 |
 
 ## 布局与交互细节
 
-- **字阶与状态过渡**：芯片文案固定使用 `subhead` 搭配 `FontWeight.Medium`，选中前后字重一致，切换时不会因字重变化引起宽度跳动。开启 `showCheck = true` 时，对勾图标通过 `MochiDrawIcon` 一笔画出，同时占用宽度（`16.dp` 图标加 `6.dp` 间距）随 `MochiMorphIconDefaults.Spring` 同步伸缩，取消选中时原路擦除并收回宽度。
-- **边缘渐隐与按压余量**：横向滚动模式（`wrap = false`）自带 `mochiScrollFadeMask` 与越界回弹：仍有可滚动内容的一端自动渐隐，滑到尽头的一端保持实色，无需在外层重复挂载 `mochiScrollFadeMask`。由于渐隐遮罩使用按自身矩形裁切的离屏图层，组件内部已在上下各预留 `6.dp` 按压放大余量，同时向父布局报告不含余量的原始高度，按压放大时芯片边缘不会被裁切。
-- **在带边距容器内贴边出血（`bleed`）**：当 `MochiChipGroup` 位于本身已有左右内边距的容器中时，传入 `contentPadding = PaddingValues(0.dp)` 与等于容器边距的 `bleed`（如 `16.dp`）。若只将 `contentPadding` 设为 `0.dp` 而不设 `bleed`，滚动区域会停在父容器内边距处，渐隐落在卡片边缘而与屏幕边缘之间留出空白带。
+- **选中标记**：`showCheck = true` 时，选中后左侧出现对勾，标签会变宽。
+- **横向滑动**：还能继续滑动的一侧会自动变淡，不需要再加 `mochiScrollFadeMask`。
+- **让标签滑到屏幕边缘**：外层已经有左右边距时，把 `bleed` 设为这个边距（例如 `16.dp`），同时传 `contentPadding = PaddingValues(0.dp)`。
 - **无障碍语义**：`MochiChip` 自动向语义树暴露 `selected` 状态；`MochiRemovableChip` 将整枚芯片作为点击热区，并将 `removeDescription` 写入 `contentDescription`。
 
 ## 选择控件对比与使用规范

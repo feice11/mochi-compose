@@ -2,7 +2,15 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/textfield.md)
 
-`MochiTextField` and its five companion inputs (`ui.feice.mochi.basic`) handle text entry across standalone forms (`MochiTextField`), in-place renames (`MochiInlineTextField`), grouped list cards (`MochiListTextFieldRow`, `MochiListFormRow`), modal alerts (`MochiDialogTextField`), and segmented verification codes (`MochiCodeField`), alongside the base `Text` composable and `LocalMochiFontCrossfade`. All six inputs are in-content controls rendered with solid or translucent fills rather than liquid glass.
+Enter text. Choose by where it is used:
+
+- Ordinary forms: `MochiTextField`.
+- Settings lists: `MochiListTextFieldRow` to type directly, `MochiListFormRow` to choose on tap.
+- Rename text in place: `MochiInlineTextField`.
+- In a dialog: `MochiDialogTextField`.
+- Verification codes: `MochiCodeField`.
+
+For whole numbers, use the [integer field](int-field.md). For suggestions, use the [suggestion field](suggestion-field.md). `Text`, which displays text, is covered at the end of this page.
 
 ## MochiTextField
 
@@ -57,14 +65,14 @@ MochiTextField(
 
 ### Sizing and slot alignment
 
-`MochiTextFieldDefaults.Height` matches `MochiButtonDefaults.Height` (`48dp`), so adjacent default-sized `MochiButton` or `MochiIconButton` controls have the same height and centerline. With `singleLine = false`, the field grows with its text (animated) and keeps a `24dp` continuous rounded rectangle; in multi-line fields, `leading`, the clear button, the password eye toggle, and `trailing` align to the bottom of the last line.
+The field has the same default height as `MochiButton`, so they can sit side by side. With `singleLine = false` it grows with its content, and buttons stay next to the last line.
 
-- **Concentric embedded slots**: Size trailing circular or capsule buttons to `MochiTextFieldDefaults.TrailingButtonSize` (`36dp`), which sits `TrailingInset` (`6dp`) inside the top, bottom, and trailing edges concentric with the field. When placing a capsule control (such as a country-code dropdown menu) in `leading`, pass `leadingInset = MochiTextFieldDefaults.LeadingControlInset` (`6dp`) and use `TrailingButtonSize` for its height.
-- **Clear button and password toggle**: When `clearButton = true`, a clear button blurs in on the trailing side while focused and non-empty; its slot width stays reserved so text does not shift horizontally when the button appears or disappears. `secure = true` masks characters as dots and adds a trailing eye toggle whose slash draws in and out in place, invoking `onRevealChange(revealed)` on toggle; when `keyboardOptions.keyboardType` is unspecified, it defaults to a password keyboard with autocorrect disabled.
+- **Buttons inside the field**: size a trailing button with `MochiTextFieldDefaults.TrailingButtonSize`. For a control at the start, such as a country code menu, set `leadingInset` to `MochiTextFieldDefaults.LeadingControlInset`.
+- **Clearing and passwords**: with `clearButton = true`, a clear button appears once there is text. With `secure = true`, the text is hidden and a button reveals it.
 
 ### Validation, character limits, and focus
 
-- A non-null `error` changes the background to `colors.errorContainer`, switches the cursor to `colors.error`, and fades in the message below. `shakeTrigger` defaults to `error`: it skips shaking if already non-null on initial composition, and triggers rejection haptics plus a horizontal shake whenever updated to a new non-`null`, non-`false` value afterward. Pass an incrementing counter for repeated submissions with the same error. Reduced motion keeps the haptic feedback and skips the shake.
+- When `error` isn't `null`, the field turns red, shows the message below and shakes. To shake again for the same error, change the value of `shakeTrigger`.
 - **Character limit and helper text**: Setting `maxLength` truncates excess characters and displays a rolling `current / maxLength` counter at the bottom end (tinted with `colors.error` at the limit); `supportingText` appears at the bottom start when `error` is `null`. Neither occupies vertical space when unset.
 - **Programmatic focus and selection**: Attach `Modifier.focusRequester(...)` to `modifier` to request focus from code. Set `selectAllOnFocus = true` to select all existing text automatically whenever the field gains focus.
 
@@ -153,7 +161,7 @@ MochiInlineTextField(
 
 - **Entering edit mode**: The caller owns `editing`. Set `editing = true` either by tapping the text itself (when `editOnTap = true`) or from an external "Rename" button or context menu action.
 - **Commit and cancel**: Pressing Done on the keyboard or moving focus away commits the draft, invoking `onValueChange` only on commit when the trimmed text has changed. Leading and trailing whitespace is trimmed; if the trimmed result is empty and `allowEmpty = false`, the edit is discarded and `value` is kept. Pressing Back cancels the edit and reverts the draft to `value`.
-- **Zero-shift highlight**: The `10dp` continuous rounded highlight is drawn behind the measured line ink bounds during the draw phase without altering layout measurement.
+- The highlight doesn't change the size or position of the text.
 
 ### Parameters
 
@@ -174,7 +182,7 @@ MochiInlineTextField(
 
 ## MochiListTextFieldRow and MochiListFormRow
 
-Form rows for `MochiListSection` and `MochiListCard` that mix directly with `MochiListRow`. `MochiListTextFieldRow` provides inline text entry; `MochiListFormRow` handles tap-to-pick fields (such as birthday or region) while aligning the displayed value in the same left-aligned column as adjacent text field rows.
+Form rows for settings lists. Type directly in `MochiListTextFieldRow`, and use `MochiListFormRow` for values chosen after a tap, such as a birthday or region. Their contents line up, so they work well together.
 
 ```kotlin
 import androidx.compose.foundation.text.KeyboardOptions
@@ -209,7 +217,7 @@ MochiListSection(header = "Contact") {
 
 - **Row metrics and dividers**: Minimum height (`MochiListDefaults.RowMinHeight`, `52dp`), vertical padding (`RowVerticalPadding`, `15dp`), and card boundary insets match `MochiListRow`. Dividers start at the text edge (`16dp`) and run to the trailing edge of the card.
 - **Column alignment**: The optional leading label uses `MochiListTextFieldDefaults.LabelWidth` (`88dp`) by default; sharing the same `labelWidth` across rows in a card aligns all input regions and form values into a single column.
-- **Interaction**: Tapping anywhere on `MochiListTextFieldRow` focuses the input, and a clear button blurs in at the trailing end while focused and non-empty; with `singleLine = false` the row grows with the number of lines. `MochiListFormRow` highlights the full row on press, shows a muted `placeholder` when `value` is `null`, and crossfades value changes with a blur transition.
+- Tapping anywhere on `MochiListTextFieldRow` starts typing. `MochiListFormRow` shows `placeholder` when `value` is `null`.
 
 ### MochiListTextFieldRow parameters
 
@@ -322,7 +330,7 @@ MochiCodeField(
 ### Behavior
 
 - **Digits and autofill**: Renders `length` cells (`6` by default, `56dp` min height, `56dp` max width, `8dp` spacing, `14dp` continuous corner radius), accepts digits only, opens the numeric keyboard, and supports full-code pasting and system SMS autofill.
-- **Active border and digit transitions**: Draws a `2dp` focus ring in `drawWithContent` from a cached G2 continuous-corner path (`colors.cursor`, or `colors.error` when `error = true`) alongside a blinking caret on the active cell; entered digits blur and scale in, and deleted digits reverse out along the same transition.
+- The current box has an outline and a cursor, and turns red on error.
 - **Completion and error state**: Invokes `onComplete` as soon as `length` digits are entered. Setting `error = true` tints the cells and border with error colors, and changing `shakeTrigger` shakes the entire row with haptic feedback.
 
 ### Parameters
@@ -341,15 +349,15 @@ MochiCodeField(
 
 ## Keyboard
 
-`MochiTextField`, `MochiListTextFieldRow`, and `MochiCodeField` synchronize bring-into-view requests with `WindowInsets.imeAnimationTarget`. On the first frame of keyboard expansion, the component requests the final target clearance for the entire control (including helper text, character count, and a `16dp` bottom margin) so the scroll container animates in lockstep with the keyboard, then cancels the request once the keyboard settles so taps on other buttons are never intercepted as scroll-stop gestures.
+When the keyboard opens, `MochiTextField`, `MochiListTextFieldRow` and `MochiCodeField` scroll themselves and the text below them above it.
 
 Apply `Modifier.imePadding()` to scrollable containers on custom screens so their viewport shrinks with the software keyboard. `MochiDialog` and `MochiSheet` handle keyboard insets automatically.
 
 ## Text and LocalMochiFontCrossfade
 
-`ui.feice.mochi.basic.Text` is the base text composable used by Mochi components and app screens. When `color` is `Color.Unspecified` (and `style.brush` is `null`), it falls back to `style.color` and then `LocalContentColor.current`; `style` defaults to `LocalTextStyle.current`, so labels placed inside buttons, menus, headers, or list slots inherit their container's active foreground color and typography automatically.
+Displays text, using the color and font of its container automatically, such as in buttons and list rows.
 
-Inside `MochiButton` and `MochiBarGroup`, single-line `Text` instances without `\n` or an explicit multi-line `maxLines` automatically switch to `maxLines = 1`, `softWrap = false`, `overflow = TextOverflow.Ellipsis`, and `minFontScale = 0.8f`.
+Inside `MochiButton` and `MochiBarGroup`, text stays on one line by default. It shrinks first and is shortened only if it still doesn't fit.
 
 ### Text parameters
 
@@ -366,4 +374,4 @@ Inside `MochiButton` and `MochiBarGroup`, single-line `Text` instances without `
 
 ### LocalMochiFontCrossfade
 
-`LocalMochiFontCrossfade: ProvidableCompositionLocal<Boolean>` (defaults to `false`). When provided as `true` for a subtree, `Text` compares non-color typography attributes (font family, weight, size, and metrics; `color` and `brush` are excluded so theme color interpolation does not trigger a transition on every frame) and crossfades font changes in place via `MochiBlurCrossfade`. Leave `false` on long scrolling screens and enable selectively on compact previews (such as theme or font pickers).
+`LocalMochiFontCrossfade` is `false` by default. When `true`, changes of font, weight or size are animated, which suits font previews. Keep it off in long lists for smoother scrolling.

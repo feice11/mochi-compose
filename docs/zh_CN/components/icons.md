@@ -2,11 +2,11 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/icons.md)
 
-`ui.feice.mochi.icons.MochiLucideIcon` 用于在顶底栏、按钮、导航项与列表行中按名称渲染内置的 2,170 个 Lucide 矢量图标（随独立的 `mochi-icons` 模块提供；图标替换接口与符号上下文位于核心库 `mochi-compose` 的 `ui.feice.mochi.theme` 包，核心库本身不捆绑外部图标资产）。
+按名称显示图标，内置 [Lucide](https://lucide.dev/icons) 的 2,170 个图标。需要单独添加 `mochi-icons` 模块。
 
-`mochi-icons` 内置完整的 [Lucide](https://lucide.dev) 1.86.0 图标集（ISC 协议），共 2,170 个描边矢量图标，基于 `24×24` 视口，按 `1.5dp` 基准线宽校准。有描边（`Outline`）、实心（`Filled`）与直角（`Sharp`）三种画法，支持按墨迹面积做光学归一、随文字字重缩放线宽（`LocalMochiSymbolWeight`），以及在弹窗等场景中逐笔描绘出场（`LocalMochiIconDraw`）。旧版 `MochiIonicon`、`rememberMochiIonicon` 与 `MochiIonicons`（含历史 Ionicons 图标名及 `-outline` / `-sharp` 后缀）仍作为兼容别名保留，二进制与源码均兼容。
+新代码使用 `MochiLucideIcon`。同一个图标有描边、实心和直角三种画法。旧的 `MochiIonicon` 和它的图标名仍然可以使用。
 
-AndroidX 和 Skiko 使用相同的组件与坐标。下表中接受 `Context` 的方法在 desktop 上省略该参数，例如 `MochiLucide.catalog()`、`MochiLucide.vector("heart")` 和 `MochiLucide.preload()`。图标数据随 desktop JAR 分发。
+各平台的用法相同，只有需要 `Context` 的方法例外：桌面端没有这个参数，例如 `MochiLucide.vector("heart")`。
 
 ```kotlin
 dependencies {
@@ -57,7 +57,7 @@ if (vector != null) {
 
 ### `rememberMochiLucideIcon`
 
-在组合中解析并缓存 `ImageVector?`（兼容别名：`rememberMochiIonicon`）。若当前主题安装了自定义 `LocalMochiIconProvider`（非 `MochiLucide.Provider` 自身）且能识别 `name`，优先返回自定义图标集的结果。
+按名称取得图标，找不到时返回 `null`。用 `ProvideMochiIcons` 设置了自己的图标时，优先使用自己的。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -79,7 +79,7 @@ if (vector != null) {
 | `search` | `fun search(catalog: List<MochiIconInfo>, query: String): List<MochiIconInfo>` | 按空格分词做不区分大小写的交集匹配，检索名称、英文 `tags` 与中文 `keywordsZh`。 |
 | `preload` | `suspend fun preload(context: Context)` | 在 `Dispatchers.IO` 上预读图标路径表、兼容别名表与中英文索引。 |
 
-兼容旧版门面 `MochiIonicons` 优先应用 `@ion:` 历史映射覆盖，暴露 `Version`、`catalog`、`exists`、`vector`、`search` 与 `preload`（配合 `MochiIonicon`、`rememberMochiIonicon` 与 `MochiIoniconDefaults`，不含 `Provider` 与 `resolveName`）。
+旧代码使用的 `MochiIonicons` 仍可按原来的名称查找图标，新代码用 `MochiLucide`。
 
 `MochiIconInfo` 表示目录中的单个图标条目：
 
@@ -140,13 +140,13 @@ if (vector != null) {
 
 在代码中调用 `MochiLucide.search(catalog, query)` 时，检索器对空格分隔的多个词执行交集匹配，结果按「名称完全相等 → 名称前缀匹配 → 名称包含 → 英文标签前缀或中文关键词包含」四档排序，同档内按字母序排列。
 
-图标路径数据打包为约 `498 KiB` 的文本资源（`lucide.txt`），首次访问时建立行偏移索引，按需解析单个图标并存入容量为 1024 的最近使用缓存（按解析名、画法、线宽倍率、`optical` 区分）。应用启动时可在后台协程调用 `MochiLucide.preload(context)` 预热路径表、兼容映射表与检索索引，避免首屏首次绘制时等待资源读取。
+图标在第一次使用时读取。可以在应用启动后，在后台协程里调用 `MochiLucide.preload(context)` 提前读取，让第一屏更快显示。
 
 ## 图标集替换与描绘出场
 
-在根部包裹 `ProvideMochiIcons(provider)` 后，`rememberMochiLucideIcon` 与 `MochiLucideIcon` 会优先查询 `provider.resolve(name, style == MochiIconStyle.Filled)`，无需修改页面代码即可按名称全局替换为自有图标；返回 `null` 的名称自动回退到内置 Lucide。若包裹 `ProvideMochiIcons(MochiLucide.Provider)`，核心库组件槽位（如 `MochiSearchBar`、`MochiBackButton`、`MochiBrowserSheet`）也会自动接入 `mochi-icons` 矢量。
+要换成自己的图标，在根部加上 `ProvideMochiIcons(provider)`，对没有提供的图标返回 `null` 即可继续使用内置的。传入 `MochiLucide.Provider` 时，搜索栏、返回按钮等组件里的图标也会使用 `mochi-icons`。
 
-当外层提供 `LocalMochiIconDraw`（例如 `MochiDialog(icon = ...)` 的顶部图标位）时，`MochiLucideIcon` 在 `[0f, 0.85f]` 区间内按路径顺序错峰裁剪描边终点（起笔错开至 `0.35f`），并在 `[0.6f, 1f]` 区间内淡入实心填充块（无描边段的纯实心图标直接在 `[0f, 1f]` 淡入），每帧仅更新 `VectorConfig` 的裁剪比例与不透明度而不重建矢量树。弹窗警示图标建议使用 `Outline` 画法（如 `"triangle-exclamation-point"`）以呈现清晰的描边过程；自定义矢量图标也可读取 `LocalMochiIconDraw.current` 保持一致的出场节奏。
+放在 `MochiDialog` 的 `icon` 里时，图标会逐笔画出来。描边图标效果最明显，例如 `"triangle-exclamation-point"`。自己绘制的图标可以读取 `LocalMochiIconDraw.current` 实现同样的效果。
 
 ## 使用禁忌
 

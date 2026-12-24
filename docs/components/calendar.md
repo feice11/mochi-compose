@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/calendar.md)
 
-`ui.feice.mochi.picker.MochiCalendar` renders an inline month grid for single-day (`MochiDateSelection.Single`) or date-range (`MochiDateSelection.Range`) selection when dates should stay directly visible on the page.
+A month calendar shown directly on the page, for picking one day or a range of days. Swipe to change month, or tap the month and year in the title to jump further.
 
-It supports horizontal month paging, in-place month/year wheel switching, and continuous range capsules (matching iOS `UIDatePicker` `.inline` / `.graphical`). For a compact trailing pill inside a form row that opens a calendar popover on tap, use `MochiDateField` in [Wheels, Time, and Date](picker.md#in-forms).
+In a list row where space is limited, use [`MochiDateField`](picker.md#in-forms), which opens the calendar on tap. For dates far in the past such as birthdays, the [wheel pickers](picker.md) are faster.
 
 ## Usage
 
@@ -85,11 +85,11 @@ Constructed via `MochiCalendarDefaults.colors(...)`:
 
 ### Month paging and in-place wheel picker
 
-Swipe horizontally across the month grid or tap the top-right previous/next chevrons to step between months (arrows disable automatically at the `min` and `max` boundary months). Tapping the month-year header on the top left (`"October 2026"`, or `"2026年10月"` in CJK locales) rotates its chevron `90°` downward and crossfades both the paging buttons and the calendar grid with an in-place month/year `MochiWheelPickerGroup` via `MochiBlurCrossfade`; tapping the header again returns to the month grid.
+Swipe or tap the arrows to change month. An arrow is disabled at the month of `min` or `max`. Tapping the month and year in the title switches to wheels, and tapping again returns to the calendar.
 
 ### Selection circle and range bar motion
 
-In `Single` mode, picking another date within the same month springs the `40.dp` circle to the new cell center, while selecting into a different month pops the circle in from scale `0`. In `Range` mode, `start` and `end` draw filled `accent` circles while intermediate dates join into G2 continuous-corner horizontal bars per week: rounded at the range endpoints and flush square against the left and right grid edges wherever a range wraps across weeks.
+The selected day is a filled circle. For a range, the first and last days are filled circles joined by a band.
 
 ### Today indicator and haptics
 

@@ -2,20 +2,21 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/context-menu.md)
 
-`ui.feice.mochi.basic.MochiContextMenu` reveals a lifted preview and detached action menu on long-press (or right-click) for cards, list rows, photo thumbnails, home-screen icons, and chat bubbles. It shares the same menu engine as [`MochiDropdown`](dropdown.md), and the package also provides `MochiReactionBar` (a quick reaction strip) and `MochiWebPreviewCard` (live webpage previews on Android).
+Long-press (or right-click on desktop) a card, photo or message to show a preview and related actions. For a menu opened by a button, use a [dropdown](dropdown.md). For the horizontal bar shown after selecting text, use the [edit menu](edit-menu.md).
 
-The preview, accessory and menu share the same horizontal safe area and stay above the keyboard. A lifted image that would overflow scales down proportionally to leave room for the accessory and menu.
+There are two ways to use it:
 
-The maximum height passed to `preview` excludes the space reserved for the accessory and menu. For a photo preview, measure the caption first and use `ContentScale.Fit` to fit the whole image into the remaining space. A fixed image height can push the caption out of a short window.
+- Without `preview`: the original content lifts up with the menu next to it, good for chat messages and list rows. Near a screen edge it moves to where everything fits.
+- With `preview`: it opens into a larger preview, good for photos and links. Set `onPreviewClick` to open the full page when the preview is tapped.
 
-When `enabled = false` or `items` is empty, the component closes any open menu and removes both the long-press gesture and its accessibility action. The caller controls taps on the content itself.
+This page also covers `MochiReactionBar`, a row of reactions that can sit above a message, and `MochiWebPreviewCard`, which shows a web page (Android only).
 
-- **Press anticipation**: On touch down, the content shrinks toward `0.95×` over the system long-press timeout to show that holding will open the menu. Lifting early, dragging past touch slop, or a cancelled gesture springs it back to `1.0×`; normal taps and parent scrolling are unaffected.
-- With `blurBackdrop = true` (the default), Skiko and AndroidX API 29+ (GLSL required on API 29–30) reuse the existing backdrop layer at `MochiGraphicsLevel.High` or higher. The menu combines up to `22.dp` of blur with dimming. Without a backdrop, blur support or the required tier, or when the option is off, the menu uses `MochiDefaults.scrim()`.
-- **Two preview modes**:
-  - **In-place lift and safe-area shift (`preview == null`)**: For chat bubbles, list rows, and app icons. When everything fits, the card lifts in place (`1.02×`) with a dual-layer shadow. Near the top or bottom edge it shifts vertically so `[accessory] -> 8.dp -> [card] -> 10.dp -> [menu]` fit inside the safe area without overlap, and returns 1:1 to the anchor on close.
-  - **Rich preview platter morph (`preview != null`)**: For web links, multi-message conversation peeks, and photo grids. The container morphs from the anchor radius (`cornerRadius`) to the platter radius (`previewCornerRadius`) and crossfades, inside a G2 continuous-corner clip, from the source content to the uniformly scaled `preview()`. With `onPreviewClick`, tapping the settled platter commits (`0.985×` press scale and a confirmation haptic).
-- **Continuous slide-to-select**: After opening, keep the finger down, slide onto an option, and release to select; each row fires a haptic tick. Releasing outside the rows leaves the menu open until you tap outside or press Back.
+Good to know:
+
+- The content shrinks slightly while being pressed. Ordinary taps and scrolling are not affected.
+- After the menu opens, slide to an item without lifting your finger and release to choose it.
+- With `enabled = false` or empty `items` the menu can't open. The content's own click still works.
+- When previewing a photo, reserve space for the caption first, then show the image with `ContentScale.Fit`. In a short window, an image with a fixed height can push the caption out.
 
 ## Usage
 
@@ -106,7 +107,7 @@ MochiBrowserSheet(browser)
 
 ### Chat Tapback Reaction Strip (`MochiReactionBar`)
 
-Put `MochiReactionBar` in the `accessory` slot of a chat bubble. Inside `MochiContextMenu`, items grow from `0.38×` with the menu spring and appear in sequence as the content becomes visible; closing and reversal use the same progress. Mounted standalone, items pop in from `0.4×` at `16ms` intervals using `MochiMotionTokens.Bounce`. The strip scrolls horizontally when it overflows, magnifies the item under a press-and-scrub (`+24%` scale and `-4.dp` lift, one haptic tick per item), and renders as a liquid glass capsule when `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled:
+Put `MochiReactionBar` in `accessory` and it appears with the menu. It scrolls sideways when it doesn't fit, and you can press and slide to pick a reaction:
 
 ```kotlin
 import androidx.compose.ui.graphics.Color
@@ -174,7 +175,7 @@ MochiContextMenu(
 | `cornerRadius` | `Dp` | `28.dp` | Source card corner radius used for shadow and rich-preview starting curvature; match `shape` |
 | `colors` | `MochiDropdownColors` | `MochiDropdownDefaults.dropdownColors()` | Colors for the menu panel, sliding highlight, press glow, destructive items, and shadow |
 | `behavior` | `MochiDropdownBehavior` | `MochiDropdownDefaults.behavior()` | Configures `itemLayout`, `hapticProfile`, and `dismissDelayMillis`; horizontal `align` adapts to the card's half of the window |
-| `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | G2 corner curvature smoothing and outside-panel rubber-band cap |
+| `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | Corner smoothness and how far the menu stretches when pulled |
 | `motion` | `MochiMotion` | `MochiTheme.motionScheme.menu` | Controls open/close springs, fade curves, and item `stagger`; defaults to `MochiMotions.Ios26` in solid mode and switches to `MochiMotions.Ios27Menu` in liquid glass mode |
 | `menuWidth` | `Dp` | `MochiDropdownDefaults.MenuWidth` | Menu panel width (independent of card width; defaults to `250.dp` in liquid glass mode) |
 | `blurBackdrop` | `Boolean` | `true` | Applies a live `22.dp` frosted Gaussian blur to the window backdrop on Skiko and AndroidX API 29+ (GLSL required on API 29–30) at `MochiGraphicsLevel.High` or above |
@@ -251,7 +252,7 @@ MochiContextMenu(
 |---|---|---|
 | `Width` | `348.dp` | Default preview card width |
 | `ViewportHeight` | `400.dp` | Default live `WebView` viewport height |
-| `CornerRadius` | `24.dp` | Default G2 continuous corner radius of the preview card |
+| `CornerRadius` | `24.dp` | Default corner radius of the preview card |
 | `HeaderHeight` | `42.dp` | Compact Safari-style top address header height |
 | `ProgressHeight` | `2.dp` | Bottom-of-header loading progress bar thickness |
 | `colors(...)` | `MochiWebPreviewColors` | Builds theme-aware web preview card colors |
@@ -272,5 +273,5 @@ MochiContextMenu(
 ## Submenus, Custom Panels, and Shared Engine
 
 - **Nested submenus (`MochiItem.submenu`) and custom panels (`MochiItem.panel`)**: Selecting a row with `submenu` or `panel` keeps the menu open and expands an independent stacked child card above the parent using the droplet-platter morph while shrinking the parent by `6%` and dimming its body by `5%`. Tap the top header row, tap outside, or press Back to collapse one level.
-- **Detached spring reveal and liquid glass**: In both in-place lift and rich preview morph modes, the action menu scales from its anchor corner (`MochiMotions.Ios26` spring with velocity stretch in solid mode, or `MochiMotions.Ios27Menu` with Gaussian blur and `MenuLens` optical displacement in liquid glass mode). When `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled, the menu panel and `MochiReactionBar` share the same window backdrop source for live liquid glass refraction.
+- When the theme has menu glass, both the menu and `MochiReactionBar` are glass.
 - **`WebView` material isolation and lifecycle**: `MochiWebPreviewCard` wraps its subtree in `MochiMaterialsScope(MochiMaterials())` for Vulkan-safe backdrop isolation, intercepts touch dispatch on its viewport frame so taps pass straight through to `onPreviewClick`, and stops loading, clears to `about:blank`, and destroys the `WebView` instance on disposal.
