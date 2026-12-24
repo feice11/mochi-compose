@@ -198,10 +198,13 @@ internal suspend fun AwaitPointerEventScope.dragTopBanner(
 }
 
 /**
- * 窗口级顶部横幅通知宿主，使用 [MochiNotificationState.show] 弹出或原地替换。
+ * 显示从屏幕顶部滑入的应用内通知，例如新消息或来电提醒。整个应用放一个，通常放在根布局最上层。
+ * 只反馈操作结果的短提示用 [MochiToastHost]。
  *
- * 材质跟随主题 [MochiTheme.materials]，关闭液态玻璃时回退为实色圆角卡片。
- * 按住暂停自动收起；向上拖动或轻甩收起，向下拖动受橡皮筋阻尼约束。
+ * 用 [MochiNotificationState.show] 发出通知，新通知会替换正在显示的那条。按住通知时不会自动消失，向上滑可以提前收起。
+ *
+ * @param state 用来发出通知的状态。
+ * @param topMargin 通知到顶部安全区的距离。
  */
 @Composable
 public fun MochiNotificationHost(

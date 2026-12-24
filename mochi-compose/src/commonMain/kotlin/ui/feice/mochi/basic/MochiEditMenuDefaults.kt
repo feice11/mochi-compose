@@ -12,31 +12,38 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 横向编辑菜单（[MochiEditMenu]）中的单个操作项。
+ * [MochiEditMenu] 里的一个操作，例如复制或删除。
  *
- * 支持纯文字或前置小图标加文字，[destructive] 为 `true` 时使用警示红色渲染文字与图标。
- *
- * @param label 操作名称（建议 2–4 个字，单行展示）
- * @param icon 可选前置图标插槽，参数为已按普通 / 破坏性 / 禁用状态解析后的着色
- * @param destructive 是否为删除、撤回等破坏性操作
- * @param enabled 是否可点按；为 `false` 时降低不透明度且不响应点击
- * @param onClick 点击确认该项时的回调（菜单会自动触发轻触感并请求收起）
+ * @property label 操作名称，只显示一行，尽量简短。
+ * @property icon 名称前的图标，参数是应使用的颜色。
+ * @property destructive 是否使用警示色，用于删除等操作。
+ * @property enabled 是否可以点击。
+ * @property onClick 点击时执行的操作，随后菜单自动关闭。
  */
 @Immutable
 public class MochiEditMenuItem(
+    /** 操作名称，保持在两三个字以内。 */
     public val label: String,
+    /** 图标。参数是当前文字颜色，把它用作图标颜色。 */
     public val icon: (@Composable (tint: Color) -> Unit)? = null,
+    /** 是否使用警示色，用于删除等操作。 */
     public val destructive: Boolean = false,
+    /** 是否可以点击。 */
     public val enabled: Boolean = true,
+    /** 选中时执行的操作。 */
     public val onClick: () -> Unit,
 )
 
 /**
- * 横向编辑菜单（[MochiEditMenu]）的配色。
+ * [MochiEditMenu] 的颜色。菜单使用玻璃外观时，底色和文字颜色会按背景自动调整。
  *
- * 当主题开启菜单液态玻璃（`MochiTheme.materials.menuGlass`）且底层存在背景取样源时，
- * 胶囊本体自动按主题玻璃材质绘制并适配玻璃上的文字、分隔线、强调色对比度与顶光镜面滑选胶囊；
- * 纯色模式下按实时像素宽高绘制正圆端头 G2 胶囊、等宽镜面描边与双层柔和浮动投影。
+ * @property container 菜单底色。
+ * @property content 文字和图标的颜色。
+ * @property destructive 危险操作的文字颜色。
+ * @property highlight 手指所在项的底色。
+ * @property divider 操作之间分隔线的颜色。
+ * @property shadow 菜单阴影的颜色。
+ * @property border 菜单描边的颜色，默认不显示。
  */
 @Immutable
 public data class MochiEditMenuColors(
@@ -100,7 +107,7 @@ public object MochiEditMenuDefaults {
     /** 长按元素（[mochiEditMenu] / [MochiEditMenuBox]）呼出菜单时的按压缩放比例 */
     public const val AnchorPressScale: Float = 0.97f
 
-    /** 构建编辑菜单配色，默认读取当前 [MochiTheme.colorScheme] */
+    /** 创建编辑菜单的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         container: Color = if (MochiTheme.colorScheme.isDark) {

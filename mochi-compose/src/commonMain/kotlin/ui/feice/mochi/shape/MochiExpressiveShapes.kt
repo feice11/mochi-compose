@@ -17,16 +17,14 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * Material 3 Expressive 全部 35 种官方归一化形状与 5 种 Mochi 扩展几何形状目录。
- *
- * 每个形状均按需懒加载（`PUBLICATION` 无锁并发安全），共享固定身份键以命中 `0.5px` 量化轮廓缓存，
- * 且均可直接作为 Compose `Shape` 裁切容器或参与特征对齐变形（Morph）。
+ * 可以直接使用的形状，包括圆形、花瓣形、星形等。既能用来裁切头像和图标，也能用 [rememberMochiMorphShape] 在它们之间变形。
+ * 包含 Material 3 Expressive 的 35 种形状和另外 5 种。
  */
 public object MochiExpressiveShapes {
     /** 形状目录规范版本标识 */
     public const val Version: String = "MD3E-Mochi-1.0"
 
-    /** 10 顶点圆近似轮廓，用于和其它多边形平滑变形；纯静态圆建议使用 `CircleShape` */
+    /** 圆形，用来与其他形状互相变形。不需要变形时用 `CircleShape`。 */
     public val Circle: MochiPolygon by shapeLazy("Circle") { RoundedPolygon.circle(numVertices = 10) }
 
     /** 圆角正方形（圆角比例 `0.30`） */
@@ -80,18 +78,18 @@ public object MochiExpressiveShapes {
     /** 8 角深凹尖芒的艳阳形 */
     public val VerySunny: MochiPolygon by shapeLazy("VerySunny", ::buildVerySunny)
 
-    /** 四角波浪曲奇形 */
+    /** 四瓣的圆润形状。 */
     public val Cookie4Sided: MochiPolygon by shapeLazy("Cookie4Sided", ::buildCookie4)
 
-    /** 六角波浪曲奇形 */
+    /** 六瓣的波浪边圆形。 */
     public val Cookie6Sided: MochiPolygon by shapeLazy("Cookie6Sided", ::buildCookie6)
 
-    /** 七角波浪曲奇形 */
+    /** 七瓣的波浪边圆形。 */
     public val Cookie7Sided: MochiPolygon by shapeLazy("Cookie7Sided") {
         RoundedPolygon.star(numVerticesPerRadius = 7, innerRadius = 0.75f, rounding = CornerRound50).rotatedDegrees(-90f)
     }
 
-    /** 九角波浪曲奇形 */
+    /** 九瓣的波浪边圆形。 */
     public val Cookie9Sided: MochiPolygon by shapeLazy("Cookie9Sided") {
         RoundedPolygon.star(numVerticesPerRadius = 9, innerRadius = 0.8f, rounding = CornerRound50).rotatedDegrees(-90f)
     }
@@ -107,7 +105,7 @@ public object MochiExpressiveShapes {
     /** 对称饱满的四叶幸运草形 */
     public val Clover4Leaf: MochiPolygon by shapeLazy("Clover4Leaf", ::buildClover4)
 
-    /** 八叶莲座幸运草形 */
+    /** 八片叶子的四叶草样式。 */
     public val Clover8Leaf: MochiPolygon by shapeLazy("Clover8Leaf", ::buildClover8)
 
     /** 12 尖角锐利爆炸星芒形 */
@@ -122,7 +120,7 @@ public object MochiExpressiveShapes {
     /** 16 瓣连续花边奖章光晕形 */
     public val SoftBoom: MochiPolygon by shapeLazy("SoftBoom", ::buildSoftBoom)
 
-    /** 八瓣内凹花朵形 */
+    /** 八片花瓣的花形。 */
     public val Flower: MochiPolygon by shapeLazy("Flower", ::buildFlower)
 
     /** 多团圆弧叠合的蓬松云朵形 */
@@ -145,7 +143,7 @@ public object MochiExpressiveShapes {
 
     // ---- Mochi 精选扩展形状（5 项，isMaterialExpressive = false） ----
 
-    /** 4 顶点高平滑度超椭圆风圆角方，接近连续曲率图标块手感且可与任意多边形无缝变形 */
+    /** 方中带圆的形状，适合图标，也可以与其他形状互相变形。 */
     public val Squircle: MochiPolygon by shapeLazy("Squircle") {
         RoundedPolygon.rectangle(width = 1f, height = 1f, rounding = CornerRounding(0.42f, 0.85f))
     }
@@ -168,17 +166,17 @@ public object MochiExpressiveShapes {
 
     // ---- 目录与双语检索 ----
 
-    /** 全部 40 种形状元数据（35 种 MD3 Expressive 标准形状 + 5 种 Mochi 扩展形状） */
+    /** 全部 40 种形状及其名称。 */
     public val catalog: ImmutableList<MochiShapeInfo> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         buildShapeCatalog()
     }
 
-    /** 官方 Material 3 Expressive 的 35 种标准形状子集 */
+    /** 来自 Material 3 Expressive 的 35 种形状。 */
     public val materialCatalog: ImmutableList<MochiShapeInfo> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         catalog.filter { it.isMaterialExpressive }.toImmutableList()
     }
 
-    /** 主题 `MochiShapes` 的全部 9 档连续曲率（G2）圆角刻度目录 */
+    /** 主题里的 9 种圆角及其用途。 */
     public val cornerScaleCatalog: ImmutableList<MochiCornerScaleInfo> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         buildCornerScaleCatalog()
     }
@@ -199,14 +197,20 @@ public object MochiExpressiveShapes {
     public operator fun get(name: String): MochiPolygon? = byId(name)?.shape
 
     /**
-     * 按中英文名称、标识符、标签与中文关键词搜索形状（多词空格分词取交集，忽略大小写与连字符差异）。
+     * 按中英文名称或标签查找形状，不区分大小写。用空格分开多个词时，需要全部符合。
      *
-     * 排序优先级：完全匹配名称 → 名称前缀匹配 → 名称子串匹配 → 标签/中文关键词匹配。
+     * @param query 要查找的文字。
+     * @param category 只在这一类里查找。传 `null` 时查找全部。
+     * @param source 要查找的形状列表。
      */
     public fun search(query: String, category: MochiShapeCategory? = null, source: List<MochiShapeInfo> = catalog): List<MochiShapeInfo> =
         searchShapeCatalog(source = source, query = query, category = category)
 
-    /** 按令牌名、dp 数值、中文名称或适用场景检索连续曲率圆角刻度 */
+    /**
+     * 按名称、数值或用途查找圆角规格。
+     *
+     * @param query 要查找的文字。
+     */
     public fun searchCorners(query: String): List<MochiCornerScaleInfo> =
         searchCornerScaleCatalog(source = cornerScaleCatalog, query = query)
 }

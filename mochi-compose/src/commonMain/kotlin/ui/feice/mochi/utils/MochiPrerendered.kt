@@ -24,12 +24,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 /**
- * 预渲染：[content] 先正常画几帧，然后整块截成一张位图，之后只画这张图、不再组合和绘制 [content]。
- * 列表里放一张很贵的静态预览（带玻璃、模糊的缩小界面）时用：滚动时只是贴图，不会每帧重算玻璃。
- * [key] 变了（比如换了样式、深浅色）就重新画一次再截。
+ * 把绘制开销很大的内容转成一张图片，滚动时更流畅，适合列表里的主题预览等静态内容。
+ * 转换后不能点击，也不会再更新，内容变化时需要改变 [key]。
  *
- * 截图之前会等 [settleMillis]：玻璃、模糊要等背景录好、动画走完才画得对。
- * 截下来的是静态图，里面的控件不能点，也不会再动；内容要跟着状态变的地方别用。
+ * @param key 内容的标识，改变后重新生成图片。
+ * @param settleMillis 生成图片前等待多久，单位为毫秒。玻璃和模糊需要一点时间才能显示完整。
+ * @param content 要转换的内容。
  */
 @Composable
 public fun MochiPrerendered(key: Any, modifier: Modifier = Modifier, settleMillis: Long = 250L, content: @Composable BoxScope.() -> Unit) {

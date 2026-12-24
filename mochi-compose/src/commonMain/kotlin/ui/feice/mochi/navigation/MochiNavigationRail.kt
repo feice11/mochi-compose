@@ -111,14 +111,18 @@ import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
- * 常驻导航侧栏。与底部 [ui.feice.mochi.basic.MochiTabBar] 共用配色、[MochiTabBarBehavior] 与弹簧形变动效引擎：
- * - 默认采用 [MochiNavigationRailDefaults.DefaultPreset]（贴紧起始边通高排布的 [MochiNavigationRailStyle.Docked]、
- *   与底栏同源的 `56×32dp` [MochiNavigationRailIndicator.Pill] 连续圆角胶囊、仅选中项显示文字 `selectedLabelOnly = true`
- *   以及与底栏一致的 `secondaryContainer` 实心选中态 `solidSelected = true`）；
- * - 可直接传入 [MochiNavigationRailPreset]（如 [MochiNavigationRailDefaults.PillPreset]、[MochiNavigationRailDefaults.TilePreset]、
- *   [MochiNavigationRailDefaults.FloatingPreset]、[MochiNavigationRailDefaults.IconOnlyPreset]、[MochiNavigationRailDefaults.AccentOnlyPreset]），
- *   或单独组合 [style]、[indicator]、[solidSelected] 与 [behavior]；
- * - 可通过 [dividersAfter] 插入分组短分隔线，通过 [footer] 与 [MochiNavigationRailItem] 固定底部辅助入口。
+ * 固定在屏幕侧边的导航栏，适合平板和横屏，用来切换几个主要页面。
+ * 窄屏上用 [ui.feice.mochi.basic.MochiTabBar]。想自动切换两者时用 `MochiTabScaffold`。
+ *
+ * @param items 导航项。
+ * @param selectedIndex 当前项的序号，从 0 开始。
+ * @param onSelect 切换时调用，参数是新的序号。
+ * @param behavior 尺寸、文字显示方式和动画。
+ * @param style 紧贴屏幕边缘还是浮在内容旁边。
+ * @param indicator 选中背景的形状。
+ * @param solidSelected 选中项是否有底色。为 `false` 时只改变图标和文字颜色。
+ * @param dividersAfter 在哪些序号的后面显示分隔线，用来分组。
+ * @param footer 固定在底部的内容，例如设置入口，使用 [MochiNavigationRailItem]。
  */
 @Composable
 public fun MochiNavigationRail(
@@ -152,7 +156,14 @@ public fun MochiNavigationRail(
 }
 
 /**
- * 使用 [MochiNavigationRailPreset] 具名预设配置常驻导航侧栏。
+ * 使用一套现成样式的侧边导航栏，可选样式见 [MochiNavigationRailDefaults]。
+ *
+ * @param items 导航项。
+ * @param selectedIndex 当前项的序号，从 0 开始。
+ * @param onSelect 切换时调用，参数是新的序号。
+ * @param preset 样式，包含形状、尺寸和选中效果。
+ * @param dividersAfter 在哪些序号的后面显示分隔线，用来分组。
+ * @param footer 固定在底部的内容，例如设置入口，使用 [MochiNavigationRailItem]。
  */
 @Composable
 public fun MochiNavigationRail(
@@ -205,8 +216,14 @@ public fun MochiNavigationRail(
 }
 
 /**
- * 常驻侧栏底部固定区域（[MochiNavigationRail] 的 `footer` 插槽）的目的地或操作项，
- * 保持与上方主导航一致的方块/胶囊几何、文字档位、实心/线框图标过渡与同心连续圆角焦点环。
+ * 侧边导航栏底部的单个按钮，例如设置或账号。放在 [MochiNavigationRail] 的 `footer` 里。
+ *
+ * @param item 图标和文字。
+ * @param onClick 点击时执行的操作。
+ * @param selected 是否为当前页面。
+ * @param behavior 尺寸和文字显示方式，应与导航栏相同。
+ * @param indicator 选中背景的形状，应与导航栏相同。
+ * @param solidSelected 选中时是否有底色，应与导航栏相同。
  */
 @Composable
 public fun MochiNavigationRailItem(

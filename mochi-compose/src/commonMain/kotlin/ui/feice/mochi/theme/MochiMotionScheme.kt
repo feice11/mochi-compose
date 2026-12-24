@@ -10,9 +10,15 @@ import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.anim.MochiMotions
 
 /**
- * 动效 token。spatial（位置 / 尺寸，可以过冲）和 effects（透明度 / 颜色，不过冲）各分快 / 默认 / 慢，
- * 数值取自 MD3 Expressive（androidx ExpressiveMotionTokens）。
- * [menu] 是融球菜单整套的开关动画，默认是按 iOS 26 手感估的预设。
+ * 应用统一使用的动画。位置和大小变化可以略微回弹，颜色和透明度变化不回弹，各有快、默认、慢三档。
+ *
+ * @property fastSpatial 较小元素的位置和大小变化，例如开关。
+ * @property defaultSpatial 一般的位置和大小变化。
+ * @property slowSpatial 大面积的位置和大小变化。
+ * @property fastEffects 较快的颜色和透明度变化。
+ * @property defaultEffects 一般的颜色和透明度变化。
+ * @property slowEffects 较慢的颜色和透明度变化。
+ * @property menu 菜单打开和关闭的动画。
  */
 @Immutable
 public data class MochiMotionScheme(

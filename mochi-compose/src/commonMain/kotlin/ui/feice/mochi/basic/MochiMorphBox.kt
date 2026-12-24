@@ -42,10 +42,18 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 表现力动态多边形容器：[shape] 改变时原位弹簧变形。
+ * 形状可以变化的容器，改变 [shape] 时会平滑变形，例如播放时从圆形变成花瓣形。
+ * 形状需要随按下和选中自动切换时，用带 `selected` 参数的重载。
  *
- * 传入非空 [onClick] 时接入按压指尖柔光（[mochiPressGlow]）、跟手弹性偏移（[mochiPressDeform]）与可选的按压形状 [pressedShape]；
- * [onClick] 为空时作为纯展示或状态驱动的可变形表面。
+ * @param shape 当前形状。
+ * @param onClick 点击时调用。传 `null` 时不可点击。
+ * @param pressedShape 按住时的形状。传 `null` 时按住不变形。
+ * @param borderWidth 描边粗细。
+ * @param rotationDegrees 形状旋转的角度，内容不会跟着转。
+ * @param aspectFit 是否保持形状原本的宽高比。为 `false` 时拉伸填满容器。
+ * @param spec 变形使用的动画。
+ * @param contentAlignment 内容在容器里的位置。
+ * @param content 容器里的内容。
  */
 @Composable
 public fun MochiMorphBox(
@@ -99,8 +107,18 @@ public fun MochiMorphBox(
 }
 
 /**
- * 三态交互多边形容器：根据按压态与 [selected] 自动在 [restShape]、[pressedShape] 与 [selectedShape] 之间平滑变形，
- * 并同步过渡容器色与前景色。
+ * 按下和选中时自动换形状的容器，适合做表现力较强的切换按钮。需要自己控制当前形状时，用带 `shape` 参数的重载。
+ *
+ * @param onClick 点击时调用。传 `null` 时不可点击。
+ * @param selected 是否选中。
+ * @param restShape 平时的形状。
+ * @param pressedShape 按住时的形状。
+ * @param selectedShape 选中时的形状。
+ * @param borderWidth 描边粗细。
+ * @param rotationDegrees 形状旋转的角度，内容不会跟着转。
+ * @param aspectFit 是否保持形状原本的宽高比。为 `false` 时拉伸填满容器。
+ * @param contentAlignment 内容在容器里的位置。
+ * @param content 容器里的内容。
  */
 @Composable
 public fun MochiMorphBox(

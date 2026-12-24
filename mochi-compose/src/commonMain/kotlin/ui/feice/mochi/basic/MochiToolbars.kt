@@ -61,12 +61,14 @@ import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.stringResource
 
 /**
- * 底部浮动工具栏（iOS 26 的 bottom toolbar）：贴在屏幕底部、导航栏上方的一排玻璃按钮。
- * 按钮用 [MochiBarIconButton] / [MochiBarButton]，一组相关的按钮放进 [MochiBarGroup] 共用一个胶囊；
- * 组之间放 `Spacer(Modifier.weight(1f))` 推到两边。背后有一段往上渐隐的底色（滚动边缘效果），
- * 内容滚到工具栏下面时被柔和地盖住。
+ * 固定在屏幕底部的一排工具按钮，用于操作当前页面，例如编辑器里的分享和删除。按钮通常放在两端，用 `Spacer(Modifier.weight(1f))` 隔开。
+ * 只需要一组居中的图标时用 [MochiFloatingToolbar]，多选列表时用 [MochiSelectionToolbar]。
  *
- * @param edgeColor 渐隐的底色，应等于页面底色；Transparent 关掉
+ * 放在 [MochiToolbarScaffold] 的 `toolbar` 里，按钮用 [MochiBarIconButton]、[MochiBarButton] 或 [MochiBarGroup]。
+ *
+ * @param edgeColor 工具栏背后渐隐的颜色，应与页面底色相同。传 `Color.Transparent` 时不显示。
+ * @param windowInsets 需要避开的系统区域，默认避开底部导航栏。
+ * @param content 从左到右排列的按钮。
  */
 @Composable
 public fun MochiBottomToolbar(
@@ -130,13 +132,13 @@ public fun MochiBottomToolbar(
 private const val BottomToolbarUnderTintScale = 0.85f
 
 /**
- * 键盘工具栏（inputAccessoryView）：只在键盘弹出时出现，贴在键盘上方（自带 imePadding），跟着键盘一起升降。
- * 默认左边是「上一项 / 下一项」按钮组（[MochiBarGroup]），右边是「完成」按钮（[MochiBarButton]）；[content] 可以在中间加别的按钮或按钮组。
- * 放在 [MochiToolbarScaffold] 的 `toolbar` 插槽或页面最外层 Box 的底部（`Modifier.align(Alignment.BottomCenter)`）。
+ * 键盘弹出时贴在键盘上方的工具栏，用来切换输入框和收起键盘。放在页面底部，键盘收起后自动消失。
  *
- * 整条没有通栏底板，不加固定外描边，直接使用标准栏按钮与栏按钮组（在 [MochiToolbarScaffold] 内且开启控件玻璃时渲染为液态玻璃，否则为无描边胶囊按钮与按钮组）。
- *
- * @param onPrevious / onNext 为 null 时那个箭头不可用
+ * @param onDone 点击完成按钮时调用，在这里收起键盘。
+ * @param onPrevious 跳到上一个输入框。传 `null` 时按钮不可用。
+ * @param onNext 跳到下一个输入框。传 `null` 时按钮不可用。
+ * @param doneLabel 完成按钮的文字。
+ * @param content 中间的附加按钮，例如插入图片。
  */
 @Composable
 public fun MochiKeyboardToolbar(
@@ -214,19 +216,21 @@ public fun MochiKeyboardToolbar(
 private val KeyboardToolbarSpring = spring<Float>(dampingRatio = 1f, stiffness = 900f)
 
 /**
- * 工具栏脚手架：把 [content] 录成玻璃的背景来源，[toolbar] 浮在上面（自己用 `Modifier.align(...)` 摆位置）。
- * 工具栏里的 [MochiBarIconButton] / [MochiBarButton] / [MochiBarGroup] / [MochiSearchBar] 在主题有控件玻璃时
- * 都按液态玻璃画，取样的就是下面这块内容；主题关了玻璃时什么都不多录，按钮画纯色。
+ * 把工具栏浮在页面内容上方。工具栏使用玻璃外观时，这里会提供它背后的内容。
  *
- * 标题脚手架（MochiLargeTitleScaffold 等）自己的顶栏已经接好玻璃；页面底部要放工具栏时把整页包在这里面：
- *
- * ```
+ * ```kotlin
  * MochiToolbarScaffold(
- *     toolbar = { MochiFloatingToolbar(Modifier.align(Alignment.BottomCenter)) { … } },
- * ) { MochiLazyLargeTitleScaffold(…) { … } }
+ *     toolbar = {
+ *         MochiFloatingToolbar(Modifier.align(Alignment.BottomCenter)) {
+ *             MochiBarGroupItem(onClick = { share() }) { ShareIcon() }
+ *         }
+ *     },
+ * ) { PhotoGrid() }
  * ```
  *
- * @param background 内容底下的页面底色，玻璃取样时垫在最底下
+ * @param toolbar 浮在上方的内容，用 `Modifier.align` 决定位置。
+ * @param background 页面底色。
+ * @param content 页面内容，可以滚动。
  */
 @Composable
 public fun MochiToolbarScaffold(
@@ -251,9 +255,11 @@ public fun MochiToolbarScaffold(
 }
 
 /**
- * 浮动工具栏（iOS 26 照片 / 地图底部那条）：底部居中的一整个玻璃胶囊，里面几项图标。
- * 项用 [MochiBarGroupItem]，弹菜单的一项用 [MochiBarGroupDropdownItem]（菜单直接从胶囊长出来）。
- * 放在 [MochiToolbarScaffold] 里就是液态玻璃；自带导航栏避让。
+ * 底部居中的胶囊工具栏，里面放几个图标，适合照片、地图这类内容铺满的页面。
+ * 按钮需要分布在两端时用 [MochiBottomToolbar]。放在 [MochiToolbarScaffold] 里使用。
+ *
+ * @param windowInsets 需要避开的系统区域，默认避开底部导航栏。
+ * @param content 工具项，用 [MochiBarGroupItem] 或 [MochiBarGroupDropdownItem]。
  */
 @Composable
 public fun MochiFloatingToolbar(
@@ -274,9 +280,13 @@ public fun MochiFloatingToolbar(
 }
 
 /**
- * 编辑 / 多选工具栏（iOS 列表进入编辑后的底栏）：左边 [leading]、右边 [trailing] 各放玻璃按钮，
- * 中间一行状态文字（「已选择 3 项」）。按钮用 [MochiBarButton]（文字）或 [MochiBarIconButton]（图标），
- * 删除类按钮传红色内容的 colors。放在 [MochiToolbarScaffold] 里就是液态玻璃。
+ * 列表进入多选状态后显示的底部工具栏，中间是已选数量，两侧是操作按钮。放在 [MochiToolbarScaffold] 里使用。
+ *
+ * @param title 中间的文字，例如「已选择 3 项」。
+ * @param edgeColor 工具栏背后渐隐的颜色，应与页面底色相同。
+ * @param windowInsets 需要避开的系统区域，默认避开底部导航栏。
+ * @param leading 左侧按钮，例如分享。
+ * @param trailing 右侧按钮，例如删除。
  */
 @Composable
 public fun MochiSelectionToolbar(
@@ -315,8 +325,18 @@ public fun MochiSelectionToolbar(
 }
 
 /**
- * 底部搜索工具栏（iOS 26 把搜索栏放到底部、单手够得着）：中间一条玻璃搜索栏，两边可以各放一个栏按钮；
- * 跟着键盘升起（导航栏和键盘取较大的那个避让）。放在 [MochiToolbarScaffold] 里就是液态玻璃。
+ * 放在屏幕底部的搜索栏，单手更容易点到，键盘弹出时会跟着上移。放在 [MochiToolbarScaffold] 里使用。
+ * 页面内容里的搜索框用 [MochiSearchBar]。
+ *
+ * @param query 当前输入的文字。
+ * @param onQueryChange 文字变化时调用。
+ * @param placeholder 没有输入时显示的提示。
+ * @param onSearch 按下键盘上的搜索键时调用。
+ * @param onCancel 点击取消按钮后调用。
+ * @param edgeColor 工具栏背后渐隐的颜色，应与页面底色相同。
+ * @param windowInsets 需要避开的系统区域，默认避开导航栏和键盘。
+ * @param leading 搜索框左侧的按钮。
+ * @param trailing 搜索框右侧的按钮。
  */
 @Composable
 public fun MochiSearchToolbar(

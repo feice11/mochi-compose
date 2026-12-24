@@ -60,18 +60,16 @@ import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 这里的玻璃外阴影的强度（0–1，乘在配方的 shadowOpacity 上），画的时候读，不引起重组。
- * 阴影是给「浮在内容上面」的玻璃用的：背后只有纯色底、没有内容时去掉。库里已经接好的地方：
- * 顶栏（[ui.feice.mochi.navigation.MochiTitleBar]）跟着背景渐隐进度，内容停在顶部时没有阴影、往上滚进栏下面时渐渐出来；
- * 面板标题行、大标题下的搜索栏是 0。应用里自己浮在内容上的栏（比如背后可能滚空的底栏）可以按同样的进度提供
+ * 玻璃阴影的强度，范围 `0f` 到 `1f`。阴影用来表示玻璃浮在内容上方，背后只有纯色时应降为 0。
+ * 页面骨架里的顶栏已经随滚动自动调整，自己实现的浮动栏可以用它做同样的处理。
  */
 public val LocalMochiGlassShadow: ProvidableCompositionLocal<() -> Float> = compositionLocalOf { NoShadowFade }
 
 private val NoShadowFade: () -> Float = { 1f }
 
 /**
- * 玻璃里的内容所在的明暗：玻璃自适应翻到另一种明暗时和主题不同（见 [MochiGlass.adaptive]）。玻璃外面是主题的深浅。
- * 玻璃会同时把 [ui.feice.mochi.theme.LocalContentColor] 换成白 / 黑，自己挑颜色的内容读这个
+ * 玻璃上的内容应按深色还是浅色显示。玻璃会根据背后的内容改变明暗，可能与主题不同。
+ * 文字和图标会自动使用合适的颜色，自己指定颜色的内容才需要读取它。
  */
 public val LocalMochiGlassDark: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
@@ -102,13 +100,13 @@ public object MochiGlassContent {
 
 private const val AccentLift = 0.12f
 
-/** 不画外阴影，见 [LocalMochiGlassShadow] */
+/** 传给 [LocalMochiGlassShadow]，表示不显示阴影。 */
 public val MochiNoGlassShadow: () -> Float = { 0f }
 
 /**
- * 当前主题的玻璃（栏和控件）画出自己边界多远：外阴影、黑环都在玻璃外面。不是玻璃时是 0。
- * 把玻璃包进模糊替换、半透明这类按自身范围开离屏的过渡时传给它（[ui.feice.mochi.effect.content.MochiBlurTransition.overflow]、
- * [ui.feice.mochi.effect.content.mochiBlur]），过渡中阴影不会被切成直角矩形
+ * 当前主题的玻璃阴影会超出组件边界多远。给包含玻璃的内容加模糊或淡入淡出时，
+ * 把它传给 [ui.feice.mochi.effect.content.MochiBlurTransition.overflow] 或 [ui.feice.mochi.effect.content.mochiBlur]，避免阴影被切掉。
+ * 没有使用玻璃时返回 0。
  */
 @Composable
 public fun mochiGlassOverflow(): Dp {
@@ -120,12 +118,16 @@ public fun mochiGlassOverflow(): Dp {
 }
 
 /**
- * 一块玻璃表面（按钮、搜索框、菜单、警告框这类），里面放 [content]。画法和玻璃标签栏同一套（[GlassBody]），
- * 材质默认是主题里栏按钮那份（液态玻璃 [MochiGlass]）。
- * [cornerRadius] 为 null 时是胶囊。给了 [interactionSource] 时按下有矩阵层和手指处的光晕。
- * [material] 或 [backdrop] 为 null 时画成纯色（[MochiGlass.fallback]）；没有材质时和栏按钮（[MochiButtonDefaults.barColors]）同色，
- * 和同一排的圆按钮、按钮组放在一起是同一种纯色。
- * 玻璃不能放在 [backdrop] 的来源里面（会取样到自己），见 [MochiBackdrop]。
+ * 玻璃背景的容器，用来制作库里没有的浮动控件。只需要胶囊形时可以用 [MochiGlassCapsule]，多块玻璃需要融合时用 [MochiGlassGroup]。
+ *
+ * 正文里的卡片应保持实色，玻璃只用在浮于内容上方的控件。不能放在 [backdrop] 对应的内容里面，原因见 [MochiBackdrop]。
+ *
+ * @param material 玻璃材质。传 `null` 时使用纯色。
+ * @param backdrop 玻璃背后的内容，通常由外层页面自动提供。为 `null` 时使用纯色。
+ * @param cornerRadius 圆角半径。传 `null` 时为胶囊形。
+ * @param interactionSource 传入与 `clickable` 相同的对象，按下时玻璃会发亮。
+ * @param contentAlignment 内容在容器里的位置。
+ * @param content 玻璃上的内容。
  */
 @Composable
 public fun MochiGlassSurface(
@@ -153,28 +155,28 @@ public fun MochiGlassSurface(
 }
 
 /**
- * 动态几何变形的液态玻璃容器（用于顶部胶囊标签栏与浮动液态玻璃侧边栏之间的连续容器变形）：
- * 玻璃宿主节点在窗口坐标保持静止，通过 [bounds] 与 [cornerRadiusPx] 逐帧驱动超圆距离场轮廓，
- * 并由 [hold] 与 [holdRecipeSidePx] 锁定模糊金字塔采样范围，使变形全程与停稳后的浮动侧边栏均保持零闪烁的真实液态玻璃与按压光晕。
+ * 位置、大小和圆角可以逐帧变化的玻璃，用来制作一个容器变成另一个容器的动画，例如顶部胶囊展开成侧栏。
+ * 形状固定的玻璃用 [MochiGlassSurface]。
  *
- * @param bounds 当前帧主容器（托盘）在宿主局部坐标中的像素矩形
- * @param cornerRadiusPx 当前帧主容器四角连续曲率圆角半径（px）
- * @param modifier 铺满扫掠区域的外层修饰符
- * @param partnerBounds 可选的融球伴侣（如缩成水滴沉入/浮出托盘的源胶囊按钮）像素矩形；非空时与 [bounds] 在同一距离场内光滑融合
- * @param partnerCornerRadiusPx 融球伴侣的圆角半径（px）；默认取伴侣短边的一半（胶囊）
- * @param smoothBlendPx 主容器与伴侣之间的液态融球颈光滑并集半径（px）；为 `0f` 时在距离场中退化为硬并集，避免起止帧伴侣闪烁
- * @param hold 扫掠全过程的最大包围盒（px），用于复用同一份模糊金字塔
- * @param recipeSidePx 当前帧计算折射与模糊配方所用的参考短边（px）
- * @param holdRecipeSidePx 金字塔预留采样边距所用的目标短边（px）
- * @param recipeThick 可选的玻璃厚度插值（`0f..1f`）
- * @param shadowScale 玻璃外投影缩放系数
- * @param inMotion 变形动画是否正在运动；为 `true` 时启用液态玻璃高频运动档以保证满帧流畅
- * @param interactiveGlow 是否在 [bounds] 范围内响应手指按压与拖动光晕
- * @param material 玻璃材质，默认使用栏玻璃 [MochiTheme.materials.bar]
- * @param backdrop 背后页面录制来源
- * @param alpha 整体透明度回调
- * @param partnerContent 不受主容器 [bounds] 裁切的伴侣水滴前景层（如跟随水滴缩放淡入淡出的源胶囊标签）
- * @param content 裁切并放置在当前 [bounds] 内的前景内容
+ * 组件本身要铺满动画经过的整个区域，玻璃画在 [bounds] 指定的位置。
+ *
+ * @param bounds 返回玻璃当前的位置和大小，单位为像素。
+ * @param cornerRadiusPx 返回当前圆角半径，单位为像素。
+ * @param partnerBounds 返回另一块与它融合的玻璃的位置，例如展开前的按钮。不需要时传 `null`。
+ * @param partnerCornerRadiusPx 返回另一块的圆角半径。不指定时为胶囊形。
+ * @param smoothBlendPx 返回两块开始融合的距离，单位为像素。`0f` 表示不融合。
+ * @param hold 返回整个动画经过的最大范围。设置后动画更流畅，玻璃也不会闪烁。
+ * @param recipeSidePx 返回计算玻璃效果使用的参考尺寸。不指定时取当前短边。
+ * @param holdRecipeSidePx 返回动画结束时的参考尺寸，用来提前留出模糊所需的边缘。
+ * @param recipeThick 返回玻璃厚度，范围 `0f` 到 `1f`。
+ * @param shadowScale 返回阴影强度的倍数。
+ * @param inMotion 动画是否正在进行。进行时会降低一些精度来保持流畅。
+ * @param interactiveGlow 按住玻璃时手指处是否发亮。
+ * @param material 玻璃材质。
+ * @param backdrop 玻璃背后的内容，通常由外层页面自动提供。
+ * @param alpha 返回整体透明度。
+ * @param partnerContent 另一块玻璃上的内容，不会被 [bounds] 裁切。
+ * @param content 玻璃上的内容，会按 [bounds] 裁切。
  */
 @Composable
 public fun MochiMorphGlassSurface(

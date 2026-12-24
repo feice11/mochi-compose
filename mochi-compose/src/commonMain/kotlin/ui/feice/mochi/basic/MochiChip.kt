@@ -68,7 +68,14 @@ import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.stringResource
 
 /**
- * 芯片配色：没选中是半透明的灰色填充（iOS 的 tertiary fill，放在灰色页面底和白卡片上都看得清），选中是主色实底。
+ * [MochiChip] 的颜色。
+ *
+ * @property container 未选中时的底色。
+ * @property content 未选中时文字和图标的颜色。
+ * @property selectedContainer 选中时的底色。
+ * @property selectedContent 选中时文字和图标的颜色。
+ * @property disabledContainer 禁用时的底色。
+ * @property disabledContent 禁用时文字和图标的颜色。
  */
 @Immutable
 public data class MochiChipColors(
@@ -82,16 +89,16 @@ public data class MochiChipColors(
 
 /** 选择芯片的尺寸、间距和配色。 */
 public object MochiChipDefaults {
-    /** 芯片高度（iOS 26 筛选胶囊的大小；行内触摸区由按钮手势的拖出取消范围兜底） */
+    /** 芯片的默认高度。 */
     public val Height: Dp = 34.dp
 
-    /** 文字两边的留白 */
+    /** 芯片内文字两侧的默认留白。 */
     public val ContentPadding: PaddingValues = PaddingValues(horizontal = 14.dp)
 
-    /** 芯片之间的间距 */
+    /** 芯片之间的默认间距。 */
     public val Spacing: Dp = 8.dp
 
-    /** 按当前主题区分未选中、选中和禁用的芯片。 */
+    /** 返回芯片的默认配色。 */
     @Composable
     public fun colors(): MochiChipColors {
         val cs = MochiTheme.colorScheme
@@ -111,14 +118,14 @@ public object MochiChipDefaults {
 }
 
 /**
- * 选择芯片：筛选条件、标签、单选 / 多选的一排短选项。底色和文字颜色跟着 [selected] 渐变，按压和按钮一样（放大、跟手、高光）。
+ * 可以选中的短标签，用于筛选条件或兴趣标签，通常放在 [MochiChipGroup] 里。
+ * 只有两到五个选项、每次选一个时用 [MochiSegmentedControl]，已经添加的条件用 [MochiRemovableChip]。
  *
- * - 单选（一组里只能选一个）：[showCheck] 留 false，靠底色区分。只有 2–5 个短选项、要占满一行时用 [MochiSegmentedControl]
- * - 多选：[showCheck] = true，选中时文字前面一笔画出对勾、芯片随之变宽，取消时原路擦掉
- *
- * 不要用 [MochiButton] 加 Tonal 样式自己拼芯片：拼出来的没有选中状态的读屏信息，选中切换也是瞬切。
- *
- * @param leadingIcon 文字前的小图标（16–18dp）；和 [showCheck] 同时给时对勾在图标前面
+ * @param label 标签文字，保持简短。
+ * @param selected 是否选中。
+ * @param onClick 点击时调用，由调用方更新 [selected]。
+ * @param showCheck 选中时是否在文字前显示对勾。可以多选时设为 `true`，更容易看出选了哪些。
+ * @param leadingIcon 文字前的小图标，建议 16 到 18dp。
  */
 @Composable
 public fun MochiChip(
@@ -148,8 +155,11 @@ public fun MochiChip(
 }
 
 /**
- * 可移除的芯片：已经生效的筛选条件、输入框里录入的标签。整个芯片点一下就移除（目标比单独的 ✕ 大得多），
- * 文字后面的 ✕ 只是提示；读屏读作「移除 [label]」
+ * 可以移除的标签，用于已经生效的筛选条件或已添加的收件人。点击标签任意位置都会移除。
+ *
+ * @param label 标签文字。
+ * @param onRemove 点击时调用，由调用方把对应数据删掉。
+ * @param removeDescription 读屏念出的内容。
  */
 @Composable
 public fun MochiRemovableChip(
@@ -175,15 +185,13 @@ public fun MochiRemovableChip(
 }
 
 /**
- * 一组芯片。默认排成一行、放不下时横向滑动（两端留出和卡片对齐的 [contentPadding]，滑到边上有弹性）。
- * 横排两端自动加渐隐遮罩：还能往哪边滑，哪边就渐隐，滑到头那一边是实的，不会在边上硬切半个芯片。
+ * 排列一组 [MochiChip] 或 [MochiRemovableChip]。增加或移除标签时，其余标签会滑到新位置。
+ * 标签会增减时，给每个标签套上 `key(...)`。
  *
- * 放在已经有左右边距的容器里（演示页、列表的 contentPadding）时，传 [bleed] = 那个边距、[contentPadding] = 0：
- * 滑动区域往两边伸出去铺到容器外边（通常是屏幕边），第一个芯片仍和卡片对齐，渐隐落在屏幕边上而不是卡片边上。
- *
- * 组里的芯片增减、换行时，其余芯片滑到新位置补上或让开。增删时给每个芯片套 `key(...)`，才认得出谁是谁。
- *
- * [wrap] = true 时折行排满宽度，适合选项不多、要一眼看全的筛选面板（不滑动，没有遮罩，[bleed] 不起作用）
+ * @param wrap 放不下时是否换行。为 `false` 时排成一行，可以横向滑动。
+ * @param contentPadding 首尾留白，横向滑动时标签可以滑到这块区域里。
+ * @param spacing 标签之间的距离。
+ * @param bleed 横向滑动区域向两侧超出父布局的距离，用于抵消父布局的边距，让标签能滑到屏幕边缘。[wrap] 为 `true` 时无效。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -28,11 +28,11 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * 记住一个面板浏览器状态 [MochiBrowserState]。
+ * 创建并记住浏览器面板的状态，用来打开网址、前进后退和关闭面板。
  *
- * @param initialUrl 初始加载的网址；为空时等待后续调用 [MochiBrowserState.open] 或 [MochiBrowserState.loadUrl]
- * @param detents 底部面板支持的停靠档位，默认仅全屏档 [MochiSheetDetent.Large]
- * @param initialDetent 首次展开时的目标档位
+ * @param initialUrl 一开始加载的网址。传 `null` 时等待调用 [MochiBrowserState.open]。
+ * @param detents 面板可以停留的高度，默认只有全屏。
+ * @param initialDetent 打开时先停在哪一档。
  */
 @Composable
 public fun rememberMochiBrowserState(
@@ -42,9 +42,10 @@ public fun rememberMochiBrowserState(
 ): MochiBrowserState = remember { MochiBrowserState(MochiSheetState(detents, initialDetent), initialUrl) }
 
 /**
- * 将子树内的 [LocalUriHandler] 接入 [MochiBrowserState]：
- * `http://` 与 `https://` 链接自动调用 [MochiBrowserState.open] 在面板内打开，
- * 其余协议（如 `mailto:`、`tel:`）转交上层 [UriHandler] 处理。
+ * 让 [content] 里的网页链接在应用内的浏览器面板中打开。
+ * `http` 和 `https` 链接交给 [state]，邮件、电话等其他链接仍由系统处理。
+ *
+ * @param state 用来打开链接的浏览器状态，需要同时放置 [MochiBrowserSheet]。
  */
 @Composable
 public fun ProvideMochiBrowserUriHandler(state: MochiBrowserState, content: @Composable () -> Unit) {
@@ -69,9 +70,9 @@ public fun ProvideMochiBrowserUriHandler(state: MochiBrowserState, content: @Com
 }
 
 /**
- * 面板浏览器（[MochiBrowserSheet] 与 [MochiBrowserView]）的状态控制器。
+ * 内置浏览器的状态，用来打开网页、后退和关闭面板。用 [rememberMochiBrowserState] 创建，传给 [MochiBrowserSheet]。
  *
- * 持有底层 [sheetState] 与网页导航状态，可在任意回调中调用 [open]、[openHtml] 或 [dismiss]。
+ * @property sheetState 浏览器所在面板的状态。
  */
 @Stable
 public class MochiBrowserState(public val sheetState: MochiSheetState, initialUrl: String? = null) {
@@ -93,11 +94,11 @@ public class MochiBrowserState(public val sheetState: MochiSheetState, initialUr
     /** 面板是否处于可见状态 */
     public val isVisible: Boolean get() = sheetState.isVisible
 
-    /** 当前页面完整地址 */
+    /** 当前网页的完整地址。 */
     public var currentUrl: String by mutableStateOf("")
         internal set
 
-    /** 当前网页标题 */
+    /** 当前网页的标题。 */
     public var pageTitle: String by mutableStateOf("")
         internal set
 
@@ -112,7 +113,7 @@ public class MochiBrowserState(public val sheetState: MochiSheetState, initialUr
     public var progress: Float by mutableFloatStateOf(0f)
         internal set
 
-    /** 是否正在加载网页 */
+    /** 网页是否正在加载。 */
     public var isLoading: Boolean by mutableStateOf(false)
         internal set
 
@@ -120,7 +121,7 @@ public class MochiBrowserState(public val sheetState: MochiSheetState, initialUr
     public var canGoBack: Boolean by mutableStateOf(false)
         internal set
 
-    /** 是否可以前进到下一页历史 */
+    /** 是否可以前进到下一个网页。 */
     public var canGoForward: Boolean by mutableStateOf(false)
         internal set
 
@@ -149,13 +150,19 @@ public class MochiBrowserState(public val sheetState: MochiSheetState, initialUr
         sheetState.show()
     }
 
-    /** 加载内联 HTML 字符串并展开浏览器面板 */
+    /**
+     * 打开面板并显示一段 HTML。适合没有网址的内容，例如应用内的许可说明。
+     *
+     * @param html 要显示的 HTML 文本。
+     * @param baseUrl HTML 里的相对链接以它为基准。
+     * @param title 标题栏显示的文字。传 `null` 时使用 HTML 自带的标题。
+     */
     public fun openHtml(html: String, baseUrl: String = DefaultInlineBaseUrl, title: String? = null) {
         loadHtml(html = html, baseUrl = baseUrl, title = title)
         sheetState.show()
     }
 
-    /** 收起浏览器面板 */
+    /** 关闭浏览器面板。 */
     public fun dismiss() {
         sheetState.hide()
     }
@@ -177,7 +184,13 @@ public class MochiBrowserState(public val sheetState: MochiSheetState, initialUr
         dispatchOrEnqueue(BrowserLoadRequest.Url(normalized))
     }
 
-    /** 在当前浏览器实例中加载内联 HTML 内容 */
+    /**
+     * 在已经打开的浏览器里改为显示一段 HTML，不改变面板的开关状态。
+     *
+     * @param html 要显示的 HTML 文本。
+     * @param baseUrl HTML 里的相对链接以它为基准。
+     * @param title 标题栏显示的文字。传 `null` 时使用 HTML 自带的标题。
+     */
     public fun loadHtml(html: String, baseUrl: String = DefaultInlineBaseUrl, title: String? = null) {
         val resolvedBase = baseUrl.trim().ifEmpty { DefaultInlineBaseUrl }
         lastError = null
@@ -239,7 +252,7 @@ public class MochiBrowserState(public val sheetState: MochiSheetState, initialUr
         return true
     }
 
-    /** 重新加载当前页面 */
+    /** 重新加载当前网页。 */
     public fun reload() {
         lastError = null
         untrustedHost = null

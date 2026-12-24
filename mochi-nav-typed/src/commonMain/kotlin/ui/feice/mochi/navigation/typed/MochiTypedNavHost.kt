@@ -28,12 +28,28 @@ public class MochiTypedScope @PublishedApi internal constructor() {
 }
 
 /**
- * 类型化导航宿主：按 [navigator] 栈顶的 key 显示对应页面。entry 登记表同时充当
- * 序列化注册表——进程重建后字符串路由经它解码回 key，页面状态由原 [MochiNavHost] 的
- * per-entry SaveableStateHolder 原样恢复。
+ * 用可序列化的类表示页面的导航，不需要拼接字符串路由。动画和返回与 `MochiNavHost` 相同。
  *
- * @param fallback 路由无法解码（如升级后 key 类被删）时渲染的内容；null 则跳过
- * @param entries entry 登记 DSL，同一 key 类型重复登记会抛 [IllegalArgumentException]
+ * ```kotlin
+ * @Serializable data object Home
+ * @Serializable data class Album(val id: Long)
+ *
+ * val navigator = rememberMochiTypedNavigator(Home)
+ * MochiTypedNavHost(navigator) {
+ *     entry<Home> { HomePage(onOpen = { navigator.push(Album(it)) }) }
+ *     entry<Album> { AlbumPage(it.id) }
+ * }
+ * ```
+ *
+ * @param navigator 保存页面列表，并用来打开和返回页面。
+ * @param spec 打开和返回的动画参数。
+ * @param corners 屏幕的圆角。传 `null` 时自动获取。
+ * @param predictiveBack 返回手势是否实时跟随手指。
+ * @param windowGlass 菜单和面板的玻璃是否取用整页画面。页面里有 `WebView` 等原生视图时传 `false`，否则部分设备会崩溃。
+ * @param defaultTransition 默认的页面动画。
+ * @param durationScale 动画时长的倍数，`2f` 表示放慢一倍。
+ * @param fallback 恢复页面失败时显示的内容，例如应用升级后某个页面已经删除。传 `null` 时不显示。
+ * @param entries 用 `entry` 设置每种页面的内容，同一种页面只能设置一次。
  */
 @Composable
 public fun MochiTypedNavHost(

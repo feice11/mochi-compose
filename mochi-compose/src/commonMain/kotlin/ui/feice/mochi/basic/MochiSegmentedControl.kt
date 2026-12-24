@@ -74,7 +74,15 @@ import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 
-/** 分段选择器配色 */
+/**
+ * [MochiSegmentedControl] 的颜色。
+ *
+ * @property track 背景轨道的颜色。
+ * @property thumb 选中块的颜色。
+ * @property selectedContent 选中项的文字颜色。
+ * @property content 其他项的文字颜色。
+ * @property shadow 选中块阴影的颜色，默认不显示。
+ */
 @Immutable
 public data class MochiSegmentedColors(
     /** 胶囊轨道 */
@@ -90,12 +98,14 @@ public data class MochiSegmentedColors(
 )
 
 /**
- * 分段选择器的手感。
- * @param height 胶囊高度
- * @param segmentPadding 每段文字左右至少留多少
- * @param gel 选中块移动时的果冻拉伸强度，0 = 关
- * @param trail 拖尾：移动时选中块的后沿落后多少（0..1，相对于慢半拍的残影位置），整块被拉长成一条胶囊；0 = 不拖尾，改用果冻拉伸
- * @param pressScale 按住选中块时放大到多少（iOS 26：按住的选中块会胀出轨道）
+ * [MochiSegmentedControl] 的尺寸和动画设置。
+ *
+ * @property height 控件高度。
+ * @property segmentPadding 每项文字左右至少留出的距离。
+ * @property gel 选中块移动时变形的程度。`0f` 表示不变形。
+ * @property trail 选中块移动时后侧跟随的延迟，越大拖得越长。`0f` 表示整块一起移动。
+ * @property pressScale 按住选中块时放大到多少倍。
+ * @property hapticProfile 切换时的震动方式。
  */
 @Immutable
 public data class MochiSegmentedBehavior(
@@ -109,14 +119,11 @@ public data class MochiSegmentedBehavior(
 
 /** 分段选择器的配色和交互参数。 */
 public object MochiSegmentedDefaults {
-    /**
-     * 轨道默认不透明：系统的填充色（半透明灰）先叠到分组底色上（深色时叠到卡片色上）再用，
-     * 放在卡片、面板、截图或网页上面时不透出下面的东西，在哪里看起来都是同一块灰
-     */
+    /** 轨道的默认颜色。它不透明，放在图片或玻璃面板上也保持同样的灰色。 */
     @Composable
     public fun trackColor(): Color = MochiDefaults.solidFill()
 
-    /** 设置底槽、选中块和文字配色，默认使用当前主题。正文分段选中块默认不投射阴影。 */
+    /** 创建分段选择的配色。没有传入的颜色使用中性的灰色和主题文字色。 */
     @Composable
     public fun colors(
         track: Color = trackColor(),
@@ -129,7 +136,7 @@ public object MochiSegmentedDefaults {
         MochiSegmentedColors(track, thumb, selectedContent, content, shadow)
     }
 
-    /** 设置分段尺寸、拖动形变和切换选项时的触感。 */
+    /** 创建分段选择的尺寸和动画设置。每一项的含义见 [MochiSegmentedBehavior]。 */
     public fun behavior(
         height: Dp = 36.dp,
         segmentPadding: Dp = 14.dp,
@@ -141,13 +148,20 @@ public object MochiSegmentedDefaults {
 }
 
 /**
- * iOS 26 的分段选择器（不做玻璃）：灰色胶囊轨道里，选中项是一块抬起来的亮色胶囊，各段等宽。
+ * 从两到五个短选项里选一个，切换后立即生效，例如「日、周、月」。所有选项始终可见，也可以拖着选中块滑动选择。
+ * 选项更多或文字较长时用 [MochiChip] 或 [MochiDropdown]。
  *
- * - 点别的段：松手后选中块滑过去，后沿慢半拍，整块被拉长成一条胶囊、略微变薄，到位后收回（和 [MochiTabBar] 同一套弹簧）
- * - 按住选中块：它放大、胀出轨道、发光；拖着它滑选，经过每一段轻震，拖出两端被橡皮筋拉住，轨道也被手指带着轻微挪动
- * - 选中项文字加粗，经过时文字的粗细、颜色连续过渡
+ * 每项宽度相同。没有指定宽度时，按最长的文字决定。
  *
- * 宽度：给了固定宽度（比如 fillMaxWidth）就等分；否则按最长的那段文字定每段宽度。
+ * ```kotlin
+ * var range by rememberSaveable { mutableIntStateOf(0) }
+ * MochiSegmentedControl(range, { range = it }, persistentListOf("日", "周", "月"))
+ * ```
+ *
+ * @param selectedIndex 选中项的序号，从 0 开始。
+ * @param onSelect 选择变化时调用，参数是新的序号。
+ * @param items 选项文字。
+ * @param behavior 高度、间距和选中块的动画。
  */
 @Composable
 public fun MochiSegmentedControl(

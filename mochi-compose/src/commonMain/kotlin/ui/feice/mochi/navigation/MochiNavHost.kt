@@ -104,19 +104,20 @@ private val SourceCloseSpring: AnimationSpec<Float> = MochiSprings.smooth(350, e
 private val DefaultClipSpring: AnimationSpec<Float> = MochiSprings.smooth(350, visibilityThreshold = 0.0002f)
 
 /**
- * 页面转场的手感。
- * @param open 打开（来源 → 整屏）的缩放弹簧
- * @param close 关闭（整屏 / 松手时的画面 → 来源）的缩放弹簧
- * @param cancel 预测性返回取消后弹回整屏的临界阻尼弹簧
- * @param push 侧推（没有来源的 push / pop）的弹簧：临界阻尼，不回弹
- * @param underScale 来源转场的背景比例，默认 1 保持原位；显式小于 1 可启用旧的景深缩放
- * @param backScale 预测性返回拖到底时页面缩到多少
- * @param scrim 侧推时下层页面被压住盖上的暗色
- * @param sourceScrim 一镜到底（从来源打开）时下层页面盖上的暗色
- * @param backdrop 从来源打开的转场最底下的底色
- * @param pushBackdrop 侧推转场最底下的底色
- * @param openMove 打开（来源 → 整屏）的位移弹簧（默认 smooth 375ms）
- * @param closeMove 关闭（整屏 → 来源）的位移弹簧（默认 smooth 350ms，带 0.1 回弹）
+ * 打开、返回和取消返回时的动画参数。只需要更换动画样式时，用 [MochiPageTransition]。
+ *
+ * @property open 从卡片展开成页面时，大小变化的动画。
+ * @property close 页面缩回卡片时，大小变化的动画。
+ * @property cancel 取消返回手势后，页面恢复原位的动画。
+ * @property underScale 从卡片展开时，下面的页面缩到多大。`1f` 表示不缩小。
+ * @property backScale 返回手势拖到底时，页面缩到多大。
+ * @property scrim 普通打开时，盖在下面页面上的颜色。
+ * @property backdrop 从卡片展开时，露出的底色。
+ * @property push 普通打开和返回的动画。
+ * @property pushBackdrop 普通打开时，露出的底色。
+ * @property openMove 从卡片展开成页面时，位置变化的动画。
+ * @property closeMove 页面缩回卡片时，位置变化的动画。
+ * @property sourceScrim 从卡片展开时，盖在下面页面上的颜色。
  */
 @Immutable
 public data class MochiNavSpec(
@@ -136,7 +137,7 @@ public data class MochiNavSpec(
 
 /** 页面打开、返回及手势取消时的转场参数。 */
 public object MochiNavDefaults {
-    /** 配置页面进出、取消返回的动画和前后页的缩放比例。 */
+    /** 创建页面动画的参数，默认颜色取自当前主题。每一项的含义见 [MochiNavSpec]。 */
     @Composable
     public fun spec(
         open: AnimationSpec<Float> = SourceOpenSpring,
@@ -162,7 +163,25 @@ public object MochiNavDefaults {
 }
 
 /**
- * 页面容器：显示 [navigator] 栈顶的页面，处理 Cirro 连续容器变形转场、共享元素飞行和 1:1 跟手预测性返回。
+ * 显示 [navigator] 当前的页面，并处理打开、返回和返回手势的动画。通常在应用根部、`MochiTheme` 里面使用一次。
+ * 想自己保存页面列表，或用数据类表示页面时，用 [MochiNavDisplay]。
+ *
+ * ```kotlin
+ * val navigator = rememberMochiNavigator("home")
+ * MochiNavHost(navigator) { route ->
+ *     when (route) {
+ *         "home" -> HomePage(onOpenSettings = { navigator.push("settings") })
+ *         "settings" -> SettingsPage()
+ *     }
+ * }
+ * ```
+ *
+ * @param navigator 保存页面列表，并用来打开和返回页面。
+ * @param spec 打开和返回的动画参数。
+ * @param corners 屏幕的圆角。传 `null` 时自动获取。
+ * @param predictiveBack 返回手势是否实时跟随手指。
+ * @param windowGlass 菜单和面板的玻璃是否取用整页画面。页面里有 `WebView` 等原生视图时传 `false`，否则部分设备会崩溃。
+ * @param content 根据路由显示页面。
  */
 @Composable
 public fun MochiNavHost(
@@ -189,8 +208,17 @@ public fun MochiNavHost(
 }
 
 /**
- * 按路由动态指定 [MochiPageTransition] 预设的 [MochiNavHost] 重载。
- * 当 [pageTransition] 返回 `null` 时回退至 [defaultTransition]（平台默认值）。
+ * 可以为不同页面指定不同动画的 [MochiNavHost]。
+ *
+ * @param navigator 保存页面列表，并用来打开和返回页面。
+ * @param pageTransition 根据路由返回动画。返回 `null` 时使用 [defaultTransition]。
+ * @param spec 打开和返回的动画参数。
+ * @param corners 屏幕的圆角。传 `null` 时自动获取。
+ * @param predictiveBack 返回手势是否实时跟随手指。
+ * @param windowGlass 菜单和面板的玻璃是否取用整页画面。页面里有 `WebView` 等原生视图时传 `false`，否则部分设备会崩溃。
+ * @param defaultTransition 默认的页面动画。
+ * @param durationScale 动画时长的倍数，`2f` 表示放慢一倍。
+ * @param content 根据路由显示页面。
  */
 @Composable
 public fun MochiNavHost(
@@ -220,7 +248,17 @@ public fun MochiNavHost(
 }
 
 /**
- * 支持显式指定宿主默认转场 [defaultTransition]、按路由映射 [pageTransition] 与动画时长倍率 [durationScale] 的 [MochiNavHost] 重载。
+ * 可以更换默认动画的 [MochiNavHost]。
+ *
+ * @param navigator 保存页面列表，并用来打开和返回页面。
+ * @param defaultTransition 默认的页面动画。
+ * @param spec 打开和返回的动画参数。
+ * @param corners 屏幕的圆角。传 `null` 时自动获取。
+ * @param predictiveBack 返回手势是否实时跟随手指。
+ * @param windowGlass 菜单和面板的玻璃是否取用整页画面。页面里有 `WebView` 等原生视图时传 `false`，否则部分设备会崩溃。
+ * @param durationScale 动画时长的倍数，`2f` 表示放慢一倍。
+ * @param pageTransition 根据路由返回动画。返回 `null` 时使用 [defaultTransition]。
+ * @param content 根据路由显示页面。
  */
 @Composable
 public fun MochiNavHost(

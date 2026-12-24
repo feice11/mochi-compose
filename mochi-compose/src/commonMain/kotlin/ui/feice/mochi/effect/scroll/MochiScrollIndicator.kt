@@ -29,9 +29,7 @@ import kotlin.math.min
 import ui.feice.mochi.effect.overscroll.MochiOverscrollEffect
 import ui.feice.mochi.shape.MochiCapsule
 
-/**
- * 滚动指示器在视口主轴方向上的像素几何结果（起点与长度打包为单个 `Long`，绘制阶段零对象分配）。
- */
+/** 滚动条在屏幕上的起点和长度，单位为像素。由 [calculateMochiScrollIndicator] 计算得到。 */
 @JvmInline
 public value class MochiScrollIndicatorGeometry internal constructor(private val packed: Long) {
     /** 指示器沿视口主轴的物理起点坐标（竖向为 `top`，横向为 `left`）。 */
@@ -58,10 +56,19 @@ public value class MochiScrollIndicatorGeometry internal constructor(private val
 }
 
 /**
- * 按平台滚动条公式计算局部视口内的滚动指示器物理像素位置与长度：
- * - 可见比例 `viewport / content > 0.99` 时不显示，返回 [MochiScrollIndicatorGeometry.Empty]；
- * - [overscrollPx] 为内容的实际越界平移像素（向下 / 向右为正，向上 / 向左为负），越过边界时将胶囊长度压短至不低于 [minimumOverscrollLengthPx]；
- * - [reverseAxis] 仅在横向 RTL 布局下镜像主轴起点，返回物理 `top` / `left` 坐标。
+ * 根据滚动位置计算滚动条的起点和长度，用于自己绘制滚动条。一般情况直接用 [mochiScrollIndicator]。
+ * 内容几乎不需要滚动时，返回 [MochiScrollIndicatorGeometry.Empty]。
+ *
+ * @param viewportSizePx 可见区域的长度。
+ * @param contentSizePx 全部内容的长度。
+ * @param scrollOffsetPx 已经滚动的距离。
+ * @param overscrollPx 内容被拉出边界的距离，向下或向右为正。拉出越多，滚动条越短。
+ * @param density 屏幕密度，用来计算其他参数的默认值。
+ * @param startInsetPx 起始端的留白。
+ * @param endInsetPx 末尾端的留白。
+ * @param reverseAxis 是否反向，用于从右到左的横向列表。
+ * @param minimumLengthPx 滚动条的最短长度。
+ * @param minimumOverscrollLengthPx 拉出边界时的最短长度。
  */
 public fun calculateMochiScrollIndicator(
     viewportSizePx: Float,
@@ -132,24 +139,24 @@ public interface MochiScrollIndicatorMetrics {
 }
 
 /**
- * 滚动指示器的几何尺寸、显隐时序与长按拖拽参数（对齐 UIKit `UIScrollView` 指标）。
+ * 滚动条的外观、显示时间和拖动方式。
  *
- * @param shape 指示器轮廓形状，默认采用 [MochiCapsule] G2 连续胶囊，随粗细展宽实时保持半圆端头
- * @param color 指示器颜色；为 [Color.Unspecified] 时跟随当前主题 `onSurface` 乘以 [MochiScrollIndicatorDefaults.Alpha]
- * @param thickness 常规滚动时的指示器粗细
- * @param expandedThickness 长按抓住直接拖拽时的展宽粗细
- * @param startPadding 轨道起始端留白（竖向为顶部，横向为阅读方向起始端）
- * @param endPadding 轨道末尾端留白
- * @param edgePadding 指示器与所贴视口边缘之间的间隙
- * @param insets 四边独立覆盖边距；非 `null` 时直接替代 [startPadding]、[endPadding] 与 [edgePadding]
- * @param minimumLength 常规滚动时的最短胶囊长度
- * @param minimumOverscrollLength 越界拉动压短时的最短胶囊长度
- * @param fadeInMillis 开始滚动时的淡入时长（毫秒，`0` 表示立即显示）
- * @param fadeOutMillis 空闲超时后的淡出时长（毫秒）
- * @param autoHideMillis 停止滚动并静置多久后开始淡出（毫秒）
- * @param draggable 是否允许长按可见滑块直接拖拽定位内容
- * @param longPressMillis 按住可见滑块触发直接拖拽的静止时长（毫秒）
- * @param dragHitSlop 围绕可见滑块外扩的触摸命中容差（空白轨道不拦截点击）
+ * @property shape 滚动条形状。
+ * @property color 滚动条颜色。不指定时跟随主题。
+ * @property thickness 平时的粗细。
+ * @property expandedThickness 按住拖动时的粗细。
+ * @property startPadding 起始端的留白，竖向滚动条为顶部。
+ * @property endPadding 末尾端的留白。
+ * @property edgePadding 滚动条到屏幕边缘的距离。
+ * @property insets 四周的留白。设置后代替上面三项。
+ * @property minimumLength 滚动条的最短长度。
+ * @property minimumOverscrollLength 内容拉出边界时的最短长度。
+ * @property fadeInMillis 开始滚动时淡入的时长，单位为毫秒。
+ * @property fadeOutMillis 淡出的时长，单位为毫秒。
+ * @property autoHideMillis 停止滚动多久后开始淡出，单位为毫秒。
+ * @property draggable 是否可以长按滚动条拖动。
+ * @property longPressMillis 按住多久后可以拖动，单位为毫秒。
+ * @property dragHitSlop 滚动条周围也能按住的范围，数值越大越容易按中。
  */
 @Immutable
 public data class MochiScrollIndicatorSpec(
@@ -206,9 +213,9 @@ public data class MochiScrollIndicatorSpec(
     }
 }
 
-/** 滚动指示器默认几何与时序常量（对应 UIKit 点数 1:1 映射 dp）。 */
+/** 滚动条的默认尺寸和时间。 */
 public object MochiScrollIndicatorDefaults {
-    /** 默认胶囊形状（G2 连续曲率）。 */
+    /** 滚动条的默认形状。 */
     public val Shape: Shape = MochiCapsule
 
     /** 四边等距内缩快捷值。 */
@@ -229,7 +236,7 @@ public object MochiScrollIndicatorDefaults {
     /** 指示器距视口贴靠边缘的默认间距。 */
     public val EdgePadding: Dp = 3.dp
 
-    /** 兼容旧命名：同 [EdgePadding]。 */
+    /** 与 [EdgePadding] 相同，新代码使用 [EdgePadding]。 */
     public val EdgeInset: Dp = EdgePadding
 
     /** 可见滑块四周的拖拽命中外扩半径。 */
@@ -238,13 +245,13 @@ public object MochiScrollIndicatorDefaults {
     /** 常规滚动时的最短胶囊长度。 */
     public val MinimumLength: Dp = 36.dp
 
-    /** 兼容旧命名：同 [MinimumLength]。 */
+    /** 与 [MinimumLength] 相同，新代码使用 [MinimumLength]。 */
     public val MinLength: Dp = MinimumLength
 
     /** 越界拉动压短时的最短胶囊长度。 */
     public val MinimumOverscrollLength: Dp = 7.dp
 
-    /** 兼容旧命名：同 [MinimumOverscrollLength]。 */
+    /** 与 [MinimumOverscrollLength] 相同，新代码使用 [MinimumOverscrollLength]。 */
     public val CompressedMinLength: Dp = MinimumOverscrollLength
 
     /** 默认颜色相对主题 `onSurface` 的不透明度。 */
@@ -259,7 +266,7 @@ public object MochiScrollIndicatorDefaults {
     /** 停止滚动后开始淡出前的保持时长（毫秒）。 */
     public const val AutoHideMillis: Long = 1000L
 
-    /** 兼容旧命名：同 [AutoHideMillis]。 */
+    /** 与 [AutoHideMillis] 相同，新代码使用 [AutoHideMillis]。 */
     public const val HideDelayMillis: Long = AutoHideMillis
 
     /** 按住可见滑块触发拖拽所需的静止时长（毫秒）。 */
@@ -273,7 +280,14 @@ public object MochiScrollIndicatorDefaults {
 }
 
 /**
- * 纯绘制修饰符：不含自动显隐与触摸处理，按帧读取 [metrics]、[overscroll]、[alpha] 与 [expansion] 绘制滚动指示器。
+ * 只画出滚动条，不会自动隐藏，也不能拖动。需要完整功能时用 [mochiScrollIndicator]。
+ *
+ * @param metrics 滚动位置和内容长度。传 `null` 时不绘制。
+ * @param orientation 滚动方向。
+ * @param spec 滚动条的外观。
+ * @param overscroll 返回内容拉出边界的距离，单位为像素。
+ * @param alpha 返回透明度，范围 `0f` 到 `1f`。
+ * @param expansion 返回变粗的程度，范围 `0f` 到 `1f`。
  */
 public fun Modifier.drawMochiScrollIndicator(
     metrics: MochiScrollIndicatorMetrics?,
@@ -285,11 +299,18 @@ public fun Modifier.drawMochiScrollIndicator(
 ): Modifier = this then DrawScrollIndicatorElement(metrics, orientation, spec, overscroll, alpha, expansion)
 
 /**
- * 完整的 iOS 风格滚动指示器（含自动显隐、行高累加精确度量与长按滑块跟手拖拽）：
- * - 挂在静止视口（滚动容器自身修饰符链或同尺寸外框）上，切勿挂在随内容平移的子层上；
- * - [LazyListState] 与 [LazyGridState] 按滚过行的实测主轴尺寸累加前缀偏移，不等高列表不因可见项均值波动而跳变；
- * - 长按可见滑块满 [MochiScrollIndicatorSpec.longPressMillis] 后变粗并触发轻震，沿轨道增量映射拖拽；
- *   传入容器共用的 [overscrollEffect] 时，拖过两端会像手指一样继续拉出橡皮筋越界并在松手后平滑回弹。
+ * 给滚动容器加上滚动条，滚动时出现，停止后淡出，长按可以拖动定位。
+ * 列表、网格和分页各有更简单的重载，自定义滚动容器才需要这个版本。
+ *
+ * 加在滚动容器上，不要加在随内容移动的子项上。
+ *
+ * @param state 容器的滚动状态。
+ * @param orientation 滚动方向。
+ * @param spec 滚动条的外观和行为。
+ * @param reverseScrolling 滚动方向是否相反。传 `null` 时自动判断。
+ * @param overscroll 返回内容拉出边界的距离，单位为像素。
+ * @param overscrollEffect 与滚动容器相同的弹性效果，让拖动滚动条到尽头时也能拉出回弹。
+ * @param onDraggingChanged 开始或结束拖动滚动条时调用。
  */
 public fun Modifier.mochiScrollIndicator(
     state: ScrollableState,
@@ -310,7 +331,16 @@ public fun Modifier.mochiScrollIndicator(
     onDraggingChanged = onDraggingChanged,
 )
 
-/** [ScrollState] 便捷重载（加在 `verticalScroll` / `horizontalScroll` 之前）。 */
+/**
+ * 用于 `verticalScroll` 和 `horizontalScroll` 的滚动条，写在滚动修饰符前面。
+ *
+ * @param state 容器的滚动状态。
+ * @param vertical 是否为竖向滚动。
+ * @param insets 滚动条四周的留白，例如避开顶栏。
+ * @param overscroll 与滚动容器相同的弹性效果。传入后，滚动条在尽头会跟着缩短。
+ * @param interactive 是否可以长按滚动条拖动。
+ * @param color 滚动条颜色。不指定时跟随主题。
+ */
 public fun Modifier.mochiScrollIndicator(
     state: ScrollState,
     vertical: Boolean = true,
@@ -329,7 +359,15 @@ public fun Modifier.mochiScrollIndicator(
     onDraggingChanged = NoOpDragging,
 )
 
-/** [LazyListState]（`LazyColumn` / `LazyRow`）便捷重载，方向与反向排列自动跟随列表布局。 */
+/**
+ * 用于 [androidx.compose.foundation.lazy.LazyColumn] 和 [androidx.compose.foundation.lazy.LazyRow] 的滚动条，方向自动跟随列表。
+ *
+ * @param state 容器的滚动状态。
+ * @param insets 滚动条四周的留白，例如避开顶栏。
+ * @param overscroll 与滚动容器相同的弹性效果。传入后，滚动条在尽头会跟着缩短。
+ * @param interactive 是否可以长按滚动条拖动。
+ * @param color 滚动条颜色。不指定时跟随主题。
+ */
 public fun Modifier.mochiScrollIndicator(
     state: LazyListState,
     insets: PaddingValues = PaddingValues(),
@@ -347,7 +385,15 @@ public fun Modifier.mochiScrollIndicator(
     onDraggingChanged = NoOpDragging,
 )
 
-/** [LazyGridState]（`LazyVerticalGrid` / `LazyHorizontalGrid`）便捷重载，方向自动跟随网格布局。 */
+/**
+ * 用于网格的滚动条，方向自动跟随网格。
+ *
+ * @param state 容器的滚动状态。
+ * @param insets 滚动条四周的留白，例如避开顶栏。
+ * @param overscroll 与滚动容器相同的弹性效果。传入后，滚动条在尽头会跟着缩短。
+ * @param interactive 是否可以长按滚动条拖动。
+ * @param color 滚动条颜色。不指定时跟随主题。
+ */
 public fun Modifier.mochiScrollIndicator(
     state: LazyGridState,
     insets: PaddingValues = PaddingValues(),
@@ -365,7 +411,15 @@ public fun Modifier.mochiScrollIndicator(
     onDraggingChanged = NoOpDragging,
 )
 
-/** [LazyStaggeredGridState] 便捷重载，方向自动跟随瀑布流布局。 */
+/**
+ * 用于瀑布流的滚动条，方向自动跟随布局。
+ *
+ * @param state 容器的滚动状态。
+ * @param insets 滚动条四周的留白，例如避开顶栏。
+ * @param overscroll 与滚动容器相同的弹性效果。传入后，滚动条在尽头会跟着缩短。
+ * @param interactive 是否可以长按滚动条拖动。
+ * @param color 滚动条颜色。不指定时跟随主题。
+ */
 public fun Modifier.mochiScrollIndicator(
     state: LazyStaggeredGridState,
     insets: PaddingValues = PaddingValues(),
@@ -383,7 +437,15 @@ public fun Modifier.mochiScrollIndicator(
     onDraggingChanged = NoOpDragging,
 )
 
-/** [PagerState] 便捷重载，方向自动跟随分页器布局。 */
+/**
+ * 用于分页容器的滚动条，方向自动跟随翻页方向。
+ *
+ * @param state 容器的滚动状态。
+ * @param insets 滚动条四周的留白，例如避开顶栏。
+ * @param overscroll 与滚动容器相同的弹性效果。传入后，滚动条在尽头会跟着缩短。
+ * @param interactive 是否可以长按滚动条拖动。
+ * @param color 滚动条颜色。不指定时跟随主题。
+ */
 public fun Modifier.mochiScrollIndicator(
     state: PagerState,
     insets: PaddingValues = PaddingValues(),

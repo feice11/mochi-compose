@@ -9,7 +9,7 @@ import ui.feice.mochi.theme.MochiIconProvider
 
 /** 内置 Lucide 矢量图标集。 */
 public actual object MochiLucide {
-    /** 内置数据版本。 */
+    /** 内置图标数据的版本。 */
     public actual const val Version: String = LucideVersion
 
     /** 可安装到 Mochi 主题的图标提供者。 */
@@ -18,17 +18,19 @@ public actual object MochiLucide {
     /** 全部主图标，按名字排序（首次调用会读取资源，建议放到后台线程） */
     public fun catalog(): List<MochiIconInfo> = IconStore.index(DesktopIconAssets)
 
-    /** 是否存在该名称对应的图标（优先匹配 Lucide 主名与官方别名，兼容旧版 Ionicons 名） */
+    /** 是否有这个名称的图标，别名也算。 */
     public fun exists(name: String): Boolean = IconStore.exists(DesktopIconAssets, name, legacy = false)
 
-    /** 将传入的图标名、历史别名或旧版 Ionicons 名解析为最终的 Lucide 主图标名；无法识别时返回 null */
+    /** 把别名转换成图标的正式名称。没有对应图标时返回 `null`。 */
     public fun resolveName(name: String): String? = IconStore.resolveName(DesktopIconAssets, name, legacy = false)
 
     /**
-     * 取一个 Lucide 图标矢量：
-     * - [MochiIconStyle.Outline]：圆角描边，线宽随 [weight] 缩放（常规字重下 1.5dp）
-     * - [MochiIconStyle.Filled]：核心闭合/状态图标采用几何实心镂空变体，其余线条图标采用 2.25dp 重磅描边
-     * - [MochiIconStyle.Sharp]：方线头与尖角拐角描边
+     * 按名称取得图标，不存在时返回 `null`。在界面里直接用 [MochiLucideIcon] 更方便。
+     *
+     * @param name 图标名称，例如 `"heart"`。
+     * @param style 描边、实心还是直角。
+     * @param weight 线条粗细，通常与旁边文字的字重相同。
+     * @param optical 是否调整大小和位置，让不同图标看起来一样大。跟在文字后的箭头、对勾等小符号传 `false`。
      */
     public fun vector(
         name: String,

@@ -34,18 +34,19 @@ import kotlin.math.ln
 import ui.feice.mochi.effect.overscroll.cresto.OffsetOverscrollEffect
 
 /**
- * Cresto（Kyant & Nevoit）越界回弹参数。
- * @param rubberBand 上游 maxFraction：指数阻力系数，越小越拉不动
- * @param stiffness 回弹弹簧刚度；上游默认为 150
- * @param dampingRatio 回弹阻尼比；上游默认为 1
+ * 滚动到尽头后继续拖动时的弹性。
+ *
+ * @property rubberBand 能拉出多远，数值越小越拉不动。
+ * @property stiffness 松手后弹回的速度，数值越大越快。
+ * @property dampingRatio 弹回时的稳定程度。`1f` 表示直接停下，更小时会来回晃动。
  */
 @Immutable
 public data class MochiOverscrollSpec(val rubberBand: Float = 0.65f, val stiffness: Float = 150f, val dampingRatio: Float = 1f)
 
-/** 保留 Mochi API，滚动消耗、回弹、惯性交接和显示曲线全部交给 Cresto 的 OffsetOverscrollEffect。 */
+/** 滚动到尽头时的弹性效果，用 [rememberMochiOverscrollEffect] 创建，传给滚动容器的 `overscrollEffect`。 */
 @Stable
 public class MochiOverscrollEffect(spec: MochiOverscrollSpec = MochiOverscrollSpec()) : OverscrollEffect {
-    /** 控制越界拉伸上限和回弹弹簧，可在滚动容器存续期间更新。 */
+    /** 弹性的强弱，可以随时修改。 */
     public var spec: MochiOverscrollSpec by mutableStateOf(spec)
 
     internal var sheetTopHandOff: Boolean = false
@@ -57,7 +58,7 @@ public class MochiOverscrollEffect(spec: MochiOverscrollSpec = MochiOverscrollSp
         allowPositiveVertical = { !sheetTopHandOff || contained },
     )
 
-    /** 图层实际显示的越界位移（px），供大标题和下拉刷新联动。 */
+    /** 内容当前被拉出多远，单位为像素。可以用来让标题等元素一起变化。 */
     public val offset: Offset get() = delegate.visibleOffset
 
     /** 越界是不是手指正拖着：松手后的惯性撞到边、回弹都是 false。下拉刷新只认手指拉出来的位移 */
@@ -117,15 +118,19 @@ public class MochiOverscrollEffect(spec: MochiOverscrollSpec = MochiOverscrollSp
 }
 
 /**
- * 嵌在可滚页面里的滚动区域（预览卡片、卡片里的列表）：滚到头时拖动和惯性都不往外传，外面的页面不跟着动，
- * 剩下的位移和速度交给这块区域自己的 [effect] 拉出越界、回弹（iOS 里套在页面中的 UIScrollView 也是这样）。
- * 挂在滚动容器外面，[effect] 同时传给容器的 `overscrollEffect`：
+ * 用于页面里的小块滚动区域，让它滚到尽头时只在自己内部回弹，不带动外面的页面。
+ *
+ * 写在滚动修饰符前面，并把同一个 [effect] 传给滚动容器：
  *
  * ```kotlin
  * val overscroll = rememberMochiOverscrollEffect()
- * Column(Modifier.height(320.dp).mochiContainedScroll(overscroll).verticalScroll(state, overscrollEffect = overscroll)) { … }
- * LazyColumn(Modifier.mochiContainedScroll(overscroll), overscrollEffect = overscroll) { … }
+ * LazyColumn(
+ *     Modifier.height(320.dp).mochiContainedScroll(overscroll),
+ *     overscrollEffect = overscroll,
+ * ) { items(messages) { MessageRow(it) } }
  * ```
+ *
+ * @param effect 与滚动容器相同的弹性效果。
  */
 public fun Modifier.mochiContainedScroll(effect: MochiOverscrollEffect): Modifier {
     effect.contained = true
@@ -163,7 +168,7 @@ internal fun ProvideMochiSheetBodyOverscroll(content: @Composable () -> Unit) {
     }
 }
 
-/** 为子树中的滚动容器创建 Cresto 回弹效果。 */
+/** 为一部分界面里的所有滚动容器创建弹性效果。通常直接用 [ProvideMochiOverscroll]。 */
 @Immutable
 public class MochiOverscrollFactory(public val spec: MochiOverscrollSpec = MochiOverscrollSpec()) : OverscrollFactory {
     override fun createOverscrollEffect(): OverscrollEffect = MochiOverscrollEffect(spec)
@@ -171,14 +176,23 @@ public class MochiOverscrollFactory(public val spec: MochiOverscrollSpec = Mochi
     override fun hashCode(): Int = spec.hashCode()
 }
 
-/** 让子树中的 Lazy 列表、verticalScroll / horizontalScroll 使用 Cresto 越界回弹。 */
+/**
+ * 让里面所有的列表和滚动容器在尽头处有弹性。通常在应用根部、`MochiTheme` 里面使用一次。
+ *
+ * @param spec 弹性的强弱。
+ * @param content 应用内容。
+ */
 @Composable
 public fun ProvideMochiOverscroll(spec: MochiOverscrollSpec = MochiOverscrollSpec(), content: @Composable () -> Unit) {
     val factory = remember(spec) { MochiOverscrollFactory(spec) }
     CompositionLocalProvider(LocalOverscrollFactory provides factory, content = content)
 }
 
-/** 单个列表使用的 Cresto 越界回弹。参数变化保留同一个节点。 */
+/**
+ * 创建并记住单个滚动容器的弹性效果。整个应用统一使用时用 [ProvideMochiOverscroll]。
+ *
+ * @param spec 弹性的强弱。
+ */
 @Composable
 public fun rememberMochiOverscrollEffect(spec: MochiOverscrollSpec = MochiOverscrollSpec()): MochiOverscrollEffect {
     val effect = remember { MochiOverscrollEffect(spec) }
@@ -191,15 +205,16 @@ public object MochiScrollDefaults {
     /** 默认自然减速：每毫秒保留 0.998 的速度，与 Normal 一致 */
     public const val DecelerationDefault: Float = 0.998f
 
-    /** UIScrollView.DecelerationRate.normal：每毫秒速度 × 0.998 */
+    /** 普通滚动的减速程度，松手后滑得较远。 */
     public const val DecelerationNormal: Float = 0.998f
 
-    /** UIScrollView.DecelerationRate.fast：每毫秒速度 × 0.99 */
+    /** 较快的减速程度，松手后很快停下，适合分页内容。 */
     public const val DecelerationFast: Float = 0.99f
 
     /**
-     * 指数惯性减速。自然停止时不再触发回弹；滚到边缘时才把剩余速度交给越界回弹。
-     * @param decelerationRate 每毫秒的速度保留比例
+     * 创建松手后继续滑动的行为，传给滚动容器的 `flingBehavior`。
+     *
+     * @param decelerationRate 每毫秒保留多少速度，越接近 `1f` 滑得越远。
      */
     @Composable
     public fun flingBehavior(decelerationRate: Float = DecelerationDefault): FlingBehavior {

@@ -64,20 +64,23 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.stringResource
 
-/** 搜索栏的布局尺寸，供与输入框并排的控件对齐。 */
+/** [MochiSearchBar] 的默认尺寸。旁边的控件可以使用相同高度来对齐。 */
 public object MochiSearchBarDefaults {
     /** 输入胶囊的高度；并排的按钮（如侧边栏头部的「新建」）用同一个值 */
     public val Height: Dp = 36.dp
 }
 
 /**
- * iOS 的搜索栏：
- * - 胶囊输入框，左边放大镜，有内容时右边出现清除按钮
- * - 聚焦时右边滑进来一颗圆形 ✕ 按钮（iOS 26 的样子，带按压形变和发光），输入框同步收窄让位；
- *   点它清空、收起键盘、按钮滑出去
- * - 清除按钮看起来 18dp，可点区域按整个输入框高度算
+ * 搜索框。获得焦点后右侧出现取消按钮，有内容时可以一键清空。
+ * 想让它随大标题一起滚动时，放进 `MochiLargeTitleScaffold` 的 `searchBar`。
  *
- * 想要 iOS「往下拉才露出搜索栏」的效果，把它放进 MochiLargeTitleScaffold 的 searchBar。
+ * @param query 当前输入的文字。
+ * @param onQueryChange 文字变化或清空时调用。适合在这里更新搜索结果。
+ * @param placeholder 没有输入时显示的提示。
+ * @param cancelText 取消按钮的读屏名称。
+ * @param onSearch 按下键盘上的搜索键时调用。
+ * @param onCancel 点击取消按钮后调用，此时文字已经清空。
+ * @param height 搜索框高度。
  */
 @Composable
 public fun MochiSearchBar(

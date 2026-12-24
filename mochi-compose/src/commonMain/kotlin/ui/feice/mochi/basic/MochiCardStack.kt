@@ -60,36 +60,28 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 
 /**
- * 仿 iOS 26 锁屏与通知中心的通知式堆叠卡片（`MochiCardStack`）：
- * - **折叠态（`expanded = false`）**：完整呈现首张顶卡，后方最多再露出 [maxVisibleBackCards] 层叠边（默认共 3 层可见，更深层隐藏于末层位置且不透明度为 0）。
- *   每往后一层按 [MochiCardStackDefaults.ScaleStep] 等比缩小、底色向 [MochiCardStackColors.backContainerColor] 温和加深并在底边下方露出 [peekOffset] 叠边；
- *   各卡片高度不等时按实测高度计算，折叠态总占位高度严格等于「顶卡高度 + 可见后层露边之和」。
- * - **展开态（`expanded = true`）**：顶部平滑浮现分组标题与紧凑「收起」胶囊按钮（或自定义 [header]），下方所有卡片以统一 [cardSpacing] 竖向排开并恢复原尺寸与满不透明度。
- * - **单时钟连续插值**：折叠与展开由弹簧驱动同一进度，卡片位置、缩放、不透明度与外层容器布局高度同步插值，支持动画中途随时点击反向平滑衔接。
- * - **横向滑动清除**：展开态横滑单张卡片 1:1 跟手，越过阈值给轻触觉反馈，松手滑出后回调 [onDismiss] 并使下方卡片平滑补位；
- *   折叠态横滑带动整组堆叠平移，超过阈值整组滑出并回调 [onDismissAll]（未提供时回退对顶层卡片调用 [onDismiss]）。
- * - **顶部新卡进场**：新卡片插入列表顶部时自动执行缩放与淡入过渡（开启「减弱动态效果」时直接到位）。
+ * 把一组同类卡片叠在一起，点击后竖向展开，适合通知、票券这类平时只需看最新一条的内容。
  *
- * @param items 卡片数据集合，索引 `0` 为最顶层卡片。
- * @param expanded 当前是否处于竖向展开态。
- * @param onExpandedChange 点击折叠态堆叠展开（传入 `true`）或点击默认「收起」按钮折回（传入 `false`）时的回调。
- * @param modifier 作用于堆叠外层容器的修饰符。
- * @param enabled 是否启用点击开合、单卡点击与横滑移除手势。
- * @param key 每项数据的稳定唯一键提取函数；为 `null` 时使用数据项自身作为键。
- * @param title 展开态默认顶部分组标题文本；为 `null` 时仅在右侧展示「收起」按钮。
- * @param collapseLabel 展开态默认「收起」胶囊按钮的文字。
- * @param onCardClick 展开态轻点单张卡片时的回调。
- * @param onDismiss 横滑移除单张卡片时的回调；折叠态未提供 [onDismissAll] 时对顶卡调用该回调。
- * @param onDismissAll 折叠态横滑整组清除时的回调。
- * @param colors 卡片表面、后层叠边、头部标题与收起按钮配色。
- * @param cornerRadius 卡片的 G2 连续曲率圆角半径。
- * @param maxVisibleBackCards 折叠态顶卡后方最多可见的后层卡片层数。
- * @param peekOffset 折叠态每层可见后卡露出的底部叠边高度。
- * @param cardSpacing 展开态相邻卡片之间的竖向间距。
- * @param headerSpacing 展开态顶部分组标题行与首张卡片之间的竖向间距。
- * @param hapticProfile 横滑越过移除阈值与确认清除时的触觉反馈策略。
- * @param header 可选的展开态自定义头部插槽，参数传入收起回调 `onCollapse`；为 `null` 时使用内置标题与「收起」胶囊行。
- * @param content 单张卡片的内容插槽（已包裹在实色 G2 圆角表面与按压柔光内）。
+ * 收起时完整显示第一张，后面几张只露出底边。展开后逐张排列，顶部显示标题和收起按钮。
+ * 开关状态由调用方保存。提供 [onDismiss] 后可以横向滑走单张卡片，需要在回调里从 [items] 移除对应数据。
+ *
+ * @param items 卡片数据，第一项在最上面。
+ * @param expanded 是否展开。
+ * @param onExpandedChange 用户展开或收起时调用，把新值写回 [expanded]。
+ * @param key 返回每项固定且不重复的标识。传 `null` 时用数据本身，内容会变化时应当提供。
+ * @param title 展开后显示在顶部的标题。
+ * @param collapseLabel 收起按钮的文字。
+ * @param onCardClick 展开后点击某张卡片时调用。
+ * @param onDismiss 滑走一张卡片后调用。收起状态下没有 [onDismissAll] 时，对最上面的卡片调用。
+ * @param onDismissAll 收起状态下滑走整组后调用。
+ * @param cornerRadius 卡片圆角半径。
+ * @param maxVisibleBackCards 收起时后面最多露出几张。
+ * @param peekOffset 收起时后面每张卡片露出的高度。
+ * @param cardSpacing 展开后卡片之间的距离。
+ * @param headerSpacing 展开后标题到第一张卡片的距离。
+ * @param hapticProfile 滑走卡片时的震动方式。
+ * @param header 自定义展开后的顶部内容，参数是收起操作。传 `null` 时显示 [title] 和收起按钮。
+ * @param content 单张卡片的内容，卡片的底色和圆角已经画好。
  */
 @Composable
 public fun <T> MochiCardStack(

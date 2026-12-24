@@ -255,7 +255,6 @@ internal fun computeFrame(
 
     val btnR = min(px.buttonRadius, button.height / 2f)
     // liquid：圆角从「当前大小的胶囊」（短边一半）按进度变成面板圆角，长大途中一直是圆滚滚的胶囊 / 椭圆。
-    // 近似：iOS 录屏里中途是胶囊；原生按什么插值圆角没拆出来
     val panR = if (liquid) {
         lerp(min(panel.width, panel.height) / 2f, px.panelRadius, clamped)
     } else {

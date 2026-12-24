@@ -19,9 +19,14 @@ import ui.feice.mochi.effect.content.MochiMarqueeText
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 单个传输、导出或同步任务。应用负责执行任务并更新 [progress]、[status] 和 [rate]。
- * [title] 过长时滚动一次。[progress] 为 null 表示总量未知，已知时取 0 到 1。
- * [rate] 由调用方提供带单位的文字。[action] 放置取消或重试等操作，按钮自行控制可用状态。
+ * 显示一个正在进行的任务，例如下载、导出或同步，包含名称、进度和操作按钮。
+ * 只需要一条进度时用 [MochiProgressBar]。任务本身由调用方执行并更新这些数据。
+ *
+ * @param title 任务名称，过长时会滚动显示一次。
+ * @param progress 完成的比例，范围 `0f` 到 `1f`。传 `null` 表示进度未知。
+ * @param status 当前状态，例如「正在下载」。
+ * @param rate 速度或剩余时间，由调用方加上单位。
+ * @param action 右侧的按钮，例如取消或重试。
  */
 @Composable
 public fun MochiTaskProgressCard(

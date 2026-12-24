@@ -40,39 +40,43 @@ import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.MochiSprings
 import ui.feice.mochi.anim.mochiReduceMotion
 
-/**
- * 动态多边形与连续圆角变形的默认弹簧配置。
- */
+/** 形状变形的默认动画。 */
 public object MochiShapeMorphDefaults {
-    /** 离散目标形状切换弹簧：与内容变换一致（300ms 干脆微回弹） */
+    /** 在两个形状之间变形的默认动画。 */
     public val Spring: FiniteAnimationSpec<Float> = MochiSprings.snappy(300)
 
-    /** 按下形状变形弹簧 */
+    /** 按下时变形的默认动画。 */
     public val PressDownSpring: FiniteAnimationSpec<Float> = MochiMotionTokens.PressDown
 
-    /** 松开形状恢复弹簧 */
+    /** 松手后恢复的默认动画。 */
     public val PressReleaseSpring: FiniteAnimationSpec<Float> = MochiMotionTokens.PressRelease
 
-    /** 选中态切换弹簧 */
+    /** 选中状态变化时的默认动画。 */
     public val SelectSpring: FiniteAnimationSpec<Float> = MochiMotionTokens.Control
 
-    /** 动态连续圆角半径过渡弹簧 */
+    /** 圆角大小变化的默认动画。 */
     public val CornerSpring: AnimationSpec<Dp> = spring(dampingRatio = 0.8f, stiffness = 380f)
 }
 
 /**
- * 两个 [MochiPolygon] 之间的特征对齐连续变形器。
+ * 在两个形状之间变形，由调用方控制进度。需要自动播放动画时用 [rememberMochiMorphShape]。
  *
- * 构造时复用有界 LRU 缓存中的底层拓扑配对结果；逐帧调用 [writePath] 时通过线程局部工作区原位遍历三次贝塞尔段，
- * 不分配临时列表或矩阵对象。当欠阻尼弹簧使进度短暂越出 `[0f, 1f]` 时，几何曲线插值钳制在 `[0f, 1f]` 内以防止控制点翻转自交，
- * 越界余量转化为围绕几何中心的柔和弹性缩放。
+ * @property start 进度为 `0f` 时的形状。
+ * @property end 进度为 `1f` 时的形状。
  */
 @Stable
 public class MochiShapeMorph(public val start: MochiPolygon, public val end: MochiPolygon) {
     private val morph: Morph = obtainCachedMorph(start.polygon, end.polygon)
 
     /**
-     * 将进度 [progress] 对应的插值轮廓缩放居中后写入 [path]（写入前自动 `rewind`）。
+     * 把某个进度的形状写入已有的 [path]，用于自己绘制。原有内容会被清除。
+     *
+     * @param progress 变形进度，`0f` 到 `1f`。略微超出时会放大或缩小，用来表现回弹。
+     * @param path 用来接收结果。
+     * @param size 目标大小，单位为像素。
+     * @param rotationDegrees 旋转角度。
+     * @param aspectFit 是否保持原本的宽高比。为 `false` 时拉伸填满。
+     * @param scaleFactor 缩放倍数。
      */
     public fun writePath(
         progress: Float,
@@ -97,7 +101,11 @@ public class MochiShapeMorph(public val start: MochiPolygon, public val end: Moc
     }
 
     /**
-     * 返回当前帧进度 [progress] 对应的按值比较 [Shape]，供 `Modifier.clip`、`Modifier.background` 或 `graphicsLayer` 使用。
+     * 返回某个进度的形状，可以传给 `Modifier.clip` 或 `Modifier.background`。
+     *
+     * @param progress 变形进度，`0f` 到 `1f`。
+     * @param rotationDegrees 旋转角度。
+     * @param aspectFit 是否保持原本的宽高比。为 `false` 时拉伸填满。
      */
     public fun shape(progress: Float, rotationDegrees: Float = 0f, aspectFit: Boolean = false): Shape {
         val clean = when {
@@ -171,10 +179,13 @@ private class MorphFrameShape(
 }
 
 /**
- * 观察 [target] 变化并在前后两个 [MochiPolygon] 之间原位弹簧变形。
+ * 返回会平滑变化的形状，[target] 改变时自动播放变形动画。
+ * 同时需要底色和内容的容器，用 [ui.feice.mochi.basic.MochiMorphBox]。
  *
- * 动画中途切回前一起点形状时直接反向驱动同一 `Morph` 并保留当前弹簧速度；
- * 中途切换至全新第三个形状时对当前插值轮廓采样衔接，不跳回旧起点。开启减弱动态效果时直接切换至目标轮廓。
+ * @param target 当前形状。
+ * @param spec 变形使用的动画。
+ * @param rotationDegrees 旋转角度。
+ * @param aspectFit 是否保持原本的宽高比。为 `false` 时拉伸填满。
  */
 @Composable
 public fun rememberMochiMorphShape(
@@ -193,7 +204,15 @@ public fun rememberMochiMorphShape(
 }
 
 /**
- * 根据按压态 [pressed] 与选中态 [selected] 在三个预设多边形之间自动切换并平滑变形（[pressed] 优先于 [selected]）。
+ * 返回会随按下和选中状态变化的形状。同时按下和选中时，使用按下的形状。
+ *
+ * @param pressed 是否按下。
+ * @param selected 是否选中。
+ * @param restShape 平时的形状。
+ * @param pressedShape 按下时的形状。
+ * @param selectedShape 选中时的形状。
+ * @param rotationDegrees 旋转角度。
+ * @param aspectFit 是否保持原本的宽高比。为 `false` 时拉伸填满。
  */
 @Composable
 public fun rememberMochiInteractivePolygonShape(
@@ -228,7 +247,10 @@ public fun rememberMochiInteractivePolygonShape(
 }
 
 /**
- * 对四角统一的 G2 连续曲率圆角半径执行平滑过渡动画；半径拉满至短边一半时自动闭合为连续胶囊。
+ * 返回圆角会平滑变化的矩形，适合卡片展开或按下时改变圆角。
+ *
+ * @param radius 当前圆角半径，改变时播放动画。
+ * @param spec 使用的动画。
  */
 @Composable
 public fun rememberMochiAnimatedCornerShape(radius: Dp, spec: AnimationSpec<Dp> = MochiShapeMorphDefaults.CornerSpring): Shape {
@@ -242,7 +264,13 @@ public fun rememberMochiAnimatedCornerShape(radius: Dp, spec: AnimationSpec<Dp> 
 }
 
 /**
- * 对四个角独立的 G2 连续曲率圆角半径执行平滑过渡动画，适用于连接按钮组在按压或选中时联动相邻角圆角。
+ * 返回四个角可以分别变化的矩形，适合相连的一组按钮。
+ *
+ * @param topLeft 左上角的半径。
+ * @param topRight 右上角的半径。
+ * @param bottomRight 右下角的半径。
+ * @param bottomLeft 左下角的半径。
+ * @param spec 使用的动画。
  */
 @Composable
 public fun rememberMochiAnimatedCornerShape(

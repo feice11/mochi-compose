@@ -46,22 +46,14 @@ import ui.feice.mochi.utils.drawFilteredLayer
 import ui.feice.mochi.utils.needsGlBlur
 
 /**
- * 给内容加模糊，模糊后的画面缓存成纹理：内容和模糊程度不变时，这一层怎么移动、缩放、淡化都不再重新模糊。
+ * 让内容变模糊。内容不变时，移动、缩放和淡化都不需要重新计算模糊，比直接在 `graphicsLayer` 里设置更流畅。
+ * 半径为 0 或设备不支持模糊时没有额外开销。
  *
- * 直接在 graphicsLayer 里设 renderEffect 时，系统渲染线程只在「内容、模糊效果、图层自己坐标里的裁剪范围」都没变时
- * 才复用上一帧的模糊结果；图层一移动、一缩放（或者屏幕上别处在局部刷新），裁剪范围就变了，每一帧都要重新模糊一遍。
- * 这里把模糊图层再画进一层离屏图层（四周留出模糊外溢的那圈），模糊只在离屏层重画时算一次，之后每帧只合成这张图。
+ * 改变位置、大小和透明度的 `graphicsLayer` 写在它前面。需要裁掉模糊的边缘时，把裁切也写在它前面。
  *
- * - 中小尺寸内容（文字、图标、角标、数位滚轮）保持全分辨率模糊，避免矢量字形在低倍率下微调坍缩发灰或放大产生网格块；
- *   仅大面积面板在大半径时降采样至 1/2 或 1/4，按扣除双线性插值柔化后的等效半径模糊再放大。
- * - 默认半径按 1.5 倍分档复用同一个模糊效果（见 [mochiCachedBlur]），过渡中每层只重新模糊 8 次左右；
- *   [radius] 在绘制阶段读，变了但落在同一档时不重画
- * - [continuous] = true：半径逐帧连续变化、不分档（内容原位模糊替换、图标变形、整页推进推出等）。
- * - 半径为 0（或者系统不支持模糊）时不建任何图层，和没加一样
- * - 位移、缩放、透明度、裁剪放在它外面的 graphicsLayer 里：`Modifier.graphicsLayer { alpha = … }.mochiBlur { … }`；
- *   想让模糊外溢的那圈也被裁掉，把裁剪放在它外面，想让外溢的软边留着，把裁剪放在它里面
- * - [overflow]：内容画出自己边界的距离（玻璃的外阴影，见 [ui.feice.mochi.effect.glass.mochiGlassOverflow]）。
- *   模糊图层按这一圈往外多录，模糊时外面的阴影不会被切成直角矩形；默认 0，只录内容自己的范围加 3σ 模糊留白
+ * @param continuous 半径是否会逐帧平滑变化。为 `false` 时按档位变化，性能更好。
+ * @param overflow 内容画出自身边界多远。内容带有阴影时需要设置，否则阴影会被切掉。
+ * @param radius 返回模糊半径，可以逐帧变化。
  */
 public fun Modifier.mochiBlur(continuous: Boolean = false, overflow: Dp = 0.dp, radius: () -> Dp): Modifier =
     mochiBlurLayer(continuous = continuous, overflow = overflow, alpha = null, radius = radius)
@@ -387,9 +379,11 @@ private fun blurDownsample(r: Float, width: Float, height: Float): Int {
 }
 
 /**
- * 给 [mochiBlur] 外面那层 graphicsLayer 设透明度：模糊生效时里面只有一张模糊后的图，透明度直接乘在这张图上
- * （Android 的 ModulateAlpha）。桌面端嵌套图层单独合成，避免模糊图仍然可见。
- * 模糊没生效时照常（半透明的内容不会互相透出来）。[blur] 传和 [mochiBlur] 同一个半径
+ * 给使用 [mochiBlur] 的内容设置透明度，在它外面的 `graphicsLayer` 里调用，避免模糊画面和原画面叠在一起。
+ *
+ * @param alpha 透明度，范围 `0f` 到 `1f`。
+ * @param blur 与 [mochiBlur] 相同的模糊半径。
+ * @param continuous 与 [mochiBlur] 相同的设置。
  */
 public fun GraphicsLayerScope.mochiBlurAlpha(alpha: Float, blur: Dp, continuous: Boolean = false) {
     this.alpha = alpha

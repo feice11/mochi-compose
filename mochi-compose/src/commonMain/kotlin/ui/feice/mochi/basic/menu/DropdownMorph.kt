@@ -19,7 +19,7 @@ import kotlin.math.sqrt
 import ui.feice.mochi.utils.lerp
 
 /*
- * 菜单从按钮长出来、收回按钮里的编排，照 FlClash（prism_ui 的 AnchoredPopupRoute）对 iOS 27 菜单的拟合：
+ * 菜单从按钮长出来、收回按钮里的编排，参考 FlClash（prism_ui 的 AnchoredPopupRoute）：
  * 打开是一根弹簧（stiffness 400、阻尼比 0.754）把一块圆形托盘从按钮中心胀成面板，高度从面板宽度收到自己的高度，
  * 中心往远离按钮的方向先凹一下；按钮缩成四分之一大的水滴沉进托盘，和托盘融成一块；圆角先是胶囊，
  * 70ms 后第二根弹簧（stiffness 324、阻尼比 0.75）收成面板圆角。内容跟着弹簧淡入，带 4dp 模糊和 70ms 时 1.9dp 的一下。

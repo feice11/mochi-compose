@@ -13,18 +13,21 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 
 /**
- * 同心圆角规范：容器里的元素和容器四周留了 inset 的间距时，元素的圆角 = 容器圆角 − inset，
- * 两条圆弧同心，转角处间距处处相等（iOS 26 的 concentric corners）。
- * - 胶囊套胶囊天然同心（高度差 = 2 × inset）
- * - 间距大于容器圆角时内圈退化成 minimum，不会变成负数或直角
- * 用法：容器用 MochiConcentricContainer(corner, padding) 包住内容，里面的元素用 MochiConcentric.shape() 取形状；
- * 多层嵌套时每一层都按自己的 padding 往里减。
+ * 让内外两层圆角的边缘保持等宽：里面的圆角半径等于外面的半径减去两者的间距。
+ *
+ * 外层用 [MochiConcentricContainer] 说明圆角和间距，里面的元素用 [shape] 取得合适的形状。可以逐层嵌套。
  */
 public object MochiConcentric {
     /** 默认最小圆角：间距太大时内圈也不会变成直角 */
     public val Minimum: Dp = 4.dp
 
-    /** 和外圈圆角 outer 同心、离外圈 inset 的内圈圆角 */
+    /**
+     * 计算里面一层的圆角半径。
+     *
+     * @param outer 外层的圆角半径。
+     * @param inset 两层之间的距离。
+     * @param minimum 结果不会小于这个值。
+     */
     public fun inner(outer: Dp, inset: Dp, minimum: Dp = Minimum): Dp = (outer - inset).coerceAtLeast(minimum)
 
     /** 当前容器里贴着内边距放的元素该用的圆角；不在 [MochiConcentricContainer] 里时是 null */
@@ -32,7 +35,12 @@ public object MochiConcentric {
         @Composable @ReadOnlyComposable
         get() = LocalMochiConcentricCorner.current
 
-    /** 当前容器里贴着内边距放的元素该用的形状（连续曲率圆角）；不在容器里时用 fallback 圆角 */
+    /**
+     * 返回当前容器里的元素应使用的形状。
+     *
+     * @param fallback 不在 [MochiConcentricContainer] 里时使用的圆角半径。
+     * @param extraInset 元素到容器内边缘的额外距离。
+     */
     @Composable
     @ReadOnlyComposable
     public fun shape(fallback: Dp = 16.dp, extraInset: Dp = 0.dp): Shape {
@@ -65,8 +73,17 @@ private fun cachedConcentricShape(radius: Dp): Shape {
 }
 
 /**
- * 同心容器：告诉里面的元素「外圈圆角是 corner、四周留了 padding」，
- * 里面用 [MochiConcentric.current] / [MochiConcentric.shape] 取到对齐的圆角。只提供数值，不改布局。
+ * 告诉里面的元素外层的圆角和间距，配合 [MochiConcentric.shape] 使用。不会改变布局，间距仍需自己添加。
+ *
+ * ```kotlin
+ * MochiConcentricContainer(corner = 26.dp, padding = 8.dp) {
+ *     Image(photo, null, Modifier.padding(8.dp).clip(MochiConcentric.shape()))
+ * }
+ * ```
+ *
+ * @param corner 外层的圆角半径。
+ * @param padding 外层边缘到内容的距离。
+ * @param content 容器内容。
  */
 @Composable
 public fun MochiConcentricContainer(corner: Dp, padding: Dp, content: @Composable () -> Unit) {

@@ -89,32 +89,37 @@ import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 
-/**
- * 快捷表情回应条中的单个回应项（对应 iOS Messages Tapback / Telegram 表情条）。
- *
- * @property id 稳定唯一标识
- * @property contentDescription 无障碍读屏描述（如「爱心」「赞同」）
- * @property selectedTint 选中态的主题强调色；为 [Color.Unspecified] 时采用 [MochiReactionBarColors] 的默认选中色
- * @property icon 图标内容插槽，参数 `selected` 指示当前项是否处于已选状态
- */
+/** [MochiReactionBar] 里的一个表情回应。 */
 @Immutable
 public class MochiReactionItem(
+    /** 回应的标识，不能重复。 */
     public val id: String,
+    /** 读屏念出的名称，例如「赞」。 */
     public val contentDescription: String,
+    /** 选中时的颜色。不指定时使用回应条的默认颜色。 */
     public val selectedTint: Color = Color.Unspecified,
+    /** 图标，参数表示是否选中。 */
     public val icon: @Composable (selected: Boolean) -> Unit,
 )
 
-/** [MochiReactionBar] 的配色令牌。 */
+/** [MochiReactionBar] 的颜色。 */
 @Immutable
 public data class MochiReactionBarColors(
+    /** 回应条底色。 */
     public val container: Color,
+    /** 未选中图标的颜色。 */
     public val content: Color,
+    /** 选中项的底色。 */
     public val selectedContainer: Color,
+    /** 选中图标的颜色。 */
     public val selectedContent: Color,
+    /** 「更多」按钮的底色。 */
     public val moreContainer: Color,
+    /** 「更多」按钮图标的颜色。 */
     public val moreContent: Color,
+    /** 回应条描边的颜色，默认不显示。 */
     public val border: Color,
+    /** 回应条阴影的颜色。 */
     public val shadow: Color,
 )
 
@@ -126,13 +131,13 @@ public object MochiReactionBarDefaults {
     /** 单个回应圆形热区直径 */
     public val ItemSize: Dp = 38.dp
 
-    /** 相邻回应项间距 */
+    /** 相邻回应之间的距离。 */
     public val ItemSpacing: Dp = 4.dp
 
-    /** 胶囊左右内边距 */
+    /** 回应条左右两侧的留白。 */
     public val HorizontalPadding: Dp = 6.dp
 
-    /** 构建适配当前主题深浅色的回应条配色 */
+    /** 创建回应条的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         container: Color = if (MochiTheme.colorScheme.isDark) {
@@ -171,10 +176,12 @@ public object MochiReactionBarDefaults {
 }
 
 /**
- * 快捷表情回应胶囊条（常用于 [MochiContextMenu] 的 `accessory` 插槽）。
+ * 一排快捷表情，用来回应消息或评论。通常放在 [MochiContextMenu] 的 `accessory` 里，长按消息时与菜单一起出现。
  *
- * 位于 [MochiContextMenu] 内时直接绑定菜单同一根物理弹簧时钟同步生长与收起，无异步定时器脱节；
- * 独立挂载在普通页面中时自动回退为错峰弹簧入场。
+ * @param items 可选的回应。
+ * @param onSelect 点击一个回应时调用，参数是它在 [items] 里的序号。
+ * @param selectedIndex 已经选中的序号。`-1` 表示还没有回应。
+ * @param onMoreClick 点击「更多」时调用。传 `null` 时不显示这个按钮。
  */
 @Composable
 public fun MochiReactionBar(

@@ -16,9 +16,15 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * 一套开/关动画。
- * - spatial：驱动形状（位置、尺寸、融球），允许过冲；它的「速度」还会驱动果冻形变
- * - effects：驱动内容显影（透明度 + 模糊 + 轻微放大），不该过冲
+ * 菜单打开和关闭时使用的一套动画参数。可以直接用现成的几种，也可以用 [springPreset] 或 [appleSpring] 创建。
+ *
+ * @property name 名称，用于在设置页里展示。
+ * @property openSpatial 打开时位置和大小的动画，允许略微冲过终点再回来。
+ * @property closeSpatial 关闭时位置和大小的动画。
+ * @property openEffects 打开时内容淡入的动画，不应冲过终点。
+ * @property closeEffects 关闭时内容淡出的动画。
+ * @property contentAt 展开到多少时内容开始出现，范围 `0f` 到 `1f`。
+ * @property stagger 菜单项依次出现的间隔。`0f` 表示同时出现。
  */
 @Immutable
 public data class MochiMotion(
@@ -35,10 +41,19 @@ public data class MochiMotion(
 
 /** 供菜单和弹出层使用的开合动画预设。 */
 public object MochiMotions {
-    /** SwiftUI 的 response（一个周期多少秒）→ 刚度：k = (2π / response)² */
+    /**
+     * 把响应时间换算成 Compose 弹簧动画的 `stiffness`。
+     *
+     * @param response 响应时间，单位为秒，越小越快。
+     */
     public fun stiffnessFor(response: Float): Float = (2f * PI.toFloat() / response).pow(2)
 
-    /** 用 SwiftUI 的说法写弹簧：response 秒 + dampingFraction */
+    /**
+     * 用响应时间创建弹簧动画，比直接设置 `stiffness` 更容易控制快慢。
+     *
+     * @param response 响应时间，单位为秒，越小越快。
+     * @param damping 回弹程度。`1f` 不回弹，越小回弹越明显。
+     */
     public fun responseSpring(response: Float, damping: Float): AnimationSpec<Float> =
         spring(dampingRatio = damping, stiffness = stiffnessFor(response), visibilityThreshold = 0.0005f)
 
@@ -46,8 +61,13 @@ public object MochiMotions {
         spring(dampingRatio = damping, stiffness = stiffness, visibilityThreshold = 0.0005f)
 
     /**
-     * 自定义弹簧。关闭默认用临界阻尼 + 1.6 倍刚度：收回去不回弹，
-     * 不然 progress 冲到 0 以下菜单会「翻面」。
+     * 用弹簧参数创建一套菜单动画。关闭动画会自动调得更快，并且不回弹。
+     *
+     * @param name 名称，用于在设置页里展示。
+     * @param damping 阻尼比。`1f` 不回弹，越小回弹越明显。
+     * @param stiffness 刚度。越大动画越快。
+     * @param effectsStiffness 内容淡入淡出的刚度。
+     * @param stagger 菜单项依次出现的间隔。`0f` 表示同时出现。
      */
     public fun springPreset(
         name: String,
@@ -64,11 +84,17 @@ public object MochiMotions {
         stagger = stagger,
     )
 
-    /** SwiftUI 的 Spring(duration:bounce:)：dampingRatio = 1 − bounce（bounce ≥ 0） */
+    /**
+     * 用时长和回弹程度创建一套菜单动画。习惯 SwiftUI 弹簧写法时用它，更细的调整用 [springPreset]。
+     *
+     * @param name 名称，用于在设置页里展示。
+     * @param duration 弹簧的时长，单位为秒。
+     * @param bounce 回弹程度。`0f` 不回弹，越大越明显。
+     */
     public fun appleSpring(name: String, duration: Float, bounce: Float): MochiMotion =
         springPreset(name, 1f - bounce, stiffnessFor(duration))
 
-    /** 纯色菜单默认使用的弹簧，参数按 iOS 26 菜单的开合估算。 */
+    /** 纯色菜单默认使用的动画，打开时有轻微回弹。 */
     public val Ios26: MochiMotion = MochiMotion(
         name = "iOS 26 菜单（估计）",
         openSpatial = responseSpring(0.40f, 0.80f),
@@ -77,13 +103,7 @@ public object MochiMotions {
         closeEffects = responseSpring(0.12f, 1f),
     )
 
-    /**
-     * iOS 27 的玻璃菜单（UIKit ContextMenu 的液态形变，AnimationKit MorphAnimationSettings 的原生值）：
-     * 展开时位置、宽高、内容同一组弹簧 dampingRatio 0.8、response 0.3；收起（liquidMorphShrink）宽高、位置、内容 0.9 / 0.3。
-     * 内容比形状晚 secondStepDelay = 0.3 × 0.1 = 0.03 秒，换成形状弹簧在 0.03 秒时走到的进度。
-     * blurInSpring / blurOutSpring 是透镜里内容的模糊和放大用的（见 DropdownOverlay 的 MenuLens），不管内容透明度。
-     * 开了玻璃的菜单默认用它（见 [ui.feice.mochi.theme.MochiMaterials.menuGlass]）
-     */
+    /** 玻璃菜单默认使用的动画，打开约 0.3 秒，内容比外形稍晚出现。 */
     public val Ios27Menu: MochiMotion = MochiMotion(
         name = "iOS 27 玻璃菜单",
         openSpatial = responseSpring(0.3f, 0.8f),
@@ -101,31 +121,31 @@ public object MochiMotions {
         return 1f - exp(-zw * t) * (cos(wd * t) + zw / wd * sin(wd * t))
     }
 
-    /** 按 SwiftUI smooth 换算，展开时无回弹。 */
+    /** 平稳展开，没有回弹。 */
     public val IosSmooth: MochiMotion = appleSpring("iOS smooth", 0.5f, 0f)
 
-    /** 按 SwiftUI snappy 换算，展开时轻微回弹。 */
+    /** 展开时轻微回弹。 */
     public val IosSnappy: MochiMotion = appleSpring("iOS snappy", 0.5f, 0.15f)
 
-    /** 按 SwiftUI bouncy 换算，展开时回弹幅度大于 [IosSnappy]。 */
+    /** 展开时明显回弹。 */
     public val IosBouncy: MochiMotion = appleSpring("iOS bouncy", 0.5f, 0.3f)
 
-    /** 采用 Material 3 Expressive 快速档的空间弹簧和显影弹簧。 */
+    /** Material 3 Expressive 的快速动画。 */
     public val ExpressiveFast: MochiMotion = springPreset("M3E 表现力（快）", 0.6f, 800f, effectsStiffness = 3800f, stagger = 0.05f)
 
-    /** 采用 Material 3 Expressive 默认档的空间弹簧。 */
+    /** Material 3 Expressive 的默认动画。 */
     public val ExpressiveDefault: MochiMotion = springPreset("M3E 表现力（默认）", 0.8f, 380f, stagger = 0.05f)
 
-    /** 采用 Material 3 Expressive 慢速档的空间弹簧和显影弹簧。 */
+    /** Material 3 Expressive 的慢速动画。 */
     public val ExpressiveSlow: MochiMotion = springPreset("M3E 表现力（慢）", 0.8f, 200f, effectsStiffness = 800f, stagger = 0.05f)
 
-    /** 采用 Material 3 标准空间弹簧，展开阻尼比为 0.9。 */
+    /** Material 3 的标准动画，几乎没有回弹。 */
     public val Standard: MochiMotion = springPreset("M3 标准", 0.9f, 700f, stagger = 0.04f)
 
-    /** 低阻尼弹簧，展开后有明显回弹。 */
+    /** 回弹很明显，像果冻一样晃动。 */
     public val Jelly: MochiMotion = springPreset("果冻", 0.45f, 300f)
 
-    /** 固定时长的 Material 3 Emphasized 缓动，展开 500 ms，收起 200 ms。 */
+    /** Material 3 的强调动画，时长固定，展开 500 毫秒，收起 200 毫秒。 */
     public val Emphasized: MochiMotion = MochiMotion(
         name = "M3 Emphasized 缓动",
         openSpatial = tween(500, easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)),

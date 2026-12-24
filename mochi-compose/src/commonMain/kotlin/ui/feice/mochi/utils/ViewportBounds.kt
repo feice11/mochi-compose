@@ -13,9 +13,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 
 /**
- * 可选的逻辑视口像素边界（相对于宿主窗口左上角）：当应用在宽屏或手机屏幕上按固定比例居中留黑边运行时，
- * 传入实际内容视口的 [IntRect]，使窗口级浮层（如 [ui.feice.mochi.basic.MochiSheet]、对话框遮罩与菜单裁剪）
- * 严格约束并对齐在该视口之内；默认 `null` 表示铺满整个宿主窗口。
+ * 应用只使用窗口的一部分时，设置实际显示区域，让面板、对话框和菜单留在里面。
+ * 单位为像素，从窗口左上角计算。默认为 `null`，表示使用整个窗口。
  */
 public val LocalMochiViewportBounds: ProvidableCompositionLocal<IntRect?> = staticCompositionLocalOf { null }
 

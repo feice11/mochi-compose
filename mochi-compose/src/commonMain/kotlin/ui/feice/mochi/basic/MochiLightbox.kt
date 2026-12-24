@@ -146,12 +146,16 @@ internal class LightboxMotion(initiallyOpen: Boolean) {
     }
 }
 
-/** 创建并记住 [MochiLightboxState] 实例。 */
+/** 创建并记住图片查看器的状态。缩略图和 [MochiLightbox] 使用同一个状态。 */
 @Composable
 public fun rememberMochiLightboxState(): MochiLightboxState = remember { MochiLightboxState() }
 
 /**
- * 登记 [MochiLightbox] 的缩略图来源位置与圆角，并在查看器接管期间隐藏原位缩略图防止毛玻璃重影。
+ * 标记一张可以放大查看的缩略图。打开 [MochiLightbox] 时，图片会从这里放大，关闭时缩回原处。
+ *
+ * @param state 与 [MochiLightbox] 相同的状态。
+ * @param key 图片的标识，打开时传给 [MochiLightboxState.open]。
+ * @param cornerRadius 缩略图的圆角半径，应与它实际的圆角一致。
  */
 @Composable
 public fun Modifier.mochiLightboxSource(state: MochiLightboxState, key: Any, cornerRadius: Dp = 16.dp): Modifier {
@@ -172,18 +176,27 @@ public fun Modifier.mochiLightboxSource(state: MochiLightboxState, key: Any, cor
 }
 
 /**
- * 拖拽归位模糊图片查看器：从源缩略图位置与圆角放大至全屏居中，背景毛玻璃与不透明度随单指拖拽距离连续消退，
- * 松手按位移或速度自然弹回居中或携带初速度无缝缩回原缩略图。支持双击局部放大与平移。
+ * 全屏查看图片，从缩略图位置放大打开。可以双击放大，也可以拖动图片关闭。
+ * 只想看清手指附近的局部时用 [MochiFocusLens]。
  *
- * @param state 查看器状态控制器
- * @param modifier 外层修饰符
- * @param backdrop 背景模糊来源
- * @param blurRadius 全屏毛玻璃高斯半径
- * @param targetAspectRatio 全屏居中展示的目标宽高比（宽 / 高）
- * @param colors 查看器遮罩与辅助栏配色
- * @param dragProgressOverride 可选外部归一化向下拖拽进度覆盖（`0f..1f`），用于精确帧采样测试
- * @param caption 底部可选图注插槽
- * @param content 媒体渲染插槽
+ * 放在页面最上层，并给每张缩略图加上 [mochiLightboxSource]。
+ *
+ * ```kotlin
+ * val lightbox = rememberMochiLightboxState()
+ * Image(
+ *     photo, null,
+ *     Modifier.mochiLightboxSource(lightbox, key = photo.id).clickable { lightbox.open(photo.id) },
+ * )
+ * MochiLightbox(lightbox) { key -> FullPhoto(key) }
+ * ```
+ *
+ * @param state 控制打开哪张图片。
+ * @param backdrop 背后需要模糊的内容，通常由外层页面自动提供。
+ * @param blurRadius 背景模糊程度。
+ * @param targetAspectRatio 全屏显示时图片的宽高比，应与图片一致。
+ * @param dragProgressOverride 用外部数值控制拖动进度，范围 `0f` 到 `1f`。传 `null` 时由手势控制。
+ * @param caption 底部的说明文字，参数是图片标识。
+ * @param content 根据标识显示图片。
  */
 @Composable
 public fun MochiLightbox(

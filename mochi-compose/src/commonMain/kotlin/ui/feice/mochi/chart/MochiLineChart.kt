@@ -31,27 +31,24 @@ import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 
 /**
- * 单系列折线图 / 曲线图（Swift Charts `LineMark` + 可选 `AreaMark` / `PointMark`）。
+ * 折线图，用来看数值随时间的变化，例如一周的体重。按住或横向拖动可以查看单个数值。
+ * 比较类别大小时用 [MochiBarChart]。
  *
- * 默认绘制折线；开启 [smooth] 后采用 Fritsch–Carlson 单调三次样条平滑插值，保证相邻极值点之间不产生过冲假峰谷。
- * 首次进入组合时自起点沿路径描出，数据更新时逐点弹簧过渡，长按或横向拖动可显示竖向规则线、数值气泡与交点高亮。
- *
- * @param points 按横轴顺序排列的数据点
- * @param modifier 修饰符；未指定固定高度时默认高 [MochiChartDefaults.Height]
- * @param color 线条、面积与点标记颜色，[Color.Unspecified] 时取 [MochiChartColors.palette] 首色
- * @param smooth 为 `true` 时使用单调三次样条平滑连接，`false` 为折线；运行时切换平滑形变
- * @param showArea 是否在折线与基线之间绘制克制的纵向渐变面积填充
- * @param showPoints 是否在每个数据点处绘制带底色描边隔离的圆点标记
- * @param includeZero 纵轴刻度是否强制包含 `0`；折线图默认 `false` 以聚焦数据波动区间
- * @param lineWidth 折线线宽
- * @param pointRadius 数据点圆点半径
- * @param yTickCount 纵轴期望网格线数量（实际按 1 / 2 / 5 × 10ⁿ 自动取整）
- * @param xLabelStride 横轴标签步长；`0` 表示按标签宽度自动稀疏化
- * @param valueFormatter 选择气泡与无障碍朗读的数值格式化函数
- * @param axisValueFormatter 纵轴刻度标签格式化函数，默认同 [valueFormatter]
- * @param colors 图表配色
- * @param behavior 选择手势、进场动画与触感配置
- * @param onSelectionChange 选中数据点下标变化回调（松手取消时传 `null`）
+ * @param points 数据，按横轴顺序排列。
+ * @param modifier 没有指定高度时使用 [MochiChartDefaults.Height]。
+ * @param color 线条颜色。不指定时使用配色里的第一种。
+ * @param smooth 是否用平滑曲线连接各点。为 `false` 时用直线。
+ * @param showArea 是否填充线条下方的区域。
+ * @param showPoints 是否在每个数据处画圆点。
+ * @param includeZero 纵轴是否必须包含 0。为 `false` 时只显示数据所在的范围，变化更明显。
+ * @param lineWidth 线条粗细。
+ * @param pointRadius 圆点半径。
+ * @param yTickCount 纵轴大约显示几条刻度线，实际数量会取整到易读的刻度。
+ * @param xLabelStride 横轴每隔几个数据显示一个标签。`0` 表示按空间自动决定。
+ * @param valueFormatter 选中数据和读屏使用的数值格式，例如加上单位。
+ * @param axisValueFormatter 纵轴刻度的数值格式，默认与 [valueFormatter] 相同。
+ * @param behavior 是否可以选中数据，以及动画和震动。
+ * @param onSelectionChange 选中的数据变化时调用，参数是序号。取消选中时为 `null`。
  */
 @Composable
 public fun MochiLineChart(
@@ -95,23 +92,22 @@ public fun MochiLineChart(
 }
 
 /**
- * 多系列折线图 / 曲线图。多个系列按下标对齐，横轴类别标签取自首个系列。
+ * 可以同时显示几条线的折线图，例如比较两个城市的气温。
  *
- * @param series 数据系列列表
- * @param modifier 修饰符；未指定固定高度时默认高 [MochiChartDefaults.Height]
- * @param smooth 为 `true` 时使用单调三次样条平滑连接，`false` 为折线；运行时切换平滑形变
- * @param showArea 是否在折线与基线之间绘制克制的纵向渐变面积填充
- * @param showPoints 是否在每个数据点处绘制带底色描边隔离的圆点标记
- * @param includeZero 纵轴刻度是否强制包含 `0`；折线图默认 `false` 以聚焦数据波动区间
- * @param lineWidth 折线线宽
- * @param pointRadius 数据点圆点半径
- * @param yTickCount 纵轴期望网格线数量（实际按 1 / 2 / 5 × 10ⁿ 自动取整）
- * @param xLabelStride 横轴标签步长；`0` 表示按标签宽度自动稀疏化
- * @param valueFormatter 选择气泡与无障碍朗读的数值格式化函数
- * @param axisValueFormatter 纵轴刻度标签格式化函数，默认同 [valueFormatter]
- * @param colors 图表配色
- * @param behavior 选择手势、进场动画与触感配置
- * @param onSelectionChange 选中数据点下标变化回调（松手取消时传 `null`）
+ * @param series 几组数据。各组按顺序对应，横轴标签取自第一组。
+ * @param modifier 没有指定高度时使用 [MochiChartDefaults.Height]。
+ * @param smooth 是否用平滑曲线连接各点。为 `false` 时用直线。
+ * @param showArea 是否填充线条下方的区域。
+ * @param showPoints 是否在每个数据处画圆点。
+ * @param includeZero 纵轴是否必须包含 0。为 `false` 时只显示数据所在的范围，变化更明显。
+ * @param lineWidth 线条粗细。
+ * @param pointRadius 圆点半径。
+ * @param yTickCount 纵轴大约显示几条刻度线，实际数量会取整到易读的刻度。
+ * @param xLabelStride 横轴每隔几个数据显示一个标签。`0` 表示按空间自动决定。
+ * @param valueFormatter 选中数据和读屏使用的数值格式，例如加上单位。
+ * @param axisValueFormatter 纵轴刻度的数值格式，默认与 [valueFormatter] 相同。
+ * @param behavior 是否可以选中数据，以及动画和震动。
+ * @param onSelectionChange 选中的数据变化时调用，参数是序号。取消选中时为 `null`。
  */
 @Composable
 public fun MochiLineChart(

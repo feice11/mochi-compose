@@ -15,15 +15,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.theme.MochiTheme
 
-/** 单条顶部横幅通知的数据快照。 */
+/** 正在显示的一条应用内通知。用 [MochiNotificationState.show] 创建，不需要自己构造。 */
 @Immutable
 public class MochiNotificationData internal constructor(
+    /** 标题。 */
     public val title: String,
+    /** 标题下方的副标题。 */
     public val subtitle: String?,
+    /** 正文。 */
     public val message: String?,
+    /** 右上角的时间文字，由调用方格式化。 */
     public val time: String?,
+    /** 左侧图标，通常是应用图标或头像。 */
     public val icon: (@Composable () -> Unit)?,
+    /** 多久后自动收起，单位为毫秒。 */
     public val durationMillis: Long,
+    /** 点击通知时执行的操作。 */
     public val onClick: (() -> Unit)?,
     internal val id: Long,
 )
@@ -39,15 +46,15 @@ public class MochiNotificationState internal constructor() {
         get() = current != null
 
     /**
-     * 显示顶部横幅通知；已有通知显示时原地替换内容与尺寸。
+     * 显示一条通知。已经有通知时会直接替换它。
      *
-     * @param title 首行主标题
-     * @param subtitle 第二行副标题
-     * @param message 正文说明（最多两行）
-     * @param time 首行右侧时间戳
-     * @param icon 左侧应用图标插槽（标准尺寸 [MochiNotificationDefaults.IconSize]）
-     * @param durationMillis 自动收起前的停留时长（毫秒），按住期间暂停计时
-     * @param onClick 点击横幅时执行的回调（执行后收起）；为 `null` 时点击仅收起
+     * @param title 标题。
+     * @param subtitle 标题下方的副标题。
+     * @param message 正文，最多显示两行。
+     * @param time 右上角的时间文字，由调用方格式化。
+     * @param icon 左侧图标，通常是应用图标或头像。
+     * @param durationMillis 多久后自动收起，单位为毫秒。按住时暂停计时。
+     * @param onClick 点击通知时执行的操作，随后通知会收起。传 `null` 时点击只收起通知。
      */
     public fun show(
         title: String,
@@ -76,7 +83,7 @@ public class MochiNotificationState internal constructor() {
     }
 }
 
-/** 创建并记住 [MochiNotificationState] 实例。 */
+/** 创建并记住应用内通知的状态，传给 [MochiNotificationHost]。 */
 @Composable
 public fun rememberMochiNotificationState(): MochiNotificationState = remember { MochiNotificationState() }
 
@@ -94,7 +101,7 @@ public data class MochiNotificationColors(val container: Color, val title: Color
 
 /** 顶部横幅通知默认几何尺寸与配色。 */
 public object MochiNotificationDefaults {
-    /** 横幅最大宽度 */
+    /** 通知的最大宽度。 */
     public val MaxWidth: Dp = 400.dp
 
     /** 横幅距屏幕左右边缘留白 */
@@ -103,13 +110,13 @@ public object MochiNotificationDefaults {
     /** 横幅稳态距状态栏下沿留白 */
     public val TopMargin: Dp = 8.dp
 
-    /** 横幅连续曲率圆角半径 */
+    /** 通知的圆角半径。 */
     public val CornerRadius: Dp = 24.dp
 
     /** 左侧应用图标标准边长 */
     public val IconSize: Dp = 38.dp
 
-    /** 解析当前主题下的横幅通知配色。 */
+    /** 创建应用内通知的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else surfaceContainerLowest },

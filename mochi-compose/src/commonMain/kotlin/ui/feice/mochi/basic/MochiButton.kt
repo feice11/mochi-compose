@@ -63,13 +63,26 @@ private fun hostButtonDefaults(
 }
 
 /**
- * 按钮：按下轻微放大，从手指处亮起高光（光心带阻尼地跟手），并朝手指方向偏一点、略微拉长（跟手形变）；
- * 手指拖出按钮太远松手不算点击；松手带一点回弹恢复。
+ * 带文字的按钮，用来执行一个需要说清楚的操作，例如「保存音轨」。
+ * 图形含义通用的操作（关闭、分享、添加）用 [MochiIconButton]，顶栏里用 [MochiBarButton]。
  *
- * 放在 [MochiButtonGroup] 里时，按下的按钮放大后和旁边靠得近的按钮像水滴一样用融球颈连起来，旁边的按钮也被吸过去一点。
+ * 按下时轻微放大并跟着手指偏移。手指拖出按钮较远再松开不算点击。
+ * 放进 [MochiButtonGroup] 时，按下的按钮会和相邻按钮连在一起。
  *
- * @param cornerRadius 圆角；null = 胶囊
- * @param minHeight 最小高度；顶栏里用 [MochiBarButton]（44dp）
+ * ```kotlin
+ * MochiButton(onClick = { save() }) {
+ *     Text("保存音轨")
+ * }
+ * ```
+ *
+ * @param onClick 手指在按钮范围内松开时调用。
+ * @param style 决定按钮的强调程度和默认配色。一页里最重要的操作用 [MochiButtonStyle.Filled]。
+ * @param colors 默认按 [style] 取主题颜色。
+ * @param cornerRadius 圆角半径。传 `null` 时两端是半圆。
+ * @param contentPadding 文字到按钮边缘的距离。
+ * @param minHeight 最小高度。内容更高时按钮随之变高。
+ * @param behavior 按压时放大、偏移和高光的程度。
+ * @param content 按钮里的内容，横向排列并居中。
  */
 @Composable
 public fun MochiButton(
@@ -167,7 +180,20 @@ internal fun MochiButtonImpl(
     }
 }
 
-/** 图标按钮：圆形（或给 cornerRadius 的圆角方形），默认 48dp */
+/**
+ * 只有图标的按钮，适合关闭、分享、添加这类看图就懂的操作。
+ * 需要用文字说明后果时用 [MochiButton]，页面上最重要的那个操作用 [MochiHeroIconButton]，顶栏里用 [MochiBarIconButton]。
+ *
+ * 图标没有文字，记得给它设置 `contentDescription`，读屏才能念出按钮的用途。
+ *
+ * @param onClick 手指在按钮范围内松开时调用。
+ * @param style 决定按钮的强调程度和默认配色。
+ * @param colors 默认按 [style] 取主题颜色。
+ * @param cornerRadius 圆角半径。传 `null` 时是圆形。
+ * @param size 按钮的边长，图标大小由 [content] 自己决定。
+ * @param behavior 按压时放大、偏移和高光的程度。
+ * @param content 按钮里的图标，居中显示。
+ */
 @Composable
 public fun MochiIconButton(
     onClick: () -> Unit,
@@ -203,9 +229,16 @@ public fun MochiIconButton(
 }
 
 /**
- * 页面单一主操作大圆纯图标按钮（如媒体播放/暂停、录音启停、计时开始、快门）：
- * 默认 64dp（[MochiButtonDefaults.IconSizeLarge]）正圆、实色填充（[MochiButtonStyle.Filled]）与 [MochiButtonDefaults.heroBehavior] 手感。
- * 全屏沉浸式舞台可传 `size = MochiButtonDefaults.IconSizeHero`（72dp）；若需悬浮在滚动内容上方并实时折射背景，请使用 [MochiFloatingActionButton]。
+ * 页面主操作用的大号圆形图标按钮，例如播放、开始录音、快门。一页只放一个，旁边的次要操作用较小的 [MochiIconButton]。
+ *
+ * 按钮跟随页面布局。需要悬浮在滚动内容上方时用 [MochiFloatingActionButton]。
+ *
+ * @param onClick 手指在按钮范围内松开时调用。
+ * @param style 决定按钮的强调程度和默认配色。
+ * @param colors 默认按 [style] 取主题颜色。
+ * @param size 按钮直径，默认 64dp。全屏播放器这类页面可以传 [MochiButtonDefaults.IconSizeHero]。
+ * @param behavior 按压时放大、偏移和高光的程度。
+ * @param content 按钮里的图标，需要自己设置 `contentDescription`。
  */
 @Composable
 public fun MochiHeroIconButton(
@@ -232,9 +265,21 @@ public fun MochiHeroIconButton(
 }
 
 /**
- * 按钮组：里面的 [MochiButton] / [MochiIconButton] 的底色由组统一画。按下的按钮放大后，
- * 和间距小于 [MochiButtonGroupBehavior.reach] 的邻居用融球颈连起来（像 iOS 26 工具栏里挨着的按钮），邻居也朝它靠过去一点。
- * 组里的按钮建议用不透明底色（填充 / 色调）。
+ * 把作用于同一对象的几个按钮排成一排，例如撤销和重做、加粗和斜体。
+ * 按下其中一个时，它会放大并与靠得近的按钮连在一起。互不相关的操作分开摆放，不要放进同一组。
+ *
+ * 组内直接放 [MochiButton] 或 [MochiIconButton]，底色由按钮组统一绘制，所以建议使用不透明的按钮样式。
+ *
+ * ```kotlin
+ * MochiButtonGroup {
+ *     MochiIconButton(onClick = { undo() }) { UndoIcon() }
+ *     MochiIconButton(onClick = { redo() }) { RedoIcon() }
+ * }
+ * ```
+ *
+ * @param spacing 按钮之间的距离。超过 [MochiButtonGroupBehavior.reach] 后按钮不再相连。
+ * @param behavior 按下时放大多少、多远以内的按钮会相连。
+ * @param content 横向排列的按钮。
  */
 @Composable
 public fun MochiButtonGroup(

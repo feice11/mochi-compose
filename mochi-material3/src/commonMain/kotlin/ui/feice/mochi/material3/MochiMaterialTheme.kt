@@ -21,8 +21,9 @@ private val SolidMaterials = MochiMaterials(scrollEdge = null)
 private val ControlShadows = MochiShadows()
 
 /**
- * 将当前 Material 3 主题的配色复制为 Mochi 配色。按颜色角色逐项读取，保留局部覆盖。
- * [dark] 默认比较表面色与文字色的亮度，传入值只改变明暗标记。
+ * 把当前 Material 3 主题的配色转换成 Mochi 配色。使用 [MochiMaterialTheme] 时会自动转换。
+ *
+ * @param dark 当前是否为深色，默认根据背景和文字的明暗判断。
  */
 @Composable
 public fun materialMochiColorScheme(dark: Boolean = MaterialTheme.colorScheme.isDarkScheme): MochiColorScheme {
@@ -31,9 +32,18 @@ public fun materialMochiColorScheme(dark: Boolean = MaterialTheme.colorScheme.is
 }
 
 /**
- * 在当前 Material 3 主题内使用 Mochi。可只包一个控件，也可包一个页面。
- * [dark] 默认按表面与文字的相对亮度判断。自定义配色可传宿主自己的深色状态。
- * [useMochiControls] 开启 Mochi 控件交互和阴影。玻璃材质单独由 [materials] 控制。
+ * 在 Material 3 应用里使用 Mochi 组件，自动沿用当前的颜色、文字和圆角。可以只包住一个控件，也可以包住整个页面。
+ *
+ * ```kotlin
+ * MaterialTheme {
+ *     MochiMaterialTheme { MochiSwitch(checked, { checked = it }) }
+ * }
+ * ```
+ *
+ * @param dark 当前是否为深色，默认根据背景和文字的明暗判断。
+ * @param materials 栏、菜单和面板使用玻璃还是纯色，默认为纯色。
+ * @param useMochiControls 是否使用 Mochi 的控件外观、动画和阴影。为 `false` 时部分控件使用 Material 3 的样式。
+ * @param content 使用 Mochi 组件的界面。
  */
 @Composable
 public fun MochiMaterialTheme(

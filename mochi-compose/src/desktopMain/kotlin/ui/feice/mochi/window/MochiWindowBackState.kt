@@ -74,7 +74,11 @@ public class MochiWindowBackState internal constructor(private val fallbackOnBac
 }
 
 /**
- * 记住并绑定当前窗口的 [MochiWindowBackState]。
+ * 创建并记住窗口的返回操作，支持鼠标侧键和 `Alt+←`。[MochiDesktopWindow] 已经自带。
+ *
+ * @param enabled 是否启用。
+ * @param window 接收鼠标和键盘事件的窗口。
+ * @param fallbackOnBack 没有页面处理返回时调用，返回 `true` 表示已经处理。
  */
 @Composable
 public fun rememberMochiWindowBackState(

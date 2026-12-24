@@ -105,7 +105,12 @@ internal fun DrawScope.drawG2RoundRect(
     drawPath(scratch, color, alpha = alpha)
 }
 
-/** 旧 API：连续曲率圆角。新代码请用 MochiTheme.shapes 或 MochiRoundedRectangle */
+/**
+ * 旧的圆角矩形写法，新代码用 [MochiRoundedRectangle]。
+ *
+ * @param radius 圆角半径。
+ * @param smoothing 圆角的平滑程度。
+ */
 @Deprecated(
     "用 MochiTheme.shapes 或 MochiRoundedRectangle",
     ReplaceWith("MochiRoundedRectangle(radius)", "ui.feice.mochi.shape.MochiRoundedRectangle"),

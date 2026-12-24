@@ -31,13 +31,16 @@ import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 环形进度（iOS 的下载圈、圆形仪表）：
- * - [progress] 给值：圆头弧从顶上顺时针长到对应位置，值变化用弹簧过渡（App Store 下载圈，中间可以放停止方块）
- * - [progress] = null：不确定进度，一段弧绕圈转（App Store「等待中」那种）
- * - 轨道默认是进度色的 30%
- * - [sweep] < 360：开口的仪表（iOS 的 Gauge），开口朝下，轨道和进度都在这段弧里
+ * 环形进度，适合下载、上传等能显示进度的小控件，中间可以放停止按钮或百分比。
+ * 横向空间充足时用 [MochiProgressBar]，表示温度、湿度等数值时用 [MochiGauge]。
  *
- * @param content 圈中间的内容（停止方块、数值）
+ * @param progress 完成的比例，范围 `0f` 到 `1f`。传 `null` 表示进度未知，圆弧会持续转动。
+ * @param size 圆环直径。
+ * @param strokeWidth 圆环粗细。
+ * @param color 已完成部分的颜色。
+ * @param trackColor 未完成部分的颜色。
+ * @param sweep 圆环的总角度。小于 `360f` 时底部留出开口。
+ * @param content 圆环中间的内容。
  */
 @Composable
 public fun MochiProgressRing(

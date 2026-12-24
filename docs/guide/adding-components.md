@@ -27,7 +27,7 @@ API conventions (aligned with miuix):
 - **Parameter order**: Required parameters (state and callbacks first) → `modifier: Modifier = Modifier` → `enabled: Boolean = true` → visual and behavioral parameters (`colors`, `behavior`, etc., defaulting to `MochiXxxDefaults`) → trailing `@Composable` content slot.
 - **Theme tokens**: Mark color factory functions `@Composable` and cache with `remember`, reading defaults exclusively from `MochiTheme.colorScheme` (and `LocalMochiControlPalette` where applicable); use `MochiTheme.textStyles` for typography and `MochiTheme.shapes`, `MochiRoundedRectangle`, or `MochiCapsule` for shapes (G2 continuous-curvature corners via `MochiContinuity`).
 - **Immutable collections**: Use `kotlinx.collections.immutable.ImmutableList` for collection parameters in public APIs.
-- **Explicit API mode**: Every library module compiles with Kotlin Explicit API mode enabled; declare `public` visibility, explicit return types, and KDoc on all public declarations.
+- **Explicit API mode**: Every library module compiles with Kotlin Explicit API mode enabled; declare `public` visibility, explicit return types, and KDoc on all public declarations, following [KDoc in CONTRIBUTING](../../CONTRIBUTING.md#kdoc).
 
 ## 3. Motion tokens, touch rhythm, and shared effects
 

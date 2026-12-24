@@ -50,51 +50,61 @@ import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * [MochiComposerBar] 的颜色配置。
+ * [MochiComposerBar] 的颜色。
  *
- * @param platterContainer 纯色模式下中心自动增高输入胶囊的底色（开启玻璃且存在有效背景源时改由液态玻璃渲染）
- * @param buttonContainer 纯色模式下左侧展开圆钮的底色
- * @param buttonContent 左侧展开圆钮图标前景色
- * @param text 输入框正文文字颜色
- * @param placeholder 输入框占位提示文字颜色
- * @param cursor 光标与文本选区主色
- * @param sendContainer 可发送状态下右侧发送圆钮的强调底色
- * @param sendContent 可发送状态下右侧发送圆钮箭头颜色
- * @param disabledSendContainer 未提供次要动作且不可发送时的发送圆钮底色
- * @param disabledSendContent 未提供次要动作且不可发送时的发送圆钮箭头颜色
- * @param bannerContainer 输入胶囊顶部引用回复横幅的内嵌底色
- * @param divider 输入胶囊内部区域细分隔线与纯色描边颜色
- * @param glow 纯色按钮按压时的指尖柔光颜色
+ * @property platterContainer 输入框的底色，使用玻璃外观时无效。
+ * @property buttonContainer 左侧按钮的底色，使用玻璃外观时无效。
+ * @property buttonContent 左侧按钮图标的颜色。
+ * @property text 输入文字的颜色。
+ * @property placeholder 提示文字的颜色。
+ * @property cursor 光标的颜色。
+ * @property sendContainer 可以发送时，发送按钮的底色。
+ * @property sendContent 可以发送时，发送按钮图标的颜色。
+ * @property disabledSendContainer 不能发送时，发送按钮的底色。
+ * @property disabledSendContent 不能发送时，发送按钮图标的颜色。
+ * @property bannerContainer 引用回复区域的底色。
+ * @property divider 输入框内分隔线的颜色。
+ * @property glow 按下时亮光的颜色。
  */
 @Immutable
 public data class MochiComposerBarColors(
+    /** 输入框的底色。 */
     public val platterContainer: Color,
+    /** 两侧按钮的底色。 */
     public val buttonContainer: Color,
+    /** 两侧按钮图标的颜色。 */
     public val buttonContent: Color,
+    /** 输入文字的颜色。 */
     public val text: Color,
+    /** 提示文字的颜色。 */
     public val placeholder: Color,
+    /** 光标的颜色。 */
     public val cursor: Color,
+    /** 发送按钮的底色。 */
     public val sendContainer: Color,
+    /** 发送图标的颜色。 */
     public val sendContent: Color,
+    /** 不能发送时按钮的底色。 */
     public val disabledSendContainer: Color,
+    /** 不能发送时图标的颜色。 */
     public val disabledSendContent: Color,
+    /** 引用条的底色。 */
     public val bannerContainer: Color,
+    /** 引用条与输入框之间分隔线的颜色。 */
     public val divider: Color,
+    /** 按下时高光的颜色。 */
     public val glow: Color,
 )
 
 /** [MochiComposerBar] 的默认几何尺寸与主题配色令牌。 */
 public object MochiComposerBarDefaults {
-    /** 左右两侧圆形功能按钮直径（与单行 `42.dp` 输入胶囊保留 `2.dp` 光学基线对齐） */
+    /** 左右两侧圆形按钮的直径。 */
     public val ButtonSize: Dp = 38.dp
 
     /** 中心输入容器单行最小高度 */
     public val PlatterMinHeight: Dp = 42.dp
 
-    /**
-     * 中心输入容器的连续曲率圆角半径（等于 [PlatterMinHeight] 的一半）：
-     * 单行时呈现为标准胶囊，随多行文本、引用横幅或附件行增高时保持同心连续圆角矩形。
-     */
+    /** 输入框的圆角半径。单行时为胶囊形，多行时为圆角矩形。 */
     public val PlatterCornerRadius: Dp = 21.dp
 
     /** 输入胶囊内嵌引用横幅的同心内缩距离 */
@@ -109,7 +119,7 @@ public object MochiComposerBarDefaults {
     /** 左侧按钮、输入胶囊与右侧动作按钮之间的水平间距 */
     public val ItemSpacing: Dp = 8.dp
 
-    /** 解析当前 [MochiTheme] 下的信息输入坞默认配色。 */
+    /** 创建输入栏的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         platterContainer: Color = MochiButtonDefaults.barColors().container,
@@ -159,17 +169,12 @@ public object MochiComposerBarDefaults {
 }
 
 /**
- * [MochiComposerBar] 两侧槽位（`leadingButton` / `secondaryAction`）专用的圆形图标按钮：
- * 主题启用栏级或控件液态玻璃且存在有效 [backdrop] 时直接通过 [MochiGlassSurface] 实时折射下方对话流，
- * 与左侧默认展开圆钮及中心输入胶囊共享同一光学玻璃材质；纯色模式下自动回退为标准实心按钮与按压柔光。
+ * 与 [MochiComposerBar] 默认按钮外观一致的圆形图标按钮，用于自定义 `leadingButton` 或 `secondaryAction`。
  *
- * @param onClick 点击回调
- * @param modifier 外部修饰符
- * @param enabled 是否可点击
- * @param size 圆钮直径，默认 [MochiComposerBarDefaults.ButtonSize]（`38.dp`）
- * @param backdrop 液态玻璃采样背景源，默认读取 [LocalMochiBackdrop]
- * @param colors 纯色回退时使用的输入坞配色
- * @param content 居中渲染的图标内容（内部已注入适配玻璃或纯色对比度的 [LocalContentColor]）
+ * @param onClick 点击时调用。
+ * @param size 按钮直径。
+ * @param backdrop 玻璃外观使用的背景内容，通常由外层页面自动提供。
+ * @param content 图标，需要自己设置 `contentDescription`。
  */
 @Suppress("ktlint:compose:content-slot-reused")
 @Composable

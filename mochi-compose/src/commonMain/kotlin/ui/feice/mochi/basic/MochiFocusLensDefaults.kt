@@ -14,20 +14,25 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 光学散焦放大镜与焦点镜头的配色配置。
+ * [MochiFocusLens] 的颜色。
  *
- * @property lensBackgroundColor 镜头内部衬底色，避免半透明子内容透出后方散焦层
- * @property innerRimColor 镜头内圈菲涅尔高光色
- * @property outerRimColor 镜头外圈轮廓分隔色
- * @property scrimColor 模糊激活时外圈叠加的轻微氛围遮罩色
- * @property fallbackScrimColor 背景模糊不可用时的外圈压暗色
+ * @property lensBackgroundColor 镜头里内容的底色，避免透明内容透出后面的画面。
+ * @property innerRimColor 镜头内侧边缘的颜色。
+ * @property outerRimColor 镜头外侧边缘的颜色。
+ * @property scrimColor 镜头以外区域叠加的颜色。
+ * @property fallbackScrimColor 设备不支持模糊时，镜头以外区域叠加的颜色。
  */
 @Immutable
 public data class MochiFocusLensColors(
+    /** 放大镜的底色，内容有透明部分时可以看到。 */
     public val lensBackgroundColor: Color,
+    /** 放大镜内圈边缘的颜色。 */
     public val innerRimColor: Color,
+    /** 放大镜外圈边缘的颜色。 */
     public val outerRimColor: Color,
+    /** 周围内容上遮罩的颜色。 */
     public val scrimColor: Color,
+    /** 设备不支持模糊时，周围内容上遮罩的颜色。 */
     public val fallbackScrimColor: Color,
 )
 
@@ -39,7 +44,7 @@ public object MochiFocusLensDefaults {
     /** 默认镜头圆角半径（半边长即为正圆）。 */
     public val CornerRadius: Dp = 68.dp
 
-    /** 镜头内部放大倍率。 */
+    /** 默认放大倍数。 */
     public const val Magnification: Float = 1.65f
 
     /** 镜头外圈散焦模糊半径。 */
@@ -48,7 +53,7 @@ public object MochiFocusLensDefaults {
     /** 按住激活模式下镜头中心相对指尖向上的避让距离。 */
     public val FingerOffset: Dp = 52.dp
 
-    /** 解析当前主题下的焦点镜头配色。 */
+    /** 创建放大镜的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         lensBackgroundColor: Color = MochiDefaults.solidGroupedContainer(),

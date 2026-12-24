@@ -45,16 +45,10 @@ import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.stringResource
 
 /**
- * 顶栏左上角的返回按钮（iOS 26 的圆形返回）：44dp 圆 + 描边「‹」，点了返回上一页（带转场）。
- * 给了 [history] 时，长按会像 iOS 一样弹出返回历史：列出栈里更早的页面（最近的在上），点一项直接回到那一页。
- * 历史菜单就是 [MochiIconDropdown]（包裹式：按钮整个长成面板），和下拉菜单演示页是同一套完整效果：
- * 融球、果冻、按压发光、按住滑选、滑过轻震、滑出面板被橡皮筋拉住。
+ * 顶栏左侧的返回按钮，点击返回上一页。没有上一页时，按系统返回键处理，例如关闭当前界面。
  *
- * 不在 [MochiNavHost] 里（独立的 Activity、自己管页面的旧代码），或者已经在导航栈的第一页时，点了等于按系统返回键：
- * 交给 Activity 的 OnBackPressedDispatcher，由外面登记的返回处理（关面板、退出 Activity）接着处理，按钮不会点了没反应。
- *
- * @param history 把路由映射成菜单里显示的标题；null = 不支持长按
- * @param onClick 默认先退 MochiNavigator 的上一页，退不了再按系统返回处理
+ * @param history 把路由转换成页面名称。设置后，长按按钮可以选择返回到更早的页面。
+ * @param onClick 点击时执行的操作。传 `null` 时返回上一页。
  */
 @Composable
 public fun MochiBackButton(

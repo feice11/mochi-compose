@@ -27,23 +27,26 @@ import kotlinx.collections.immutable.ImmutableList
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
-/** 头像的默认值 */
+/** 头像的默认尺寸和颜色。 */
 public object MochiAvatarDefaults {
-    /** 默认直径 */
+    /** 头像的默认直径。 */
     public val Size: Dp = 40.dp
 
     /** 头像组里相邻头像重叠的比例 */
     public const val Overlap: Float = 0.3f
 
-    /** 框式头像：外框和头像之间的缝（iOS 26 账户按钮：头像放在圆形按钮里，四周留一圈） */
+    /** 带外框的头像中，头像到外框边缘的距离。 */
     public val FrameInset: Dp = 3.dp
 
-    /** iOS 通讯录的默认头像：灰色渐变 */
+    /** 没有照片时文字头像的灰色渐变底色。 */
     public val Gradient: Brush = Brush.verticalGradient(listOf(Color(0xFFA5ABB6), Color(0xFF858A94)))
 }
 
 /**
- * 头像：圆形，里面放图片等任意内容（[content] 已经裁成圆）。
+ * 圆形头像，[content] 会被裁成圆形，通常放一张图片。
+ * 没有照片、只显示姓名首字时，用带 `initials` 参数的重载。需要点击时用 [MochiAvatarButton]。
+ *
+ * @param size 头像直径。
  */
 @Composable
 public fun MochiAvatar(modifier: Modifier = Modifier, size: Dp = MochiAvatarDefaults.Size, content: @Composable BoxScope.() -> Unit) {
@@ -51,10 +54,12 @@ public fun MochiAvatar(modifier: Modifier = Modifier, size: Dp = MochiAvatarDefa
 }
 
 /**
- * 框式头像按钮（iOS 26 的账户按钮）：外面是和顶栏按钮同一套的圆形按钮，头像同心地放在里面，四周留 [inset] 一圈。
- * 按下时整个按钮从手指处发光、轻轻形变，和其他按钮一致。所有可点的头像都用它，不要自己画圈。
+ * 可以点击的头像，带一圈外框，常放在顶栏右侧作为账户入口。
  *
- * @param content 头像内容（图片、文字头像等），已经裁成圆
+ * @param onClick 点击时调用。
+ * @param size 外框的直径，默认与顶栏按钮相同。
+ * @param inset 头像到外框边缘的距离。
+ * @param content 头像内容，会被裁成圆形。
  */
 @Composable
 public fun MochiAvatarButton(
@@ -72,7 +77,12 @@ public fun MochiAvatarButton(
 }
 
 /**
- * 不可点的框式头像（列表行首、资料卡）：和 [MochiAvatarButton] 同一个样子，外框用填充色。
+ * 带一圈外框但不能点击的头像，用于列表行首或资料卡。需要点击时用 [MochiAvatarButton]。
+ *
+ * @param size 外框的直径。
+ * @param inset 头像到外框边缘的距离。
+ * @param frameColor 外框的颜色。
+ * @param content 头像内容，会被裁成圆形。
  */
 @Composable
 public fun MochiFramedAvatar(
@@ -88,9 +98,12 @@ public fun MochiFramedAvatar(
 }
 
 /**
- * 文字头像（iOS 通讯录没有照片时的样子）：灰色渐变底，白色首字母。
+ * 用文字代替照片的头像，例如联系人没有设置头像时。
  *
- * @param initials 显示的字（一般取姓名的一两个字）
+ * @param initials 显示的文字，一般取姓名的一两个字。
+ * @param size 头像直径，文字大小随之变化。
+ * @param background 底色。
+ * @param contentColor 文字颜色。
  */
 @Composable
 public fun MochiAvatar(
@@ -116,10 +129,12 @@ public fun MochiAvatar(
 }
 
 /**
- * 头像组（多人协作、群聊的那串头像）：头像从左到右互相压住一截（后面的在下面），每个头像外面描一圈底色，
- * 超过 [max] 个时最后一个位置显示「+N」。
+ * 把几个文字头像叠成一排，用来表示参与的人，例如群聊或协作文档的成员。
  *
- * @param borderColor 描边颜色，应等于头像组所在的底色
+ * @param initials 每个头像显示的文字，按从左到右的顺序。
+ * @param size 单个头像的直径。
+ * @param max 最多显示几个。超出时最后一个位置显示「+N」。
+ * @param borderColor 头像之间的分隔颜色，应与所在背景的颜色相同。
  */
 @Composable
 public fun MochiAvatarGroup(

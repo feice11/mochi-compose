@@ -23,8 +23,13 @@ import ui.feice.mochi.shape.mochiConcentricOutline
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 右下角的具名状态胶囊（如置顶）：图标 + 文字，默认放入 [MochiListRow] 的 status，与副标题底部对齐。
- * 这是只读状态，不是操作按钮；仅未读使用小圆点。图标限制在 14dp，使用传入的前景色。
+ * 列表行里的状态标签，例如「置顶」。放在 [MochiListRow] 的 `status` 里。
+ * 只显示状态，不能点击。未读数量用 [MochiBadge]。
+ *
+ * @param text 状态文字。
+ * @param icon 文字前的小图标，参数是应使用的颜色。
+ * @param containerColor 底色。
+ * @param contentColor 文字和图标的颜色。
  */
 @Composable
 public fun MochiListStatusChip(

@@ -27,15 +27,22 @@ import ui.feice.mochi.theme.MochiTheme
  */
 @Immutable
 public class MochiCardStackColors(
+    /** 卡片底色。 */
     public val containerColor: Color,
+    /** 卡片内容的默认颜色。 */
     public val contentColor: Color,
+    /** 收起时后面几张卡片的底色。 */
     public val backContainerColor: Color,
+    /** 展开后标题的颜色。 */
     public val headerTitleColor: Color,
+    /** 收起按钮的底色。 */
     public val collapseContainerColor: Color,
+    /** 收起按钮的文字颜色。 */
     public val collapseContentColor: Color,
+    /** 按下卡片时高光的颜色。 */
     public val glowColor: Color,
 ) {
-    /** 复制一份配色并按需替换指定颜色角色。 */
+    /** 复制一份配色，只替换传入的几项。 */
     public fun copy(
         containerColor: Color = this.containerColor,
         contentColor: Color = this.contentColor,
@@ -78,22 +85,18 @@ public class MochiCardStackColors(
     }
 }
 
-/**
- * [MochiCardStack] 的几何常量、交互阈值与默认配色工厂。
- *
- * 折叠态叠层缩放、不透明度递减与底部露边数值为对齐 iOS 26 锁屏及通知中心堆叠视觉比例的近似值。
- */
+/** [MochiCardStack] 的默认尺寸、滑动距离和配色。 */
 public object MochiCardStackDefaults {
     /** 折叠态下顶卡后方最多露出的后层卡片数量（连同顶卡共 3 层可见，更深层隐藏于末层位置且不透明度为 0）。 */
     public const val MaxVisibleBackCards: Int = 2
 
-    /** 折叠态每往后一层卡片的等比缩小步长（近似值：顶卡 `1.0f`、第 1 后层 `0.95f`、第 2 后层 `0.90f`）。 */
+    /** 收起时后面每一张比前一张缩小的比例。 */
     public const val ScaleStep: Float = 0.05f
 
     /** 折叠态每往后一层可见卡片的不透明度递减步长（默认 `0f`：可见后层保持不透明，仅通过 [MochiCardStackColors.backContainerColor] 表达层深，避免常驻离屏缓冲）。 */
     public const val BackAlphaStep: Float = 0f
 
-    /** 折叠态每层可见后卡在上一层底边下方露出的叠边高度（近似 iOS 26 通知堆叠的 `8–10dp` 露边）。 */
+    /** 收起时后面每张卡片露出的默认高度。 */
     public val PeekOffset: Dp = 9.dp
 
     /** 展开态下相邻两张卡片之间的垂直间距。 */
@@ -102,7 +105,7 @@ public object MochiCardStackDefaults {
     /** 展开态下顶部分组标题行与首张卡片之间的垂直间距。 */
     public val HeaderSpacing: Dp = 10.dp
 
-    /** 卡片表面的默认 G2 连续曲率圆角半径（与分组列表卡片 `26.dp` 一致）。 */
+    /** 卡片的默认圆角半径。 */
     public val CornerRadius: Dp = 26.dp
 
     /** 展开态默认「收起」胶囊按钮的视觉高度（触摸热区自动保持不少于 `44.dp`）。 */
@@ -123,7 +126,7 @@ public object MochiCardStackDefaults {
     /** 按压卡片时的跟手偏移上限。 */
     public val PressFollow: Dp = 3.dp
 
-    /** 创建适配当前主题深浅色与分组表面的 [MochiCardStackColors]。 */
+    /** 创建卡片堆叠的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         containerColor: Color = MochiDefaults.groupedContainer(),

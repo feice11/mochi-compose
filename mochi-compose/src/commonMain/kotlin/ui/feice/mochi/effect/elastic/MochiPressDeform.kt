@@ -35,21 +35,22 @@ import ui.feice.mochi.anim.isReduceMotion
 import ui.feice.mochi.gesture.awaitMochiPress
 import ui.feice.mochi.gesture.isInScrollContainer
 
-/** 按压形变的默认值 */
+/** 按下缩放效果的默认值。 */
 public object MochiPressDefaults {
-    /** 按下时缩到多少 */
+    /** 按下时默认缩小到多少。 */
     public const val Scale: Float = 0.96f
 
-    /** 跟手最多偏多远 */
+    /** 按下时元素朝手指方向最多移动多远。 */
     public val Follow: Dp = 3.dp
 }
 
 /**
- * 按压反馈：按下轻微缩小，并朝手指方向轻微偏移、朝手指那侧略微拉长（跟手形变）；松手带一点回弹恢复。
- * 不消费触摸事件，可以和 clickable、mochiPressGlow 叠用。只改图层（不重组、不重新布局）。
- * 在滚动容器里时按下先等一小会儿、滚动接手就收回；快速轻点也补一次按下回弹（见 awaitMochiPress）。
- * @param scale 按下时缩到多少（1 = 不缩）
- * @param follow 跟手偏移的上限（0 = 不跟手）
+ * 按下时元素略微缩小并朝手指方向移动，松手后弹回。库里的按钮已经带有按压效果，它用于自己写的可点击内容。
+ *
+ * 只改变外观，不处理点击，可以与 `clickable` 一起使用。
+ *
+ * @param scale 按下时缩小到多少。`1f` 表示不缩小。
+ * @param follow 朝手指方向最多移动多远。`0.dp` 表示不移动。
  */
 public fun Modifier.mochiPressDeform(scale: Float = MochiPressDefaults.Scale, follow: Dp = MochiPressDefaults.Follow): Modifier =
     this then PressDeformElement(scale, follow)

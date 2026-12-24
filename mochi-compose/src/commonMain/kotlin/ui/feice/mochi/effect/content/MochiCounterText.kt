@@ -32,15 +32,14 @@ import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.LocalTextStyle
 
 /**
- * 计数器样式的数字：每一位是一个 0–9 循环的滚轮，数字变了滚轮真的转过去（6 变 1 依次经过 5、4、3、2），
- * 画在一段圆弧上，滚得越快越小、越淡、越糊（模糊走 [mochiBlur]），停下才清晰；落定时带一点回弹，
- * 连按时接着当前的速度滚，掉头也不会中途闪清楚。位数变多时新的高位从下面升上来，变少时沉下去，
- * 旁边的数字被平滑推开。用等宽数字（tnum），个位变来变去时整串不会左右抖。
+ * 会滚动变化的数字，适合价格、计数和统计。每一位分别滚到新数字，数字变大向上滚，变小向下滚。
+ * 已经自己格式化好的文字，用带 `direction` 参数的重载。
  *
- * 绝对值变大往前滚（新数字从下面上来），变小往回滚。
- *
- * @param format 数字怎么显示（千分位、单位、小数……），各位从右往左对齐着比；数字以外的字符（¥、逗号、单位）
- *   变了做模糊替换（[transition]）
+ * @param value 当前数值。
+ * @param color 文字颜色。
+ * @param style 文字样式。
+ * @param transition 单位、逗号等非数字部分变化时的过渡。
+ * @param format 把数值转成显示的文字，例如加上千位分隔或单位。
  */
 @Composable
 public fun MochiCounterText(
@@ -62,8 +61,13 @@ public fun MochiCounterText(
 }
 
 /**
- * 计数器样式的文字：和上一次的文字从右往左逐位比，数字位按 [direction] 滚过去（+1 往前、新数字从下面上来，
- * −1 往回，0 走近的那边），其余字符变了做模糊替换。适合自己格式化好的数字（价格、时长、百分比）。
+ * 会滚动变化的数字文字，适合时长、百分比和带小数的价格。
+ *
+ * @param text 格式化好的文字，里面的数字会滚动，其他部分使用过渡动画。
+ * @param direction 滚动方向：`1` 向上，`-1` 向下，`0` 选择距离较近的方向。
+ * @param color 文字颜色。
+ * @param style 文字样式。
+ * @param transition 非数字部分变化时的过渡。
  */
 @Composable
 public fun MochiCounterText(

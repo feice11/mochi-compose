@@ -159,8 +159,8 @@ internal fun lensStretchScaleY(u: Float): Float = 1f - (LensStretchY * u).coerce
 
 /**
  * 背后取色的间隔、平滑系数（新采样占的比例）、死区：颜色（RGB 最大通道差）和亮度变化小于它不重新起动画。
- * 每次取色（PixelCopy）要让渲染线程等 GPU 画完上一帧再复制，真机（骁龙 SM8850）上一次约 6ms；以前 50ms 一次，
- * 画面在动时渲染线程有一成多的时间耗在这上面。改成 100ms，平滑系数按「两次合一次」换算（1 − 0.5² = 0.75），颜色跟随的快慢不变
+ * 每次取色（PixelCopy）要让渲染线程等 GPU 画完上一帧再复制，一次约 6ms，
+ * 间隔太短会明显占用渲染线程。改间隔时要同步换算平滑系数，否则颜色跟随的快慢会变
  */
 internal const val SampleMillis = 100
 internal const val SampleSmoothing = 0.75f
@@ -174,7 +174,7 @@ internal const val FlipLightBack = 0.7f
 internal val ColorSpring = spring<Color>(dampingRatio = 1f, stiffness = (2f * PI.toFloat() / 0.3f).let { it * it })
 internal const val ToneMillis = 450
 
-/** 深浅翻转要连续同意的采样次数：2 × [SampleMillis] = 200ms（以前 3 × 50ms） */
+/** 深浅翻转要连续同意的采样次数：2 × [SampleMillis] = 200ms */
 internal const val FlipSamples = 2
 
 /**

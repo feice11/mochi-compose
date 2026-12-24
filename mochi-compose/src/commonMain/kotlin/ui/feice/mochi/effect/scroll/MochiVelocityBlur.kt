@@ -63,7 +63,14 @@ public fun Modifier.mochiVelocityBlur(
 ): Modifier = this then LazyVelocityBlurElement(state, orientation, enabled, maxBlur, deadZoneVelocity, fullBlurVelocity)
 
 /**
- * 普通可滚动容器的速度感应运动模糊。
+ * 用于 `verticalScroll` 和 `horizontalScroll`，滚得越快内容越模糊，停下后恢复清晰。
+ *
+ * @param state 容器的滚动状态。
+ * @param orientation 滚动方向。
+ * @param enabled 是否启用。
+ * @param maxBlur 最大模糊半径。
+ * @param deadZoneVelocity 每秒移动低于这个距离时不模糊。
+ * @param fullBlurVelocity 每秒移动达到这个距离时使用最大模糊。
  */
 public fun Modifier.mochiVelocityBlur(
     state: ScrollState,
@@ -75,9 +82,13 @@ public fun Modifier.mochiVelocityBlur(
 ): Modifier = this then ScrollVelocityBlurElement(state, orientation, enabled, maxBlur, deadZoneVelocity, fullBlurVelocity)
 
 /**
- * 基于外部像素速度源的速度感应运动模糊，用于自定义手势或确定性帧采样。
+ * 根据传入的速度让内容模糊，用于自定义的拖动和动画。
  *
- * @param velocityPxPerSec 绘制阶段读取的二维像素速度（px/s）
+ * @param velocityPxPerSec 返回当前速度，单位为每秒像素数，可以逐帧变化。
+ * @param enabled 是否启用。
+ * @param maxBlur 最大模糊半径。
+ * @param deadZoneVelocity 每秒移动低于这个距离时不模糊。
+ * @param fullBlurVelocity 每秒移动达到这个距离时使用最大模糊。
  */
 public fun Modifier.mochiVelocityBlur(
     velocityPxPerSec: () -> Offset,

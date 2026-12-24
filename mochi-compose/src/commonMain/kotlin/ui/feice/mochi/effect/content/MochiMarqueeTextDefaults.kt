@@ -11,7 +11,7 @@ public object MochiMarqueeTextDefaults {
     /** 每次换文案后往返一次。 */
     public const val Iterations: Int = 1
 
-    /** 每秒移动的距离。 */
+    /** 默认每秒移动的距离。 */
     public val Velocity: Dp = 30.dp
 
     /** 在首尾各停留的毫秒数。 */

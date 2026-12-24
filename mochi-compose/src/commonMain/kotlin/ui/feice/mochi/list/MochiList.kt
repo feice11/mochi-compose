@@ -68,17 +68,24 @@ import ui.feice.mochi.theme.MochiTheme
 public val LocalMochiListSupportingTextGap: ProvidableCompositionLocal<Dp> =
     staticCompositionLocalOf { MochiListDefaults.SupportingTextGap }
 
-/** 列表的配色 */
+/** 列表卡片和行的颜色。 */
 @Immutable
 public class MochiListColors(
+    /** 卡片底色。 */
     public val container: Color,
+    /** 标题的颜色。 */
     public val content: Color,
+    /** 副标题和行尾数值的颜色。 */
     public val secondary: Color,
+    /** 分隔线的颜色。 */
     public val divider: Color,
+    /** 按下时叠加的颜色。 */
     public val highlight: Color,
+    /** 强调操作和行首图标的颜色。 */
     public val accent: Color,
+    /** 删除等危险操作的颜色。 */
     public val destructive: Color,
-    /** 行尾 › 的颜色（iOS 用三级文字色，比次要文字更淡） */
+    /** 行尾箭头的颜色。 */
     public val chevron: Color = secondary.copy(alpha = 0.7f),
 ) {
     override fun equals(other: Any?): Boolean {
@@ -108,17 +115,14 @@ public class MochiListColors(
 }
 
 /**
- * 行首图标的两种样子（iOS 列表里的两种）：
- * - [Tile]：「设置」App 那种彩色图标块，28×28，到文字 15（文字从 59 开始）
- * - [Symbol]：没有底块的符号图标，占一块 24 宽、正文行高那么高的位置，图标在里面居中，到文字 16（文字从 56 开始）；
- *   图标默认用强调色，描边粗细跟标题字重（[ui.feice.mochi.theme.LocalMochiSymbolWeight]）
+ * 行首图标的样式，决定图标占用的空间和文字的起始位置。
+ *
+ * - [MochiListLeadingStyle.Tile]：带底色的方形图标，适合设置首页这类顶层目录，搭配 `MochiListIconTile`。
+ * - [MochiListLeadingStyle.Symbol]：没有底色的单色图标，适合大多数列表。
  */
 public enum class MochiListLeadingStyle { Tile, Symbol }
 
-/**
- * 列表的尺寸，照 iOS 26 的 UIKit 列表单元格（UIListContentConfiguration、UITableConstants 的 26.0 数值）：
- * 行最小高度 = 正文行高 22 + 上下各 15；左右边距 16；分组卡片圆角 26。
- */
+/** 列表行和分组卡片的默认尺寸与配色。 */
 public object MochiListDefaults {
     /** 行的最小高度（默认字号下：正文行高 22 + 上下各 [RowVerticalPadding]） */
     public val RowMinHeight: Dp = 52.dp
@@ -126,43 +130,43 @@ public object MochiListDefaults {
     /** 行左右的边距：行首图标、纯文字行的文字、行尾的值和控件都离卡片边这么远 */
     public val RowPadding: Dp = 16.dp
 
-    /** 纯文字行的文字起点，分组小标题和说明也从这里开始（iOS 里和 [RowPadding] 相同） */
+    /** 没有图标的行，文字到卡片左边缘的距离。分组标题也使用它。 */
     public val TextRowPadding: Dp = 16.dp
 
-    /** 图标块（[MochiListLeadingStyle.Tile]）的边长：iOS 26「设置」的图标 28×28 */
+    /** 带底色图标的边长。 */
     public val LeadingSize: Dp = 28.dp
 
-    /** 图标块的圆角：iOS 图标的连续圆角，边长的 22.37% */
+    /** 带底色图标的圆角半径。 */
     public val LeadingCorner: Dp = 6.25.dp
 
-    /** 图标块到文字 */
+    /** 带底色图标到文字的距离。 */
     public val LeadingGap: Dp = 15.dp
 
-    /** 符号图标（[MochiListLeadingStyle.Symbol]）占的宽度，跟着字号缩放（iOS 用 UIFontMetrics 缩放 24） */
+    /** 单色图标占用的宽度，会随系统字号变化。 */
     public val SymbolWidth: Dp = 24.dp
 
-    /** 符号图标到文字 */
+    /** 单色图标到文字的距离。 */
     public val SymbolGap: Dp = 16.dp
 
-    /** 标题和副标题之间 */
+    /** 标题到副标题的距离。 */
     public val SupportingTextGap: Dp = 4.dp
 
     /** 行内内容上下的留白 */
     public val RowVerticalPadding: Dp = 15.dp
 
-    /** 分组卡片的圆角（iOS 26 inset grouped：26） */
+    /** 分组卡片的圆角半径。 */
     public val SectionCorner: Dp = 26.dp
 
     /** 分组和分组之间的距离（页面级的节奏，大标题页面、演示页、面板内容都用它） */
     public val SectionSpacing: Dp = 28.dp
 
-    /** 小标题到卡片 */
+    /** 分组标题到卡片的距离。 */
     public val HeaderGap: Dp = 10.dp
 
-    /** 卡片到说明 */
+    /** 卡片到下方说明的距离。 */
     public val FooterGap: Dp = 8.dp
 
-    /** 按当前主题设置分组卡片、列表行和分隔线的配色。 */
+    /** 创建列表的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         container: Color = MochiDefaults.groupedContainer(),
@@ -280,16 +284,22 @@ internal object SwipeRowGroup {
 public fun Modifier.mochiListDivider(inset: Dp): Modifier = layoutId(ListItemInfo(inset))
 
 /**
- * iOS 设置那种分组卡片（inset grouped）：一张圆角卡片里一行一行排下来，行与行之间画细分隔线。
- * - 分隔线左端和文字对齐（有图标的行从文字处开始），右端留同样的边
- * - 按住某一行时，它上下的分隔线隐藏
- * - 卡片接环境光：里面有东西被按下时，卡片边缘也被照亮一点
- * - 首行 / 末行依据文字、图标和控件的测量锚点分别留白；单行也遵守相同规则，不用整行高度的一半代替多行文字边界
- * - 里面可以放任意内容（信息卡、进度条），用 [mochiListDivider] 指定分隔线的起点
+ * 把相关的设置或信息放进一张圆角卡片，每项一行，中间有分隔线。可以在上方加标题，在下方加说明。
+ * 行数很多时用 [mochiListSection]，它只创建屏幕附近的行。
  *
- * @param header 卡片上方的小标题
- * @param footer 卡片下方的说明
- * @param animateHeight 内容高度默认平滑变化；已有逐帧高度动画时可关闭
+ * 里面通常放 [MochiListRow]，也可以放其他内容，此时用 [mochiListDivider] 设置分隔线从哪里开始。
+ *
+ * ```kotlin
+ * MochiListSection(header = "通知", footer = "关闭后仍会在应用内显示。") {
+ *     MochiListRow("横幅", trailing = { MochiSwitch(banner, { banner = it }) })
+ *     MochiListRow("提示音", value = "默认", chevron = true, onClick = openSounds)
+ * }
+ * ```
+ *
+ * @param header 卡片上方的标题。
+ * @param footer 卡片下方的说明。
+ * @param animateHeight 内容增减时是否平滑改变高度。内容自己已经有高度动画时传 `false`。
+ * @param content 卡片里的行。
  */
 @Composable
 public fun MochiListSection(
@@ -308,8 +318,10 @@ public fun MochiListSection(
 }
 
 /**
- * 分组卡片上方的小标题：iOS 26 是和正文一样大（17）、半粗、次要色，左边和行里的文字对齐（16dp），下面留 [MochiListDefaults.HeaderGap]。
- * 自己拼分组（卡片里放的不是 MochiListRow）时用它，样式和间距才和列表一致。
+ * 分组卡片上方的标题。[MochiListSection] 已经自带，只有自己组合卡片时才需要。
+ *
+ * @param text 标题文字。
+ * @param color 文字颜色。
  */
 @Composable
 public fun MochiListSectionHeader(text: String, modifier: Modifier = Modifier, color: Color = MochiTheme.colorScheme.onSurfaceVariant) {
@@ -326,7 +338,12 @@ public fun MochiListSectionHeader(text: String, modifier: Modifier = Modifier, c
     )
 }
 
-/** 分组卡片下方的说明：footnote、次要色，缩进和纯文字行一样（16dp），上面留 [MochiListDefaults.FooterGap] */
+/**
+ * 分组卡片下方的说明。[MochiListSection] 已经自带，只有自己组合卡片时才需要。
+ *
+ * @param text 说明文字。
+ * @param color 文字颜色。
+ */
 @Composable
 public fun MochiListSectionFooter(text: String, modifier: Modifier = Modifier, color: Color = MochiTheme.colorScheme.onSurfaceVariant) {
     Text(
@@ -339,7 +356,13 @@ public fun MochiListSectionFooter(text: String, modifier: Modifier = Modifier, c
     )
 }
 
-/** 只有卡片、没有小标题和说明的 [MochiListSection]。内容高度默认平滑变化，已有高度动画时可关闭 [animateHeight]。 */
+/**
+ * 没有标题和说明的分组卡片。需要标题时用 [MochiListSection]。
+ *
+ * @param showDividers 是否在行之间显示分隔线。
+ * @param animateHeight 内容增减时是否平滑改变高度。内容自己已经有高度动画时传 `false`。
+ * @param content 卡片里的行。
+ */
 @Composable
 public fun MochiListCard(
     modifier: Modifier = Modifier,

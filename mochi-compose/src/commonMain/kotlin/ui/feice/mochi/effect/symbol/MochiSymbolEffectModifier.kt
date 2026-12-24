@@ -29,26 +29,25 @@ import ui.feice.mochi.anim.isReduceMotion
 import ui.feice.mochi.effect.symbol.MochiSymbolEffectDefaults as D
 
 /**
- * 离散符号效果：[trigger] 每变成一个新的、非 null / 非 false 的值，播一次 [effect]（第一次组合不播），
- * 对应 SwiftUI 的 `.symbolEffect(effect, value:)`。
- *
- * 正在播时又触发：当前这一遍已经回到静止附近就直接从头再来，否则排在这一遍之后再播 [options] 的遍数
- * （连点不会攒出一长串，也不会从半空跳回起点）。只在图层里读动画值，播放期间不重组、不重新排版。
+ * 在 [trigger] 变化时让图标播放一次动画，例如收到新消息时晃动铃铛。
+ * 需要在某个状态期间持续播放时，用带 `isActive` 参数的重载。
  *
  * ```kotlin
  * MochiSymbol(
- *     bellVector,
+ *     bell,
  *     contentDescription = "通知",
  *     modifier = Modifier.mochiSymbolEffect(
  *         MochiSymbolEffect.Wiggle(),
- *         trigger = newMessageCount.takeIf { it > 0 },
+ *         trigger = unreadCount.takeIf { it > 0 },
  *         transformOrigin = TransformOrigin(0.5f, 0.1f),
  *     ),
  * )
  * ```
  *
- * @param options 连播遍数与速度倍率
- * @param transformOrigin 缩放 / 旋转的原点，默认内容中心
+ * @param effect 要播放的动画。
+ * @param trigger 变成新的值时播放。`null`、`false` 和第一次显示时不播放。
+ * @param options 播放次数和速度。
+ * @param transformOrigin 缩放和旋转的中心点。
  */
 public fun Modifier.mochiSymbolEffect(
     effect: MochiDiscreteSymbolEffect,
@@ -58,11 +57,12 @@ public fun Modifier.mochiSymbolEffect(
 ): Modifier = this then SymbolEffectElement(effect, true, trigger, false, options, transformOrigin)
 
 /**
- * 状态符号效果：[isActive] 为真期间一直播 [effect]，变假时从当前样子平滑回到静止（旋转转完当前这圈减速停下），
- * 对应 SwiftUI 的 `.symbolEffect(effect, isActive:)`。挂上时就是 true 会立即开始。
+ * 在 [isActive] 为 `true` 期间持续播放动画，例如正在录音。变为 `false` 后平滑停下。
  *
- * 这是功能性的状态提示（录音中、同步中、处理中），由调用方的状态驱动，不要默认开着当装饰。
- * 开着期间每帧在图层里更新，不重组、不重新排版。参数同另一个重载；Pulse 这类两种都支持的效果建议写出参数名 `isActive =`。
+ * @param effect 要播放的动画。
+ * @param isActive 是否正在进行，由真实状态决定。
+ * @param options 播放速度。
+ * @param transformOrigin 缩放和旋转的中心点。
  */
 public fun Modifier.mochiSymbolEffect(
     effect: MochiIndefiniteSymbolEffect,

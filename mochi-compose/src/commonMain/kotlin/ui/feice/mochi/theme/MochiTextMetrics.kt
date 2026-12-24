@@ -96,8 +96,9 @@ internal fun rememberCapBand(style: TextStyle): CapBand {
 }
 
 /**
- * 大号粗体文字的光学左对齐：字形自带左侧空白（约 0.04em），字号越大越明显，看起来比上面的图标、下面的卡片往里缩一点。
- * 往左挪掉这一点，和别的元素的左边在视觉上对齐（只改图层，不影响布局）。
+ * 让大号标题的左边缘与下方内容对齐。大号文字左侧自带少量空白，看起来会偏右，这里把它略微左移。
+ *
+ * @param style 标题使用的文字样式。
  */
 public fun Modifier.mochiOpticalLeading(style: TextStyle): Modifier =
     if (style.fontSize.isSpecified) this then OpticalLeadingElement(style.fontSize) else this

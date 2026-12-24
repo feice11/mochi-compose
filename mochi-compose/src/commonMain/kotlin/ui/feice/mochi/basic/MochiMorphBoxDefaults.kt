@@ -13,15 +13,18 @@ import ui.feice.mochi.shape.MochiExpressiveShapes
 import ui.feice.mochi.shape.MochiPolygon
 import ui.feice.mochi.theme.MochiTheme
 
-/**
- * [MochiMorphBox] 在常态与选中态下的容器背景色、前景内容色及描边色。
- */
+/** [MochiMorphBox] 平时和选中时的颜色。 */
 @Immutable
 public class MochiMorphBoxColors(
+    /** 平时的底色。 */
     public val containerColor: Color,
+    /** 平时内容的颜色。 */
     public val contentColor: Color,
+    /** 选中时的底色。 */
     public val selectedContainerColor: Color,
+    /** 选中时内容的颜色。 */
     public val selectedContentColor: Color,
+    /** 描边的颜色。 */
     public val borderColor: Color,
 ) {
     override fun equals(other: Any?): Boolean = other is MochiMorphBoxColors &&
@@ -44,7 +47,7 @@ public class MochiMorphBoxColors(
  * [MochiMorphBox] 的默认尺寸、三态形状与配色工厂。
  */
 public object MochiMorphBoxDefaults {
-    /** 默认容器边长 */
+    /** 容器的默认边长。 */
     public val Size: Dp = 56.dp
 
     /** 三态交互模式下的默认常态形状 */
@@ -59,7 +62,7 @@ public object MochiMorphBoxDefaults {
     public val SelectedShape: MochiPolygon
         get() = MochiExpressiveShapes.Square
 
-    /** 创建 [MochiMorphBox] 的双态语义配色 */
+    /** 创建变形容器的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         containerColor: Color = MochiTheme.colorScheme.secondaryContainer,

@@ -43,11 +43,19 @@ import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.mochiListSection
 
 /**
- * 聚焦时在输入框下方显示 [suggestions]。调用方负责筛选和排序，空列表不占空间。
+ * 带候选列表的输入框，例如搜索历史或地址补全。获得焦点后，候选显示在输入框下方，会把后面的内容往下推。
  *
- * 点选或用方向键和回车选择时调用 [onSuggestionSelect]，默认把候选写回输入框。
- * 输入法搜索键将原文交给 [onSearch]。两种操作都会收起候选并清除焦点。
- * [maxHeight] 限制候选列表的高度，多出的行在列表内滚动。
+ * 组件不负责筛选，需要根据 [value] 更新 [suggestions]。选择候选或按下搜索键后，列表会收起。
+ *
+ * @param value 当前输入的文字。
+ * @param onValueChange 文字变化时调用。
+ * @param suggestions 候选文字。为空时不显示列表。
+ * @param placeholder 没有输入时显示的提示。
+ * @param onSuggestionSelect 选中候选时调用，默认把它填入输入框。
+ * @param onSearch 按下键盘上的搜索键时调用，参数是当前输入的文字。
+ * @param maxHeight 候选列表的最大高度，超出后可以滚动。
+ * @param leading 文字前的内容，例如搜索图标。
+ * @param trailing 文字后的内容。
  */
 @Composable
 public fun MochiSuggestionField(

@@ -65,9 +65,14 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
- * 列表行首的彩色圆角图标块（iOS 26「设置」顶层目录的 28×28 G2 连续圆角方块，默认圆角为边长的 22.37%）：
- * 仅在系统级顶层目录等确实需要色块分组识别的行中，显式搭配 `leadingStyle = MochiListLeadingStyle.Tile` 使用。
- * 常规业务设置页与操作列表无需使用此组件，直接将单色图标传入 [MochiListRow] 的 `leading`（默认 [MochiListLeadingStyle.Symbol]）即可。
+ * 带彩色底的方形图标，放在列表行首，适合设置首页这类需要靠颜色区分的顶层目录。
+ * 行需要同时设置 `leadingStyle = MochiListLeadingStyle.Tile`。普通列表直接把单色图标传给 [MochiListRow] 即可。
+ *
+ * @param containerColor 底色。
+ * @param contentColor 图标颜色。
+ * @param size 边长。
+ * @param cornerRadius 圆角半径。
+ * @param content 图标。
  */
 @Composable
 public fun MochiListIconTile(
@@ -90,10 +95,18 @@ public fun MochiListIconTile(
 }
 
 /**
- * 可展开的分组行（iOS 的 DisclosureGroup / 设置里的展开行）：放在 [MochiListCard] / [MochiListSection] 里，
- * 点标题行时行尾的 › 转到朝下，[content] 里的行接在它下面展开（卡片高度平滑变化，分隔线照常画）；再点收起。
+ * 点击后在下方展开更多行的列表行，适合收起不常用的选项。放在 [MochiListSection] 或 [MochiListCard] 里。
+ * 内容较多时，更适合打开新页面。
  *
- * @param content 展开后的行，直接写 [MochiListRow]，它们和标题行是同一张卡片里的兄弟行
+ * @param title 标题。
+ * @param expanded 是否展开，由调用方保存。
+ * @param onExpandedChange 点击时调用，把新值写回 [expanded]。
+ * @param subtitle 标题下方的说明。
+ * @param value 行尾的文字，例如当前设置。
+ * @param leading 行首图标。
+ * @param leadingStyle 行首图标的样式。
+ * @param leadingSize 行首图标的大小，用于带底色的样式。
+ * @param content 展开后显示的行。
  */
 @Composable
 public fun MochiListDisclosure(
@@ -256,14 +269,27 @@ public class MochiListEditState internal constructor(editing: Boolean, selected:
     }
 }
 
-/** 记住同一列表各行共用的编辑和选择状态。[editing] 仅指定初始模式。 */
+/**
+ * 创建并记住列表的多选状态，同一个列表的所有 [MochiSelectableRow] 共用一个。
+ *
+ * @param editing 开始时是否处于多选状态。
+ */
 @Composable
 public fun rememberMochiListEditState(editing: Boolean = false): MochiListEditState = remember { MochiListEditState(editing, emptyList()) }
 
 /**
- * 可多选的行（iOS 列表的编辑模式）：[state] 进入编辑时，行首从左边滑出圆形勾选圈、整行内容跟着往右让开；
- * 编辑时点行就是勾选（勾的笔画一笔画出来、轻震一下），不在编辑时点行执行 [onClick]。
- * 勾选圈是这一行自己的一部分（[ListRowImpl] 的 prefix）：按下高亮盖住整行（包括勾选圈）、首末行的同心留白和分隔线起点都照常。
+ * 可以多选的列表行。进入多选状态后，行首出现勾选圈，点击改为选中或取消；平时点击执行 [onClick]。
+ * 多选时的操作按钮可以放在 [ui.feice.mochi.basic.MochiSelectionToolbar]。
+ *
+ * @param state 列表共用的多选状态。
+ * @param key 这一行的标识，应跟随数据，不要使用序号。
+ * @param title 标题。
+ * @param onClick 不在多选状态时，点击执行的操作。
+ * @param subtitle 标题下方的说明。
+ * @param value 行尾的文字。
+ * @param leading 行首图标。
+ * @param leadingStyle 行首图标的样式。
+ * @param leadingSize 行首图标的大小，用于带底色的样式。
  */
 @Composable
 public fun MochiSelectableRow(
@@ -337,9 +363,17 @@ public fun MochiSelectableRow(
 }
 
 /**
- * 菜单式选择行（iOS 的 Picker .menu）：行尾是一个灰色胶囊（当前值 + 上下双箭头），它就是一个 [MochiDropdown]——
- * 按下放大发光、胶囊颜色融进面板、按住直接滑选，和选择列表完全一样；选中项带对勾，选完后胶囊里的值模糊替换。
- * 触发者只有这个胶囊：行本身不再另画一层按下高亮，免得两套反馈叠在一起、高亮位置和真正的按钮对不上。
+ * 行尾带下拉菜单的列表行，适合从几个选项里选一个，例如默认画质。
+ * 选项很多或需要说明时，更适合打开新页面。
+ *
+ * @param title 标题。
+ * @param options 选项文字。
+ * @param selectedIndex 选中项的序号，从 0 开始。
+ * @param onSelect 选择变化时调用，参数是新的序号。
+ * @param leading 行首图标。
+ * @param leadingStyle 行首图标的样式。
+ * @param leadingSize 行首图标的大小，用于带底色的样式。
+ * @param titleTrailing 标题后面的附加内容，例如帮助按钮。
  */
 @Composable
 public fun MochiListPickerRow(

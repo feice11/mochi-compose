@@ -28,10 +28,10 @@ import ui.feice.mochi.anim.isReduceMotion
 import ui.feice.mochi.utils.needsGlBlur
 
 /**
- * 图标「弹一下」（SF Symbols 的 bounce）：[trigger] 每变成一个新的、非 null / 非 false 的值，内容先快速压扁一点，
- * 再带回弹地弹回原样。第一次组合不弹。用在点按后的图标、刚被选中的标签图标上。
+ * 让图标轻轻压缩再弹回一次，用来回应点击或选中。
  *
- * @param depth 压下去的程度（0.2 = 缩到 0.8）
+ * @param trigger 变成新的值时播放。`null`、`false` 和第一次显示时不播放。
+ * @param depth 压缩的程度。`0.2f` 表示缩小到 80%。
  */
 public fun Modifier.mochiBounce(trigger: Any?, depth: Float = 0.2f): Modifier = this then BounceElement(trigger, depth)
 
@@ -102,9 +102,12 @@ private class BounceNode(private var last: Any?, var depth: Float) :
 }
 
 /**
- * 跟着一个连续进度（比如滚动位置）显出 / 隐去：[visible] 0 → 1 时从透明、模糊、偏下 [rise] 清晰起来。
- * 折叠大标题、顶栏小标题这类和滚动绑定的显隐用它，不用计时器动画——拖到一半停住就停在一半。
- * [visible] 在摆放 / 绘制阶段读，不重组；模糊结果缓存着（见 [mochiBlur]），跟着滚动移动、淡化时不重新模糊
+ * 按进度从模糊、透明变为清晰，适合跟随滚动出现的标题。进度停在哪里，效果就停在哪里。
+ * 由状态控制显示和隐藏时用 [MochiBlurVisibility]。
+ *
+ * @param visible 返回显示的程度，范围 `0f` 到 `1f`，可以逐帧变化。
+ * @param blur 完全隐藏时的模糊半径。
+ * @param rise 完全隐藏时向下偏移的距离。
  */
 public fun Modifier.mochiBlurReveal(visible: () -> Float, blur: Dp = 4.dp, rise: Dp = 0.dp): Modifier = graphicsLayer {
     val v = visible().coerceIn(0f, 1f)
@@ -119,9 +122,12 @@ internal fun mochiRevealBlur(visible: Float, blur: Dp): Dp {
 }
 
 /**
- * [mochiBlurReveal] 的 graphicsLayer 版本，和别的图层属性写在同一个块里时用。
- * 此重载无法读取图层内容，Android 10 和 11 仅改变透明度和位置。
- * 模糊直接设在这一层上：这一层每帧移动、缩放时系统会每帧重新模糊；能用 Modifier 版本时优先用它
+ * 在已有的 `graphicsLayer` 里使用的版本。能用 [Modifier.mochiBlurReveal] 时优先用它，移动和缩放时更流畅。
+ * Android 10 和 11 上只改变透明度和位置，没有模糊。
+ *
+ * @param visible 显示的程度，范围 `0f` 到 `1f`。
+ * @param blur 完全隐藏时的模糊半径。
+ * @param rise 完全隐藏时向下偏移的距离。
  */
 public fun GraphicsLayerScope.mochiBlurReveal(visible: Float, blur: Dp = 4.dp, rise: Dp = 0.dp) {
     val v = visible.coerceIn(0f, 1f)

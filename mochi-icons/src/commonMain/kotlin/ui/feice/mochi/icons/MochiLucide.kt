@@ -14,13 +14,11 @@ import ui.feice.mochi.theme.LocalMochiIconProvider
 import ui.feice.mochi.theme.MochiIconProvider
 
 /**
- * 内置的全套 [Lucide](https://lucide.dev) 矢量图标集（ISC 协议），版本 [Version]：2,170 个主图标（支持 321 个官方别名与旧版 Ionicons 名称兼容）。
- * 首次使用时按需解析路径。Android 使用 Context 读取 assets，桌面端通过类加载器读取同一套资源。
- *
- * 默认使用 `1.5dp` 描边线宽并做光学归一；同时完整保留 `LocalMochiSymbolWeight` 动态字重线宽与 `LocalMochiIconDraw` 逐笔描绘动画。
+ * 内置的 [Lucide](https://lucide.dev) 图标集，共 2,170 个图标，使用 ISC 许可。
+ * 在界面里显示图标用 [MochiLucideIcon]，这里用来查找图标和读取目录。
  */
 public expect object MochiLucide {
-    /** 内置数据版本。 */
+    /** 内置图标数据的版本。 */
     public val Version: String
 
     /** 可直接传给 [ui.feice.mochi.theme.ProvideMochiIcons] 的内置图标提供者。 */
@@ -40,13 +38,17 @@ internal val lucideProvider: MochiIconProvider = MochiIconProvider { key, filled
 
 /** [MochiLucideIcon] 的默认值 */
 public object MochiLucideDefaults {
-    /** 17sp 正文旁边的符号框（iOS body 文字旁的符号大小） */
+    /** 图标的默认边长，适合与正文放在一起。 */
     public val Size: Dp = 22.dp
 }
 
 /**
- * 取一个内置 Lucide 图标矢量，描边粗细跟随 [ui.feice.mochi.theme.LocalMochiSymbolWeight]。
- * 当前主题安装了自定义 [MochiIconProvider]（且非 [MochiLucide.Provider] 本身）并识别该名字时优先使用主题图标。
+ * 按名称取得图标，线条粗细跟随旁边的文字。主题提供了同名图标时，优先使用主题的图标。
+ * 只需要显示图标时用 [MochiLucideIcon]。
+ *
+ * @param name 图标名称，例如 `"heart"`。
+ * @param style 描边、实心还是直角。
+ * @param optical 是否调整大小和位置，让不同图标看起来一样大。
  */
 @Composable
 public fun rememberMochiLucideIcon(
@@ -62,8 +64,18 @@ public fun rememberMochiLucideIcon(
 }
 
 /**
- * 画一个内置 Lucide 图标（名字见 `MochiLucide.catalog`）。默认描边、22dp、使用当前内容色。
- * 外层提供了 [ui.feice.mochi.theme.LocalMochiIconDraw]（如对话框顶部图标插槽）时自动按进度逐笔描绘出场。
+ * 按名称显示图标，应用里的图标都推荐使用它。可用的名称见 [lucide.dev](https://lucide.dev/icons)。
+ *
+ * ```kotlin
+ * MochiIconButton(onClick = ::share) { MochiLucideIcon("share", contentDescription = "分享") }
+ * ```
+ *
+ * @param name 图标名称，例如 `"heart"`。名称不存在时不显示。
+ * @param style 描边、实心还是直角。
+ * @param tint 图标颜色。
+ * @param size 图标边长。
+ * @param contentDescription 读屏念出的名称。旁边已经有文字时传 `null`。
+ * @param optical 是否调整大小和位置，让不同图标看起来一样大。跟在文字后的箭头、对勾等小符号传 `false`。
  */
 @Composable
 public fun MochiLucideIcon(

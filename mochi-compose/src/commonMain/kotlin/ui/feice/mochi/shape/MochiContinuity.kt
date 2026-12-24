@@ -36,14 +36,8 @@ import kotlin.math.sqrt
 import kotlin.math.tan
 
 /**
- * 库里统一的圆角曲线：就是 Kyant0/Capsule（https://github.com/Kyant0/Capsule）默认的 G2 连续曲率圆角
- * （[Continuity.Default]）。直边 → 贝塞尔过渡 → 圆弧，曲率连续；半径拉到短边一半时自动过渡成胶囊。
- *
- * 库里所有圆角（[ui.feice.mochi.theme.MochiShapes]、同心圆角、按钮、菜单、面板）默认都用它；
- * 也可以直接传给 Kyant 的 `ContinuousRoundedRectangle(radius, MochiContinuity)`。
- *
- * 四角半径不相等时，修正上游 `capsule:2.1.3` 右上角圆弧误读左下角 `arcFraction` 导致斜切或凹折的问题，
- * 每个角按自身钳制后的半径独立生成对应象限的 G2 曲线。
+ * 库里所有圆角使用的平滑曲线，直边与圆弧之间没有生硬的转折。由 [Capsule](https://github.com/Kyant0/Capsule) 提供。
+ * 一般直接用 [MochiRoundedRectangle]，需要自己创建 `ContinuousRoundedRectangle` 时再传入它。
  */
 @Stable
 public object MochiContinuity : Continuity {
@@ -336,7 +330,11 @@ private fun newOutlineLru(capacity: Int): LinkedHashMap<OutlineKey, Outline.Gene
 
 private data class OutlineKey(val wQ: Int, val hQ: Int, val tlQ: Int, val trQ: Int, val brQ: Int, val blQ: Int)
 
-/** 连续圆角矩形（Kyant 默认曲线）：半径大到边长一半时平滑过渡成胶囊 */
+/**
+ * 圆角平滑的矩形，库里的卡片和按钮都使用它。半径达到短边一半时变成胶囊形。
+ *
+ * @param radius 圆角半径。
+ */
 @Stable
 @Suppress("FunctionName")
 public fun MochiRoundedRectangle(radius: Dp): ContinuousRoundedRectangle = ContinuousRoundedRectangle(radius, MochiContinuity)

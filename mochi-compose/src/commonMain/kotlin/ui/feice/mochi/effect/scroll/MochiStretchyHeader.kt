@@ -59,15 +59,12 @@ public object MochiStretchyHeaderDefaults {
     public val BarFadeSpan: Dp = 36.dp
 
     /**
-     * 生成供 [ui.feice.mochi.navigation.MochiTitleBar] 的 `titleProgress` / `backgroundProgress`
-     * 与 [ui.feice.mochi.effect.mask.mochiScrollEdgeBlur] 的 `alpha` 共用的进度函数：
-     * 头图展开覆盖顶栏时返回 `0f`，头图底边滚入距 [barBottom] 剩余 [fadeSpan] 的区间内平滑升至 `1f`。
+     * 根据头图滚动的位置计算顶栏的显示程度：头图还在时为 `0f`，即将滚过顶栏时逐渐变为 `1f`。
+     * 可以传给 [ui.feice.mochi.navigation.MochiTitleBar] 的 `titleProgress` 和 `backgroundProgress`。
      *
-     * 只在绘制与图层阶段读取滚动状态，滚动期间零重组。
-     *
-     * @param state 绑定在 [MochiStretchyHeader] 上的状态实例
-     * @param barBottom 顶栏下沿距滚动容器顶边的距离（全屏边到边布局下通常为状态栏高度 + 顶栏高度）
-     * @param fadeSpan 从开始淡入到完全显现的滚动距离
+     * @param state 与 [MochiStretchyHeader] 相同的状态。
+     * @param barBottom 顶栏底边到屏幕顶部的距离，通常是状态栏加顶栏的高度。
+     * @param fadeSpan 从开始出现到完全显示需要滚动的距离。
      */
     @Composable
     public fun barProgress(state: MochiStretchyHeaderState, barBottom: Dp, fadeSpan: Dp = BarFadeSpan): () -> Float {
@@ -95,10 +92,8 @@ public object MochiStretchyHeaderDefaults {
 }
 
 /**
- * [MochiStretchyHeader] 的实时几何与折叠进度状态。
- *
- * 所有像素属性与进度回调均由快照状态驱动，设计为在 `layout`、`graphicsLayer` 或 `draw` 阶段读取，避免滚动期间触发重组。
- * 绑定 [LazyListState] 或 [ScrollState] 后，即使头图项在懒加载列表中已滚出屏幕被回收，折叠进度仍保持在 `1f`。
+ * 头图当前的高度和滚动程度，用 [rememberMochiStretchyHeaderState] 创建。
+ * 在 `graphicsLayer` 或绘制时读取这些值，滚动会更流畅。
  */
 @Stable
 public class MochiStretchyHeaderState internal constructor(
@@ -120,13 +115,13 @@ public class MochiStretchyHeaderState internal constructor(
     internal val isPastHeader: Boolean
         get() = pastHeaderState?.value == true || (!attached && measuredHeightPx > 0f && measuredScrollPx >= measuredHeightPx * 0.5f)
 
-    /** 头图实测基准高度（px） */
+    /** 头图平时的高度，单位为像素。 */
     public val heightPx: Float get() = measuredHeightPx
 
-    /** 当前下拉越界拉伸距离（px，`>= 0f`） */
+    /** 当前下拉的距离，单位为像素。 */
     public val pullPx: Float get() = measuredPullPx
 
-    /** 当前向上滚过的距离（px，`>= 0f`） */
+    /** 当前上滑的距离，单位为像素。 */
     public val scrollPx: Float
         get() {
             if (pastHeaderState?.value == true) return measuredHeightPx.coerceAtLeast(1f)
@@ -154,7 +149,7 @@ public class MochiStretchyHeaderState internal constructor(
         return (scrollPx / span).coerceIn(0f, 1f)
     }
 
-    /** 折叠进度回调（`0f` = 展开，`1f` = 滚过头图底边），可直接传给顶栏或遮罩的绘制阶段参数 */
+    /** 返回头图滚出的程度，`0f` 为完全显示，`1f` 为完全滚过。 */
     public val progress: () -> Float = { collapseProgress(0f) }
 
     @Composable
@@ -167,10 +162,10 @@ public class MochiStretchyHeaderState internal constructor(
 }
 
 /**
- * 创建并记住与 [LazyListState] 绑定的 [MochiStretchyHeaderState]。
+ * 创建并记住懒加载列表里头图的状态。
  *
- * @param listState 宿主 `LazyColumn` 的滚动状态
- * @param headerIndex 头图在列表中的项索引，默认第 `0` 项
+ * @param listState 列表的滚动状态。
+ * @param headerIndex 头图是列表的第几项，从 0 开始。
  */
 @Composable
 public fun rememberMochiStretchyHeaderState(listState: LazyListState, headerIndex: Int = 0): MochiStretchyHeaderState =
@@ -179,39 +174,31 @@ public fun rememberMochiStretchyHeaderState(listState: LazyListState, headerInde
     }
 
 /**
- * 创建并记住与 [ScrollState] 绑定的 [MochiStretchyHeaderState]。
+ * 创建并记住 `verticalScroll` 页面里头图的状态。
  *
- * @param scrollState 宿主 `verticalScroll` 容器的滚动状态
+ * @param scrollState 页面的滚动状态。
  */
 @Composable
 public fun rememberMochiStretchyHeaderState(scrollState: ScrollState): MochiStretchyHeaderState =
     remember(scrollState) { MochiStretchyHeaderState(scrollState = scrollState) }
 
-/**
- * 创建并记住仅依赖实测视口坐标的 [MochiStretchyHeaderState]。
- */
+/** 创建并记住头图的状态，不绑定滚动容器。头图离开屏幕后无法继续更新，能取得滚动状态时优先用另外两个重载。 */
 @Composable
 public fun rememberMochiStretchyHeaderState(): MochiStretchyHeaderState = remember { MochiStretchyHeaderState() }
 
 /**
- * 仿 iOS App Store / Apple Music 专辑详情页的顶部弹性头图容器，作为 `LazyColumn` 首项或 `Column(Modifier.verticalScroll(...))` 首项放置：
+ * 页面顶部的大图，下拉时放大，上滑时比内容移动得慢，适合专辑、文章和个人主页。
+ * 放在滚动内容的第一项。需要让顶栏在头图滚走后出现时，配合 [MochiStretchyHeaderDefaults.barProgress] 使用。
  *
- * - **下拉越界拉伸**：顶边锚定在滚动视口顶边，可见高度随越界下拉距离实时增加，背景内容以底边中心为原点等比放大（`scale >= 1f`），
- *   严丝合缝填满顶部空隙且不与下方内容脱开；在 [ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll] 下无需手动传递越界实例即可自动联动，
- *   开启系统「减弱动态效果」时自动停用放大与视差。
- * - **上滑视差与裁切**：向上正常滚动时，背景内容按 [parallaxRatio] 平滑滞后上移并在头图底边整齐裁切，不侵入下方分组卡片边距；
- *   可选的 [overlay] 前景插槽（如底部标题、简介与操作按钮）保持 `1:1` 原始字号贴合底边随列表移动，不被放大变形或视差裁切。
- * - **顶栏联动**：配合 [rememberMochiStretchyHeaderState] 与 [MochiStretchyHeaderDefaults.barProgress]，可在零重组前提下驱动
- *   [ui.feice.mochi.navigation.MochiTitleBar] 的标题显隐与滚动边缘模糊。
+ * 标题和按钮放在 [overlay] 里，不会跟着图片放大。
  *
- * @param modifier 应用于头图外层容器的修饰符
- * @param height 头图未拉伸时的基准高度
- * @param state 可选状态对象，用于向外暴露折叠进度与拉伸读数
- * @param overscroll 可选的显式越界回弹实例；为 `null` 时自动从滚动视口坐标差读取 `ProvideMochiOverscroll` 的越界位移
- * @param parallaxRatio 向上正常滚动时的视差系数（`0f..1f`）
- * @param contentAlignment 背景 [content] 在容器内的对齐方式
- * @param overlay 可选的前景叠加层（保持 `1:1` 字号与位置，不随背景放大或视差偏移）
- * @param content 可拉伸与视差移动的背景媒体内容（例如铺满容器的 `Image(..., contentScale = ContentScale.Crop)`）
+ * @param height 平时的高度。
+ * @param state 用来读取滚动程度，不需要时传 `null`。
+ * @param overscroll 滚动容器使用的弹性效果。使用 `ProvideMochiOverscroll` 时会自动取得，不需要传。
+ * @param parallaxRatio 上滑时图片滞后的程度。`0f` 表示与内容一起移动。
+ * @param contentAlignment 图片在容器里的位置。
+ * @param overlay 叠在图片上的标题和按钮。
+ * @param content 会放大和移动的图片。
  */
 @Composable
 public fun MochiStretchyHeader(

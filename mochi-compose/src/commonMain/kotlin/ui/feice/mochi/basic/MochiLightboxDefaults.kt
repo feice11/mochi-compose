@@ -21,9 +21,13 @@ import ui.feice.mochi.theme.MochiTheme
  */
 @Immutable
 public data class MochiLightboxColors(
+    /** 背景有模糊效果时遮罩的颜色。 */
     public val frostedScrimColor: Color,
+    /** 设备不支持模糊时遮罩的颜色。 */
     public val fallbackScrimColor: Color,
+    /** 关闭按钮等控件的底色。 */
     public val chromeContainerColor: Color,
+    /** 关闭按钮等控件的图标和文字颜色。 */
     public val chromeContentColor: Color,
 )
 
@@ -41,7 +45,7 @@ public object MochiLightboxDefaults {
     /** 双击放大的目标倍率。 */
     public const val DoubleTapZoom: Float = 2.2f
 
-    /** 解析当前主题下的查看器配色。 */
+    /** 创建图片查看器的配色，默认使用深色背景突出图片。 */
     @Composable
     public fun colors(
         frostedScrimColor: Color = Color(0xFF0E1015).copy(

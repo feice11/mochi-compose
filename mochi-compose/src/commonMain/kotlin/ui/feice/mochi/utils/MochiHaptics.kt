@@ -76,7 +76,11 @@ public class MochiHaptics internal constructor(private val view: HapticTarget?, 
 
 private const val TickGapMillis = 24L
 
-/** 按宿主和 [profile] 复用触感实例。没有可用宿主时返回 [MochiHaptics.NoOp]。 */
+/**
+ * 创建并记住震动反馈。设备或平台不支持时，调用它不会有任何效果。
+ *
+ * @param profile 震动的强弱风格。
+ */
 @Composable
 public fun rememberMochiHaptics(profile: MochiHapticProfile = MochiHapticProfile.IosLike): MochiHaptics {
     val view = currentHapticTarget()

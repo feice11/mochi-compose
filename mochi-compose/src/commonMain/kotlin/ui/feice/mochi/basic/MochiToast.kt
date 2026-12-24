@@ -96,13 +96,18 @@ import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.stringResource
 
-/** 单条顶部胶囊提示的数据快照。 */
+/** 正在显示的一条短提示。用 [MochiToastState.show] 创建，不需要自己构造。 */
 @Immutable
 public class MochiToastData internal constructor(
+    /** 提示文字。 */
     public val title: String,
+    /** 第二行的补充文字。 */
     public val subtitle: String?,
+    /** 图标。参数是应使用的颜色。 */
     public val icon: (@Composable (tint: Color) -> Unit)?,
+    /** 显示多久，单位为毫秒。 */
     public val durationMillis: Long,
+    /** 点击提示时执行的操作。 */
     public val onClick: (() -> Unit)?,
     internal val id: Long,
     internal val actionLabel: String? = null,
@@ -119,10 +124,13 @@ public class MochiToastState internal constructor() {
     private var changed: CompletableDeferred<Unit>? = null
 
     /**
-     * 显示顶部胶囊提示；已有提示显示时原地连续变形至新尺寸。
+     * 显示一条短提示。已经有提示时会直接替换它，需要逐条显示时用 [enqueue]。
      *
-     * @param icon 图标插槽；若依赖外部可变状态，请在调用时捕获不可变快照以供旧图标淡出
-     * @param onClick 点击提示时执行的回调（执行后收起）；为 `null` 时点击仅收起
+     * @param title 提示文字，例如「已复制」。
+     * @param subtitle 第二行的补充文字。
+     * @param icon 图标，参数是应使用的颜色。
+     * @param durationMillis 显示多久，单位为毫秒。
+     * @param onClick 点击提示时执行的操作，随后提示会收起。传 `null` 时点击只收起提示。
      */
     public fun show(
         title: String,
@@ -135,8 +143,12 @@ public class MochiToastState internal constructor() {
     }
 
     /**
-     * 立即显示带倒计时的撤销操作。传入本地化的 [actionLabel]，例如「撤销」。
-     * 点按整个胶囊会执行 [onUndo]。超时、上滑、替换或主动关闭均不执行撤销。
+     * 操作完成后显示带撤销按钮的提示，例如删除或归档之后。倒计时结束、被划掉或被新提示替换时，不会撤销。
+     *
+     * @param title 已经完成的操作，例如「已删除 2 项」。
+     * @param actionLabel 撤销按钮的文字。
+     * @param durationMillis 可以撤销多久，单位为毫秒。
+     * @param onUndo 点击提示时调用，在这里恢复原来的数据。
      */
     public fun showUndo(
         title: String,
@@ -169,8 +181,14 @@ public class MochiToastState internal constructor() {
     }
 
     /**
-     * 在界面协程中按调用顺序等待。当前提示结束后显示，自己的提示结束或被替换时返回。
-     * 取消协程会移除该协程的提示。立即调用 [show] 或 [showUndo] 可替换当前提示，后续排队顺序不变。
+     * 排队显示一条短提示，前面的提示结束后才会出现。自己的提示结束或被替换后返回。
+     * 取消协程会移除这条提示。
+     *
+     * @param title 提示文字。
+     * @param subtitle 第二行的补充文字。
+     * @param icon 图标，参数是应使用的颜色。
+     * @param durationMillis 显示多久，单位为毫秒。
+     * @param onClick 点击提示时执行的操作，随后提示会收起。
      */
     public suspend fun enqueue(
         title: String,
@@ -227,23 +245,30 @@ public class MochiToastState internal constructor() {
     }
 }
 
-/** 创建并记住 [MochiToastState] 实例。 */
+/** 创建并记住短提示的状态，传给 [MochiToastHost]。 */
 @Composable
 public fun rememberMochiToastState(): MochiToastState = remember { MochiToastState() }
 
-/** 胶囊提示纯色模式配色。 */
+/**
+ * [MochiToastHost] 使用纯色外观时的颜色。
+ *
+ * @property container 提示的底色。
+ * @property content 主要文字和图标的颜色。
+ * @property secondary 第二行文字的颜色。
+ * @property glow 按下时高光的颜色。
+ */
 @Immutable
 public data class MochiToastColors(val container: Color, val content: Color, val secondary: Color, val glow: Color)
 
 /** 顶部胶囊提示默认尺寸与配色。 */
 public object MochiToastDefaults {
-    /** 兼容保留的紧凑胶囊参考宽度 */
+    /** 紧凑提示的参考宽度。组件会按内容自动决定宽度，新代码不需要使用它。 */
     public val IslandWidth: Dp = 120.dp
 
-    /** 兼容保留的紧凑胶囊参考高度 */
+    /** 紧凑提示的参考高度。组件会按内容自动决定高度，新代码不需要使用它。 */
     public val IslandHeight: Dp = 36.dp
 
-    /** 解析当前主题下的胶囊提示配色。 */
+    /** 创建短提示的配色，默认与页面背景形成较强对比。 */
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.inverseSurface,
@@ -254,10 +279,16 @@ public object MochiToastDefaults {
 }
 
 /**
- * 窗口级顶部胶囊提示宿主，使用 [MochiToastState.show] 弹出或原地替换。
+ * 显示从顶部出现、几秒后自动消失的短提示，用来反馈操作结果，例如「已保存」。整个应用放一个，通常放在根布局最上层。
+ * 需要用户做决定时用 [MochiDialog]，消息类通知用 [MochiNotificationHost]。
  *
- * 材质跟随主题 [MochiTheme.materials]，未启用液态玻璃时回退为高对比纯色胶囊。
- * 按住暂停自动收起；向上拖动或轻甩收起，向下拖动受橡皮筋阻尼约束。
+ * ```kotlin
+ * val toast = rememberMochiToastState()
+ * MochiButton(onClick = { copy(); toast.show("已复制") }) { Text("复制链接") }
+ * MochiToastHost(toast)
+ * ```
+ *
+ * @param state 用来显示提示的状态。
  */
 @Composable
 public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier, colors: MochiToastColors = MochiToastDefaults.colors()) {

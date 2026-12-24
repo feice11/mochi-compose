@@ -37,22 +37,25 @@ import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 选择卡片：一组「选一个」的预览卡片（外观的浅色 / 深色 / 自动、主题风格、玻璃样式）。
- * 选中时外圈亮起一圈同心描边、带回弹放大，里面的预览往里让出一圈缝；没选中的稍微缩小，留一圈细描边。整块按压跟手形变。
+ * 可以单选的预览卡片，适合选择主题、壁纸或布局。选中时外圈亮起并略微放大。
+ * 常与 [MochiMiniature] 搭配，在卡片里显示缩小的真实界面。
  *
- * [content] 只是预览，收不到触摸（里面放真实控件也不会被点到）；常和 [MochiMiniature] 一起用，放一张缩小的真实界面。
- * 卡片下面配 [MochiSelectionCheck] 显示勾选状态，同一组卡片的选中只靠 [selected] 决定，无障碍读作单选项。
+ * [content] 只用于展示，里面的控件不会响应点击。
  *
  * ```kotlin
  * Column(horizontalAlignment = Alignment.CenterHorizontally) {
- *     MochiSelectFrame(selected = dark, onClick = { dark = true }, Modifier.width(84.dp).aspectRatio(0.56f)) {
+ *     MochiSelectFrame(selected = dark, onClick = { dark = true }, Modifier.size(84.dp, 150.dp)) {
  *         MochiMiniature(0.5f) { SettingsPreview() }
  *     }
  *     Text("深色")
  *     MochiSelectionCheck(dark)
  * }
  * ```
- * @param cornerRadius 外圈描边的圆角；里面预览的圆角按让出的缝同心缩小
+ *
+ * @param selected 是否选中。
+ * @param onClick 点击卡片时调用。
+ * @param cornerRadius 外圈的圆角半径，里面的预览会按间距自动缩小圆角。
+ * @param content 卡片里的预览。
  */
 @Composable
 public fun MochiSelectFrame(
@@ -124,7 +127,11 @@ public fun MochiSelectFrame(
     }
 }
 
-/** 选择卡片下面的勾选点：选中是主色圆点 + 白色对勾，没选中是一圈描边；切换时模糊替换 */
+/**
+ * 放在 [MochiSelectFrame] 下方的圆形勾选标记，只显示状态，不响应点击。
+ *
+ * @param selected 是否选中。
+ */
 @Composable
 public fun MochiSelectionCheck(selected: Boolean, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme

@@ -13,10 +13,9 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 按钮样式：MD3E 的四种，加上 iOS 26 的两种玻璃。
- * 样式说了算（和 iOS 26 一样）：[Filled] / [Tonal] / [Outlined] / [Text] 永远是纯色，主题开不开玻璃都不变。
- * 要玻璃就写玻璃样式：[ProminentGlass] / [Glass] 是 iOS 的 prominentGlass / glass。
- * 主题的控件没有玻璃（[ui.feice.mochi.theme.MochiMaterials.controlGlass] 为 null）时，[ProminentGlass] 按 [Filled] 画、[Glass] 按 [Tonal] 画
+ * 按钮的外观，按重要程度选择。一页里最重要的操作用 [Filled]，次要操作用 [Tonal]，最不重要的用 [Text]。
+ *
+ * [ProminentGlass] 和 [Glass] 是玻璃材质，适合放在图片等丰富背景上。当前主题没有启用控件玻璃时，它们分别显示为 [Filled] 和 [Tonal]。其余样式始终是纯色。
  */
 public enum class MochiButtonStyle {
     Filled,
@@ -27,7 +26,7 @@ public enum class MochiButtonStyle {
     ProminentGlass,
     ;
 
-    /** 是玻璃样式之一 */
+    /** 是否为玻璃样式。 */
     public val isGlass: Boolean get() = this == Glass || this == ProminentGlass
 
     /** 玻璃样式没有玻璃可画时退回的纯色样式；纯色样式就是自己 */
@@ -39,9 +38,15 @@ public enum class MochiButtonStyle {
 }
 
 /**
- * 按钮配色。
- * @param pressedContainer 按下时叠在底色上的颜色（描边 / 文字按钮没有底色，靠它显出按压）
- * @param glow 按压高光的颜色（alpha 是最大亮度）
+ * 按钮的颜色。通常用 [MochiButtonDefaults.colors] 创建，只改需要的几项。
+ *
+ * @property container 底色。
+ * @property content 文字和图标的颜色。
+ * @property outline 描边的颜色。
+ * @property pressedContainer 按下时叠在底色上的颜色。
+ * @property glow 按下时高光的颜色，透明度决定最大亮度。
+ * @property disabledContainer 禁用时的底色。
+ * @property disabledContent 禁用时文字和图标的颜色。
  */
 @Immutable
 public data class MochiButtonColors(
@@ -55,10 +60,14 @@ public data class MochiButtonColors(
 )
 
 /**
- * 按钮的手感。
- * @param pressScale 按下时放大到多少
- * @param follow 跟手偏移的上限（按下后手指在按钮里移动，按钮朝那边偏一点并略微拉长）
- * @param cancelSlop 手指拖出按钮多远后松手不算点击（iOS 的「拖出去取消」）
+ * 按钮被按住时的反应。
+ *
+ * @property pressScale 按下时放大到多少倍。`1f` 不放大。
+ * @property follow 手指移动时，按钮最多跟着偏移多远。
+ * @property cancelSlop 手指拖出按钮多远后，松手不再算点击。
+ * @property maxGrow 按下时每边最多变大多少，避免很宽的按钮放大过多。
+ * @property fuseGroup 在 [MochiButtonGroup] 里，值相同的按钮按下时才会连在一起。`null` 时，底色和文字颜色都相同的按钮相连。
+ * @property yieldToScroll 按钮在可滚动内容里时，手指滑动是否优先滚动页面。
  */
 @Immutable
 public data class MochiButtonBehavior(
@@ -80,10 +89,12 @@ public data class MochiButtonBehavior(
 )
 
 /**
- * 按钮组里「按下的按钮和旁边的按钮融在一起」的参数。
- * @param fuseRadius 融球颈的最大半径，0 = 不融
- * @param reach 两个按钮间距小于它时才连上（按下放大后间距会变小）
- * @param attraction 旁边的按钮朝按下的那个最多靠过去多远
+ * [MochiButtonGroup] 里，按下的按钮与旁边按钮相连的效果。
+ *
+ * @property fuseRadius 相连部分的圆滑程度。`0.dp` 表示不相连。
+ * @property reach 两个按钮的间距小于这个值时才会相连。
+ * @property attraction 旁边的按钮朝按下的按钮最多移动多远。
+ * @property fuseAcrossKinds 不同样式的按钮之间是否也相连。
  */
 @Immutable
 public data class MochiButtonGroupBehavior(
@@ -102,19 +113,19 @@ public object MochiButtonDefaults {
         vertical = ButtonVerticalPadding,
     )
 
-    /** 按钮高度 */
+    /** 文字按钮的默认高度。 */
     public val Height: Dp = 48.dp
 
-    /** 顶栏按钮（返回、文字按钮、图标按钮）的高度：44dp，和 iOS 的导航栏按钮一样 */
+    /** 顶栏按钮的高度，也是图标按钮的直径。 */
     public val BarItemSize: Dp = 44.dp
 
-    /** 顶栏左右的边距：按钮外边和下面卡片的外边对齐 */
+    /** 顶栏按钮到屏幕左右边缘的距离。 */
     public val BarHorizontalPadding: Dp = 16.dp
 
     /** 顶栏文字按钮的内边距 */
     public val BarContentPadding: PaddingValues = PaddingValues(horizontal = 16.dp)
 
-    /** 顶栏按钮的配色：浅灰底 + 正文色（返回、文字、图标按钮共用，摆在一起才协调） */
+    /** 顶栏按钮的默认配色。返回、文字和图标按钮共用，摆在一起颜色一致。 */
     @Composable
     public fun barColors(): MochiButtonColors {
         val cs = MochiTheme.colorScheme
@@ -150,22 +161,22 @@ public object MochiButtonDefaults {
     /** 全屏媒体、录音或快门舞台主操作超大圆按钮尺寸（72dp） */
     public val IconSizeHero: Dp = 72.dp
 
-    /** 与 [IconSizeSmall] 匹配的推荐内部图标尺寸（18dp） */
+    /** 小号图标按钮里图标的大小，与 [IconSizeSmall] 搭配。 */
     public val IconGlyphSmall: Dp = 18.dp
 
-    /** 与 [IconSize] 匹配的推荐内部图标尺寸（22dp） */
+    /** 普通图标按钮里图标的大小，与 [IconSize] 搭配。 */
     public val IconGlyphMedium: Dp = 22.dp
 
-    /** 与 [FloatingActionSize] 匹配的推荐内部图标尺寸（24dp） */
+    /** 悬浮按钮里图标的大小，与 [FloatingActionSize] 搭配。 */
     public val IconGlyphFloating: Dp = 24.dp
 
-    /** 与 [IconSizeLarge] 匹配的推荐内部图标尺寸（28dp） */
+    /** 大号图标按钮里图标的大小，与 [IconSizeLarge] 搭配。 */
     public val IconGlyphLarge: Dp = 28.dp
 
-    /** 与 [IconSizeHero] 匹配的推荐内部图标尺寸（32dp） */
+    /** 最大的图标按钮里图标的大小，与 [IconSizeHero] 搭配。 */
     public val IconGlyphHero: Dp = 32.dp
 
-    /** 按 [style] 和当前主题选取配色。玻璃面板中的色调按钮会降低底色不透明度。 */
+    /** 返回某种按钮样式的默认配色。 */
     @Composable
     public fun colors(style: MochiButtonStyle = MochiButtonStyle.Filled): MochiButtonColors {
         val cs = MochiTheme.colorScheme
@@ -217,7 +228,7 @@ public object MochiButtonDefaults {
         }
     }
 
-    /** 设置按压形变、拖出取消范围和按钮分组。可滚动容器内可开启 [yieldToScroll]。 */
+    /** 创建普通按钮的按压设置。每一项的含义见 [MochiButtonBehavior]。 */
     public fun behavior(
         pressScale: Float = 1.08f,
         follow: Dp = 4.dp,
@@ -227,10 +238,7 @@ public object MochiButtonDefaults {
         yieldToScroll: Boolean = false,
     ): MochiButtonBehavior = MochiButtonBehavior(pressScale, follow, cancelSlop, maxGrow, fuseGroup, yieldToScroll)
 
-    /**
-     * 大圆主操作按钮的按压手感预设：放宽 [maxGrow] 上限（8dp）与 [follow] 跟手位移（5dp），
-     * 保持 56–72dp 正圆按压膨胀与跟手拉伸比例自然。
-     */
+    /** 创建大号主按钮的按压设置，允许的放大和偏移比普通按钮更大。每一项的含义见 [MochiButtonBehavior]。 */
     public fun heroBehavior(
         pressScale: Float = 1.08f,
         follow: Dp = 5.dp,
@@ -240,7 +248,14 @@ public object MochiButtonDefaults {
         yieldToScroll: Boolean = false,
     ): MochiButtonBehavior = MochiButtonBehavior(pressScale, follow, cancelSlop, maxGrow, fuseGroup, yieldToScroll)
 
-    /** 设置相邻按钮的融合距离和吸引幅度，默认仅在同组内融合。 */
+    /**
+     * 创建 [MochiButtonGroup] 的设置。
+     *
+     * @param fuseRadius 两个按钮连接处的圆滑程度。
+     * @param reach 多远以内的按钮会相连。
+     * @param attraction 相邻按钮最多被拉近多少。
+     * @param fuseAcrossKinds 不同分组的按钮是否也可以相连。
+     */
     public fun groupBehavior(
         fuseRadius: Dp = 20.dp,
         reach: Dp = 20.dp,

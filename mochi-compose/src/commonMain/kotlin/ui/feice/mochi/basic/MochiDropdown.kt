@@ -119,9 +119,8 @@ internal fun MochiStyle.liquid(cover: Boolean, dark: Boolean, defaultContent: Co
 )
 
 /**
- * 玻璃菜单没指定动画（用的主题默认）时换成 iOS 27 菜单的原生弹簧。从玻璃按钮组里脱出来的菜单也用这一组：
- * 试过 AnimationKit 的 mainEjectSpring / mainAbsorbSpring（0.75 / 0.5、0.8 / 0.7，278–281）并按 settings 的 speed 0.7 放慢，
- * 时长和 iOS 录屏对得上，但实机拖沓发硬，回到 liquidMorph 的 0.8 / 0.3
+ * 玻璃菜单没指定动画（用的主题默认）时使用专门的弹簧，从玻璃按钮组里脱出来的菜单也用这一组。
+ * 弹簧不能再放慢，否则手感会拖沓
  */
 @Composable
 internal fun liquidMotion(liquid: Boolean, motion: MochiMotion): MochiMotion = if (liquid && motion == MochiTheme.motionScheme.menu) {
@@ -130,7 +129,7 @@ internal fun liquidMotion(liquid: Boolean, motion: MochiMotion): MochiMotion = i
     motion
 }
 
-/** 按钮组里的一格按下时图标的不透明度（iOS 录屏里「⋯」按下后的深浅量出来的，约 0.23，近似） */
+/** 按钮组里的一格按下时图标的不透明度 */
 private const val GroupItemPressedAlpha = 0.23f
 
 /** 菜单这会儿是不是玻璃菜单：主题有菜单玻璃，窗口里有页面录制可取样 */
@@ -138,9 +137,8 @@ private const val GroupItemPressedAlpha = 0.23f
 internal fun liquidMenu(): Boolean = glassOn(GlassRole.Menu) && overlayBackdropSource() != null
 
 /**
- * iOS 27 玻璃菜单的排版，读自 24A435 UIKit：_UIContextMenuPlatformMetrics_Glass（圆角、留白、行高、边距、图标框）、
- * 它的父类（默认宽度、对勾那一列的缩进），以及 _UIContextMenuLargeCellLayout / LargeLeadingImageCellLayout 的约束算法。
- * iOS 的行占满菜单宽、高亮块左右缩进 10；Mochi 的列表整体缩进 [Inset]，所以行内的边距都减掉它
+ * 玻璃菜单的排版：圆角、留白、行高、边距和图标大小，数值与 iOS 的玻璃菜单一致。
+ * iOS 的行占满菜单宽、高亮块左右缩进 10；这里的列表整体缩进 [Inset]，所以行内的边距都减掉它
  */
 internal object LiquidMenu {
     /** menuCornerRadius */
@@ -205,15 +203,38 @@ internal fun mochiStyle(c: MochiDropdownColors, b: MochiDropdownBehavior, p: Moc
 )
 
 /**
- * 从按钮里「长」出来的融球选择菜单。
+ * 点击后展开菜单的按钮，用来选择一个选项或执行几个相关操作。
+ * 只有图标时用 [MochiIconDropdown]，长按内容弹出菜单时用 [MochiContextMenu]。
  *
- * - 按下（或长按）打开后手指不用松开，直接滑到选项上松手即选中；滑出面板会被橡皮筋拉住
- * - selectedIndex 传 -1（默认）就是普通操作菜单（没有选中态）
- * - 颜色 / 行为 / 形变参数分别来自 [MochiDropdownDefaults.dropdownColors] / [MochiDropdownDefaults.behavior] / [MochiDropdownDefaults.physics]
- * - API 33+ 用 AGSL 画融球；33 以下自动降级成两个独立 G2 形状
- * - 系统关了动画（开发者选项动画时长 0）时，果冻 / 融球 / 橡皮筋这些弹性效果全关，对应 iOS 的「减弱动态效果」
- * - [onClick]：给了并且 trigger = LongPress 时，轻点执行它、长按才打开菜单（比如返回按钮：点了返回，长按看历史）
- * - [buttonCornerRadius]：按钮的圆角，默认胶囊；按钮要和旁边的方块（比如键盘按键）同形时给它们的圆角
+ * 默认按下就展开，手指不松开可以直接滑到选项上选中。菜单是否打开由调用方保存。
+ *
+ * ```kotlin
+ * var open by remember { mutableStateOf(false) }
+ * var selected by rememberSaveable { mutableIntStateOf(0) }
+ * MochiDropdown(
+ *     expanded = open,
+ *     onExpandedChange = { open = it },
+ *     items = options,
+ *     onItemClick = { selected = it },
+ *     selectedIndex = selected,
+ * ) { Text(options[selected].label) }
+ * ```
+ *
+ * @param expanded 菜单是否打开。
+ * @param onExpandedChange 需要打开或关闭时调用，把新值写回 [expanded]。
+ * @param items 菜单项。
+ * @param onItemClick 选中一项时调用，参数是它在 [items] 里的序号。
+ * @param selectedIndex 当前选中的序号，对应项会突出显示。`-1` 表示普通操作菜单。
+ * @param behavior 打开方式、对齐方式和震动，用 [MochiDropdownDefaults.behavior] 创建。
+ * @param physics 弹出和拖动时的变形程度，用 [MochiDropdownDefaults.physics] 创建。
+ * @param motion 打开和关闭的动画。
+ * @param menuWidth 菜单宽度。
+ * @param buttonPadding 按钮内容到边缘的距离。
+ * @param buttonMinWidth 按钮最小宽度。
+ * @param buttonMinHeight 按钮最小高度。
+ * @param buttonCornerRadius 按钮圆角半径。
+ * @param onClick 轻点时执行的操作，只在 [behavior] 设为长按打开时有效。例如返回按钮轻点返回、长按查看历史。
+ * @param buttonContent 按钮里的内容。
  */
 @Composable
 public fun MochiDropdown(
@@ -531,7 +552,22 @@ internal fun DropdownCore(
     }
 }
 
-/** 圆形图标按钮版（⋯、+ 这类），默认包裹模式、右对齐 */
+/**
+ * 点击后展开菜单的圆形图标按钮，常用于「更多」和「新建」。放在顶栏里时用 [MochiBarIconDropdown]，需要显示文字时用 [MochiDropdown]。
+ *
+ * @param expanded 菜单是否打开。
+ * @param onExpandedChange 需要打开或关闭时调用，把新值写回 [expanded]。
+ * @param items 菜单项。
+ * @param onItemClick 选中一项时调用，参数是它在 [items] 里的序号。
+ * @param selectedIndex 当前选中的序号，对应项会突出显示。`-1` 表示普通操作菜单。
+ * @param behavior 打开方式、对齐方式和震动。
+ * @param physics 弹出和拖动时的变形程度。
+ * @param motion 打开和关闭的动画。
+ * @param menuWidth 菜单宽度。
+ * @param size 按钮直径。
+ * @param onClick 轻点时执行的操作，只在 [behavior] 设为长按打开时有效。
+ * @param icon 按钮图标，需要自己设置 `contentDescription`。
+ */
 @Composable
 public fun MochiIconDropdown(
     expanded: Boolean,

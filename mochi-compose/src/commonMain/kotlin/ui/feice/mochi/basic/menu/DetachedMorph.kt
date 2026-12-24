@@ -30,14 +30,14 @@ import ui.feice.mochi.utils.smoothstep
  * 下沉和抬起是单独的冲量，所以中途打断会带着速度接着走。盖住入口（包裹）的开合见 DropdownMorph。
  */
 
-// 按 iOS 菜单拟合的刚度和阻尼比。水滴收回比托盘展开慢，圆角独立跟随。
+// 水滴收回比托盘展开慢，圆角独立跟随。
 private val TraySpring = spring(0.754f, 400f, 0.001f)
 private val DropSpring = spring(0.8f, 165f, 0.005f)
 private val CornerSpring = spring(0.75f, 324f, 0.003f)
 
 /**
  * 临界阻尼弹簧受到初速 e / τ 的冲量后，在 τ 秒恰好达到 1，然后自然回落。
- * 保留原拟合的各个峰值与形状，不用主弹簧的速度同时驱动下沉、抬升和圆角。
+ * 下沉、抬升和圆角各用自己的冲量，不能共用主弹簧的速度，否则峰值和形状会变。
  */
 private class MenuImpulse(peakSeconds: Float, private val sharpness: Float) {
     private val state = MochiSpringState(0f)

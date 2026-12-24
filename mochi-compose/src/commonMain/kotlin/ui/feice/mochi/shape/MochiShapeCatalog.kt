@@ -22,29 +22,26 @@ public enum class MochiShapeCategory(public val titleZh: String, public val titl
     PlayfulAndSymbol("符号与趣味", "Playful & Symbol"),
 }
 
-/**
- * 形状目录中的单条元数据，包含标准标识符、中英文名称、所属分类、可变形轮廓及双语检索词。
- *
- * @property id PascalCase 唯一标识（与 [MochiExpressiveShapes] 属性名一致，如 `"Cookie9Sided"`）
- * @property kebabName 短横线分隔小写名称（如 `"cookie-9-sided"`）
- * @property titleZh 中文展示名称
- * @property titleEn 英文展示名称
- * @property category 所属形状分类
- * @property shape 对应的归一化 [MochiPolygon] 实例
- * @property tags 英文检索标签与常见别名
- * @property keywordsZh 中文检索关键词
- * @property isMaterialExpressive 为 `true` 表示属于官方 MD3 Expressive 的 35 种标准形状；为 `false` 表示 Mochi 扩展形状
- */
+/** [MochiExpressiveShapes] 里一种形状的名称和关键词，用来制作形状选择界面。 */
 @Immutable
 public class MochiShapeInfo internal constructor(
+    /** 形状的标识。 */
     public val id: String,
+    /** 用短横线连接的英文名称。 */
     public val kebabName: String,
+    /** 中文名称。 */
     public val titleZh: String,
+    /** 英文名称。 */
     public val titleEn: String,
+    /** 所属分类。 */
     public val category: MochiShapeCategory,
+    /** 形状本身。 */
     public val shape: MochiPolygon,
+    /** 用于查找的英文标签。 */
     public val tags: ImmutableList<String>,
+    /** 用于查找的中文关键词。 */
     public val keywordsZh: ImmutableList<String>,
+    /** 是否来自 Material 3 Expressive。 */
     public val isMaterialExpressive: Boolean = true,
 ) {
     internal val idLower: String = id.lowercase()
@@ -96,21 +93,18 @@ public class MochiShapeInfo internal constructor(
     override fun toString(): String = "MochiShapeInfo(id=$id, titleZh=$titleZh, category=$category)"
 }
 
-/**
- * 主题连续曲率（G2）圆角刻度元数据，对应 `MochiShapes` 的 9 档标准令牌。
- *
- * @property id 与 `MochiTheme.shapes` 属性名一致的令牌名（如 `"extraLarge"`、`"full"`）
- * @property titleZh 中文刻度名称
- * @property radiusDp 圆角半径（dp）；胶囊档 `full` 记为 `-1`，表示取短边一半
- * @property usageZh 该档圆角在组件库中的典型适用场景说明
- * @property keywords 双语检索关键词与 dp 字面量
- */
+/** 主题里一种圆角的名称和用途，与 `MochiTheme.shapes` 对应。 */
 @Immutable
 public class MochiCornerScaleInfo internal constructor(
+    /** 圆角规格的标识。 */
     public val id: String,
+    /** 中文名称。 */
     public val titleZh: String,
+    /** 圆角半径，单位为 dp。`-1` 表示胶囊形。 */
     public val radiusDp: Int,
+    /** 适合用在哪里。 */
     public val usageZh: String,
+    /** 用于查找的关键词。 */
     public val keywords: ImmutableList<String>,
 ) {
     internal val idLower: String = id.lowercase()

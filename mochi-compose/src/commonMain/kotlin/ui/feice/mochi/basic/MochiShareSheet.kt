@@ -83,26 +83,20 @@ private val ShareFloatInset = 8.dp
 private val ShareTopCornerMax = 48.dp
 
 /**
- * iOS 26 风格的系统级内容分享与动作扩展面板（对齐 `UIActivityViewController`），基于 [MochiSheet]、面板内 [MochiNavHost]、
- * [MochiListSection] 与 [rememberMochiReorderState] 构建。
+ * 应用自己的分享面板，可以显示常用联系人、分享目标和一列操作，例如「复制链接」「存储到文件」。
+ * 只需要交给系统处理时，直接使用系统分享即可。
  *
- * - **双档停靠与材质**：默认停靠在 [MochiSheetDetent.Medium] 半屏悬浮档位（支持液态玻璃折射）并可上拉至 [MochiSheetDetent.Large] 全屏档位；
- * - **同心预览头部**：展示 `48.dp` 连续圆角缩略图、主副标题、可选格式设置入口及与面板顶部圆角同心对齐的关闭按钮；
- * - **双层横向快捷条带**：分别承载近期联系人（`56.dp` 圆形头像 + 右下角渠道角标）与应用目标（`54.dp` 连续圆角方块），具备边缘渐隐遮罩与独立越界回弹；
- * - **分组操作与编辑子页**：置顶项归入顶部收藏卡片，其余操作按 [MochiShareAction.group] 自动分卡；提供 [onActionsOrderChange] 时，
- *   底部显示 [editActionsLabel] 按钮，点击侧推进入「编辑操作」子页增删个人收藏或长按拖拽排序，系统返回键优先退回分享主页而不直接关闭面板。
+ * 面板先停在半屏，可以拉到全屏。提供 [onActionsOrderChange] 后，用户可以收藏操作并调整顺序，新顺序需要由调用方保存。
  *
- * @param state 面板状态控制器，由 [rememberMochiSheetState] 创建
- * @param preview 顶部被分享内容预览信息
- * @param modifier 作用于底层 [MochiSheet] 面板表面的修饰符
- * @param contacts 首排近期联系人列表；为空时不渲染联系人条带
- * @param targets 第二排应用分享目标列表；为空时不渲染目标条带
- * @param actions 下方菜单操作项列表
- * @param editActionsLabel 底部进入编辑子页的按钮文案
- * @param onActionsOrderChange 用户在「编辑操作」子页增删收藏或调整顺序后的回调；为 `null` 时隐藏编辑入口
- * @param dismissOnSelect 点击联系人、应用目标或操作项后是否自动调用 [MochiSheetState.hide]
- * @param hideNavigationBar 半屏悬浮状态下是否自动隐藏系统底部手势横条
- * @param colors 分享面板颜色配置
+ * @param state 控制面板的开关，用 [rememberMochiSheetState] 创建。
+ * @param preview 顶部显示的分享内容。
+ * @param contacts 第一排的联系人。为空时不显示。
+ * @param targets 第二排的应用或服务。为空时不显示。
+ * @param actions 下方的操作列表。
+ * @param editActionsLabel 编辑操作按钮的文字。
+ * @param onActionsOrderChange 用户修改收藏或顺序后调用，参数是新的列表。传 `null` 时不显示编辑按钮。
+ * @param dismissOnSelect 选择联系人、目标或操作后是否关闭面板。
+ * @param hideNavigationBar 面板停在半屏时，是否暂时隐藏系统导航栏。
  */
 @Composable
 public fun MochiShareSheet(

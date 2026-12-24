@@ -12,12 +12,13 @@ import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
 
 /**
- * 缩小版的真实界面：[content] 按放大 1 / [scale] 倍的尺寸排版，再整体缩回到这块地方，字号、控件、留白都是真实比例，
- * 不是把字号调小拼出来的「示意图」。外观选择、主题预览这类卡片里用（常放在 [MochiSelectFrame] 里）。
- * 想让预览用另一套配色，在外面套一层 MochiTheme。
+ * 把真实界面整体缩小显示，适合主题和外观设置里的预览。字号、间距和控件会按同一比例缩小，看起来和实际界面一致。
  *
- * 只是画出来看，里面的控件仍然能收到触摸；不想让它被点到就放进 [MochiSelectFrame]，或者自己在上面盖一层接住点击。
- * @param scale 0..1，缩小到多少
+ * 预览里的控件仍然可以点击。只想展示时，把它放进 [MochiSelectFrame]。
+ * 预览需要另一套配色时，在 [content] 里用 `MochiTheme` 包一层。
+ *
+ * @param scale 缩放比例，例如 `0.5f` 显示为一半大小。
+ * @param content 要缩小显示的界面。
  */
 @Composable
 public fun MochiMiniature(scale: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) {

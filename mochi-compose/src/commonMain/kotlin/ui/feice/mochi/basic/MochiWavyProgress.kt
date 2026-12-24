@@ -56,22 +56,17 @@ private const val MaxLinearWaveSegments: Int = 256
 private const val MaxRingWaveSegments: Int = 160
 
 /**
- * 线性波浪进度指示器（`MochiWavyProgressBar`）：
- * - **确定进度**（传入 `0f..1f` 的 [progress]）：活跃段沿阅读方向推进正弦波，两端通过包络函数平滑收敛至中心线，使圆头端点稳固锚定在轴线上不上下跳动；
- *   活跃段末端留出 [gap] 净间距后绘制圆头直线剩余轨道。
- * - **不确定进度**（`progress = null`）：一段呼吸伸缩的波浪活跃段平滑扫过轨道，两侧自动补齐带间距的剩余直线段。
- * - **平滑平展收拢**：当 [active] 切换为 `false`（暂停）、[progress] 达到 `1f`（完成）或开启「减弱动态效果」时，波幅经由
- *   [MochiMotionTokens.Settle] 平滑收敛为 `0`（减弱动态效果下立即归零），并在波幅静止后自动停表以消除后台帧唤醒。
+ * 已完成部分带波浪的横向进度条，能明显看出任务仍在进行，适合播放和下载。
+ * 页面里需要更安静的样式时用 [MochiProgressBar]。
  *
- * @param progress `0f..1f` 为确定进度；`null` 为不确定加载态。
- * @param modifier 作用于进度条外层容器的修饰符。
- * @param active 当前是否处于活跃波动状态；置为 `false` 时波浪平滑拉直并冻结相位。
- * @param color 活跃波浪段的描边颜色。
- * @param trackColor 剩余直线轨道的描边颜色，默认取 [color] 搭配 [MochiProgressDefaults.TrackAlpha] 透明度。
- * @param strokeWidth 波浪与剩余轨道的圆头描边线宽。
- * @param amplitude 活跃波浪段相对中心线的峰值波幅。
- * @param wavelength 相邻波峰之间的空间波长。
- * @param gap 活跃波浪段圆头外缘与剩余轨道圆头外缘之间的净间距。
+ * @param progress 完成的比例，范围 `0f` 到 `1f`。传 `null` 表示进度未知。
+ * @param active 是否显示波浪。暂停时传 `false`，波浪会变平。
+ * @param color 已完成部分的颜色。
+ * @param trackColor 未完成部分的颜色。
+ * @param strokeWidth 线条粗细。
+ * @param amplitude 波浪高度。
+ * @param wavelength 相邻两个波峰的距离。
+ * @param gap 已完成和未完成部分之间的空隙。
  */
 @Composable
 public fun MochiWavyProgressBar(
@@ -219,22 +214,17 @@ public fun MochiWavyProgressBar(
 }
 
 /**
- * 环形波浪进度指示器（`MochiWavyProgressRing`）：
- * - **确定进度**（传入 `0f..1f` 的 [progress]）：从 12 点钟方向顺时针推进沿径向起伏的正弦波弧，两端经包络函数收敛回基准圆周，
- *   剩余角度绘制留有圆头间隙的圆弧轨道；中心可选放置百分比数值或图标插槽 [content]。
- * - **不确定进度**（`progress = null`）：波浪圆弧在连续旋转的同时周期性伸缩跨度，无首尾跳变接缝。
- * - **平滑平展收拢**：当 [active] 置为 `false`、[progress] 达到 `1f` 或开启「减弱动态效果」时，波幅平滑收敛为纯圆弧/正圆并在落定后停表。
+ * 已完成部分带波浪的环形进度，中间可以放百分比或图标。需要更安静的样式时用 [MochiProgressRing]。
  *
- * @param progress `0f..1f` 为确定进度；`null` 为不确定加载态。
- * @param modifier 作用于圆环外层容器的修饰符。
- * @param active 当前是否处于活跃波动状态；置为 `false` 时波浪平滑收敛为圆弧并冻结相位。
- * @param size 圆环外径整体宽高。
- * @param strokeWidth 波浪圆弧与背景轨道的圆头描边粗细。
- * @param amplitude 波浪沿半径方向内外起伏的峰值波幅。
- * @param waves 绕满 `360°` 整圈排布的完整正弦波个数。
- * @param color 活跃波浪弧的描边颜色。
- * @param trackColor 背景圆弧轨道的描边颜色，默认取 [color] 搭配 [MochiProgressDefaults.TrackAlpha] 透明度。
- * @param content 圆环中心的可选内容插槽（如 `MochiCounterText` 百分比读数）。
+ * @param progress 完成的比例，范围 `0f` 到 `1f`。传 `null` 表示进度未知。
+ * @param active 是否显示波浪。暂停时传 `false`，波浪会变平。
+ * @param size 圆环直径。
+ * @param strokeWidth 圆环粗细。
+ * @param amplitude 波浪高度。
+ * @param waves 一整圈有几个波浪。
+ * @param color 已完成部分的颜色。
+ * @param trackColor 未完成部分的颜色。
+ * @param content 圆环中间的内容。
  */
 @Composable
 public fun MochiWavyProgressRing(

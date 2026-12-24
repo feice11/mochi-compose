@@ -123,24 +123,31 @@ import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.usesGlsl
 
 /**
- * iOS 的大标题页面（UINavigationBar 的 large title）：
- * 页面已有「配色」「主题色板」这类卡片外分组小标题时默认用 [MochiCompactTitleScaffold]，不再新增正文独立大标题。
- * 没有此类分组小标题的目录页可保留展开大标题；自带滚动容器时用 [MochiTitleBar] 接滚动进度，不再套此滚动容器。
- * - 窗口高度不足 480dp 时只显示顶栏标题。正文宽度上限见 [LocalMochiContentMaxWidth]。
- * - 大标题跟着内容滚动；滚到顶栏下面时，顶栏中间的小标题淡入
- * - 顶栏的底色只在内容滚到它下面时出现（滚动 0 → 8dp 之间精确跟随），往下渐隐、不画分隔线
- * - 在顶部往下拉（越界回弹）时，大标题以左边为原点放大一点
- * - [searchBar] 放在大标题下面；停在「标题 + 搜索栏」半中间时自动吸附到展开或收起，和 iOS 一样
- * - 给了 [onRefresh] 就能下拉刷新（UIRefreshControl）：往下拉时顶栏下面的转圈一根根显出辐条，
- *   拉过阈值轻震一下、开始转、调用 onRefresh；松手后内容回弹到转圈下面停住，onRefresh 返回后再收回去
+ * 带大标题的页面，向上滚动时大标题收进顶栏。适合应用的根页面，例如设置首页。
+ * 打开的下一级页面用 [MochiCompactTitleScaffold]，内容超过一屏时用 [MochiLazyLargeTitleScaffold]。
  *
- * 顶栏里放 [MochiBackButton]、[ui.feice.mochi.basic.MochiBarButton]、[ui.feice.mochi.basic.MochiBarIconButton]：
- * 都是 44dp 高、同一种底色，左右离屏幕边 16dp（和下面卡片的外边对齐）。侧推页操作配置稳定 navId，图标配置稳定 contentKey；返回按钮自动登记共享。
+ * 页面已经包含滚动，不要在 [content] 里再加竖向滚动。窗口高度较小时只显示顶栏里的标题。
  *
- * @param subtitle 副标题（iOS 26 的 navigation subtitle）：大标题下面一行灰字，收起后顶栏小标题下面也有一行小字；
- *   内容变了模糊替换
- * @param navigationIcon 左上角（返回按钮）
- * @param actions 右上角
+ * ```kotlin
+ * MochiLargeTitleScaffold(title = "设置") {
+ *     MochiListSection {
+ *         MochiListRow("通知", chevron = true, onClick = openNotifications)
+ *         MochiListRow("外观", chevron = true, onClick = openAppearance)
+ *     }
+ * }
+ * ```
+ *
+ * @param title 页面标题。
+ * @param subtitle 标题下方的副标题。
+ * @param scrollState 页面的滚动状态。
+ * @param navigationIcon 顶栏左侧的按钮，通常是 [MochiBackButton]。
+ * @param actions 顶栏右侧的按钮。
+ * @param searchBar 标题下方的搜索框，通常是 [ui.feice.mochi.basic.MochiSearchBar]。
+ * @param background 页面底色。
+ * @param barHeight 顶栏高度，不含状态栏。
+ * @param contentSpacing 正文各项之间的距离。
+ * @param onRefresh 下拉刷新时执行，返回后刷新结束。传 `null` 时不能下拉刷新。
+ * @param content 页面正文，从上到下排列。
  */
 @Composable
 public fun MochiLargeTitleScaffold(
@@ -175,13 +182,22 @@ public fun MochiLargeTitleScaffold(
 }
 
 /**
- * 带滚动内容的固定紧凑标题页：正文有卡片外分组小标题时的默认骨架。
- * 复用 [MochiLargeTitleScaffold] 的搜索、下拉刷新、越界回弹、键盘收起和安全区处理，
- * 不生成正文大标题、标题占位或大标题吸附。不要再包一层竖向滚动容器。
- * 自带 LazyList/Grid 等滚动容器的页面使用 [MochiTitleBar]。
+ * 标题固定显示在顶栏里的页面，适合详情、编辑和设置的下一级页面。
+ * 应用的根页面可以用 [MochiLargeTitleScaffold]，内容超过一屏时用 [MochiLazyCompactTitleScaffold]。
  *
- * [navigationIcon]、[actions] 中的库顶栏按钮仍参与共享；侧推操作配置稳定 navId，图标配置 contentKey。
- * [subtitle] 仅显示在紧凑顶栏内；[onRefresh] 为 null 时不启用下拉刷新。
+ * 页面已经包含滚动，不要在 [content] 里再加竖向滚动。
+ *
+ * @param title 页面标题。
+ * @param subtitle 标题下方的副标题。
+ * @param scrollState 页面的滚动状态。
+ * @param navigationIcon 顶栏左侧的按钮，通常是 [MochiBackButton]。
+ * @param actions 顶栏右侧的按钮。
+ * @param searchBar 标题下方的搜索框，通常是 [ui.feice.mochi.basic.MochiSearchBar]。
+ * @param background 页面底色。
+ * @param barHeight 顶栏高度，不含状态栏。
+ * @param contentSpacing 正文各项之间的距离。
+ * @param onRefresh 下拉刷新时执行，返回后刷新结束。传 `null` 时不能下拉刷新。
+ * @param content 页面正文，从上到下排列。
  */
 @Composable
 public fun MochiCompactTitleScaffold(
@@ -216,10 +232,22 @@ public fun MochiCompactTitleScaffold(
 }
 
 /**
- * [MochiLargeTitleScaffold] 的懒加载版本：正文是 `LazyColumn`，只有屏幕附近的项在界面树里。
- * 长页面（分组多、一屏放不下）用它，见设计规范「长页面用懒加载列表」。大标题和搜索栏是列表的第 0 项，
- * 顶栏、大标题交接、吸附、越界放大、下拉刷新、拖动收键盘和 [MochiLargeTitleScaffold] 一样。
- * [content] 里每个分组放一项（`item { MochiListSection(…) }`）；项里的状态用 `rememberSaveable`，滑出屏幕再回来不丢
+ * [MochiLargeTitleScaffold] 的懒加载版本，只创建屏幕附近的内容，适合较长的页面。
+ *
+ * 每个分组放进一个 `item`，行数很多的分组用 `mochiListSection`。内容滚出屏幕后会被移除，
+ * 需要保留的状态使用 `rememberSaveable`。
+ *
+ * @param title 页面标题。
+ * @param subtitle 标题下方的副标题。
+ * @param listState 列表的滚动状态。大标题和搜索框是列表的第 0 项。
+ * @param navigationIcon 顶栏左侧的按钮，通常是 [MochiBackButton]。
+ * @param actions 顶栏右侧的按钮。
+ * @param searchBar 标题下方的搜索框，通常是 [ui.feice.mochi.basic.MochiSearchBar]。
+ * @param background 页面底色。
+ * @param barHeight 顶栏高度，不含状态栏。
+ * @param contentSpacing 正文各项之间的距离。
+ * @param onRefresh 下拉刷新时执行，返回后刷新结束。传 `null` 时不能下拉刷新。
+ * @param content 列表内容。
  */
 @Composable
 public fun MochiLazyLargeTitleScaffold(
@@ -255,8 +283,15 @@ public fun MochiLazyLargeTitleScaffold(
 }
 
 /**
- * 大标题和内容共用一个竖向网格。标题横跨所有列，正文可用稳定的 key 和 animateItem 在换列时直接移动。
- * 保留同一个 [gridState]，切换 [columns] 时无需重建滚动容器。
+ * 带大标题的网格页面，适合相册、专辑这类内容。标题会横跨所有列。
+ * 给网格项设置稳定的 `key` 和 `Modifier.animateItem()` 后，改变列数时各项会平滑移动。
+ *
+ * @param title 页面标题。
+ * @param columns 网格的列数或每列最小宽度。
+ * @param gridState 网格的滚动状态。
+ * @param navigationIcon 顶栏左侧的按钮，通常是 [MochiBackButton]。
+ * @param actions 顶栏右侧的按钮。
+ * @param content 网格内容。
  */
 @Composable
 public fun MochiLazyGridLargeTitleScaffold(
@@ -318,7 +353,23 @@ public fun MochiLazyGridLargeTitleScaffold(
     )
 }
 
-/** [MochiCompactTitleScaffold] 的懒加载版本，用法同 [MochiLazyLargeTitleScaffold] */
+/**
+ * [MochiCompactTitleScaffold] 的懒加载版本，只创建屏幕附近的内容，适合较长的页面。
+ *
+ * 内容滚出屏幕后会被移除，需要保留的状态使用 `rememberSaveable`。
+ *
+ * @param title 页面标题。
+ * @param subtitle 标题下方的副标题。
+ * @param listState 列表的滚动状态。
+ * @param navigationIcon 顶栏左侧的按钮，通常是 [MochiBackButton]。
+ * @param actions 顶栏右侧的按钮。
+ * @param searchBar 标题下方的搜索框，通常是 [ui.feice.mochi.basic.MochiSearchBar]。
+ * @param background 页面底色。
+ * @param barHeight 顶栏高度，不含状态栏。
+ * @param contentSpacing 正文各项之间的距离。
+ * @param onRefresh 下拉刷新时执行，返回后刷新结束。传 `null` 时不能下拉刷新。
+ * @param content 列表内容。
+ */
 @Composable
 public fun MochiLazyCompactTitleScaffold(
     title: String,
@@ -512,7 +563,7 @@ private fun LazyBody(state: LazyListState, b: TitleBodyParams, content: LazyList
         LazyColumn(
             b.modifier.then(b.hold),
             state = state,
-            // 末尾补位那一项也占一段项间距：底部留白减掉这段，内容长时看起来和原来一样
+            // 末尾补位那一项也占一段项间距：底部留白要减掉这段
             contentPadding = PaddingValues(
                 start = 16.dp,
                 top = (status + b.barHeight + b.top).coerceAtLeast(0.dp),
@@ -681,7 +732,7 @@ private fun MochiTitleScaffold(
         }
     }
     // 吸附到展开（0）还是收起（整个标题区，含搜索栏）：分界取顶栏小标题交接的中点（和 titleProgress 同一把尺），
-    // 小标题已淡入一半、大标题基本退进顶栏时停下就收起，否则展开；看起来已收起却弹回展开的情况不再出现
+    // 小标题已淡入一半、大标题基本退进顶栏时停下就收起，否则展开，避免看起来已收起却又弹回展开
     val snapTarget = remember {
         { landing: Float ->
             val limit = headerPx.toFloat()

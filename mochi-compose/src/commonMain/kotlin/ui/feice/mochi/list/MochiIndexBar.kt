@@ -80,11 +80,13 @@ public object MochiIndexBarDefaults {
 }
 
 /**
- * 字母索引条（通讯录右边的 A–Z）：按住或滑动时每换一个字母轻震一下并回调 [onSelect]（由调用方滚动列表），
- * 左边弹出一个放大的字母气泡实时跟着手指显示当前字母；松手气泡缩回。
+ * 列表右侧的字母索引，点按或滑动可以快速跳到对应分组，适合联系人这类按字母排列的长列表。
+ * 滑动时旁边会放大显示当前字母。
  *
- * 只占 [MochiIndexBarDefaults.Width] 宽，气泡画在条外面、不占位置。直接贴着屏幕右边放（`Alignment.CenterEnd`，不要再加右边距），
- * 字母中心离屏幕边 10dp，和 iOS 通讯录一样。
+ * 紧贴屏幕右侧放置，不要再加右边距。滚动列表由调用方在 [onSelect] 里完成。
+ *
+ * @param labels 从上到下显示的字母。
+ * @param onSelect 选到新的字母时调用，参数是它在 [labels] 里的序号。
  */
 @Composable
 public fun MochiIndexBar(labels: ImmutableList<String>, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {

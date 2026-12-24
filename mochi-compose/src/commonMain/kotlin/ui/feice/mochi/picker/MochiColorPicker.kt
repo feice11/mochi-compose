@@ -108,7 +108,7 @@ import ui.feice.mochi.utils.systemGestureExclusion
 
 /** 颜色选择器的默认值 */
 public object MochiColorPickerDefaults {
-    /** 色块直径 */
+    /** 颜色按钮的默认直径。 */
     public val WellSize: Dp = 28.dp
 
     /** 最近使用最多记几个 */
@@ -116,8 +116,14 @@ public object MochiColorPickerDefaults {
 }
 
 /**
- * 色块（iOS 的 ColorPicker 行尾）：中间是当前颜色，外面一圈彩虹环；点一下弹出 [MochiColorPickerSheet]。
- * 关掉面板时把这次选的颜色按 ARGB 去重记进「最近使用」。
+ * 显示当前颜色的圆形按钮，点击后打开选色面板。适合放在列表行尾。
+ * 只提供几种固定主题色时用 [MochiSeedPalette]。
+ *
+ * @param color 当前颜色。
+ * @param onColorChange 颜色变化时调用，拖动时会持续调用。
+ * @param title 选色面板的标题。
+ * @param supportsAlpha 是否可以调整不透明度。
+ * @param size 按钮直径。
  */
 @Composable
 public fun MochiColorWell(
@@ -135,7 +141,17 @@ public fun MochiColorWell(
     MochiColorWell(sheet, color, onColorChange, modifier, title, supportsAlpha, size)
 }
 
-/** 由页面持有 [state]，可接入 mochiSheetBackdrop。固定色 [presets] 排在最近使用的颜色前。 */
+/**
+ * 可以由页面控制面板开关的颜色按钮。页面需要在面板打开时改变背景，或需要提供固定颜色时使用。
+ *
+ * @param state 选色面板的状态，用 [rememberMochiSheetState] 创建。
+ * @param color 当前颜色。
+ * @param onColorChange 颜色变化时调用，拖动时会持续调用。
+ * @param title 选色面板的标题。
+ * @param supportsAlpha 是否可以调整不透明度。
+ * @param size 按钮直径。
+ * @param presets 面板里的固定颜色，排在最近使用的颜色前面。
+ */
 @Composable
 public fun MochiColorWell(
     state: MochiSheetState,
@@ -203,8 +219,16 @@ public fun MochiColorWell(
 }
 
 /**
- * 选色面板（iOS 的 UIColorPickerViewController）：顶上分段切换「网格 / 色谱 / 滑块」，下面是可选的不透明度滑块、
- * 原色/当前色双半对比块、十六进制色值输入与最近使用横向列表。基于 [MochiSheet]，支持全屏与半屏停靠。
+ * 从底部弹出的选色面板，可以从网格、色谱中选择，也可以用滑块或色值精确调整。
+ * 需要带按钮的版本时用 [MochiColorWell]。
+ *
+ * @param state 控制面板的开关。
+ * @param color 当前颜色。
+ * @param onColorChange 颜色变化时调用，拖动时会持续调用。
+ * @param title 面板标题。
+ * @param supportsAlpha 是否可以调整不透明度。
+ * @param recents 最近使用的颜色，由调用方保存。
+ * @param onDismiss 面板关闭后调用。
  */
 @Composable
 public fun MochiColorPickerSheet(

@@ -98,8 +98,8 @@ internal fun sheetKeyboardPadding(windowHeight: Int, top: Float, lift: Int, cont
 /** 顶部圆角有独立上限；移动中的底部保留原来的连续圆角，不提前补齐。 */
 internal fun sheetCornerRadii(screen: MochiScreenCorners, gap: Float, topMaximum: Float, fallback: Float): MochiScreenCorners {
     fun top(radius: Float): Float {
-        // 48dp 是参考真机 58dp - 10dp 得到的固定上限，不是每台手机都扣掉 10dp。
-        // 保留原来至少 32dp 的连续圆角和悬浮内缩，小圆角机型不再被额外削小。
+        // 48dp 是固定上限，不随手机圆角变化。
+        // 至少保留 32dp 的连续圆角和悬浮内缩，避免小圆角机型被削得过小。
         return (maxOf(radius, fallback) - gap).coerceIn(0f, topMaximum)
     }
     fun bottom(radius: Float): Float = (maxOf(radius, fallback) - gap).coerceAtLeast(0f)

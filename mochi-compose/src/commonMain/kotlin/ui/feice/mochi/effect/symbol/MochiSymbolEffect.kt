@@ -6,35 +6,34 @@ package ui.feice.mochi.effect.symbol
 import androidx.compose.runtime.Immutable
 
 /**
- * 图标符号效果（iOS 17 / 18 SF Symbols 的 `symbolEffect`）。分两类：
- * - [MochiDiscreteSymbolEffect]：离散效果，`trigger` 变一次播一次（弹一下、晃一下、转一圈），用来确认一次操作
- * - [MochiIndefiniteSymbolEffect]：状态效果，`isActive` 为真期间一直持续，变假时平滑回到静止，用来表示一个正在进行的状态
- *   （录音中、处理中）。状态效果只在调用方明确传 `isActive = true` 时才运行，不要拿来做装饰
+ * 图标的动画效果，用 [mochiSymbolEffect] 加到图标上。
  *
- * 用 [mochiSymbolEffect] 挂到图标上（[MochiSymbol] 或任何内容）。效果只改图层的缩放、位移、旋转和透明度，不改布局；
- * 变换以内容中心为原点（可用 `transformOrigin` 改，比如铃铛绕顶部晃）。时序与幅度照 iOS 的观感给出，是近似值，
- * 见 [MochiSymbolEffectDefaults]。减弱动态效果时离散效果退化为一次轻微的透明度起伏；状态效果中持续缩放直接切换至目标尺寸，
- * 其余循环效果只保留柔和的透明度起伏。
+ * - [MochiDiscreteSymbolEffect] 播放一次，用来回应操作，例如收藏后弹一下。
+ * - [MochiIndefiniteSymbolEffect] 持续播放，用来表示正在进行，例如录音或同步。
+ *
+ * 不要把持续播放的效果用作装饰。系统减弱动态效果时，只保留轻微的透明度变化或直接到达目标大小。
  */
 public sealed interface MochiSymbolEffect {
     /**
-     * 弹一下（SF Symbols 的 bounce）：先压一下再弹起。[MochiSymbolBounceDirection.Up] 压扁后放大、微微上抬再落回；
-     * [MochiSymbolBounceDirection.Down] 往下压小再带回弹地弹回原样（和 [ui.feice.mochi.effect.content.mochiBounce] 同一手感）。
+     * 弹一下，适合确认一次操作。
+     *
+     * @property direction 向上时先压缩再放大，向下时只压缩再恢复。
      */
     @Immutable
     public data class Bounce(val direction: MochiSymbolBounceDirection = MochiSymbolBounceDirection.Up) : MochiDiscreteSymbolEffect
 
     /**
-     * 晃一下（SF Symbols 的 wiggle，iOS 18）：朝 [direction] 摆过去，再来回衰减两下停住。
-     * 左右、上下是平移，[MochiSymbolWiggleDirection.Forward] / [MochiSymbolWiggleDirection.Backward] 跟随阅读方向，
-     * 顺时针 / 逆时针是绕变换原点的摆动（铃铛：`transformOrigin = TransformOrigin(0.5f, 0.1f)`）。
+     * 晃动几下，适合提醒用户注意，例如来了新通知。
+     *
+     * @property direction 晃动的方向。摆动铃铛这类图标时，把 `transformOrigin` 设在顶部。
      */
     @Immutable
     public data class Wiggle(val direction: MochiSymbolWiggleDirection = MochiSymbolWiggleDirection.Clockwise) : MochiDiscreteSymbolEffect
 
     /**
-     * 转一圈（SF Symbols 的 rotate，iOS 18）。离散：从静止加速转一整圈，带一点点过冲后停住；
-     * 状态：`isActive` 期间匀速一直转（齿轮、刷新），变假时转完当前这圈减速停在原角度。
+     * 旋转。播放一次时转一整圈，持续播放时一直转动，适合表示同步或刷新。
+     *
+     * @property direction 旋转方向。
      */
     @Immutable
     public data class Rotate(val direction: MochiSymbolRotateDirection = MochiSymbolRotateDirection.Clockwise) :
@@ -42,20 +41,22 @@ public sealed interface MochiSymbolEffect {
         MochiIndefiniteSymbolEffect
 
     /**
-     * 缩放（SF Symbols 的 scale）。状态：`isActive` 期间保持放大（[MochiSymbolScaleDirection.Up]）或缩小，变假时弹回原大；
-     * 离散：放大 / 缩小一下再回来，用作强调。
+     * 放大或缩小。持续播放时保持在变化后的大小，播放一次时会恢复。
+     *
+     * @property direction 放大还是缩小。
      */
     @Immutable
     public data class Scale(val direction: MochiSymbolScaleDirection = MochiSymbolScaleDirection.Up) :
         MochiDiscreteSymbolEffect,
         MochiIndefiniteSymbolEffect
 
-    /** 脉冲（SF Symbols 的 pulse）：透明度降下去再回来。状态：`isActive` 期间一直起伏；离散：起伏一次。 */
+    /** 透明度降低后恢复，适合表示正在等待或处理。 */
     public data object Pulse : MochiDiscreteSymbolEffect, MochiIndefiniteSymbolEffect
 
     /**
-     * 呼吸（SF Symbols 的 breathe，iOS 18）：缓慢放大再缩回。[pulse] 为真时透明度一起起伏（breathe.pulse），
-     * 否则只缩放（breathe.plain）。状态：`isActive` 期间一直起伏；离散：一次。
+     * 缓慢放大再缩小，适合表示正在录音等持续状态。
+     *
+     * @property pulse 透明度是否也一起变化。
      */
     @Immutable
     public data class Breathe(val pulse: Boolean = false) :
@@ -63,45 +64,45 @@ public sealed interface MochiSymbolEffect {
         MochiIndefiniteSymbolEffect
 }
 
-/** 能由 `trigger` 触发、播一次的符号效果（见 [mochiSymbolEffect] 的 trigger 版本）。 */
+/** 可以播放一次的图标动画，在 `trigger` 变化时播放。 */
 public sealed interface MochiDiscreteSymbolEffect : MochiSymbolEffect
 
-/** `isActive` 期间持续的符号效果（见 [mochiSymbolEffect] 的 isActive 版本）。 */
+/** 可以持续播放的图标动画，在 `isActive` 为 `true` 期间播放。 */
 public sealed interface MochiIndefiniteSymbolEffect : MochiSymbolEffect
 
 /** [MochiSymbolEffect.Bounce] 的方向。 */
 public enum class MochiSymbolBounceDirection {
-    /** 压扁后放大、上抬再落回 */
+    /** 先压缩，再放大并略微上移。 */
     Up,
 
-    /** 往下压小再弹回 */
+    /** 先缩小，再恢复。 */
     Down,
 }
 
 /** [MochiSymbolEffect.Wiggle] 的方向。 */
 public enum class MochiSymbolWiggleDirection {
-    /** 先往左 */
+    /** 先向左移动。 */
     Left,
 
-    /** 先往右 */
+    /** 先向右移动。 */
     Right,
 
-    /** 先往阅读方向（从左到右的语言里是右） */
+    /** 先向阅读方向移动，中文为向右。 */
     Forward,
 
-    /** 先往阅读方向的反方向 */
+    /** 先向阅读方向的反方向移动，中文为向左。 */
     Backward,
 
-    /** 先往上 */
+    /** 先向上移动。 */
     Up,
 
-    /** 先往下 */
+    /** 先向下移动。 */
     Down,
 
-    /** 顺时针摆 */
+    /** 先顺时针摆动。 */
     Clockwise,
 
-    /** 逆时针摆 */
+    /** 先逆时针摆动。 */
     CounterClockwise,
 }
 
@@ -116,10 +117,10 @@ public enum class MochiSymbolRotateDirection {
 
 /** 缩放方向：[MochiSymbolEffect.Scale] 的放大 / 缩小，也是 [MochiSymbol] 出现、消失时从哪个大小来、到哪个大小去。 */
 public enum class MochiSymbolScaleDirection {
-    /** 放大（出现时从小长到原大；消失时放大着淡去） */
+    /** 放大。出现时从小变大，消失时继续放大。 */
     Up,
 
-    /** 缩小（出现时从大缩回原大；消失时缩小着淡去） */
+    /** 缩小。出现时从大变小，消失时继续缩小。 */
     Down,
 }
 
@@ -133,20 +134,17 @@ public enum class MochiSymbolScaleDirection {
 public data class MochiSymbolEffectOptions(val repeatCount: Int = 1, val speed: Float = 1f) {
     /** 提供按原速播放一次的图标动效配置。 */
     public companion object {
-        /** 播一遍、原速 */
+        /** 播放一次，正常速度。 */
         public val Default: MochiSymbolEffectOptions = MochiSymbolEffectOptions()
     }
 }
 
-/**
- * 符号效果的时序与幅度。全部是照 iOS 17 / 18 SF Symbols 观感估出来的近似值（没有逆向原生参数），
- * 位移按内容自身的宽高算比例，旋转按度。
- */
+/** 图标动画的默认时长和幅度。移动距离按图标大小计算。 */
 public object MochiSymbolEffectDefaults {
     /** bounce.up：先压到的大小（约 80ms 压到） */
     public const val BounceUpSquash: Float = 0.88f
 
-    /** bounce.up：弹起的最大大小（再以阻尼比 0.55 的弹簧落回 1） */
+    /** 向上弹时最大放大到多少。 */
     public const val BounceUpPeak: Float = 1.1f
 
     /** bounce.up：弹起时上抬的距离 = 超出 1 的部分 × 这个比例 × 高度 */
@@ -167,7 +165,7 @@ public object MochiSymbolEffectDefaults {
     /** wiggle：顺 / 逆时针第一下的最大角度（度） */
     public const val WiggleAngle: Float = 15f
 
-    /** rotate（离散）：转一圈的弹簧 response（毫秒），阻尼比 0.8，约 1 秒停稳 */
+    /** 旋转一圈的快慢，单位为毫秒，越小越快。 */
     public const val RotateResponseMillis: Int = 700
 
     /** rotate（状态）：匀速转一圈的时长（毫秒） */
@@ -194,7 +192,7 @@ public object MochiSymbolEffectDefaults {
     /** breathe：一次起伏的时长（毫秒） */
     public const val BreathePeriodMillis: Int = 1600
 
-    /** 减弱动态效果时，离散效果改成一次透明度起伏：最多降掉多少 */
+    /** 系统减弱动态效果时，透明度最多降低多少。 */
     public const val ReducedDip: Float = 0.45f
 
     /** 减弱动态效果时那次透明度起伏的时长（毫秒） */

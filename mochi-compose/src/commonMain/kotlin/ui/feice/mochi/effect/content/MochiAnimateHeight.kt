@@ -36,9 +36,13 @@ import ui.feice.mochi.effect.glass.LocalGlassMotion
 import ui.feice.mochi.utils.SystemClock
 
 /**
- * 内容高度变化时平滑改变容器高度，宽度即时跟随布局。首次测量直接使用目标高度。
- * 背景放在此修饰之前，padding / height 等目标尺寸放在之后；过渡中按 [shape] 裁切，静止时不额外裁切。
- * 已有手势或逐帧高度动画时设 [enabled] 为 false，让已有动画独占高度，避免二次滞后。
+ * 内容高度变化时平滑改变大小，例如展开说明文字。第一次显示时没有动画，宽度变化不受影响。
+ *
+ * 背景写在它前面，内边距和固定高度写在它后面。内容自己已经有高度动画时，把 [enabled] 设为 `false`，避免两个动画叠加。
+ *
+ * @param shape 动画过程中裁切内容的形状，应与背景形状相同。
+ * @param enabled 是否启用动画。
+ * @param animationSpec 使用的动画。
  */
 public fun Modifier.mochiAnimateHeight(
     shape: Shape = RectangleShape,

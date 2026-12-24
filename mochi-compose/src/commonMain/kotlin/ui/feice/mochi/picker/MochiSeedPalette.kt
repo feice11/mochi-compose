@@ -52,7 +52,7 @@ import ui.feice.mochi.theme.generateColorScheme
 import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.stringResource
 
-/** 莫奈色板的默认值 */
+/** 主题色选择的默认颜色和尺寸。 */
 public object MochiSeedPaletteDefaults {
     /** 色块直径（≥ 44dp 的触控区域） */
     public val SwatchSize: Dp = 52.dp
@@ -76,15 +76,15 @@ public object MochiSeedPaletteDefaults {
 }
 
 /**
- * 莫奈色板（Android 的「壁纸与风格」取色）：每个色块是种子色生成的配色里的主色、辅助色、第三色
- * （上半圆主色，下面两块四分之一圆），看得出整套配色的感觉，而不只是一个颜色。
+ * 选择应用主题色的一排色块，每个色块显示由这种颜色生成的几种搭配。适合外观设置页。
+ * 选择普通颜色，例如画笔颜色，用 [MochiColorWell]。
  *
- * 选中的色块往里缩出一圈缝，外面亮起主色描边环（和框式头像同一个语言）；切换时轻震一下，主题配色由
- * [ui.feice.mochi.theme.MochiTheme] 平滑过渡。最后一个是自定义：彩虹色块，点开 [MochiColorPickerSheet]
- * 选任意种子色，拖动时色块实时预览，实际修改颜色后关掉面板才应用到主题；打开面板未改动直接关闭时保留既有选中项。
- *
- * @param selected 当前种子色；不在 [seeds] 里时视为自定义色；null = 都没选（比如正在跟随壁纸取色）
- * @param style 色块预览用的取色算法，应和主题一致
+ * @param selected 当前主题色。不在 [seeds] 里时显示为自定义颜色，传 `null` 表示都没有选中。
+ * @param onSelect 选择颜色后调用，自定义颜色在面板关闭后才调用。
+ * @param seeds 可选的颜色。
+ * @param style 由主题色生成配色的方式，应与主题相同，预览才准确。
+ * @param custom 是否允许选择其他颜色。
+ * @param swatchSize 色块直径。
  */
 @Composable
 public fun MochiSeedPalette(
@@ -238,7 +238,13 @@ private fun resolveSeedTones(seed: Color, style: PaletteStyle): SeedTones {
 }
 
 /**
- * 一个莫奈色块。[seed] 为 null 时画成彩虹圆（自定义入口）；[rainbow] 时外环用彩虹色。
+ * [MochiSeedPalette] 里的单个色块，用于自己排列主题色。
+ *
+ * @param seed 主题色。传 `null` 时显示为彩色圆，表示自定义。
+ * @param selected 是否选中。
+ * @param onClick 点击时调用。
+ * @param style 由主题色生成配色的方式。
+ * @param rainbow 外圈是否显示彩色，用来表示自定义。
  */
 @Composable
 public fun MochiSeedSwatch(

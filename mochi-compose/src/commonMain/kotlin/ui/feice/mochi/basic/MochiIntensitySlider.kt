@@ -73,19 +73,15 @@ import ui.feice.mochi.utils.supportsShaders
 import ui.feice.mochi.utils.usesDirectGl
 
 /**
- * 强度调整条，照 Codex 桌面版的思考强度滑条（`ModelPickerPowerSliderImpl`）做：24dp 的胶囊轨道，28dp 白色圆拇指上下各凸出 2dp，
- * 填充段跟着拇指走。适合推理强度、效果强度、通透度这类「越往右越猛」的量。
+ * 调整强弱程度的滑块，适合效果强度、推理强度这类「越往右越强」的量。接近最大时会出现流动的光效。
+ * 音量、亮度等普通数值用 [MochiSlider]。
  *
- * - 无级（[stops] = 0）或分档（[stops] ≥ 2，每档一个小圆点，和 Codex 一样）
- * - 越往右越炫：值超过 [MochiIntensitySliderDefaults.HighFrom] 后，Codex 最高档的蓝紫流动渐变和漂移的星点逐渐浮现，
- *   到 1 时最浓，刻度同时淡出；拖到最右端时从拇指爆出一圈粒子。Codex 只在最高一档出现这些，这里按值渐进
- * - 处在高值时渐变和星点一直缓慢流动（照 Codex）；值低于 HighFrom、关闭、离开界面或系统关掉动画时不刷新
- * - [detent]（无级时，默认 0.5，传 null 关掉）：画一个刻度点，拖过时轻震并轻轻吸住，方便回到默认值；拖到两头、换档也各震一下
- * - 点哪里就滑到哪里；按下时拇指放大到 32/28
- *
- * @param value 当前值，0..1；分档时是 档序号 / (stops − 1)
- * @param stops 0 = 无级；≥ 2 = 分成这么多档（含两端）
- * @param startIcon / endIcon 两端的小图标（比如「透明」「色调」），参数是建议的图标颜色
+ * @param value 当前值，范围 `0f` 到 `1f`。分档时第 n 档的值是 n / (stops − 1)。
+ * @param onValueChange 拖动或点击时调用。
+ * @param stops 分成几档，包含两端。`0` 表示可以停在任意位置。
+ * @param detent 需要特别标出的位置，通常是默认值，拖到附近会轻轻吸住。只在不分档时有效，传 `null` 不标出。
+ * @param startIcon 左端图标，参数是建议使用的颜色。
+ * @param endIcon 右端图标，参数是建议使用的颜色。
  */
 @Composable
 public fun MochiIntensitySlider(

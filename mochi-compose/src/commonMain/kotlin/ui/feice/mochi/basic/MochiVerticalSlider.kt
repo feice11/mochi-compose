@@ -27,8 +27,18 @@ public object MochiVerticalSliderDefaults {
 }
 
 /**
- * 上推增大、下拉减小。用 [Modifier.height] 设定轨道长度。
- * 与 [MochiSlider] 共用相对拖动、吸附、触感和无障碍调节。
+ * 竖向滑块，向上增大、向下减小，适合均衡器或放在画面侧边的音量调节。
+ * 用 `Modifier.height` 设置长度。一般的设置页用横向的 [MochiSlider]。
+ *
+ * @param value 当前值，应在 [valueRange] 内。
+ * @param onValueChange 拖动时持续调用。
+ * @param valueRange 数值范围。
+ * @param steps 两端之间的停顿点数量。`0` 表示可以停在任意位置。
+ * @param origin 从哪个值开始填充，用于有正负的调节。传 `null` 时从最小值开始。
+ * @param detents 需要特别标出的值，拖到附近会轻轻吸住。只在 [steps] 为 `0` 时有效。
+ * @param onValueChangeFinished 手指松开后调用。
+ * @param gel 圆钮移动时拉长的程度。`0f` 表示不变形。
+ * @param hapticProfile 到达两端和经过刻度时的震动方式。
  */
 @Composable
 public fun MochiVerticalSlider(

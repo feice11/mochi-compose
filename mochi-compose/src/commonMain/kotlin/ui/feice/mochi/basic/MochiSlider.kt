@@ -61,7 +61,15 @@ import ui.feice.mochi.utils.MochiHapticProfile
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 
-/** 滑块配色 */
+/**
+ * [MochiSlider] 的颜色。
+ *
+ * @property activeTrack 已填充部分的颜色。
+ * @property inactiveTrack 未填充部分的颜色。
+ * @property thumb 圆钮的颜色。
+ * @property thumbShadow 圆钮阴影的颜色。
+ * @property tick 刻度的颜色。
+ */
 @Immutable
 public data class MochiSliderColors(
     val activeTrack: Color,
@@ -76,7 +84,7 @@ public object MochiSliderDefaults {
     /** 拇指宽度。刻度和两端都按它内缩半个拇指：第 i 个刻度在 ThumbWidth / 2 + i × (宽 − ThumbWidth) / 格数 */
     public val ThumbWidth: Dp = 38.dp
 
-    /** 为填充段、未填充段、拇指及其阴影和刻度指定颜色。 */
+    /** 创建滑块的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         activeTrack: Color = MochiTheme.colorScheme.primary,
@@ -96,15 +104,25 @@ public object MochiSliderDefaults {
 }
 
 /**
- * 滑块（iOS 26 的样子和手感，不做玻璃）：6dp 的细轨道 + 38×24 的白色胶囊拇指。
+ * 左右拖动来调整一个连续的值，适合音量、亮度这类不需要精确数字的设置。
+ * 需要准确的整数时用 [MochiStepper] 或 [MochiIntField]，只有几个固定档位时用 [MochiStepSlider]。
  *
- * - 按住：拇指放大、投影变深并发光；左右拖动（相对拖动，按在哪都行，不会跳到手指处），竖着划照样滚页面
- * - 拖得快时拇指沿运动方向拉长（果冻）
- * - 拖到两端以外：整条滑块朝那一侧被橡皮筋拉长一点，拇指被压扁；碰到两端时轻震
- * - steps > 0 时有刻度，值吸附到刻度上，每过一格轻震
- * - 给了 [origin]：亮色轨道从这个值往两边填（−50…+50 这种有中性值的调节，iOS 26 的 neutralValue），
- *   原点处有一个小刻度，拖过原点时轻震
- * - 给了 [detents]（没有 steps 时）：每个值处画一个小刻度，拖到附近（[MochiSliderDefaults.DetentPull] 以内）就吸住、轻震一下
+ * 按住滑块任意位置都可以拖动，不会直接跳到手指处。上下滑动时仍然滚动页面。
+ *
+ * ```kotlin
+ * var volume by rememberSaveable { mutableFloatStateOf(0.6f) }
+ * MochiSlider(value = volume, onValueChange = { volume = it })
+ * ```
+ *
+ * @param value 当前值，应在 [valueRange] 内。
+ * @param onValueChange 拖动时持续调用。
+ * @param valueRange 数值范围。
+ * @param steps 两端之间的停顿点数量。`0` 表示可以停在任意位置。
+ * @param origin 从哪个值开始填充，用于有正负的调节，例如从 0 向两侧填充。传 `null` 时从最小值开始。
+ * @param detents 需要特别标出的值，拖到附近会轻轻吸住。只在 [steps] 为 `0` 时有效。
+ * @param onValueChangeFinished 手指松开后调用。保存设置等较慢的操作放在这里。
+ * @param gel 圆钮移动时拉长的程度。`0f` 表示不变形。
+ * @param hapticProfile 到达两端和经过刻度时的震动方式。
  */
 @Composable
 public fun MochiSlider(

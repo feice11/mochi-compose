@@ -57,19 +57,19 @@ public object MochiBlurPortalDefaults {
 }
 
 /**
- * 双向景深门户模糊转场容器：状态切换时旧内容模糊缩放淡出，新内容从散焦聚拢清晰；支持水平右滑跟手回退。
+ * 在几个状态之间切换整块内容，旧内容变模糊退到后面，新内容变清晰靠近。适合引导流程这类有前后顺序的步骤。
+ * 应用页面之间的跳转用 `MochiNavHost`，小块内容的替换用 [MochiBlurCrossfade]。
  *
- * @param targetState 当前目标状态
- * @param modifier 外层修饰符
- * @param forward 为 `true` 时按前进景深（旧层后退缩小、新层由近收束），为 `false` 时按返回景深镜像演进
- * @param maxBlur 隐去端的最大模糊半径
- * @param containerColor 多层交叉期间衬底色，防止半透明叠帧透底
- * @param spec 空间与模糊进度弹簧
- * @param swipeBackEnabled 是否允许水平右滑跟手回退至 [previousState]
- * @param previousState 右滑回退时预览的上一状态
- * @param onSwipeBack 右滑松手越过阈值确认回退时的回调
- * @param contentAlignment 内容对齐方式
- * @param content 状态内容插槽
+ * @param targetState 当前状态，改变时播放切换动画。
+ * @param forward 是否为前进。返回上一步时传 `false`，动画方向相反。
+ * @param maxBlur 切换时最大的模糊半径。
+ * @param containerColor 切换过程中垫在内容下面的颜色，应与页面底色相同。
+ * @param spec 切换动画。
+ * @param swipeBackEnabled 是否可以右滑返回 [previousState]。
+ * @param previousState 右滑时露出的上一个状态。
+ * @param onSwipeBack 右滑距离足够并松手后调用，在这里更新 [targetState]。
+ * @param contentAlignment 内容在容器里的位置。
+ * @param content 根据状态显示的内容。
  */
 @Composable
 public fun <T> MochiBlurPortal(

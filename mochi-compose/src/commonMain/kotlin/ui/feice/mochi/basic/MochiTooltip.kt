@@ -23,9 +23,14 @@ import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 长按或鼠标悬停时显示 [text]，轻点交给 [content] 中的控件。
- * [enabled] 仅控制提示。图标按钮仍需提供自己的无障碍名称。
- * 提示内需要操作按钮或手动控制显隐时，使用 [MochiTipPopover]。
+ * 长按或鼠标悬停时显示一句说明，适合只有图标的按钮。点击仍由 [content] 里的控件处理。
+ * 说明里需要按钮，或需要由代码控制显示时，用 [MochiTipPopover]。
+ *
+ * 说明文字不能代替无障碍名称，图标按钮仍需设置 `contentDescription`。
+ *
+ * @param text 说明文字，保持在一句以内。
+ * @param enabled 是否显示说明，不影响 [content] 的点击。
+ * @param content 被说明的控件。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

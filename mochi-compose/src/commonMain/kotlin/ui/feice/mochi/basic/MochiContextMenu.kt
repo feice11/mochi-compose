@@ -51,37 +51,29 @@ import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.stringResource
 import ui.feice.mochi.utils.windowOriginOnScreen
 
-/**
- * 长按预览与操作菜单（对应 iOS `UIContextMenuInteraction`），与 [MochiDropdown] 共用同一套菜单引擎（[rememberMochiEngine]）：
- * - 按住蓄力时目标平滑微缩至 `0.95×`，中途抬手或外层列表滚动立即弹簧复位；
- * - 达到长按时长后触发触觉反馈，默认将整屏页面背景熔化为 `22.dp` 实时毛玻璃（[blurBackdrop]），并按三种方式展示：
- *   - 无 [preview]、无 [accessory]：菜单以水滴形变从卡片原位长出，收起时缩回卡片；
- *   - 只传 [accessory]：卡片原位抬起，若贴近屏幕顶/底导致附件或菜单越界则自动纵向避让，收起时 1:1 落回原位；
- *   - 传入 [preview]：容器从来源轮廓（[cornerRadius]）平滑形变展开为富预览托盘（[previewCornerRadius]），并从内容交叉淡换到 [preview]；
- * - 支持不松手直接滑选菜单项、多级 [MochiItem.submenu] / [MochiItem.panel]、气泡侧 [accessory]（如 [MochiReactionBar]），
- *   以及轻点已展开预览卡片触发 [onPreviewClick] 提交跳转。
- *
- * `content` 在原位布局与浮层预览中各组合一次，请将可变状态提升至 `MochiContextMenu` 外部。
- *
- * @param items 菜单项列表；为空时不拦截长按手势
- * @param onItemClick 一级菜单项选中回调（在该项自身的 [MochiItem.onClick] 之后执行）
- * @param modifier 作用于包裹容器的修饰符
- * @param enabled 是否启用长按手势与无障碍长按动作
- * @param shape 来源内容的外形轮廓
- * @param cornerRadius 来源内容的圆角半径，应与 [shape] 一致
- * @param colors 菜单面板、高亮、危险项与阴影配色
- * @param behavior 菜单排版、触觉档位与收起延迟配置
- * @param physics G2 连续曲率平滑度与面板外橡皮筋上限
- * @param motion 菜单项错开显影动效配置
- * @param menuWidth 菜单面板宽度
- * @param blurBackdrop 是否在展开期间对窗口底层页面施加实时毛玻璃模糊（API 31+ 且高图形档位生效，其余环境自动回退为压暗遮罩）
- * @param previewCornerRadius 传入 [preview] 时展开后富预览托盘的目标圆角半径
- * @param onPreviewClick 轻点已展开预览卡片时的提交回调（触发确认震动、收起菜单并执行回调）；为 `null` 时仅收起菜单
- * @param preview 可选的展开态富预览内容（如 [MochiWebPreviewCard]、会话速览卡片或大图预览）
- * @param accessory 卡片空闲侧附件插槽（如 [MochiReactionBar]）；调用参数 `close()` 可关闭整个上下文菜单
- * @param content 被包裹的目标内容
- */
 // 内容故意组合两次：原位一份、浮层里预览一份（见上面的说明）
+/**
+ * 长按 [content] 后弹出操作菜单，适合照片、消息、链接这类内容本身就是操作对象的场景。
+ * 点击按钮弹出菜单时用 [MochiDropdown]，对选中文字的操作用 [MochiEditMenu]。
+ *
+ * 长按后内容会浮起，背后的页面变模糊。提供 [preview] 时，浮起的是更大的预览。
+ * 长按不容易被发现，重要的操作还应在别处提供入口。
+ *
+ * @param items 菜单项。
+ * @param onItemClick 选中一项时调用，参数是它在 [items] 里的序号。
+ * @param shape 内容浮起时的轮廓，应与 [content] 自身的形状一致。
+ * @param cornerRadius 菜单的圆角半径。
+ * @param behavior 对齐方式和震动等设置。
+ * @param physics 弹出和拖动时的变形程度。
+ * @param motion 打开和关闭的动画。
+ * @param menuWidth 菜单宽度。
+ * @param blurBackdrop 打开时是否模糊背后的页面。
+ * @param previewCornerRadius 预览的圆角半径。
+ * @param onPreviewClick 点击预览时调用，通常用来打开完整内容。
+ * @param preview 长按后显示的预览。传 `null` 时直接浮起 [content]。
+ * @param accessory 显示在内容上方的附加控件，例如表情回应。参数用来关闭菜单。
+ * @param content 可以长按的内容。
+ */
 @Suppress("ktlint:compose:content-slot-reused")
 @Composable
 public fun MochiContextMenu(
@@ -251,7 +243,20 @@ public fun MochiContextMenu(
     ) { content() }
 }
 
-/** 保持旧版 13 参数调用方的二进制兼容桥接 */
+/**
+ * 不带预览参数的长按菜单，仅为已编译的旧代码保留。新代码使用带 `preview` 和 `blurBackdrop` 参数的重载，不传这些参数时效果相同。
+ *
+ * @param items 菜单项。
+ * @param onItemClick 选中一项时调用，参数是它在 [items] 里的序号。
+ * @param shape 内容浮起时的轮廓。
+ * @param cornerRadius 菜单的圆角半径。
+ * @param behavior 对齐方式和震动等设置。
+ * @param physics 弹出和拖动时的变形程度。
+ * @param motion 打开和关闭的动画。
+ * @param menuWidth 菜单宽度。
+ * @param accessory 显示在内容上方的附加控件。参数用来关闭菜单。
+ * @param content 可以长按的内容。
+ */
 @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
 @Composable
 public fun MochiContextMenu(

@@ -17,10 +17,12 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 数字键盘（[MochiKeypad]）的配色。
+ * [MochiKeypad] 的颜色。
  *
- * 按键底色在按下的瞬间换成 [pressedContainer]，松手后按 [MochiKeypadDefaults.ReleaseFadeMillis] 慢慢淡回 [container]。
- * 用了活力（[MochiKeypadVibrancy]）时底色取自背后，[container] 不再使用，[pressedContainer] 叠在活力底色上。
+ * @property container 按键底色。设置了 [MochiKeypadVibrancy] 时不使用。
+ * @property pressedContainer 按下时的底色。
+ * @property content 数字的颜色。
+ * @property secondaryContent 数字下方字母的颜色。
  */
 @Immutable
 public data class MochiKeypadColors(
@@ -35,31 +37,30 @@ public data class MochiKeypadColors(
 )
 
 /**
- * 按键圆底改用活力（iOS 锁屏键盘的做法）：圆的形状里填背后 [backdrop] 的内容，先模糊 [blur]、再过 [matrix]，
- * 所以压在壁纸上时按键带着壁纸的颜色、同时被提亮。画法见 [ui.feice.mochi.effect.glass.MochiVibrant]，
- * 10 个数字键共用一个图层。
+ * 让键盘按键透出背后内容的颜色，适合放在壁纸或照片上。键盘本身不能放在 [backdrop] 里面。
  *
- * [matrix] 是 4×5 色矩阵（行主序 20 个数，第 5 列是 0..1 的偏移），可以直接用 mochi-ios 的
- * `IosVibrancy.fill(level, isDark)`。键盘不能放在 [backdrop] 的来源里面（会取样到自己）。
+ * @property backdrop 背后的内容。
+ * @property matrix 4×5 颜色矩阵，按行排列共 20 个数，用来调整透出的颜色。可以使用 `mochi-ios` 模块的 `IosVibrancy.fill`。
+ * @property blur 背后内容的模糊程度。
  */
 @Stable
 public data class MochiKeypadVibrancy(val backdrop: MochiBackdrop, val matrix: List<Float>, val blur: Dp = 0.dp)
 
 /** [MochiKeypad] 的尺寸、动效时长与配色默认值。 */
 public object MochiKeypadDefaults {
-    /** 按键直径：iOS 锁屏与电话键盘约 78pt（近似） */
+    /** 按键的默认直径。 */
     public val KeySize: Dp = 78.dp
 
-    /** 同一行按键之间的空隙（近似） */
+    /** 同一行按键之间的默认距离。 */
     public val HorizontalSpacing: Dp = 26.dp
 
-    /** 上下两行按键之间的空隙（近似） */
+    /** 两行按键之间的默认距离。 */
     public val VerticalSpacing: Dp = 16.dp
 
     /** 可用宽度不够时按键跟着缩小，但不小于它（可点区域不低于 44dp 的同时留出余量）；字号不缩 */
     public val MinKeySize: Dp = 56.dp
 
-    /** 松手后底色淡回去的时长：按下是立即变亮，松手慢慢退（iOS 键盘的手感，近似值） */
+    /** 松手后按键底色恢复所需的时长，单位为毫秒。 */
     public const val ReleaseFadeMillis: Int = 420
 
     /** 数字下方的字母，下标是数字；1 和 0 没有字母（0 可以显示「+」） */
@@ -76,10 +77,7 @@ public object MochiKeypadDefaults {
         "WXYZ",
     )
 
-    /**
-     * 放在主题底色上的配色（iOS 电话键盘）：浅色是浅灰圆、按下变深一些；深色是深灰圆、按下变亮。
-     * 圆底用半透明的前景色（和 [MochiDefaults.fill] 同一层次），白卡片、灰底页面上都看得清。
-     */
+    /** 创建普通页面上使用的键盘配色。放在壁纸或照片上时用 [wallpaperColors]。 */
     @Composable
     public fun colors(
         container: Color = MochiDefaults.fill(),
@@ -90,10 +88,7 @@ public object MochiKeypadDefaults {
         MochiKeypadColors(container, pressedContainer, content, secondaryContent)
     }
 
-    /**
-     * 放在壁纸、照片或深色色块上的配色（iOS 锁屏键盘）：半透明白圆、白字，按下时圆几乎变成实白。
-     * 背后有可取样的内容时，再配 [MochiKeypadVibrancy] 让圆底带上背后的颜色。
-     */
+    /** 创建放在壁纸、照片或深色背景上的键盘配色：半透明白色按键和白色数字。 */
     @Composable
     public fun wallpaperColors(
         container: Color = Color.White.copy(alpha = 0.2f),

@@ -29,22 +29,22 @@ import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.theme.LocalContentColor
 
-/** 换图标时的替换方式（SF Symbols 的 replace）。 */
+/** 更换图标时使用的过渡方式。 */
 public enum class MochiSymbolReplaceStyle {
-    /** replace.downUp：旧图标缩小淡去，新图标从小长出来（默认） */
+    /** 旧图标缩小消失，新图标放大出现。 */
     DownUp,
 
-    /** replace.upUp：旧图标放大淡去，新图标从小长出来 */
+    /** 旧图标放大消失，新图标放大出现。 */
     UpUp,
 
-    /** replace.offUp：旧图标直接拿掉，新图标从小长出来 */
+    /** 旧图标立即消失，新图标放大出现。 */
     OffUp,
 
-    /** replace.magic：两个图标的笔画原位变形（[MochiMorphIcon]） */
+    /** 旧图标的线条变形成新图标，适合形状相近的图标。 */
     Magic,
 }
 
-/** [MochiSymbol] 与符号显隐、替换的默认值（近似 iOS 观感）。 */
+/** [MochiSymbol] 的默认尺寸和过渡动画。 */
 public object MochiSymbolDefaults {
     /** 默认边长，和 [MochiMorphIcon] 一致 */
     public val Size: Dp = 24.dp
@@ -62,9 +62,11 @@ public object MochiSymbolDefaults {
     public const val ReplaceScale: Float = 0.6f
 
     /**
-     * 出现 / 消失（SF Symbols 的 appear / disappear）用的模糊过渡，可直接交给 [MochiBlurVisibility]。
-     * [appear] = Up 时从小长到原大、Down 时从大缩回原大；[disappear] = Up 时放大着淡去、Down 时缩小着淡去。
-     * 新图标出现带一点点回弹，消失比出现利落。
+     * 创建图标出现和消失的过渡，传给 [MochiBlurVisibility] 使用。
+     *
+     * @param appear 出现时从小变到正常大小，还是从大变到正常大小。
+     * @param disappear 消失时放大还是缩小。
+     * @param size 图标大小，用来决定模糊程度。
      */
     public fun visibilityTransition(
         appear: MochiSymbolScaleDirection = MochiSymbolScaleDirection.Up,
@@ -79,8 +81,11 @@ public object MochiSymbolDefaults {
     )
 
     /**
-     * 换图标（SF Symbols 的 replace）用的模糊过渡，可直接交给 [MochiBlurCrossfade]。
-     * [MochiSymbolReplaceStyle.Magic] 不走模糊交叉（用 [MochiMorphIcon]），这里按 DownUp 返回。
+     * 创建更换图标的过渡，传给 [MochiBlurCrossfade] 使用。
+     * [MochiSymbolReplaceStyle.Magic] 需要用 [MochiMorphIcon] 实现，这里会按 [MochiSymbolReplaceStyle.DownUp] 处理。
+     *
+     * @param style 过渡方式。
+     * @param size 图标大小，用来决定模糊程度。
      */
     public fun replaceTransition(style: MochiSymbolReplaceStyle = MochiSymbolReplaceStyle.DownUp, size: Dp = Size): MochiBlurTransition =
         MochiBlurTransition(
@@ -102,23 +107,27 @@ private val SymbolExitSpring = MochiSprings.snappy(300, visibilityThreshold = 0.
 private val SymbolReplaceExitSpring = MochiSprings.snappy(220, visibilityThreshold = 0.001f)
 
 /**
- * 图标符号：按 [size] 画一个 [ImageVector]（用 [tint] 着色），自带 SF Symbols 的出现 / 消失与替换。
+ * 带过渡动画的图标。更换图标、显示和隐藏时都不会突然变化，适合静音、收藏等会切换状态的图标。
+ * 不会变化的图标直接用普通图标组件即可。
  *
- * - [imageVector] 换成别的：按 [replace] 原位替换（默认 downUp 模糊缩放，Magic 是笔画变形），不瞬切
- * - [visible] 变化：按 [appear] / [disappear] 从模糊、缩放、透明里出现或淡去；始终占着 [size] 的位置，旁边的东西不动
- * - 动效（弹一下、晃一下、脉冲……）用 [mochiSymbolEffect] 挂在 [modifier] 上
+ * 隐藏后仍然占据原来的位置。希望旁边的内容补上空位时，用 [MochiSymbolVisibility]。
  *
  * ```kotlin
  * MochiSymbol(
  *     imageVector = if (muted) speakerOff else speakerOn,
- *     contentDescription = "静音",
+ *     contentDescription = if (muted) "取消静音" else "静音",
  *     modifier = Modifier.mochiSymbolEffect(MochiSymbolEffect.Bounce(), trigger = taps.takeIf { it > 0 }),
  * )
  * ```
  *
- * 减弱动态效果时替换、显隐直接到位。
- *
- * @param contentDescription 读屏文字；纯装饰传 null
+ * @param imageVector 当前图标。
+ * @param contentDescription 读屏念出的名称。只作装饰时传 `null`。
+ * @param tint 图标颜色。
+ * @param size 图标边长。
+ * @param visible 是否显示。
+ * @param replace 更换图标的过渡方式。
+ * @param appear 出现时的缩放方向。
+ * @param disappear 消失时的缩放方向。
  */
 @Composable
 public fun MochiSymbol(
@@ -154,11 +163,13 @@ public fun MochiSymbol(
 }
 
 /**
- * 任意内容的符号式出现 / 消失（SF Symbols 的 appear / disappear）：[MochiBlurVisibility] 配上
- * [MochiSymbolDefaults.visibilityTransition]。和 [MochiSymbol] 的 `visible` 不同，这里占的大小跟着进度从 0 长出、缩回 0，
- * 旁边的东西被平滑推开。
+ * 显示或隐藏图标大小的内容，旁边的内容会平滑让出或补上位置。需要保留位置时用 [MochiSymbol]。
  *
- * @param size 按多大的图标算模糊半径
+ * @param visible 是否显示。
+ * @param appear 出现时的缩放方向。
+ * @param disappear 消失时的缩放方向。
+ * @param size 内容大小，用来决定模糊程度。
+ * @param content 要显示或隐藏的内容。
  */
 @Composable
 public fun MochiSymbolVisibility(

@@ -106,13 +106,13 @@ import ui.feice.mochi.utils.stringResource
 
 /** 侧边栏打开时的样子 */
 public enum class MochiSidebarStyle {
-    /** iPhone 上 AI 应用的抽屉：侧边栏在底下，主页面整体往右推开、变成圆角卡片并压暗 */
+    /** 侧边栏从左侧推入，页面跟着右移并变暗，适合手机。 */
     Push,
 
-    /** iPadOS 26 的浮动侧边栏：离屏幕边 8dp 的同心圆角面板从左边滑进来盖在主页面上，主页面不动只压暗 */
+    /** 侧边栏浮在页面上方，页面不移动，只会变暗。 */
     Floating,
 
-    /** iPadOS 与大屏的常驻并排侧边栏：在起始侧单独占一栏，正文用剩余宽度；不压暗、不拦截正文触摸，靠正文一侧带分隔细线 */
+    /** 侧边栏与页面并排，页面使用剩余宽度，两边都可以操作，适合平板。 */
     Docked,
 }
 
@@ -129,7 +129,7 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
     public var isOpen: Boolean by mutableStateOf(initiallyOpen)
         private set
 
-    /** 此刻的打开程度，0 = 收起，1 = 完全打开（读它会在每帧变化时触发重组，绘制里读更好） */
+    /** 侧边栏当前的打开程度，`0f` 为关闭，`1f` 为完全打开。在绘制时读取可以避免频繁重组。 */
     public val progress: Float get() = anim.value
 
     /** 请求打开侧边栏，无需等待动画结束。 */
@@ -147,7 +147,7 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
         settle(!isOpen)
     }
 
-    /** 挂起直到动画停稳 */
+    /** 打开或关闭侧边栏，动画结束后返回。 */
     public suspend fun animateTo(open: Boolean) {
         isOpen = open
         anim.animateTo(if (open) 1f else 0f, spec)
@@ -169,12 +169,27 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
     }
 }
 
-/** 保存侧边栏的开合目标，重建后恢复。[initiallyOpen] 仅用于首次创建。 */
+/**
+ * 创建并记住侧边栏的开关状态，旋转屏幕后仍会恢复。
+ *
+ * @param initiallyOpen 第一次显示时是否打开。
+ */
 @Composable
 public fun rememberMochiSidebarState(initiallyOpen: Boolean = false): MochiSidebarState =
     rememberSaveable(saver = MochiSidebarState.Saver) { MochiSidebarState(initiallyOpen) }
 
-/** 推开式、悬浮式和常驻并排侧边栏的表面、遮罩与行配色。 */
+/**
+ * 侧边栏的颜色。
+ *
+ * @property background 推开和并排样式的底色。
+ * @property panel 浮动样式的底色。
+ * @property scrim 浮动样式打开时，盖在页面上的颜色。
+ * @property pushScrim 推开样式打开时，盖在页面上的颜色。
+ * @property selected 选中项的底色。
+ * @property pressed 按下时的底色。
+ * @property content 主要文字的颜色。
+ * @property secondaryContent 次要文字和分组标题的颜色。
+ */
 @Immutable
 public data class MochiSidebarColors(
     /** 推开与常驻并排样式里侧边栏的底色：默认用卡片色，和通常是分组底色的主页面拉开一层（深色下也分得清） */
@@ -198,7 +213,7 @@ public object MochiSidebarDefaults {
     /** 抽屉侧边栏最宽多少；实际宽度 = min(屏宽 × [WidthFraction], 它) */
     public val MaxWidth: Dp = 360.dp
 
-    /** 常驻并排侧边栏（[MochiSidebarStyle.Docked]）的默认最大宽度（对齐 iPadOS Split View 320pt 主栏） */
+    /** 并排样式的默认最大宽度。 */
     public val DockedMaxWidth: Dp = 320.dp
 
     /** 抽屉侧边栏占屏宽的比例：主页面推开后右边还露出一条，点它关闭 */
@@ -210,7 +225,7 @@ public object MochiSidebarDefaults {
     /** 浮动面板离屏幕上、下、左三边的距离 */
     public val FloatingInset: Dp = 8.dp
 
-    /** 一行的最小高度 */
+    /** 每一项的最小高度。 */
     public val ItemHeight: Dp = 44.dp
 
     /** 行的高亮离侧边栏左右边的距离 */
@@ -219,10 +234,7 @@ public object MochiSidebarDefaults {
     /** 行内文字离高亮边的距离 */
     public val ItemPadding: Dp = 14.dp
 
-    /**
-     * 整页右划是否打开侧边栏的默认值：所在页是 [MochiNavHost] 的子页（下面还有页）时为 false，右划留给返回；
-     * 根页或不在导航里时为 true
-     */
+    /** 默认是否可以右滑打开侧边栏。在 [MochiNavHost] 的下一级页面里为 `false`，右滑用来返回；其他情况为 `true`。 */
     @Composable
     public fun swipeToOpen(): Boolean {
         val entry = LocalMochiNavEntry.current
@@ -230,7 +242,7 @@ public object MochiSidebarDefaults {
         return entry == null || nav == null || nav.under(entry) == null
     }
 
-    /** 设置侧边栏配色。各布局样式可分别指定背后页面压暗。 */
+    /** 创建侧边栏的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         background: Color = MochiDefaults.groupedContainer(),
@@ -261,26 +273,22 @@ internal fun sidebarSettle(progress: Float, velocity: Float, fling: Float): Bool
 }
 
 /**
- * 侧边栏容器（AI 应用常见的那种，外观按 iOS 26）：
- * - [MochiSidebarStyle.Push]：侧边栏盖在主页面上面，和主页面连在一起往右推：侧边栏从左边滑进来，主页面跟着往右移并压暗，
- *   不加阴影、不变圆角卡片（ChatGPT / Claude 的做法）
- * - [MochiSidebarStyle.Floating]：浮动面板在状态栏下方，离状态栏、屏幕底边和左边 8dp；顶角和搜索框同心（28dp），底角和屏幕底角同心；
- *   带柔和阴影，从左边滑进来，主页面不动只压暗。打开时默认藏起手势小白条（[hideNavigationBar]），
- *   底部的行和面板底角同心
- * - [MochiSidebarStyle.Docked]：侧栏与正文并排，正文按剩余宽度布局。通过 [MochiSidebarState] 控制开合，
- *   不拦截正文的触摸和返回操作。
+ * 带侧边栏的页面，适合对话列表、文件夹等较长的目录。只切换几个主要页面时，用 [ui.feice.mochi.basic.MochiTabBar] 或 [MochiNavigationRail]。
  *
- * 推开与浮动抽屉的手势：
- * - [swipeToOpen] 时，在主页面任意位置往右划打开，1:1 跟手；松手过半或甩得够快就打开，否则收回
- * - 只接子元素没消费的拖动：横向滚动、滑块、左滑行照常；包着内部 [MochiNavHost] 时，它的子页先接到右划（返回），
- *   退到根页右划才打开侧边栏
- * - 打开时：点主页面关闭（主页面不接别的触摸）；任意位置往左拖跟手收起；系统返回键跟手收起
+ * 样式有三种：
+ * - [MochiSidebarStyle.Push]：侧边栏从左侧推入，页面一起右移，适合手机。
+ * - [MochiSidebarStyle.Floating]：侧边栏浮在页面上，页面保持不动。
+ * - [MochiSidebarStyle.Docked]：侧边栏与页面并排，页面使用剩余宽度，适合平板。
  *
- * 推开与浮动抽屉只改 graphicsLayer，主页面始终按整屏排版。侧边栏内容自带状态栏 / 导航栏安全区。
- * @param sidebar 侧边栏内容（[MochiSidebarHeader]、放 [MochiSidebarItem] 的 LazyColumn、[MochiSidebarProfileRow]……）
- * @param swipeToOpen 整页右划是否打开抽屉。[MochiSidebarStyle.Docked] 忽略此参数。
- * @param maxWidth 侧栏宽度上限。并排布局默认 [MochiSidebarDefaults.DockedMaxWidth]，其余默认 [MochiSidebarDefaults.MaxWidth]。
- * @param hideNavigationBar 浮动样式打开时藏起系统导航栏（手势小白条），关闭后恢复；藏起来时从底边上滑还能临时叫出来
+ * 前两种打开后，点击页面、向左拖动或按返回键都可以关闭。
+ *
+ * @param state 控制侧边栏的开关。
+ * @param sidebar 侧边栏内容，可以使用 [MochiSidebarHeader]、[MochiSidebarItem] 和 [MochiSidebarProfileRow]。
+ * @param style 侧边栏的样式。
+ * @param swipeToOpen 是否可以在页面上右滑打开，对并排样式无效。
+ * @param maxWidth 侧边栏的最大宽度。
+ * @param hideNavigationBar 浮动样式打开时，是否暂时隐藏系统导航栏。
+ * @param content 主要页面。
  */
 @Composable
 public fun MochiSidebarLayout(
@@ -715,7 +723,12 @@ private val SidebarHeaderVerticalPadding = 8.dp
 private val FloatingShadowMargin = 32.dp
 
 /**
- * 侧边栏顶部：搜索框 + 行尾按钮（如「新建」）。按钮用 [MochiSidebarHeaderButton]，和搜索框同高（[MochiSearchBarDefaults.Height]）。
+ * 侧边栏顶部的搜索框，右侧可以放一个按钮，例如新建对话。
+ *
+ * @param query 当前搜索文字。
+ * @param onQueryChange 文字变化时调用。
+ * @param placeholder 没有输入时显示的提示。
+ * @param action 右侧的按钮，使用 [MochiSidebarHeaderButton]。
  */
 @Composable
 public fun MochiSidebarHeader(
@@ -737,14 +750,23 @@ public fun MochiSidebarHeader(
     }
 }
 
-/** 侧边栏头部的圆形按钮，和搜索框同高 */
+/**
+ * 侧边栏顶部的圆形按钮，与搜索框同高。
+ *
+ * @param onClick 点击时执行的操作。
+ * @param content 按钮图标。
+ */
 @Composable
 public fun MochiSidebarHeaderButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     // 和旁边的搜索框一样跟主题：有控件玻璃时是玻璃圆钮，没有时是色调纯色
     MochiIconButton(onClick, modifier, style = MochiButtonStyle.Glass, size = MochiSearchBarDefaults.Height, content = content)
 }
 
-/** 日期分组这类小标题（「今天」「前 7 天」），和行内文字左对齐 */
+/**
+ * 侧边栏里的分组标题，例如「今天」「更早」。
+ *
+ * @param text 标题文字。
+ */
 @Composable
 public fun MochiSidebarSectionHeader(
     text: String,
@@ -769,7 +791,13 @@ public fun MochiSidebarSectionHeader(
 }
 
 /**
- * 侧边栏的一项（一条对话、一个分区）：胶囊高亮，按下有高亮；选中底色淡入淡出，选中项换了不会瞬切。标题单行省略。
+ * 侧边栏里的一项，例如一条对话或一个文件夹。
+ *
+ * @param title 名称，放不下时显示省略号。
+ * @param onClick 点击时执行的操作。
+ * @param selected 是否为当前项。
+ * @param leading 名称前的图标。
+ * @param trailing 名称后的内容，例如未读数量。
  */
 @Composable
 public fun MochiSidebarItem(
@@ -796,7 +824,13 @@ public fun MochiSidebarItem(
 }
 
 /**
- * 侧边栏底部的个人资料行：圆形头像（默认取名字第一个字）+ 名字 + 可选副标题。
+ * 侧边栏底部的账号信息，点击通常进入账号或设置页面。
+ *
+ * @param name 用户名称。
+ * @param onClick 点击时执行的操作。
+ * @param subtitle 名称下方的文字，例如邮箱。
+ * @param avatar 头像。传 `null` 时显示名称的第一个字。
+ * @param trailing 右侧的内容，例如设置图标。
  */
 @Composable
 public fun MochiSidebarProfileRow(

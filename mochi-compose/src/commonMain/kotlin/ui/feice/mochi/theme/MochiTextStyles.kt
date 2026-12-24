@@ -13,8 +13,31 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
 /**
- * MD3 字阶：display / headline / title / body / label × Large / Medium / Small，
- * 外加几个 iOS 26 位置专用的字阶（大标题、导航栏标题、脚注），所有组件引用它们，字号不会各写各的。
+ * 应用统一使用的文字样式，通过 `MochiTheme.textStyles` 读取。
+ *
+ * 普通页面通常只需要这几种：[largeTitle] 用于页面大标题，[navTitle] 用于顶栏标题，[body] 用于正文和列表，
+ * [subhead] 用于副标题，[footnote] 用于说明。其余从 `display` 到 `label` 的各级与 Material 3 一致。
+ *
+ * @property displayLarge 最大的展示文字。
+ * @property displayMedium 中号展示文字。
+ * @property displaySmall 小号展示文字。
+ * @property headlineLarge 大号标题。
+ * @property headlineMedium 中号标题。
+ * @property headlineSmall 小号标题。
+ * @property titleLarge 大号小标题。
+ * @property titleMedium 中号小标题。
+ * @property titleSmall 小号小标题。
+ * @property bodyLarge 大号正文。
+ * @property bodyMedium 中号正文。
+ * @property bodySmall 小号正文。
+ * @property labelLarge 大号标签文字。
+ * @property labelMedium 中号标签文字。
+ * @property labelSmall 小号标签文字。
+ * @property largeTitle 页面大标题。
+ * @property navTitle 顶栏标题。
+ * @property body 正文和列表文字。
+ * @property subhead 副标题。
+ * @property footnote 分组说明等较小的文字。
  */
 @Immutable
 public data class MochiTextStyles(
@@ -102,24 +125,18 @@ private fun MochiTextStyles.buildSerifDisplay(): MochiTextStyles {
     )
 }
 
-/**
- * 部分文字换成系统衬线体：大标题、导航标题和 display / headline 几级（和 Nothing 主题的标题字一样的范围）。
- * 正文、列表、按钮、标签不变。系统衬线体会按字体回退带上中文宋体（如思源宋体 / Noto Serif CJK）。
- */
+/** 把标题换成系统衬线字体，正文、列表和按钮不变。中文使用系统提供的宋体。 */
 public fun MochiTextStyles.withSerifDisplay(): MochiTextStyles =
     if (this === DefaultTextStyles) DefaultSerifDisplayTextStyles else buildSerifDisplay()
 
-/** MD3 type scale token 的默认数值 */
+/** 返回默认的文字样式。需要修改字体时，在它的基础上用 `copy()`。 */
 public fun defaultTextStyles(): MochiTextStyles = DefaultTextStyles
 
-/**
- * MD3 Expressive 的 emphasized 字阶：同字号，字重提一档（Regular → Medium，Medium → SemiBold），
- * 用在标题、选中项这些需要强调的地方。
- */
+/** 返回加粗一级的样式，字号不变，用于小标题和选中项。 */
 public fun TextStyle.emphasized(): TextStyle {
     val w = fontWeight ?: FontWeight.Normal
     return copy(fontWeight = if (w.weight >= FontWeight.Medium.weight) FontWeight.SemiBold else FontWeight.Medium)
 }
 
-/** 大标题用的字重（Bold）：iOS 的 large title 是粗体，比 [emphasized] 再重一档 */
+/** 返回粗体版本，用于页面大标题。 */
 public fun TextStyle.prominent(): TextStyle = if (fontWeight == FontWeight.Bold) this else copy(fontWeight = FontWeight.Bold)

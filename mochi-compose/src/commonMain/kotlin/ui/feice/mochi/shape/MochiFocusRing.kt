@@ -59,27 +59,23 @@ import ui.feice.mochi.theme.MochiTheme
 
 /** 键盘焦点指示环的默认线宽与颜色。 */
 public object MochiFocusRingDefaults {
-    /** 焦点环默认线宽。 */
+    /** 键盘焦点框的默认粗细。 */
     public val Width: Dp = 2.dp
 
-    /** 焦点环默认颜色，跟随当前主题主色。 */
+    /** 键盘焦点框的默认颜色。 */
     @Composable
     @ReadOnlyComposable
     public fun color(): Color = MochiTheme.colorScheme.primary
 }
 
 /**
- * 仅在键盘导航聚焦时绘制的连续圆角（G2）同心焦点环。
+ * 用键盘选中控件时，在周围显示焦点框。鼠标点击和触摸时不显示。
+ * 库里的控件已经带有，用于自己制作的可点击内容。
  *
- * 鼠标点击与触摸轻点触发的聚焦不会显示描边；通过 `Tab`、方向键等键盘导航聚焦时，
- * 按 [shape] 与 [inset] 计算同心圆角（内圈半径 = 外圈半径 − 缩进 − 半线宽）绘制抗锯齿描边。
- *
- * 放置在同一聚焦节点外层时，若内部组件自身已挂载同心 [mochiFocusRing]，外层自动让位给内层，避免重复套框。
- *
- * @param shape 组件外轮廓形状；[CornerBasedShape]（含 [MochiRoundedRectangle] 与 [MochiTheme.shapes]）会按缩进量同心换算四角半径
- * @param width 描边线宽
- * @param inset 外沿相对组件边界向内缩进的距离；`0.dp` 表示描边外沿贴齐组件边缘，负值表示向外留出间隙的光环
- * @param color 描边颜色；传 [Color.Unspecified] 时读取当前主题的 [MochiFocusRingDefaults.color]
+ * @param shape 控件的形状。
+ * @param width 焦点框的粗细。
+ * @param inset 向内缩进多少。负数表示画在控件外面。
+ * @param color 焦点框的颜色。不指定时跟随主题。
  */
 public fun Modifier.mochiFocusRing(
     shape: Shape = MochiCapsule,

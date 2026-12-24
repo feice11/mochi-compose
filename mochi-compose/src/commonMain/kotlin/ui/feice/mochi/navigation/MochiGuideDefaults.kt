@@ -30,7 +30,7 @@ public object MochiGuideDefaults {
     /** 提示与目标之间的空隙。 */
     public val Gap: Dp = 12.dp
 
-    /** 非目标区域使用主题遮罩色。 */
+    /** 引导显示时，目标以外区域的遮罩颜色。 */
     @Composable
     @ReadOnlyComposable
     public fun scrim(): Color = MochiDefaults.scrim()

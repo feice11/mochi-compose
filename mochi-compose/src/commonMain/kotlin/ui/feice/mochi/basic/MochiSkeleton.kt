@@ -30,12 +30,15 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 
 /**
- * 骨架占位（加载中的灰块）：[content] 照常排版、只是先不显示，原位置画一块同样大小的灰色圆角块，
- * 一道柔光从左往右慢慢扫过。[loading] 变成 false 时灰块淡出、内容淡入——两者大小、位置完全一样，
- * 所以加载完成时没有任何东西跳动。配合 [ui.feice.mochi.navigation.rememberMochiNavSettled]：转场结束再开始加载。
+ * 内容加载时显示同样大小的灰色占位块，加载完成后淡入真实内容，页面不会跳动。
+ * 加载过程很短、或不知道内容大小时，用 [MochiActivityIndicator]。
  *
- * 文字之类不知道最终宽度的内容，给 content 放一段长度相近的占位文字即可（它不会显示出来，只决定灰块的大小）。
- * @param shape 灰块的形状（默认 8dp 连续曲率圆角；文字行用胶囊更像）
+ * 占位块的大小由 [content] 决定。文字还没有取到时，先传一段长度相近的文字，加载期间不会显示出来。
+ *
+ * @param loading 是否正在加载。
+ * @param shape 占位块的形状，文字行适合用胶囊形。
+ * @param color 占位块的颜色。
+ * @param content 真实内容。加载期间只用来确定大小。
  */
 @Composable
 public fun MochiSkeleton(

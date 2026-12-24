@@ -72,7 +72,7 @@ import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.stringResource
 
-/** 日历选中的是什么 */
+/** [MochiCalendar] 选中的内容，可以是一天，也可以是一段日期。 */
 @Immutable
 public sealed interface MochiDateSelection {
     /** 选一天；[date] = null 时没选 */
@@ -82,7 +82,15 @@ public sealed interface MochiDateSelection {
     public data class Range(val start: MochiDate?, val end: MochiDate?) : MochiDateSelection
 }
 
-/** 日历的颜色 */
+/**
+ * [MochiCalendar] 的颜色。
+ *
+ * @property accent 选中日期的底色，也用于今天的数字。
+ * @property onAccent 选中日期的文字颜色。
+ * @property rangeFill 一段日期中间部分的底色。
+ * @property content 日期的文字颜色。
+ * @property secondaryContent 星期等次要文字的颜色。
+ */
 @Immutable
 public data class MochiCalendarColors(
     /** 选中圆、今天的数字、翻页箭头 */
@@ -96,15 +104,15 @@ public data class MochiCalendarColors(
     val secondaryContent: Color,
 )
 
-/** 日历的默认值 */
+/** [MochiCalendar] 的默认尺寸和配色。 */
 public object MochiCalendarDefaults {
-    /** 每一格的高度 */
+    /** 每一行日期的高度。 */
     public val CellHeight: Dp = 44.dp
 
-    /** 选中圆的直径 */
+    /** 选中圆圈的直径。 */
     public val SelectionSize: Dp = 40.dp
 
-    /** 为选中日期、连续日期范围和日历文字指定颜色。 */
+    /** 创建日历的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         accent: Color = MochiTheme.colorScheme.primary,
@@ -116,7 +124,7 @@ public object MochiCalendarDefaults {
         MochiCalendarColors(accent, onAccent, rangeFill, content, secondaryContent)
     }
 
-    /** 每周从哪天开始：跟随系统区域（中国、欧洲是周一，美国是周日）；1 = 周一 … 7 = 周日 */
+    /** 当前地区每周从哪天开始，`1` 为周一，`7` 为周日。 */
     @Composable
     public fun firstDayOfWeek(): Int {
         val locale = currentLocale()
@@ -131,10 +139,16 @@ public object MochiCalendarDefaults {
 }
 
 /**
- * 月历（iOS UIDatePicker 的 .inline / .graphical）：
- * - 左右滑动或点右上角箭头翻月；顶上「2026年10月 ›」点一下原地换成年月滚筒（模糊替换），再点换回来
- * - 选一天时实心圆滑到新日期（弹簧），选范围时起止是实心圆、中间按周连成胶囊
- * - 今天的数字用强调色；超出 [min] / [max] 的日子变淡、点不了
+ * 直接显示在页面里的月历，可以选一天或一段日期。左右滑动翻月，点击年月可以快速跳转。
+ * 列表行里空间有限时用 [MochiDateField]，点击后才弹出月历。选择生日这类较早的日期时，[MochiDatePicker] 更快。
+ *
+ * 选择一段日期时，还没有选结束日期的状态也会传给 [onSelectionChange]。
+ *
+ * @param selection 当前选择。传 [MochiDateSelection.Single] 选一天，传 [MochiDateSelection.Range] 选一段日期。
+ * @param onSelectionChange 选择变化时调用。
+ * @param min 最早可以选择的日期。
+ * @param max 最晚可以选择的日期。
+ * @param firstDayOfWeek 每周从哪天开始，`1` 为周一，`7` 为周日。
  */
 @Composable
 public fun MochiCalendar(

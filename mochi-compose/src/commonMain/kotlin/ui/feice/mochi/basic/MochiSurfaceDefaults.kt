@@ -18,17 +18,21 @@ public object MochiSurfaceDefaults {
     /** 可点击容器的最小宽度和高度，受父布局约束。 */
     public val MinSize: Dp = MinTouchTarget
 
-    /** 主题的大号连续圆角。 */
+    /** [MochiSurface] 的默认形状，取主题的大号圆角。 */
     @Composable
     @ReadOnlyComposable
     public fun shape(): Shape = MochiTheme.shapes.large
 
-    /** 主题表面色。 */
+    /** [MochiSurface] 的默认底色，取主题的表面色。 */
     @Composable
     @ReadOnlyComposable
     public fun color(): Color = MochiTheme.colorScheme.surface
 
-    /** 已知主题底色使用配对前景色，其他颜色继承父级的 [LocalContentColor]。 */
+    /**
+     * 根据底色选择合适的文字颜色。
+     *
+     * @param color 容器底色。不是主题里的颜色时，返回外层正在使用的文字颜色。
+     */
     @Composable
     @ReadOnlyComposable
     public fun contentColor(color: Color): Color = with(MochiTheme.colorScheme) {
@@ -66,10 +70,10 @@ public object MochiSurfaceDefaults {
 
 /** [MochiHorizontalDivider] 和 [MochiVerticalDivider] 共用的默认值。 */
 public object MochiDividerDefaults {
-    /** 一个物理像素。 */
+    /** 分隔线的默认粗细，一个像素。 */
     public val Thickness: Dp = Dp.Hairline
 
-    /** 与当前外观的列表分隔线同色。 */
+    /** 分隔线的默认颜色，与列表里的分隔线相同。 */
     @Composable
     public fun color(): Color = MochiListDefaults.colors().divider
 }

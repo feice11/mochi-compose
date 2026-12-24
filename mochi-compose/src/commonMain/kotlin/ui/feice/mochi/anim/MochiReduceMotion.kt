@@ -21,7 +21,11 @@ import androidx.compose.ui.node.currentValueOf
  */
 public val LocalMochiReduceMotion: ProvidableCompositionLocal<Boolean?> = compositionLocalOf { null }
 
-/** 现在要不要减弱动态效果：先看 [LocalMochiReduceMotion]，没提供时实时跟随系统的动画缩放开关。 */
+/**
+ * 是否应该减弱动态效果。自己写动画时先读取它，为 `true` 时直接跳到最终状态。
+ *
+ * 优先使用 [LocalMochiReduceMotion] 的值。应用没有设置时，跟随系统的动画开关并随之更新。
+ */
 @Composable
 public fun mochiReduceMotion(): Boolean {
     LocalMochiReduceMotion.current?.let { return it }

@@ -74,12 +74,12 @@ import ui.feice.mochi.utils.LocalView
 import ui.feice.mochi.utils.windowOriginOnScreen
 
 /**
- * 顶栏里的文字按钮（「编辑」「完成」）：44dp 高的胶囊，和 [MochiBarIconButton]、返回按钮同高同色，
- * 放在 MochiLargeTitleScaffold、面板头部这些顶栏里自然对齐。按压手感和 [MochiButton] 一样。
+ * 顶栏里的文字按钮，例如「编辑」「完成」。高度与返回按钮、[MochiBarIconButton] 相同，摆在一起会自动对齐。
+ * 页面正文里的文字按钮用 [MochiButton]。
  *
- * @param navId 给了就参与跨页共享的顶栏（MochiNavHost 的侧推转场里留在顶栏原位变形，见 mochiNavBarItem）。
- *   按钮的胶囊按位置和另一页的形状配对变形，文字按 navId 和另一页的内容配对。
- *   应用的侧推页默认应登记稳定语义 ID；null 用于非导航场景，不应因参数可选而漏接共享顶栏。
+ * @param text 按钮文字。
+ * @param onClick 点击时调用。
+ * @param navId 切换页面时用来识别同一个按钮。两页使用相同的值，按钮会原地变成另一页的样子；`null` 时随页面一起淡出。
  */
 @Composable
 public fun MochiBarButton(
@@ -116,10 +116,12 @@ public fun MochiBarButton(
 }
 
 /**
- * 顶栏里的图标按钮：44dp 圆，和 [MochiBarButton]、返回按钮同高同色。
- * @param navId 见 [MochiBarButton]
- * 侧推页必须配置稳定 navId；图标 contentKey 使用稳定值，不能按页面路由生成不同 ID。
- * @param contentKey 图标的标识：两页同 navId 的按钮 contentKey 相等时图标视为没变，原样跟着走；为 null 时按「换了图标」模糊替换
+ * 顶栏里的圆形图标按钮。几个相关的图标放进 [MochiBarGroup] 共用一个底，点击后弹出菜单时用 [MochiBarIconDropdown]。
+ *
+ * @param onClick 点击时调用。
+ * @param navId 切换页面时用来识别同一个按钮。两页使用相同的值，按钮会原地变成另一页的样子。
+ * @param contentKey 图标的标识。两页的 [navId] 和 [contentKey] 都相同时图标保持不动，否则切换图标。请使用固定的值，不要用页面路由。
+ * @param content 按钮图标，需要自己设置 `contentDescription`。
  */
 @Composable
 public fun MochiBarIconButton(
@@ -147,11 +149,18 @@ public fun MochiBarIconButton(
 }
 
 /**
- * 顶栏按钮组（iOS 26：几个图标按钮共用一个胶囊）。里面放 [MochiBarGroupItem]，弹菜单的一项用 [MochiBarGroupDropdownItem]。
- * 按下任意一项时整个胶囊从手指处发光、轻轻放大跟手。
+ * 把顶栏里两个以上相关的图标放在同一个胶囊里。里面放 [MochiBarGroupItem]，需要弹出菜单的一项用 [MochiBarGroupDropdownItem]。
+ * 只有一个图标时用 [MochiBarIconButton] 或 [MochiBarIconDropdown]。
  *
- * @param navId 给了就参与跨页共享的顶栏：整个胶囊作为一个形状和另一页的形状配对变形（比如两个按钮的组缩成一个圆按钮），
- *   里面每一项的图标按自己的 navId 配对，组内参与转场的内容也必须登记，不能只给组 ID
+ * ```kotlin
+ * MochiBarGroup {
+ *     MochiBarGroupItem(onClick = { search() }) { SearchIcon() }
+ *     MochiBarGroupItem(onClick = { share() }) { ShareIcon() }
+ * }
+ * ```
+ *
+ * @param navId 切换页面时用来识别这个按钮组，让它变成另一页对应的按钮。组内每一项也需要设置自己的 `navId`。
+ * @param content 从左到右排列的图标。
  */
 @Composable
 public fun MochiBarGroup(
@@ -212,10 +221,16 @@ public fun MochiBarGroup(
 }
 
 /**
- * 栏里弹菜单的圆形图标按钮（iOS 的「⋯」单独成一个圆）：44dp，和 [MochiBarIconButton] 同尺寸、同材质（玻璃或纯色），
- * 菜单就是 [MochiIconDropdown] 的完整效果（融球、果冻、按住滑选）。只有一个按钮时用它，不要用只放一项的 [MochiBarGroup]（组两端有留白，不是圆）。
- * @param navId 见 [MochiBarIconButton]
- * @param contentKey 见 [MochiBarIconButton]
+ * 顶栏里点击后弹出菜单的圆形图标按钮，常用于「更多」。菜单放在 [MochiBarGroup] 里时用 [MochiBarGroupDropdownItem]。
+ *
+ * @param expanded 菜单是否打开。
+ * @param onExpandedChange 菜单需要打开或关闭时调用，把新值写回 [expanded]。
+ * @param items 菜单项。
+ * @param onItemClick 选中一项时调用，参数是它在 [items] 里的序号。
+ * @param selectedIndex 当前选中的序号，对应项会打勾。`-1` 表示没有选中项。
+ * @param navId 切换页面时用来识别同一个按钮，见 [MochiBarIconButton]。
+ * @param contentKey 图标的标识，见 [MochiBarIconButton]。
+ * @param icon 按钮图标，需要自己设置 `contentDescription`。
  */
 @Composable
 public fun MochiBarIconDropdown(
@@ -251,9 +266,13 @@ public fun MochiBarIconDropdown(
 }
 
 /**
- * [MochiBarGroup] 里的一项：44dp 宽的点击区域，放一个图标。
- * @param navId 给了就参与跨页共享的顶栏：图标按它和另一页的内容配对
- * @param contentKey 见 [MochiBarIconButton]
+ * [MochiBarGroup] 里的一个图标按钮。
+ *
+ * @param onClick 点击时调用。
+ * @param navId 切换页面时用来识别同一个图标。
+ * @param contentKey 图标的标识，见 [MochiBarIconButton]。
+ * @param width 这一项的点击宽度。
+ * @param content 图标，需要自己设置 `contentDescription`。
  */
 @Composable
 public fun RowScope.MochiBarGroupItem(
@@ -435,10 +454,17 @@ internal class BarGroupHandle(var color: Color? = null) {
 internal val LocalBarGroup = staticCompositionLocalOf<BarGroupHandle?> { null }
 
 /**
- * [MochiBarGroup] 里弹出菜单的一项（iOS 的「⋯」），用法和 [MochiIconDropdown] 一样。按下时图标变暗，按压光交给组的玻璃。
- * 开了玻璃菜单时整个组直接变形成菜单（组藏起来，面板从组的胶囊长出来，收起缩回组的胶囊）
- * @param navId 见 [MochiBarGroupItem]
- * @param contentKey 见 [MochiBarIconButton]
+ * [MochiBarGroup] 里点击后弹出菜单的一项，常用于「更多」。
+ *
+ * @param expanded 菜单是否打开。
+ * @param onExpandedChange 菜单需要打开或关闭时调用，把新值写回 [expanded]。
+ * @param items 菜单项。
+ * @param onItemClick 选中一项时调用，参数是它在 [items] 里的序号。
+ * @param selectedIndex 当前选中的序号，对应项会打勾。`-1` 表示没有选中项。
+ * @param navId 切换页面时用来识别同一个图标。
+ * @param contentKey 图标的标识，见 [MochiBarIconButton]。
+ * @param width 这一项的点击宽度。
+ * @param icon 图标，需要自己设置 `contentDescription`。
  */
 @Composable
 public fun RowScope.MochiBarGroupDropdownItem(
@@ -470,7 +496,20 @@ public fun RowScope.MochiBarGroupDropdownItem(
     )
 }
 
-/** 提供 [onClick] 时轻点执行主操作，长按才打开菜单。传 null 保留按下弹出菜单的行为。 */
+/**
+ * [MochiBarGroup] 里点击和长按作用不同的一项。轻点执行 [onClick]，长按打开菜单，例如点一下新建、长按选择新建类型。
+ *
+ * @param expanded 菜单是否打开。
+ * @param onExpandedChange 菜单需要打开或关闭时调用，把新值写回 [expanded]。
+ * @param items 菜单项。
+ * @param onItemClick 选中一项时调用，参数是它在 [items] 里的序号。
+ * @param onClick 轻点时执行的操作。传 `null` 时轻点直接打开菜单。
+ * @param selectedIndex 当前选中的序号，对应项会打勾。`-1` 表示没有选中项。
+ * @param navId 切换页面时用来识别同一个图标。
+ * @param contentKey 图标的标识，见 [MochiBarIconButton]。
+ * @param width 这一项的点击宽度。
+ * @param icon 图标，需要自己设置 `contentDescription`。
+ */
 @Composable
 public fun RowScope.MochiBarGroupDropdownItem(
     expanded: Boolean,
@@ -503,7 +542,21 @@ public fun RowScope.MochiBarGroupDropdownItem(
     )
 }
 
-/** 菜单完成收起、按钮组恢复显示后调用 [onDismissComplete]。收起中途重新展开时不会触发。 */
+/**
+ * [MochiBarGroup] 里的菜单项，可以得知菜单何时完全收起。需要等菜单消失后再打开对话框或切换页面时使用。
+ *
+ * @param expanded 菜单是否打开。
+ * @param onExpandedChange 菜单需要打开或关闭时调用，把新值写回 [expanded]。
+ * @param items 菜单项。
+ * @param onItemClick 选中一项时调用，参数是它在 [items] 里的序号。
+ * @param onClick 轻点时执行的操作。传 `null` 时轻点直接打开菜单。
+ * @param onDismissComplete 收起动画结束后调用。收起途中又重新打开时不会调用。
+ * @param selectedIndex 当前选中的序号，对应项会打勾。`-1` 表示没有选中项。
+ * @param navId 切换页面时用来识别同一个图标。
+ * @param contentKey 图标的标识，见 [MochiBarIconButton]。
+ * @param width 这一项的点击宽度。
+ * @param icon 图标，需要自己设置 `contentDescription`。
+ */
 @Composable
 public fun RowScope.MochiBarGroupDropdownItem(
     expanded: Boolean,

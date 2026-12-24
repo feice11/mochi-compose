@@ -33,10 +33,10 @@ public data class MochiDate(val year: Int, val month: Int, val day: Int) : Compa
     /** 星期几：1 = 周一 … 7 = 周日（ISO） */
     public val dayOfWeek: Int get() = ((epochDay + 3).mod(7L) + 1).toInt()
 
-    /** 这个月有几天 */
+    /** 这个月有多少天。 */
     public val lengthOfMonth: Int get() = daysInMonth(year, month)
 
-    /** 加减天数 */
+    /** 返回若干天之后的日期，传负数则为之前。 */
     public fun plusDays(days: Long): MochiDate = ofEpochDay(epochDay + days)
 
     /** 加减月数；日超出目标月的天数时取月末（1 月 31 日 + 1 个月 = 2 月 28 / 29 日） */
@@ -47,23 +47,23 @@ public data class MochiDate(val year: Int, val month: Int, val day: Int) : Compa
         return MochiDate(y, m, day.coerceAtMost(daysInMonth(y, m)))
     }
 
-    /** 这个月的 1 号 */
+    /** 返回这个月的第一天。 */
     public fun firstOfMonth(): MochiDate = MochiDate(year, month, 1)
 
     override fun toString(): String = "%04d-%02d-%02d".format(year, month, day)
 
     /** 提供本地日期和日历计算方法。 */
     public companion object {
-        /** 今天（设备时区） */
+        /** 返回今天的日期，使用设备的时区。 */
         public fun today(): MochiDate {
             val c = Calendar.getInstance()
             return MochiDate(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
         }
 
-        /** 闰年 */
+        /** 判断是否为闰年。 */
         public fun isLeapYear(year: Int): Boolean = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
 
-        /** 某年某月的天数 */
+        /** 返回某个月有多少天，月份从 1 开始。 */
         public fun daysInMonth(year: Int, month: Int): Int = when (month) {
             2 -> if (isLeapYear(year)) 29 else 28
             4, 6, 9, 11 -> 30
@@ -127,20 +127,26 @@ public data class MochiTime(val hour: Int, val minute: Int, val second: Int = 0)
     /** 12 小时制的钟点：1..12 */
     public val hour12: Int get() = ((hour + 11) % 12) + 1
 
-    /** 下午 */
+    /** 是否为下午。 */
     public val isPm: Boolean get() = hour >= 12
 
     override fun toString(): String = "%02d:%02d".format(hour, minute)
 
     /** 按设备时区读取当前时间。 */
     public companion object {
-        /** 现在（设备时区） */
+        /** 返回当前时间，使用设备的时区。 */
         public fun now(): MochiTime {
             val c = Calendar.getInstance()
             return MochiTime(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), c.get(Calendar.SECOND))
         }
 
-        /** 从 12 小时制换回来 */
+        /**
+         * 用 12 小时制的数值创建时间。
+         *
+         * @param hour12 小时，范围 1 到 12。
+         * @param minute 分钟。
+         * @param pm 是否为下午。
+         */
         public fun of12(hour12: Int, minute: Int, pm: Boolean): MochiTime = MochiTime((hour12 % 12) + if (pm) 12 else 0, minute)
 
         /** 从 java.time 转过来 */

@@ -120,6 +120,34 @@ Write for a developer who is new to Mochi.
 - Mark opening examples with `<!-- snippet: name -->` and keep their source in `example/src/main/java/ui/feice/mochi/starter/`. `check_docs.py` compares the two, so examples always compile.
 - Keep one idea per paragraph. Use a list when a table cell needs more than one sentence.
 
+### KDoc
+
+KDoc is what people read in the editor while calling the API. Write it for them, in Chinese like the existing docs.
+
+- Start with what the component does and where to use it. When similar components exist, say how to choose.
+- Then cover what callers must know: who holds the state, when callbacks run, what `null` means, and any limits.
+- Describe each parameter in one sentence, including its unit. Self-explanatory ones such as `modifier` and `content` can be left out.
+- Give main components a short example.
+- Leave out the development process: how it used to work, why it changed, what it was based on, where numbers came from. Put implementation details in regular comments inside the function body.
+- For APIs kept only for older code, name the replacement.
+
+```kotlin
+// Don't
+/** 步进器（iOS UIStepper 逆向尺寸），旧版长按会多加一次，现已修复。@param step 步长 */
+
+// Do
+/**
+ * 用减号和加号按钮调整一个整数，适合份数、人数这类范围不大的值。
+ * 范围很大时用 [MochiIntField] 直接输入。
+ *
+ * @param step 每次加减多少。
+ */
+```
+
+Run `python .github/scripts/check_kdoc.py` before committing. It reports missing descriptions, wrong parameter names and development history.
+
+### Keep related files in sync
+
 When changing a component's public API, defaults, or visible behavior, update all of the following together:
 
 - `docs/` (English reference and guides)

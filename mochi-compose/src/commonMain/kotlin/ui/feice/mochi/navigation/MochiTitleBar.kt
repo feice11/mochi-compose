@@ -67,19 +67,19 @@ public object MochiTitleBarDefaults {
     /** Title-bar height excluding the status-bar inset. */
     public val Height: Dp = 50.dp
 
-    /**
-     * 按钮和标题比栏的几何中心往上挪多少：状态栏 + [Height] 这块背景高度不变，内容偏上一点，
-     * 和状态栏的距离更紧凑（iOS 的导航栏内容也不在栏的正中）。所有顶栏共用，自己画浮动按钮时也照这个摆
-     *
-     * 按钮和标题的中心落在状态栏下方 Height / 2 − ContentLift = 22dp 处（44dp 的按钮贴着状态栏底边）；改 [Height] 时
-     * 同步改它，保持这个位置不变
-     */
+    /** 标题和按钮相对顶栏中心向上偏移的距离，让它们离状态栏更近。 */
     public val ContentLift: Dp = 3.dp
 
-    /** 大屏单列标题脚手架正文的最大阅读宽度（对齐 iPadOS `readableContentGuide`）；传 [Dp.Unspecified] 时横向铺满。 */
+    /** 宽屏上正文的默认最大宽度。需要占满宽度时传 `Dp.Unspecified`。 */
     public val MaxContentWidth: Dp = 704.dp
 
-    /** 按容器宽度与最大阅读宽度计算居中水平内边距，窄屏下保持不小于 [minPadding]（默认 `16.dp`）。 */
+    /**
+     * 根据容器宽度计算左右留白，让正文在宽屏上居中，不会过宽。
+     *
+     * @param containerWidth 容器宽度。
+     * @param maxContentWidth 正文最大宽度。
+     * @param minPadding 至少留出的距离，窄屏上使用这个值。
+     */
     public fun readableHorizontalPadding(containerWidth: Dp, maxContentWidth: Dp = MaxContentWidth, minPadding: Dp = 16.dp): Dp {
         if (!containerWidth.isSpecified || !maxContentWidth.isSpecified || maxContentWidth == Dp.Infinity) {
             return minPadding
@@ -90,17 +90,21 @@ public object MochiTitleBarDefaults {
 }
 
 /**
- * 紧凑标题栏，也是大标题折叠后的顶栏。页面已有「配色」「主题色板」这类卡片外分组小标题时默认只使用此顶栏，
- * 不再在正文重复放置独立大标题。内容预留状态栏和 [barHeight]，不要再给本组件添加状态栏 padding。
+ * 固定在页面顶部的标题栏，用于自己组合的页面，例如网格或地图。
+ * 普通页面直接用 [MochiCompactTitleScaffold] 或 [MochiLargeTitleScaffold]，它们已经包含标题栏。
  *
- * @param titleProgress 标题可见进度，默认始终显示；目录页可在绘制阶段读取外部滚动状态，保留可展开大标题
- * @param backgroundProgress 背景 / 滚动边缘渐隐进度，默认跟随标题。标题一直显示（默认的 titleProgress）时，
- *   要接内容的滚动状态：`MochiScrollEdgeDefaults.progress(listState)`。否则内容停在顶部时渐隐也全浓，
- *   往下延的那段渐隐会盖住第一行内容
- * @param navigationIcon 左侧库顶栏按钮；侧推页登记稳定 navId，MochiBackButton 自动登记
- * @param actions 右侧库顶栏按钮；与侧推对应页面共用稳定 navId 和图标 contentKey
- * @param backdrop 栏下面内容的录制（`rememberMochiBarBackdrop()`，内容加 `mochiBackdropSource`）：给了，主题的栏按钮是玻璃时
- *   按钮取样它画成玻璃；null 沿用外面提供的（没有就是纯色）
+ * 标题栏已经避开状态栏，不要再加状态栏的留白。背景默认始终显示，内容可以滚动时，
+ * 把 [backgroundProgress] 设为 `MochiScrollEdgeDefaults.progress(listState)`，否则会遮住内容的第一行。
+ *
+ * @param title 标题。
+ * @param subtitle 标题下方的副标题。
+ * @param navigationIcon 左侧按钮，通常是 [MochiBackButton]。
+ * @param actions 右侧按钮。
+ * @param background 页面底色。
+ * @param barHeight 标题栏高度，不含状态栏。
+ * @param titleProgress 返回标题的显示程度，范围 `0f` 到 `1f`。
+ * @param backgroundProgress 返回背景的显示程度，范围 `0f` 到 `1f`。
+ * @param backdrop 标题栏后面的内容，让按钮显示玻璃外观。用 `rememberMochiBarBackdrop()` 创建。
  */
 @Composable
 public fun MochiTitleBar(

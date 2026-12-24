@@ -20,10 +20,8 @@ import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.theme.LocalMochiReflowSpec
 
 /**
- * 懒加载列表的条目动画（Mochi 的懒加载标题骨架默认套上）：
- * 条目插入时淡入，其余条目平滑让位，不再一下跳过去。移除的条目直接消失（不留淡出）：
- * 淡出期间节点还挂在布局里，整批换 key 时新旧条目会叠在一起，Compose 1.10 还会在这时崩（LayoutNode not found in RectList）。
- * 首次布局和滚动进入视口的条目不做动画（由 [androidx.compose.foundation.lazy.LazyItemScope.animateItem] 区分）。
+ * 懒加载列表的默认动画：新增的项目淡入，其他项目平滑移开，删除的项目直接消失。
+ * Mochi 的懒加载页面骨架默认使用它。第一次显示和滚动时没有动画。
  */
 public object MochiLazyItemDefaults {
     /** 向已显示的列表插入条目时使用的淡入动画。 */

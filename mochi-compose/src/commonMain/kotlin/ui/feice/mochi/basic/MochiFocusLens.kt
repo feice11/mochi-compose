@@ -99,26 +99,28 @@ public class MochiFocusLensState internal constructor(initialPinned: Boolean, in
     }
 }
 
-/** 创建并记住 [MochiFocusLensState] 实例。 */
+/**
+ * 创建并记住放大镜的状态。
+ *
+ * @param pinned 是否一直显示放大镜。为 `false` 时只在按住期间显示。
+ * @param initialCenter 放大镜最初的中心位置。不指定时在内容正中间。
+ */
 @Composable
 public fun rememberMochiFocusLensState(pinned: Boolean = false, initialCenter: Offset = Offset.Unspecified): MochiFocusLensState =
     remember { MochiFocusLensState(pinned, initialCenter) }
 
 /**
- * 光学散焦放大镜与焦点镜头容器：单次录制底层内容，激活时外圈画面柔和散焦模糊，镜头圆孔内呈现锐利放大细节。
- * 拖动镜头游走期间背景模糊纹理直接缓存复用，零逐帧模糊重算。
+ * 按住内容时出现放大镜，看清手指附近的细节，周围内容变模糊。适合地图、照片和图表。
+ * 需要全屏查看并缩放图片时用 [MochiLightbox]。
  *
- * @param state 镜头状态控制器
- * @param modifier 外层修饰符
- * @param enabled 是否响应触摸拖动
- * @param lensSize 镜头视窗尺寸
- * @param cornerRadius 镜头 G2 连续曲率圆角半径
- * @param magnification 镜头内放大倍率
- * @param backdropBlur 外圈散焦模糊半径
- * @param fingerOffset 按住激活模式下镜头中心相对触点向上的避让距离
- * @param colors 镜头边框与背景散焦遮罩配色
- * @param progressOverride 可选外部激活进度覆盖（`0f..1f`），用于精确帧采样测试
- * @param content 被检视的画布内容
+ * @param state 放大镜的位置和是否固定显示。
+ * @param lensSize 放大镜的大小。
+ * @param cornerRadius 放大镜的圆角半径。
+ * @param magnification 放大倍数。
+ * @param backdropBlur 周围内容的模糊程度。`0.dp` 表示不模糊。
+ * @param fingerOffset 放大镜中心在手指上方多远，避免被手指挡住。
+ * @param progressOverride 用外部数值控制显示程度，范围 `0f` 到 `1f`。传 `null` 时由手势控制。
+ * @param content 要放大的内容。
  */
 @Composable
 public fun MochiFocusLens(

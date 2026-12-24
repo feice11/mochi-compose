@@ -19,7 +19,7 @@ import ui.feice.mochi.utils.supportsBlur
 import ui.feice.mochi.utils.supportsShaders
 
 /**
- * iOS 玻璃菜单开合时的透镜（AnimationKit LiquidMorphAnimation，iOS 26.0 24A435 逆向）。
+ * 玻璃菜单开合时的透镜，时间和强度与 iOS 的玻璃菜单一致。
  *
  * 开合一开始，形变里的内容经过一层透镜：
  * - 透镜强度 [lens]：0 秒起以 dampingRatio 1、response 0.2 升到 1，展开 0.12 秒 / 收起 0.1 秒后
@@ -34,7 +34,7 @@ import ui.feice.mochi.utils.supportsShaders
  * - 两块玻璃的融合 [smooth]：0 秒起以 dampingRatio 1、response 0.1 把玻璃组的光滑并集半径升到 20pt（Smooth on），
  *   0.1 秒后以 dampingRatio 1、response 0.6 落回 0（Smooth off）：菜单从按钮组里拉出来时两块连成一片，随后断开。
  *
- * 近似（没逆出来的部分）：
+ * 以下几处是近似：
  * - 展开 / 收起对应哪条分支是按「面积小的一方 → 面积大的一方」推断的（原生按两端面积比较选分支）；
  * - 短边按当前面板取（原生是另一组弹簧从起点短边动画到终点短边）；
  * - 位移的剖面沿用玻璃内折射的 `1 - sqrt(t(2 - t))`（CASDFGlassDisplacementEffect 的剖面没拆）；

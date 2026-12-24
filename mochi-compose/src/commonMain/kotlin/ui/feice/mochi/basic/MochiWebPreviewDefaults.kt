@@ -25,25 +25,33 @@ import ui.feice.mochi.theme.MochiTheme
  */
 @Immutable
 public data class MochiWebPreviewColors(
+    /** 卡片底色。 */
     public val container: Color,
+    /** 顶部地址栏的底色。 */
     public val header: Color,
+    /** 网站域名的颜色。 */
     public val domain: Color,
+    /** 网页标题的颜色。 */
     public val subtitle: Color,
+    /** 连接安全时图标的颜色。 */
     public val securityIcon: Color,
+    /** 连接不安全时图标的颜色。 */
     public val warningIcon: Color,
+    /** 地址栏下方分隔线的颜色。 */
     public val divider: Color,
+    /** 加载进度条的颜色。 */
     public val progress: Color,
 )
 
 /** [MochiWebPreviewCard] 的默认尺寸与配色工厂 */
 public object MochiWebPreviewDefaults {
-    /** 预览卡片默认宽度 */
+    /** 卡片的默认宽度。 */
     public val Width: Dp = 348.dp
 
     /** 下方实时网页视口默认高度 */
     public val ViewportHeight: Dp = 400.dp
 
-    /** 预览卡片默认连续曲率圆角半径 */
+    /** 卡片的默认圆角半径。 */
     public val CornerRadius: Dp = 24.dp
 
     /** 顶部紧凑 Safari 风格地址栏高度 */
@@ -52,7 +60,7 @@ public object MochiWebPreviewDefaults {
     /** 顶栏底部加载进度条高度 */
     public val ProgressHeight: Dp = 2.dp
 
-    /** 从当前主题构建网页预览卡片配色 */
+    /** 创建网页预览卡片的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.run {

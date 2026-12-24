@@ -63,7 +63,13 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.rememberMochiHaptics
 
-/** 长按确认按钮的颜色 */
+/**
+ * [MochiHoldButton] 的颜色。
+ *
+ * @property container 按钮底色。
+ * @property content 文字和图标的颜色。
+ * @property progress 按住时填充部分的颜色。
+ */
 @Immutable
 public data class MochiHoldButtonColors(
     val container: Color,
@@ -74,13 +80,13 @@ public data class MochiHoldButtonColors(
 
 /** 长按确认按钮的默认值 */
 public object MochiHoldButtonDefaults {
-    /** 按住多久执行 */
+    /** 默认需要按住的时长，单位为毫秒。 */
     public const val HoldMillis: Int = 1200
 
     /** 长按确认按钮的最小高度。 */
     public val Height: Dp = 52.dp
 
-    /** 默认是危险操作的配色（删除、重置这类才需要长按确认） */
+    /** 创建长按按钮的配色，默认使用警示色。 */
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.error.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.22f else 0.12f),
@@ -90,11 +96,14 @@ public object MochiHoldButtonDefaults {
 }
 
 /**
- * 每次按下都需要连续按住 [holdMillis] 毫秒，系统动画倍率不改变确认时间。
- * 进度沿阅读方向匀速填充，填满时触发一次确认触感并调用 [onConfirm]。
- * 提前松手或父容器接管滚动时取消本次确认。只移出按钮边界不会取消。
- * 聚焦后按住回车或空格也能确认。提前松键或失去焦点会取消键盘计时。
- * 无障碍服务可通过长按动作直接确认。
+ * 需要按住一段时间才执行的按钮，用于清空数据、恢复出厂设置这类无法撤销的操作。
+ * 普通的危险操作用 [MochiDialog] 确认即可，不必都用长按。
+ *
+ * 按住时按钮从一侧逐渐填满，填满后执行。提前松手会取消。键盘上按住回车或空格也可以确认。
+ *
+ * @param onConfirm 按满时间后调用一次。
+ * @param holdMillis 需要按住多久，单位为毫秒。
+ * @param content 按钮里的内容，写清楚需要按住，例如「按住清空」。
  */
 @Composable
 public fun MochiHoldButton(

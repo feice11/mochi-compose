@@ -57,13 +57,13 @@ import ui.feice.mochi.utils.smoothstep
 
 /** 模糊揭示文字的切分粒度。 */
 public enum class MochiBlurRevealUnit {
-    /** 逐字符揭示。 */
+    /** 逐字显示。 */
     Character,
 
-    /** 逐词或连续语块揭示。 */
+    /** 逐词显示。中文按连续的一段文字处理。 */
     Word,
 
-    /** 逐排版行揭示。 */
+    /** 逐行显示。 */
     Line,
 }
 
@@ -77,22 +77,20 @@ public object MochiBlurRevealDefaults {
 }
 
 /**
- * 逐字、逐词或逐行模糊揭示文字：支持多行自动排版、中途反向打断、点击重播与手势连续进度驱动。
+ * 逐字、逐词或逐行从模糊变清晰的文字，适合标题和欢迎语。正文大段使用会影响阅读。
+ * 文字替换时用 [MochiBlurText]，持续增长的文字用 [MochiFlyInText]。
  *
- * 已落定清晰区间合并为单次原生绘制（零离屏层），活跃过渡波前按 6 档共享模糊桶合批渲染。
- *
- * @param text 展示文本
- * @param modifier 外层修饰符
- * @param visible 自动播放时的可见目标；切换为 `false` 时从当前进度平滑模糊隐退
- * @param trigger 变更时触发一次重播（如递增计数）
- * @param progress 可选外部归一化进度（`0f..1f`）；非空时直接由外部手势或滚动跟手驱动
- * @param unit 切分粒度（按字、按词、按行）
- * @param maxBlur 隐去态的最大模糊半径
- * @param slideOffset 隐去态向下的偏移距离
- * @param staggerMillis 相邻单元起飞间隔（毫秒）
- * @param color 文本颜色
- * @param style 文本样式
- * @param maxLines 最大行数
+ * @param text 要显示的文字。
+ * @param visible 是否显示。改为 `false` 时文字重新变模糊并消失。
+ * @param trigger 这个值变化时重新播放一次。
+ * @param progress 用外部数值控制进度，范围 `0f` 到 `1f`，例如跟随滚动。传 `null` 时自动播放。
+ * @param unit 按字、按词还是按行依次出现。
+ * @param maxBlur 出现前的模糊半径。
+ * @param slideOffset 出现前向下偏移的距离。
+ * @param staggerMillis 相邻两个单位相隔多久出现，单位为毫秒。
+ * @param color 文字颜色。
+ * @param style 文字样式。
+ * @param maxLines 最多显示几行。
  */
 @Composable
 public fun MochiBlurRevealText(

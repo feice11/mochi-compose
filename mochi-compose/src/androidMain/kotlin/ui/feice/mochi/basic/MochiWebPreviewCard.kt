@@ -65,22 +65,17 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 
 /**
- * Safari / Messages 风格的实时网页长按预览卡片（用于 `MochiContextMenu(preview = { MochiWebPreviewCard(...) })`）。
+ * 长按链接时显示的网页预览卡片，放在 [MochiContextMenu] 的 `preview` 里使用。
  *
- * - 顶部提供 `42.dp` 紧凑地址栏（连接安全图标、解析域名、页面标题与 `2.dp` 加载进度条）；
- * - 下方挂载包裹于 `MochiMaterialsScope(MochiMaterials())` 内的实时 `WebView`（隔离玻璃背景取样，保障 Vulkan 渲染安全）；
- * - 同时支持离线零延迟的 [html] 内联渲染（`loadDataWithBaseURL`）与在线 [url] 实时加载；
- * - 视口容器拦截触摸分发，轻点卡片不会落入网页内链，直接透传给外层 `MochiContextMenu` 的 `onPreviewClick`（如拉起 [MochiBrowserSheet]）。
+ * 卡片内会实际加载网页，但不响应网页里的点击。轻点卡片会触发 [MochiContextMenu] 的 `onPreviewClick`，可以在那里打开 [MochiBrowserSheet]。
  *
- * @param url 目标网页地址
- * @param modifier 外部修饰符
- * @param title 可选的预设页面标题；为空时自动采用网页加载解析出的 `<title>`
- * @param html 可选的内联 HTML 内容；非空时通过 `loadDataWithBaseURL` 即时渲染
- * @param baseUrl 内联 [html] 使用的基准地址；为空时默认使用 [url]
- * @param width 预览卡片宽度
- * @param viewportHeight 网页内容视口高度
- * @param colors 预览卡片配色
- * @param leadingIcon 可选的顶栏行首图标插槽；为空时自动按协议显示加密锁或地球符号
+ * @param url 要预览的网址。
+ * @param title 顶部显示的标题。传 `null` 时使用网页自己的标题。
+ * @param html 直接显示的 HTML。传入后不再请求 [url]，离线也能预览。
+ * @param baseUrl [html] 里相对链接的基准地址。传 `null` 时使用 [url]。
+ * @param width 卡片宽度。
+ * @param viewportHeight 网页部分的高度，不含顶部地址栏。
+ * @param leadingIcon 地址栏左侧的图标。传 `null` 时根据连接是否加密自动选择。
  */
 @Composable
 public fun MochiWebPreviewCard(

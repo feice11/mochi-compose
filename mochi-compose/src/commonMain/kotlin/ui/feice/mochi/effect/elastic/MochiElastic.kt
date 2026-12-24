@@ -50,9 +50,11 @@ import ui.feice.mochi.anim.mochiReduceMotion
 // ───────────────────────── 橡皮筋 ─────────────────────────
 
 /**
- * iOS UIScrollView 的橡皮筋公式：f(x) = (1 − 1 / (x·c / d + 1))·d，c = 0.55，d 取元素在这个轴上的尺寸。
- * 刚拉出去时几乎 1:1 跟手，越远越拉不动；再用 max 做软上限（f / (1 + f / max)，永远到不了 max）。
- * @param overshoot 超出边界的距离（带符号）
+ * 把手指拖出边界的距离换算成元素实际移动的距离：刚拖出时几乎跟手，越远越拉不动。
+ *
+ * @param overshoot 超出边界的距离，可以为负数。
+ * @param dimension 元素在这个方向上的尺寸。
+ * @param max 最多移动多远，只会接近、不会达到。
  */
 public fun rubberBand(overshoot: Float, dimension: Float, max: Float): Float {
     if (max <= 0f || dimension <= 0f || overshoot == 0f) return 0f
@@ -60,7 +62,13 @@ public fun rubberBand(overshoot: Float, dimension: Float, max: Float): Float {
     return sign(overshoot) * f / (1f + f / max)
 }
 
-/** 手指在 bounds 外时，元素该被拉过去多少（两个轴各自过橡皮筋）；手指在里面或没有手指时是 0 */
+/**
+ * 计算手指在 [bounds] 外时，元素应该被拉动多少。手指在里面或已经松开时返回 0。
+ *
+ * @param pointer 手指位置，与 [bounds] 使用相同的坐标。没有手指时传 `null`。
+ * @param bounds 元素的范围。
+ * @param max 每个方向最多移动多远。
+ */
 public fun rubberBandPull(pointer: Offset?, bounds: Rect, max: Float): Offset {
     if (pointer == null || bounds == Rect.Zero) return Offset.Zero
     val dx = when {
@@ -76,9 +84,7 @@ public fun rubberBandPull(pointer: Offset?, bounds: Rect, max: Float): Offset {
     return Offset(rubberBand(dx, bounds.width, max), rubberBand(dy, bounds.height, max))
 }
 
-/**
- * 被橡皮筋拉着的矩形：整体被拉过去 60%、朝拉的那侧再拉长 40%，另一轴轻微收窄（体积感）。
- */
+/** 返回元素被拉动后的位置和大小：整体朝拉动方向移动并拉长，另一个方向略微变窄。 */
 public fun Rect.rubberStretched(pull: Offset): Rect {
     var l = left + pull.x * 0.6f
     var r = right + pull.x * 0.6f
@@ -94,9 +100,10 @@ public fun Rect.rubberStretched(pull: Offset): Rect {
 // ───────────────────────── 跟手弹簧 ─────────────────────────
 
 /**
- * 二维的跟手弹簧。目标可以每帧变化：每帧用实际帧间隔积分（240Hz 子步长，大 dt 也稳定），速度连续。
- * @param response 响应时间（秒），越小越快
- * @param dampingRatio 阻尼比，1 = 不回弹，< 1 有回弹
+ * 让一个点平滑跟随不断变化的位置，例如手指。位置和速度始终连续。
+ *
+ * @property response 跟上目标的快慢，单位为秒，越小越快。
+ * @property dampingRatio 回弹程度。`1f` 不回弹，越小回弹越明显。
  */
 @Stable
 public class MochiFollowSpring(public var response: Float, public var dampingRatio: Float) {
@@ -109,7 +116,12 @@ public class MochiFollowSpring(public var response: Float, public var dampingRat
         private set
     private var lastNanos = 0L
 
-    /** 直接跳到 v，速度清零；resetClock 时下一帧重新计时（隔了一段时间再开始跟时用） */
+    /**
+     * 立即跳到指定位置，不播放动画。
+     *
+     * @param v 目标位置。
+     * @param resetClock 是否重新开始计时。停了一段时间后再继续跟随时传 `true`。
+     */
     public fun snapTo(v: Offset, resetClock: Boolean = true) {
         value = v
         velocity = Offset.Zero
@@ -153,8 +165,8 @@ public class MochiFollowSpring(public var response: Float, public var dampingRat
 // ───────────────────────── 橡皮筋状态 ─────────────────────────
 
 /**
- * 「手指拖出边界，元素被橡皮筋拉过去」的状态：拉的时候快而稳（响应 0.24s、阻尼 0.86），
- * 回到边界内 / 松手时带一点回弹（0.36s、0.7）。[pull] 交给 [Rect.rubberStretched] 或 [mochiRubberBand] 用。
+ * 让元素在手指拖出边界时跟着被拉动，松手后弹回。用 [rememberMochiRubberBandState] 创建，
+ * 再把 [pull] 交给 [mochiRubberBand]。
  */
 @Stable
 public class MochiRubberBandState internal constructor(
@@ -164,10 +176,10 @@ public class MochiRubberBandState internal constructor(
     private val adjust: (Offset) -> Offset,
     private val scope: CoroutineScope? = null,
 ) {
-    /** 最多拉多远（px，软上限） */
+    /** 最多拉动多远，单位为像素。 */
     public var maxPull: Float by mutableStateOf(maxPull)
 
-    /** 当前拉动量（px） */
+    /** 当前拉动的距离，单位为像素。 */
     public var pull: Offset by mutableStateOf(Offset.Zero)
         private set
 
@@ -225,8 +237,12 @@ public class MochiRubberBandState internal constructor(
 }
 
 /**
- * 创建橡皮筋状态。pointer / bounds 用同一个坐标系（比如屏幕坐标），每帧读取；
- * adjust 可以再加工目标（比如往某个方向拉得少一点）。
+ * 创建并记住拖出边界时的弹性状态。[pointer] 和 [bounds] 必须使用相同的坐标，例如都用屏幕坐标。
+ *
+ * @param pointer 返回手指位置，没有按下时返回 `null`。
+ * @param bounds 返回元素的范围。
+ * @param maxPull 最多拉动多远。
+ * @param adjust 对拉动距离再做调整，例如减小某个方向。
  */
 @Composable
 public fun rememberMochiRubberBandState(
@@ -248,7 +264,11 @@ public fun rememberMochiRubberBandState(
     return state
 }
 
-/** 把元素按 [MochiRubberBandState.pull] 拉过去并拉长（见 [Rect.rubberStretched]） */
+/**
+ * 让元素跟着 [state] 移动并拉长。
+ *
+ * @param state 用 [rememberMochiRubberBandState] 创建的状态。
+ */
 public fun Modifier.mochiRubberBand(state: MochiRubberBandState): Modifier = this then RubberBandElement(state)
 
 private data class RubberBandElement(val state: MochiRubberBandState) : ModifierNodeElement<RubberBandNode>() {
@@ -302,13 +322,16 @@ private class RubberBandNode(var state: MochiRubberBandState) :
 /** 按速度（单位：每秒移动「自身尺寸」的倍数）算拉伸量：正 = 沿运动方向拉长，负 = 压扁，已限幅 */
 public fun jellyStretch(velocity: Float): Float = (velocity * 0.045f).coerceIn(-0.10f, 0.16f)
 
-/** 沿运动方向拉长 s 时，另一轴的缩放（体积近似守恒） */
+/** 元素沿一个方向拉长时，计算另一个方向应缩到多少，让整体看起来体积不变。 */
 public fun jellyCrossScale(stretch: Float): Float = 1f / (1f + stretch * 0.6f)
 
 /**
- * 果冻形变：按 velocity 沿 vertical / 水平方向拉长、另一轴收窄。
- * @param velocity 每帧读取的速度（每秒移动自身尺寸的倍数）
- * @param gel 强度，0 = 关
+ * 让移动中的元素沿移动方向拉长，速度越快越明显。
+ *
+ * @param velocity 返回当前速度，单位为每秒移动自身长度的倍数，可以逐帧变化。
+ * @param gel 拉长的程度。`0f` 表示不变形。
+ * @param vertical 是否沿竖直方向移动。
+ * @param origin 变形的中心点。
  */
 public fun Modifier.mochiJelly(
     velocity: () -> Float,

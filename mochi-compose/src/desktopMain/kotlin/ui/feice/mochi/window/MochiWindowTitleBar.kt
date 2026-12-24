@@ -97,10 +97,10 @@ import ui.feice.mochi.utils.LocalDesktopTitleBarInsetPx
  * 桌面窗口右上角系统控制按钮的视觉样式。
  */
 public enum class MochiWindowControlsStyle {
-    /** macOS 式三色圆点红绿灯（默认）：整组悬停时在三个圆点内同时显示符号。 */
+    /** 红、黄、绿三个圆点，悬停时显示符号。 */
     TrafficLights,
 
-    /** Windows 式胶囊栏按钮（− □ ×）。 */
+    /** Windows 风格的最小化、最大化和关闭按钮。 */
     Windows,
 }
 
@@ -108,22 +108,25 @@ public enum class MochiWindowControlsStyle {
  * 红绿灯三颗圆点的左右排列顺序。
  */
 public enum class MochiWindowTrafficLightOrder {
-    /** 右上角贴边顺序（默认）：左至右为 绿（+ 最大化/还原）· 黄（− 最小化）· 红（× 关闭），关闭键位于最外侧贴窗口右边。 */
+    /** 放在右上角，从左到右为最大化、最小化、关闭，关闭按钮最靠边。 */
     RightAligned,
 
-    /** macOS 左上角原序：左至右为 红（× 关闭）· 黄（− 最小化）· 绿（+ 最大化/还原）。 */
+    /** 与 macOS 相同，从左到右为关闭、最小化、最大化。 */
     MacOs,
 }
 
-/**
- * macOS 式红绿灯三色配置。
- */
+/** 红绿灯窗口按钮的颜色。 */
 @Immutable
 public class MochiWindowTrafficLightColors(
+    /** 关闭按钮的颜色。 */
     public val close: Color,
+    /** 最小化按钮的颜色。 */
     public val minimize: Color,
+    /** 最大化按钮的颜色。 */
     public val maximize: Color,
+    /** 窗口不是当前窗口时的颜色。 */
     public val inactive: Color,
+    /** 悬停时按钮里符号的颜色。 */
     public val symbol: Color,
 ) {
     override fun equals(other: Any?): Boolean {
@@ -146,15 +149,18 @@ public class MochiWindowTrafficLightColors(
     }
 }
 
-/**
- * 窗口控制按钮的无障碍与悬停提示文案。
- */
+/** 窗口按钮的读屏名称和悬停说明。 */
 @Immutable
 public class MochiWindowControlLabels(
+    /** 返回。 */
     public val back: String = "返回",
+    /** 关闭窗口。 */
     public val close: String = "关闭",
+    /** 最小化窗口。 */
     public val minimize: String = "最小化",
+    /** 最大化窗口。 */
     public val maximize: String = "最大化",
+    /** 从最大化恢复。 */
     public val restore: String = "还原",
 ) {
     override fun equals(other: Any?): Boolean {
@@ -190,7 +196,7 @@ public object MochiWindowTitleBarDefaults {
     /** macOS 标准红绿灯圆点视觉间距（中心距 20dp）。 */
     public val TrafficLightSpacing: Dp = 8.dp
 
-    /** 标准 macOS 红黄绿配色（用于 iOS 与 Nothing 主题）。 */
+    /** 标准的红、黄、绿三色。 */
     @Composable
     public fun standardTrafficLightColors(): MochiWindowTrafficLightColors {
         val cs = MochiTheme.colorScheme
@@ -206,7 +212,7 @@ public object MochiWindowTitleBarDefaults {
         }
     }
 
-    /** 从当前 Mochi 莫奈主题色板派生的红绿灯三色，兼顾主题协调度与关闭/最小化/最大化的语义辨识度。 */
+    /** 与当前主题色搭配的三种颜色。 */
     @Composable
     public fun monetTrafficLightColors(): MochiWindowTrafficLightColors {
         val cs = MochiTheme.colorScheme
@@ -235,10 +241,7 @@ public object MochiWindowTitleBarDefaults {
         }
     }
 
-    /**
-     * 按当前激活的主题自动选择配色：iOS 与 Nothing（提供 `LocalMochiControlPalette`）使用标准红黄绿，
-     * Mochi 主题使用莫奈派生三色。
-     */
+    /** 根据当前主题选择颜色：默认主题使用与主题色搭配的颜色，iOS 和 Nothing 主题使用红、黄、绿。 */
     @Composable
     public fun trafficLightColors(): MochiWindowTrafficLightColors = if (LocalMochiControlPalette.current != null) {
         standardTrafficLightColors()
@@ -258,31 +261,43 @@ internal val LocalDesktopWindowGlassSource = staticCompositionLocalOf<GlassSourc
 internal val LocalDesktopModalWindowControls = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /**
- * 记录标题栏中可作为原生窗口拖拽区（`HTCAPTION`）与排除按钮区的窗口坐标（单位 px），供原生命中测试读取。
+ * 记录标题栏的位置和里面按钮的位置，用来判断按下时是点击按钮还是拖动窗口。位置单位为像素。
+ * 使用 [MochiDesktopWindow] 时已经接好，自定义按钮只需加上 [mochiWindowInteractiveRegion]。
  */
 public class MochiWindowHitRegions {
     private val extraInteractiveRegions = ConcurrentHashMap<Any, Rect>()
 
+    /** 标题栏的位置。 */
     @Volatile
     public var dragBarBoundsPx: Rect = Rect.Zero
         internal set
 
+    /** 左侧按钮的位置。 */
     @Volatile
     public var leftInteractiveBoundsPx: Rect = Rect.Zero
         internal set
 
+    /** 右侧按钮的位置。 */
     @Volatile
     public var rightInteractiveBoundsPx: Rect = Rect.Zero
         internal set
 
+    /** 更新标题栏的位置。 */
     public fun updateDragBarBounds(boundsPx: Rect) {
         dragBarBoundsPx = boundsPx
     }
 
+    /** 更新右侧窗口按钮的位置。 */
     public fun updateRightControlsBounds(boundsPx: Rect) {
         rightInteractiveBoundsPx = boundsPx
     }
 
+    /**
+     * 添加或更新一个按钮的位置。
+     *
+     * @param key 按钮的标识。
+     * @param boundsPx 按钮在窗口里的位置。
+     */
     public fun setInteractiveRegion(key: Any, boundsPx: Rect) {
         if (boundsPx.isEmpty) {
             extraInteractiveRegions.remove(key)
@@ -291,10 +306,12 @@ public class MochiWindowHitRegions {
         }
     }
 
+    /** 移除一个按钮的位置。 */
     public fun removeInteractiveRegion(key: Any) {
         extraInteractiveRegions.remove(key)
     }
 
+    /** 这个位置是否在按钮上。 */
     public fun isInteractiveArea(xPx: Float, yPx: Float): Boolean {
         val left = leftInteractiveBoundsPx
         if (!left.isEmpty && xPx >= left.left && xPx <= left.right && yPx >= left.top && yPx <= left.bottom) return true
@@ -306,6 +323,7 @@ public class MochiWindowHitRegions {
         return false
     }
 
+    /** 这个位置是否可以拖动窗口。 */
     public fun isCaptionArea(xPx: Float, yPx: Float): Boolean {
         val bar = dragBarBoundsPx
         if (bar.isEmpty || xPx < bar.left || xPx > bar.right || yPx < bar.top || yPx > bar.bottom) return false
@@ -314,7 +332,10 @@ public class MochiWindowHitRegions {
 }
 
 /**
- * 将顶栏内的交互控件区域登记到 [hitRegions]，在 Windows 原生无边框模式下自动排除 `HTCAPTION` 拖拽与边缘缩放误触。
+ * 加在顶栏里的自定义按钮上，避免点击时变成拖动窗口。
+ *
+ * @param hitRegions 当前窗口的 [MochiDesktopWindowScope.hitRegions]。传 `null` 时没有作用。
+ * @param enabled 是否启用。
  */
 @Composable
 public fun Modifier.mochiWindowInteractiveRegion(hitRegions: MochiWindowHitRegions?, enabled: Boolean = true): Modifier {
@@ -340,7 +361,12 @@ public fun Modifier.mochiWindowInteractiveRegion(hitRegions: MochiWindowHitRegio
 }
 
 /**
- * 保留兼容的自定义动作区重载。将窗口拖动和双击手势挂在 [dragModifier] 上，避开右侧的窗口按钮。
+ * 可以完全自定义右侧内容的标题栏，需要自己提供窗口按钮。一般使用带窗口按钮的重载。
+ *
+ * @param title 标题。
+ * @param dragModifier 让顶栏空白处可以拖动窗口的修饰符，通常由 [MochiDesktopWindow] 提供。
+ * @param icon 标题前的图标。
+ * @param actions 右侧的内容。
  */
 @Composable
 public fun MochiWindowTitleBar(
@@ -377,8 +403,23 @@ public fun MochiWindowTitleBar(
 }
 
 /**
- * 一体式桌面窗口标题栏：左上角支持自适应返回按钮（带 Mochi 模糊显隐过渡与悬停提示），
- * 右上角默认使用 macOS 式红绿灯（支持切换 [MochiWindowControlsStyle.Windows] 样式）。
+ * 桌面窗口的标题栏，包含图标、标题和窗口按钮。[MochiDesktopWindow] 默认使用它，需要导航和快捷入口时用 [MochiDesktopTopBar]。
+ *
+ * @param title 标题。
+ * @param onMinimize 点击最小化时调用。
+ * @param onToggleMaximize 点击最大化或还原时调用。
+ * @param onClose 点击关闭时调用。
+ * @param dragModifier 让顶栏空白处可以拖动窗口的修饰符，通常由 [MochiDesktopWindow] 提供。
+ * @param maximized 窗口是否已经最大化。
+ * @param windowActive 窗口是否为当前窗口。为 `false` 时按钮变灰。
+ * @param controlsStyle 窗口按钮使用红绿灯还是 Windows 样式。
+ * @param trafficLightOrder 红绿灯的排列顺序。
+ * @param trafficLightColors 红绿灯的颜色。
+ * @param labels 窗口按钮的读屏名称和悬停说明。
+ * @param canNavigateBack 是否显示返回按钮。
+ * @param onNavigateBack 点击返回时调用。
+ * @param hitRegions 记录按钮位置，避免点击按钮时被当成拖动窗口。
+ * @param icon 标题前的图标。
  */
 @Composable
 public fun MochiWindowTitleBar(
@@ -494,11 +535,25 @@ public fun MochiWindowTitleBar(
 }
 
 /**
- * 一体式桌面窗口脚手架：将 [MochiWindowTitleBar] 与正文置于同一渲染场景，使背景材质浑然一体；
- * 弹出模态遮罩时标题栏与正文由同一遮罩层同步压暗，同时保持右上角窗口控制按钮在模态期间可悬停与点击。
+ * 标题栏和页面组成的窗口内容，弹出对话框时两者会一起变暗。新建窗口时直接用 [MochiDesktopWindow]，它已经包含这些内容。
  *
- * @param contentBehindTitleBar 正文铺到标题栏后面，标题栏不再自带底色；标题栏高度按状态栏边距下发，
- *   已处理 `WindowInsets.statusBars` 的顶栏（Mochi 的标题与标签骨架都处理了）会把模糊一直铺到窗口顶边。
+ * @param title 标题。
+ * @param onMinimize 点击最小化时调用。
+ * @param onToggleMaximize 点击最大化或还原时调用。
+ * @param onClose 点击关闭时调用。
+ * @param dragModifier 让顶栏空白处可以拖动窗口的修饰符，通常由 [MochiDesktopWindow] 提供。
+ * @param window 所在的窗口。
+ * @param maximized 窗口是否已经最大化。
+ * @param windowActive 窗口是否为当前窗口。为 `false` 时按钮变灰。
+ * @param controlsStyle 窗口按钮使用红绿灯还是 Windows 样式。
+ * @param trafficLightOrder 红绿灯的排列顺序。
+ * @param trafficLightColors 红绿灯的颜色。
+ * @param labels 窗口按钮的读屏名称和悬停说明。
+ * @param backState 窗口的返回操作。
+ * @param hitRegions 记录按钮位置，避免点击按钮时被当成拖动窗口。
+ * @param icon 标题前的图标。
+ * @param contentBehindTitleBar 页面是否延伸到标题栏后面，让应用顶栏与标题栏连成一片。
+ * @param content 页面内容。
  */
 @Composable
 public fun MochiWindowScaffold(
@@ -748,7 +803,15 @@ private fun withTop(base: PlatformInsets, topPx: Int): PlatformInsets = Platform
 )
 
 /**
- * 独立可复用的桌面窗口红绿灯控制组（支持莫奈派生三色或标准红黄绿、贴右外侧关闭或 macOS 左序、整组悬停显符与气泡提示）。
+ * 红绿灯样式的窗口按钮，悬停时显示符号，用于自定义标题栏。
+ *
+ * @param onMinimize 点击最小化时调用。
+ * @param onToggleMaximize 点击最大化或还原时调用。
+ * @param onClose 点击关闭时调用。
+ * @param maximized 窗口是否已经最大化。
+ * @param windowActive 窗口是否为当前窗口。为 `false` 时按钮变灰。
+ * @param order 按钮的排列顺序。
+ * @param labels 按钮的读屏名称和悬停说明。
  */
 @Composable
 public fun MochiWindowTrafficLights(
@@ -776,7 +839,17 @@ public fun MochiWindowTrafficLights(
 }
 
 /**
- * 按 [style] 渲染桌面窗口控制按钮组（macOS 红绿灯或 Windows 胶囊按钮组）。
+ * 一组窗口按钮，可以选择红绿灯或 Windows 样式，用于自定义标题栏。
+ *
+ * @param onMinimize 点击最小化时调用。
+ * @param onToggleMaximize 点击最大化或还原时调用。
+ * @param onClose 点击关闭时调用。
+ * @param style 按钮样式。
+ * @param maximized 窗口是否已经最大化。
+ * @param windowActive 窗口是否为当前窗口。为 `false` 时按钮变灰。
+ * @param trafficLightOrder 红绿灯的排列顺序。
+ * @param trafficLightColors 红绿灯的颜色。
+ * @param labels 按钮的读屏名称和悬停说明。
  */
 @Composable
 public fun MochiWindowControls(

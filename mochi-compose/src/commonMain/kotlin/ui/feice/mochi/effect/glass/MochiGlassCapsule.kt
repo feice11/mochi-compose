@@ -15,9 +15,13 @@ import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 一块胶囊形的玻璃（连续曲率，宽高相等时就是圆），里面放 [content]：iOS 浮在内容上的圆钮、搜索条这类。
- * 液态玻璃按 [material] 取样 [backdrop]；[backdrop] 为 null 时画成 [MochiGlass.fallback] 纯色。
- * 只是外观，不处理点击和按压形变。
+ * 胶囊形的玻璃背景，宽高相等时是圆形，适合浮在图片或地图上的小块信息。
+ * 只有外观，不处理点击。需要点击时用 [ui.feice.mochi.basic.MochiIconButton]，其他形状用 [MochiGlassSurface]。
+ *
+ * @param backdrop 玻璃背后的内容。传 `null` 时使用纯色。
+ * @param material 玻璃材质。
+ * @param contentAlignment 内容在胶囊里的位置。
+ * @param content 玻璃上的内容。
  */
 @Composable
 public fun MochiGlassCapsule(

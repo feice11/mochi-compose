@@ -18,19 +18,20 @@ import kotlinx.collections.immutable.ImmutableList
 public data class MochiChartPoint(val label: String, val value: Float, val color: Color = Color.Unspecified)
 
 /**
- * 一个数据系列。多个系列按下标对齐（第 i 个点属于同一个类别），横轴标签取第一个系列的。
+ * 图表里的一组数据。显示多组时，按顺序对应，横轴标签取自第一组。
  *
- * @param name 系列名，多系列时显示在选择气泡里，也会读给无障碍服务
- * @param color 系列颜色，[Color.Unspecified] = 按顺序取 [MochiChartColors.palette]
+ * @property name 名称，显示在选中数据的气泡里，也用于读屏。
+ * @property points 数据，按横轴顺序排列。
+ * @property color 颜色。不指定时按顺序使用 [MochiChartColors.palette]。
  */
 @Immutable
 public data class MochiChartSeries(val name: String, val points: ImmutableList<MochiChartPoint>, val color: Color = Color.Unspecified)
 
 /** 多个系列的柱子怎么摆（对应 Swift Charts 的 `position(by:)` 与默认堆叠） */
 public enum class MochiBarArrangement {
-    /** 同一类别的柱子并排 */
+    /** 同一类别的柱子并排显示，适合比较各组大小。 */
     Grouped,
 
-    /** 同一类别的柱子从基线往上叠成一根，只有最上面一段带圆角 */
+    /** 同一类别的柱子叠在一起，适合查看总量。 */
     Stacked,
 }

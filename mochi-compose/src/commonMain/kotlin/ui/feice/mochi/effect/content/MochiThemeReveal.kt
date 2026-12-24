@@ -104,9 +104,10 @@ public class MochiThemeRevealState internal constructor(private val scope: Corou
     }
 
     /**
-     * 内容模糊转场：拍下当前画面 → 执行 [change] → 盖在上面的旧画面一边变糊一边淡出，底下的新画面同时从模糊里清晰起来，原位交叉，不扩散。
-     * 用于换整套风格（字体、图标都变）但不想要「从手指扩散」的地方。颜色的过渡由这层交叉淡化完成：
-     * 期间 [isRevealing] 为 true，配色一步到位，不再逐帧插值（插值会让整棵树每帧重组、转场卡顿）。
+     * 执行 [change] 更换主题，整个画面从旧样式模糊过渡到新样式。适合同时更换字体和图标的整套主题。
+     * 想让新主题从手指处展开时用 [reveal]。
+     *
+     * @param change 在这里修改主题设置。
      */
     public fun crossfade(change: () -> Unit) {
         start(null, fade = true, change)
@@ -221,16 +222,22 @@ internal expect fun MochiRuntimeShader.bindRevealShot(shot: ImageBitmap?): Boole
 internal expect fun applyRevealFeather(hole: Paint, glow: Paint, radius: Float): Boolean
 
 /**
- * 换配色的统一入口：有揭开状态就从 [origin] 揭开（见 [MochiThemeRevealState.reveal]），
- * 没有（状态是 null，比如预览、测试里没接 [MochiThemeRevealHost]）就直接改，颜色照常插值过去
+ * 更换主题时调用：有 [MochiThemeRevealHost] 时播放展开动画，状态为 `null` 时直接执行 [change]。
+ *
+ * @param origin 展开的起点，通常是手指位置。
+ * @param change 在这里修改主题设置。
  */
 public fun MochiThemeRevealState?.revealOrChange(origin: Offset? = null, change: () -> Unit) {
     if (this == null) change() else reveal(origin, change)
 }
 
 /**
- * 换明暗：深浅真的变了（[fromDark] ≠ [toDark]）才揭开；没变（比如系统是浅色时在「浅色」和「自动」之间切、或者只换了取色方式）
- * 就直接改，颜色自己插值过去，不硬上揭开动画。深浅用 [ui.feice.mochi.theme.ColorSchemeMode.isDark] 算
+ * 只有深浅色真的改变时才播放展开动画，否则直接执行 [change]。例如系统是浅色时，从「浅色」切换到「自动」不会播放。
+ *
+ * @param fromDark 切换前是否为深色。
+ * @param toDark 切换后是否为深色。可以用 [ui.feice.mochi.theme.ColorSchemeMode.isDark] 计算。
+ * @param origin 展开的起点，通常是手指位置。
+ * @param change 在这里修改主题设置。
  */
 public fun MochiThemeRevealState?.revealIfShadeChanges(fromDark: Boolean, toDark: Boolean, origin: Offset? = null, change: () -> Unit) {
     if (fromDark != toDark) revealOrChange(origin, change) else change()
@@ -241,7 +248,7 @@ public fun MochiThemeRevealState?.crossfadeOrChange(change: () -> Unit) {
     if (this == null) change() else crossfade(change)
 }
 
-/** 创建揭开转场的状态。系统关掉动画或开启减弱动态效果时 [MochiThemeRevealState.reveal] 直接执行改动。 */
+/** 创建并记住主题切换动画的状态，传给 [MochiThemeRevealHost]。系统关闭动画或减弱动态效果时，切换会立即完成。 */
 @Composable
 public fun rememberMochiThemeRevealState(): MochiThemeRevealState {
     val scope = rememberCoroutineScope()
@@ -249,15 +256,20 @@ public fun rememberMochiThemeRevealState(): MochiThemeRevealState {
 }
 
 /**
- * 整套换装（换主题、换明暗）的转场：像 iOS / Telegram 切深浅色那样，新主题从手指处揭开。
+ * 切换深浅色或整套主题时，让新画面从手指处展开。包在整个应用外面，通过 [state] 触发。
  *
- * - 字体、图标、控件配色整套换掉的切换没法插值，就用拍照 + 揭开：旧画面盖在上面，中间挖一个越来越大的洞；
- * - 洞一开始是圆，碰到屏幕边就贴着边铺开，四个角收成屏幕自己的圆角：最后一刻洞的形状就是屏幕，
- *   不会剩几块弧形的旧画面卡在屏幕圆角上；
- * - 洞口羽化，越到后面越清晰，带一圈很淡的光；底下的新画面从 0.97 放大回 1，像从下面浮上来；
- * - 种子色这种连续参数不要用它，交给配色插值（[ui.feice.mochi.theme.animateMochiColorScheme]）。
+ * 只改变主题色时不需要它，用 [ui.feice.mochi.theme.animateMochiColorScheme] 让颜色平滑变化即可。
+ * Android 8.0 以下没有动画，直接切换。
  *
- * 包在整个 App 外面。Android 8.0 起用 PixelCopy 截图，更低版本直接切换。桌面端录制宿主内容。
+ * ```kotlin
+ * val reveal = rememberMochiThemeRevealState()
+ * MochiThemeRevealHost(reveal) {
+ *     AppContent(onDarkChange = { dark -> reveal.reveal { settings.dark = dark } })
+ * }
+ * ```
+ *
+ * @param state 用来触发切换的状态。
+ * @param content 整个应用的内容。
  */
 @Composable
 public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier = Modifier, content: @Composable () -> Unit) {

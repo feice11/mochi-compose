@@ -14,7 +14,18 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
-/** 输入框配色 */
+/**
+ * 输入框的颜色。
+ *
+ * @property container 底色。
+ * @property content 输入文字的颜色。
+ * @property placeholder 提示文字的颜色。
+ * @property cursor 光标的颜色。
+ * @property icon 图标的颜色。
+ * @property error 错误说明的颜色。
+ * @property errorContainer 有错误时的底色。
+ * @property supporting 下方说明文字的颜色。
+ */
 @Immutable
 public data class MochiTextFieldColors(
     val container: Color,
@@ -33,10 +44,7 @@ public data class MochiTextFieldColors(
 
 /** 输入框的形状、配色和内嵌控件尺寸。 */
 public object MochiTextFieldDefaults {
-    /**
-     * 单行输入框的高度；圆角是它的一半，单行时是胶囊，多行长高后变成圆角矩形。
-     * 直接取按钮的标准高度：输入框旁边并排的按钮 / 图标按钮（MochiButton、MochiIconButton 默认尺寸）和它一样高、同一条中线
-     */
+    /** 单行输入框的高度，与 [MochiButton] 相同，两者可以直接并排。 */
     public val Height: Dp = MochiButtonDefaults.Height
 
     /** 输入框里行尾按钮离胶囊边的距离（上下右都是它），按钮和胶囊同心 */
@@ -48,10 +56,7 @@ public object MochiTextFieldDefaults {
     /** 行首放图标时图标离胶囊左边的距离 */
     public val LeadingIconInset: Dp = 14.dp
 
-    /**
-     * 行首放胶囊控件（国家码下拉这类）时：控件高度用 [TrailingButtonSize]，`leadingInset` 传 [TrailingInset]，
-     * 控件离胶囊上下左三边一样远、和胶囊同心
-     */
+    /** 行首放按钮等控件时的左侧留白。控件高度应使用 [TrailingButtonSize]。 */
     public val LeadingControlInset: Dp = TrailingInset
 
     /** 文字离左右边的距离 */
@@ -60,7 +65,7 @@ public object MochiTextFieldDefaults {
     /** 默认形状：半径 = 单行高度的一半 */
     public val Shape: Shape = MochiRoundedRectangle(Height / 2)
 
-    /** 设置输入文字、提示、光标及错误状态的颜色。 */
+    /** 创建输入框的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         container: Color = MochiDefaults.fill().copy(alpha = if (MochiTheme.colorScheme.isDark) 0.2f else 0.08f),
@@ -78,6 +83,6 @@ public object MochiTextFieldDefaults {
 
 /** 列表表单行共用的标签尺寸。 */
 public object MochiListTextFieldDefaults {
-    /** 表单行标签的宽度：同一张卡片里都用它，输入区和值对齐成一列 */
+    /** 表单行标签的默认宽度，同一张卡片里使用相同的值可以让内容对齐。 */
     public val LabelWidth: Dp = 88.dp
 }

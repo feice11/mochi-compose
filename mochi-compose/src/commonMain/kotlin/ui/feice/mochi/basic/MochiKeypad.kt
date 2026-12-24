@@ -75,27 +75,18 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.supportsBlend
 
 /**
- * 数字键盘（iOS 锁屏密码键盘、电话拨号键盘）：3 列 × 4 行圆形按键，1–9 在上三行，最后一行中间是 0，
- * 左下 [bottomStart]、右下 [bottomEnd] 两格交给调用方（「紧急」「取消」「删除」这类文字或图标按钮）。
+ * 圆形按键的数字键盘，用于锁屏密码和拨号。需要在表单里输入数字时用 [MochiIntField]，它会使用系统键盘。
  *
- * - 按下立即提亮、松手后用 [MochiKeypadDefaults.ReleaseFadeMillis] 慢慢淡回；按下那一刻输入（和 iOS 一样不等抬手）。
- *   放在列表里时按库里统一的触摸节奏：按下先等 90ms，手指没滚动才算按下，滚动接手就不输入。
- * - 按键直径和间距照 iOS（近似，见 [MochiKeypadDefaults]），可用宽度不够时一起按比例缩小（不小于
- *   [MochiKeypadDefaults.MinKeySize]），字号保持主题字阶不缩；超大系统字号下按键圆随文字高度撑开以避免裁字；宽度富余时保持自然宽度居中。
- * - 数字用 `displaySmall` 字阶，下面一行字母（ABC、DEF…）可用 [showLetters] 关掉；[showPlus] 在 0 下面显示「+」。
- *   字母那一行在 1 和 0 上也占位，所有数字在同一条线上。
- * - 底色：主题底色上用 [MochiKeypadDefaults.colors]，壁纸 / 深色色块上用 [MochiKeypadDefaults.wallpaperColors]；
- *   背后有可取样内容时传 [vibrancy]，圆底带上背后的颜色（iOS 锁屏的活力底色，10 个数字键共用一个图层）。
- * - 每次输入一下轻触感（[haptics]）；长按回调 [onDigitLongPress] 非空时，按住到系统长按时长触发（按下时已先触发一次 [onDigit]，
- *   例如电话键盘按下 0 先出「0」，按住不放再将末尾的「0」替换为「+」）。
- * - 无障碍：每个键是一个按钮，读出它的数字，可点击输入、长按触发长按回调。
+ * 键盘只负责按键，不显示也不保存已经输入的内容。空间不够时按键会按比例缩小。
  *
- * 左右下两格的内容拿到 [LocalContentColor] = [MochiKeypadColors.content] 和 `body` 字阶，在格子里居中，
- * 最宽可以伸到格子加一个空隙（「重新锁定」这类稍长的字也放得下）。
- *
- * @param onDigit 输入了一个数字（0–9）
- * @param enabled false 时数字键不响应且文字变淡
- * @param onDigitLongPress 按住某个数字到长按时长时回调；null 时无长按动作
+ * @param onDigit 按下数字键时立即调用，参数是 0 到 9。
+ * @param showLetters 是否在数字下方显示字母，例如 2 下方的 ABC。
+ * @param showPlus 是否在 0 下方显示「+」，用于拨号。
+ * @param vibrancy 让按键透出背后的颜色，适合放在壁纸上。传 `null` 时使用 [colors] 里的底色。
+ * @param haptics 按键时是否震动。
+ * @param onDigitLongPress 长按数字键时调用。按下时已经调用过一次 [onDigit]，例如长按 0 输入「+」时，需要先删掉刚输入的 0。
+ * @param bottomStart 左下角的内容，例如「取消」。
+ * @param bottomEnd 右下角的内容，例如删除按钮。
  */
 @Composable
 public fun MochiKeypad(

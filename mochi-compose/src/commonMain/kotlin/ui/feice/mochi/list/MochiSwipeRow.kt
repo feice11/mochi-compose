@@ -88,34 +88,36 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
 import ui.feice.mochi.utils.rememberMochiHaptics
 
-/**
- * 左滑露出的一个操作。
- * @param removesRow 点它（或滑到底）后这一行收起消失，收起后才调 [onClick]
- */
+/** [MochiSwipeRow] 滑开后显示的一个操作。 */
 @Immutable
 public class MochiSwipeAction(
+    /** 操作名称。 */
     public val label: String,
+    /** 按钮底色。 */
     public val color: Color,
+    /** 选中这个操作时执行。 */
     public val onClick: () -> Unit,
+    /** 文字和图标的颜色。 */
     public val contentColor: Color = Color.White,
+    /** 执行后这一行是否消失，用于删除和归档。会先收起这一行，再调用 [onClick]。 */
     public val removesRow: Boolean = false,
+    /** 图标，参数是应使用的颜色。 */
     public val icon: (@Composable (tint: Color) -> Unit)? = null,
 )
 
 /**
- * 能左右滑出操作按钮的一行（iOS 列表的 swipe actions，iOS 26 的样子：一颗颗分开的胶囊按钮）：
- * - 左滑跟手，露出右侧的操作 [actions]；右滑露出左侧的操作 [leadingActions]（「标为已读」「置顶」那种）
- * - 按钮随露出的宽度从小圆点长成整圆、再横向拉成胶囊，文字跟着淡入；高度上下留白，不贴着行的边
- * - 松手按位置和速度吸附到「打开」或「收回」
- * - 继续滑过 [fullSwipeFraction]：最靠边的那个操作拉满整行（标题贴着手指那一侧），鼓一下并轻震；这时松手就直接执行它
- *   （它是删除的话，整行接着手速滑出去、高度收起，下面的行顶上来）
- * - 点某个操作：它先鼓一下、震一下，再执行
- * - 没有操作的那一侧被橡皮筋拉住；打开时点一下这一行就收回；一次只开一行
+ * 可以左右滑动、露出操作按钮的列表行，例如删除和标为已读。同一时间只会打开一行。
+ * 滑到底并松手会直接执行最靠边的操作。用户不一定知道可以滑动，重要操作应在其他地方也能找到。
  *
- * @param actions 右侧的操作，从右往左排，第一个是左滑到底时执行的那个
- * @param leadingActions 左侧的操作，从左往右排，第一个是右滑到底时执行的那个
- * @param actionWidth 每个操作占的宽度（含按钮之间的间距）
- * @param dividerInset 放在 MochiListSection 里时，这一行下面分隔线的起点
+ * @param actions 向左滑动时露出的操作，第一个最靠右，滑到底时执行它。
+ * @param leadingActions 向右滑动时露出的操作，第一个最靠左，滑到底时执行它。
+ * @param fullSwipe 是否允许滑到底直接执行。
+ * @param fullSwipeFraction 滑过行宽的多少算滑到底。
+ * @param dividerInset 放在卡片里时，下方分隔线从哪里开始。
+ * @param actionWidth 每个操作占用的宽度。
+ * @param background 这一行的底色，应与卡片底色相同。
+ * @param hapticProfile 滑动和执行时的震动方式。
+ * @param content 行的内容，通常是 [MochiListRow]。
  */
 @Composable
 public fun MochiSwipeRow(

@@ -28,19 +28,15 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * 归一化圆角多边形轮廓形状，底层由三次贝塞尔段（`RoundedPolygon`）闭环构成。
- *
- * 所有实例在构造时已完成 `[0, 1] × [0, 1]` 归一化，并预提取包围盒几何中心与旋转防裁切缩放比；
- * [writePath] 与 [createOutline] 直接用标量浮点运算将三次贝塞尔控制点写入目标 [Path]，
- * 不分配临时 `Matrix` 或二次计算路径包围盒。任意两个 [MochiPolygon] 之间都可以按特征点做连续变形（Morph）。
- *
- * @property rotationDegrees 绕多边形包围盒中心的顺时针旋转角度（度）
- * @property aspectFit 为 `true` 时按 `min(width, height)` 等比缩放居中；为 `false` 时拉伸填满目标宽高
+ * 可以互相变形的形状，直接当作 Compose 的 `Shape` 使用。
+ * 现成的形状见 [MochiExpressiveShapes]，变形用 [rememberMochiMorphShape]。
  */
 @Immutable
 public class MochiPolygon private constructor(
     private val geometry: PolygonGeometry,
+    /** 旋转角度。 */
     public val rotationDegrees: Float,
+    /** 是否保持原本的宽高比。为 `false` 时拉伸填满。 */
     public val aspectFit: Boolean,
     private val identityKey: Any?,
 ) : Shape {
@@ -105,9 +101,13 @@ public class MochiPolygon private constructor(
     }
 
     /**
-     * 将当前多边形按目标尺寸 [size]、旋转角 [rotationDegrees] 与缩放系数 [scaleFactor] 直接写入 [path]。
+     * 把形状写入已有的 [path]，用于自己绘制。原有内容会被清除，可以在每一帧重复使用同一个 [path]。
      *
-     * 写入前会先调用 `path.rewind()`，全程基于预计算的中心偏移三次贝塞尔坐标做标量变换，零对象分配。
+     * @param path 用来接收结果。
+     * @param size 目标大小，单位为像素。
+     * @param rotationDegrees 旋转角度。
+     * @param aspectFit 是否保持原本的宽高比。为 `false` 时拉伸填满。
+     * @param scaleFactor 缩放倍数。
      */
     public fun writePath(
         path: Path,
@@ -183,7 +183,7 @@ public class MochiPolygon private constructor(
         path.close()
     }
 
-    /** 返回在当前旋转角基础上顺时针叠加 [degrees] 度的新 [MochiPolygon]，复用底层归一化几何数据 */
+    /** 返回继续顺时针旋转 [degrees] 度后的形状。 */
     public fun rotated(degrees: Float): MochiPolygon {
         if (degrees == 0f) return this
         val next = cleanZeroFloat((this.rotationDegrees + degrees) % 360f)
@@ -196,7 +196,11 @@ public class MochiPolygon private constructor(
         )
     }
 
-    /** 返回切换等比居中缩放策略（[fit]）的新 [MochiPolygon]，复用底层归一化几何数据 */
+    /**
+     * 返回保持宽高比或拉伸填满的形状。
+     *
+     * @param fit 是否保持原本的宽高比。
+     */
     public fun aspectFitted(fit: Boolean = true): MochiPolygon {
         if (this.aspectFit == fit) return this
         return MochiPolygon(
@@ -232,9 +236,9 @@ public class MochiPolygon private constructor(
     /** 创建可参与轮廓变形的基础多边形。 */
     public companion object {
         /**
-         * 创建用于参与特征变形（Morph）的多顶点圆近似轮廓。
+         * 创建可以与其他形状互相变形的圆形。
          *
-         * @param vertices 圆周等分顶点数，至少为 3；点数越多与理想正圆误差越小，默认 10 兼顾圆度与段数
+         * @param vertices 使用几个顶点，至少为 3。越多越接近正圆。
          */
         public fun circle(vertices: Int = 10): MochiPolygon {
             val n = vertices.coerceAtLeast(3)
@@ -352,7 +356,11 @@ public class MochiPolygon private constructor(
         }
 
         /**
-         * 由自定义平面顶点 [Offset] 列表构建归一化圆角多边形（至少 3 个顶点）。
+         * 用一组顶点创建圆角多边形。
+         *
+         * @param points 顶点，至少 3 个。会自动缩放到容器大小。
+         * @param rounding 圆角的程度。
+         * @param smoothing 圆角的平滑程度，范围 `0f` 到 `1f`。
          */
         public fun vertices(points: List<Offset>, rounding: Float = 0f, smoothing: Float = 0.6f): MochiPolygon {
             require(points.size >= 3) { "points 至少需要 3 个顶点，当前数量：${points.size}" }

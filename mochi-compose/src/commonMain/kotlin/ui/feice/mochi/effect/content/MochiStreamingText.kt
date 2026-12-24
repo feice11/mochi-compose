@@ -26,9 +26,17 @@ import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.theme.LocalTextStyle
 
 /**
- * 单行流式转写。传入累计的 [text]，首屏直接显示，后续追加的文字按 [intervalMillis] 毫秒一组交给
- * [MochiFlyInText] 的绘制层。纠正已显示的文字时原位替换，尚未显示的部分以最新文本为准。
- * 减弱动态效果时直接显示全文。读屏始终取已收到的完整文本。
+ * 把一次收到一大段的文字按固定节奏逐步显示，适合语音转写和生成的回答。只显示一行。
+ * 文字本来就是一点点到达、不需要控制节奏时，直接用 [MochiFlyInText]。
+ *
+ * 读屏会直接读到已经收到的全部文字。系统减弱动态效果时立即显示全文。
+ *
+ * @param text 目前收到的全部文字，不是新增的部分。
+ * @param color 文字颜色。
+ * @param style 文字样式。
+ * @param leadingGap 有文字时左侧的空隙。没有文字时不占位置。
+ * @param motionBlur 文字飞入时是否带模糊。
+ * @param intervalMillis 每隔多久显示下一组文字，单位为毫秒。
  */
 @Composable
 public fun MochiStreamingText(

@@ -12,7 +12,15 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
-/** 实色任务卡的背景、标题、次要信息和进度配色。 */
+/**
+ * [MochiTaskProgressCard] 的颜色。
+ *
+ * @property container 卡片底色。
+ * @property title 任务名称的颜色。
+ * @property detail 状态和速度的颜色。
+ * @property progress 已完成部分的颜色。
+ * @property track 未完成部分的颜色。
+ */
 @Immutable
 public data class MochiTaskProgressCardColors(
     val container: Color,
@@ -24,7 +32,7 @@ public data class MochiTaskProgressCardColors(
 
 /** [MochiTaskProgressCard] 的间距与配色。 */
 public object MochiTaskProgressCardDefaults {
-    /** 卡片四周的留白。 */
+    /** 内容到卡片边缘的距离。 */
     public val Padding: Dp = MochiDefaults.PageHorizontalPadding
 
     /** 文字与操作、进度条与读数之间的距离。 */
@@ -33,7 +41,7 @@ public object MochiTaskProgressCardDefaults {
     /** 任务名与状态之间的距离。 */
     public val DetailSpacing: Dp = 4.dp
 
-    /** 读取当前主题的实色卡片和强调色。 */
+    /** 创建任务卡片的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         container: Color = MochiDefaults.groupedContainer(),

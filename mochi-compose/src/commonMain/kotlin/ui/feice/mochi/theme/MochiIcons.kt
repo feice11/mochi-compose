@@ -21,7 +21,12 @@ import androidx.compose.ui.text.font.FontWeight
 
 /** Resolve stable semantic keys; null preserves the caller's original icon. */
 public fun interface MochiIconProvider {
-    /** Resolve the requested original or filled variant; unknown keys return null. */
+    /**
+     * 按名称返回图标，没有时返回 `null`，组件会改用默认图标。
+     *
+     * @param key 图标名称。
+     * @param filled 是否需要实心版本。
+     */
     @Composable
     public fun resolve(key: String, filled: Boolean): ImageVector?
 }
@@ -30,13 +35,26 @@ public fun interface MochiIconProvider {
 public val LocalMochiIconProvider: androidx.compose.runtime.ProvidableCompositionLocal<MochiIconProvider?> =
     staticCompositionLocalOf { null }
 
-/** Install a provider without replacing component geometry or interaction. */
+/**
+ * 把库里组件使用的图标换成应用自己的一套，不影响大小和点击。
+ *
+ * @param provider 图标来源。传 `null` 时使用默认图标。
+ * @param content 使用这套图标的界面。
+ */
 @Composable
 public fun ProvideMochiIcons(provider: MochiIconProvider?, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalMochiIconProvider provides provider, content = content)
 }
 
-/** Draw in the caller's existing slot; keep a fallback for unknown keys and default Mochi appearance. */
+/**
+ * 显示主题提供的图标，主要用于制作组件。应用里直接用 `mochi-icons` 模块的 `MochiLucideIcon`。
+ *
+ * @param key 图标名称。
+ * @param tint 图标颜色。
+ * @param filled 是否使用实心版本。
+ * @param contentDescription 读屏念出的名称。
+ * @param fallback 主题没有这个图标时显示的内容。
+ */
 @Composable
 public fun MochiIcon(
     key: String,
@@ -62,10 +80,7 @@ public fun MochiIcon(
     }
 }
 
-/**
- * 符号图标的字重（iOS 的 SF Symbols 按旁边文字的字体取字重：正文常规、标题半粗……）。
- * 列表行把标题的字重放进来，描边图标按它加粗或变细；图标库自己画的图标可以读它决定线宽
- */
+/** 图标线条的粗细，应与旁边文字的字重一致。列表行会自动设置。 */
 public val LocalMochiSymbolWeight: androidx.compose.runtime.ProvidableCompositionLocal<FontWeight> =
     staticCompositionLocalOf { FontWeight.Normal }
 

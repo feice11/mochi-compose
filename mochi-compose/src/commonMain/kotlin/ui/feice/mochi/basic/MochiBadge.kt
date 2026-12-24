@@ -42,29 +42,31 @@ import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.MochiTheme
 
-/** 角标的尺寸和颜色 */
+/** 角标的默认尺寸和颜色。 */
 public object MochiBadgeDefaults {
-    /** 小红点直径 */
+    /** 没有文字时小圆点的直径。 */
     public val DotSize: Dp = 10.dp
 
     /** 胶囊高度（也是最小宽度） */
     public val Height: Dp = 18.dp
 
-    /** 角标底色：主题的错误色（iOS 的系统红） */
+    /** 角标的默认底色，取主题的错误色。 */
     @Composable
     public fun color(): Color = MochiTheme.colorScheme.error
 
-    /** 角标文字颜色 */
+    /** 角标文字的默认颜色。 */
     @Composable
     public fun contentColor(): Color = MochiTheme.colorScheme.onError
 }
 
 /**
- * 角标（iOS 的 badge）：[text] 为 null = 没有，"" = 小红点，其他 = 红色胶囊里的文字（通常是数字）。
+ * 提醒有新内容的小角标，可以是红点、数字或短文字。挂在图标右上角时用 [MochiBadgedBox]。
  *
- * 出现 / 消失从 0 弹出 / 缩回（缩放原点在左下角，贴着图标右上角长出来）；内容变了带果冻回弹「弹一下」，
- * 数字按计数器滚动（变大往上、变小往下）；宽度随内容连续变化，消失动画期间继续显示最后的内容。
- * 放在图标上用 [MochiBadgedBox]。
+ * 出现、消失和数字变化都有动画。
+ *
+ * @param text 显示的文字。空字符串显示小圆点，`null` 不显示角标。
+ * @param color 角标底色。
+ * @param contentColor 文字颜色。
  */
 @Composable
 public fun MochiBadge(
@@ -147,7 +149,12 @@ public fun MochiBadge(
 }
 
 /**
- * 把角标挂在 [content]（通常是图标）的右上角：角标中心落在右上角外侧一点（iOS 的位置），不占布局。
+ * 把角标挂在 [content] 的右上角，例如给消息图标标上未读数量。角标不占布局空间，出现时不会推动旁边的内容。
+ *
+ * @param badge 角标文字。空字符串显示小圆点，`null` 不显示角标。
+ * @param color 角标底色。
+ * @param contentColor 文字颜色。
+ * @param content 被标记的内容，通常是图标。
  */
 @Composable
 public fun MochiBadgedBox(

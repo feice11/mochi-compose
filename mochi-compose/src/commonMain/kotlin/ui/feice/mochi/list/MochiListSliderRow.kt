@@ -29,18 +29,23 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
 
 /**
- * 卡片里的一行滑块（iOS 设置里的音量、亮度）：左边小图标、滑块、右边大图标排在同一行里，行高和普通行一样。
- * 分组里只有这一个滑块时，用分组的小标题（header）说明它调的是什么。
+ * 列表卡片里的滑块行，适合音量、亮度等设置。两端可以放图标；一张卡片有多个滑块时，用 [title] 说明各自的作用。
+ * 滑块的行为与 [MochiSlider] 相同。
  *
- * 一个分组里有几个滑块（「强度」「偏移」）时给 [title]：标题和实时数值 [valueText] 在上面一行（共用基线，数值靠右、等宽数字），
- * 滑块在下面，[supportingText] 是滑块下面的一行说明；整块是同一行，分隔线、首末留白照常。不要自己用 Column 拼「文字行 + 滑块 + 说明」。
- *
- * @param leading / trailing 两端的图标（比如小喇叭、大喇叭），用次要色画
- * @param title 滑块调的是什么
- * @param valueText 当前值的文字（「45%」「120 ms」），拖动时跟着变；由调用方按单位格式化
- * @param supportingText 滑块下面的说明（「正值提前，负值延后」）
- * @param onValueChangeFinished 松手时调用（拖动中只改界面、松手再保存）
- * @param origin / gel / hapticProfile 见 [MochiSlider]
+ * @param value 当前值，应在 [valueRange] 内。
+ * @param onValueChange 拖动时持续调用。
+ * @param valueRange 数值范围。
+ * @param steps 两端之间的停顿点数量。`0` 表示可以停在任意位置。
+ * @param leading 滑块左侧的图标。
+ * @param trailing 滑块右侧的图标。
+ * @param origin 从哪个值开始填充，用于有正负的调节。
+ * @param gel 圆钮移动时拉长的程度。`0f` 表示不变形。
+ * @param detents 需要特别标出的值，拖到附近会轻轻吸住。
+ * @param title 滑块上方的标题。
+ * @param valueText 标题右侧的当前值，由调用方加上单位，例如「45%」。
+ * @param supportingText 滑块下方的说明。
+ * @param onValueChangeFinished 手指松开后调用。保存设置放在这里。
+ * @param hapticProfile 到达两端和经过刻度时的震动方式。
  */
 @Composable
 public fun MochiListSliderRow(

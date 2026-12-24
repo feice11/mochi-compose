@@ -64,7 +64,7 @@ internal fun Modifier.tabSemantics(label: String, selected: Boolean, enabled: Bo
 /**
  * 横排标签的一格：图标在左、标签在右，整体在 [width] 给的格宽里居中。
  * 标签占的宽度 = [extra] × 选中程度，没选中时图标正好在格子中间。标签不裁切（硬裁会把文字和它的模糊切出一条直边），
- * 改成只在选中程度过半、格子差不多够宽时才淡入，过渡途中伸出格子的那一段几乎看不见
+ * 只在选中程度过半、格子差不多够宽时才淡入，过渡途中伸出格子的那一段几乎看不见
  */
 @Composable
 internal fun InlineTabCell(

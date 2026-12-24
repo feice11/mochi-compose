@@ -17,9 +17,12 @@ import kotlin.math.sqrt
 import kotlinx.coroutines.currentCoroutineContext
 
 /**
- * 一个可打断的标量。用 remember 保留同一个实例，在 LaunchedEffect 中重新指定目标。
- * 位置与速度跨协程取消保留。拖动用 [snapTo] 接管，松手给 [animateTo] 传每秒的速度。
- * 同一个量只应有一个驱动者。系统关闭动画时立即到位，应用级减弱动态效果时直接调用 [snapTo]。
+ * 一个可以随时打断的动画数值，适合做跟手拖动。拖动时用 [snapTo] 直接移动，松手后用 [animateTo] 继续。
+ *
+ * 中途改变目标时，会从当前位置和速度接着动，不会顿一下。用 `remember` 保存实例，同一时间只让一处代码驱动它。
+ * 系统关闭动画时会立即到达目标值。
+ *
+ * @param initialValue 初始值。
  */
 @Stable
 public class MochiSpringState(initialValue: Float) {
@@ -32,14 +35,14 @@ public class MochiSpringState(initialValue: Float) {
     /** 当前动画或最近一次 [snapTo] 的目标位置。 */
     public val targetValue: Float get() = motion.targetValue
 
-    /** 弹簧正在向目标运动时为 true。 */
+    /** 动画是否正在进行。 */
     public val isRunning: Boolean get() = motion.isRunning
 
-    /** 当前速度，单位为 [value] 的单位每秒。取消后保留，正常结束或直接接管时归零。 */
+    /** 当前速度，单位是每秒变化多少。动画正常结束或调用 [snapTo] 后为 `0f`。 */
     public var velocity: Float by mutableFloatStateOf(0f)
         private set
 
-    /** 中断动画，立即移动到 [targetValue] 并将速度归零。 */
+    /** 停止当前动画，立即跳到 [targetValue]，速度清零。 */
     public suspend fun snapTo(targetValue: Float) {
         require(targetValue.isFinite())
         mutex.mutate {
@@ -49,8 +52,11 @@ public class MochiSpringState(initialValue: Float) {
     }
 
     /**
-     * 未传 [initialVelocity] 时继承上一次中断的速度。空间变化选用 [MochiMotionTokens] 的弹簧档位。
-     * 允许传入已有的自定义 [AnimationSpec]，具体曲线是否使用初速由该规格决定。
+     * 从当前位置移动到 [targetValue]，到达后返回。
+     *
+     * @param targetValue 目标值。
+     * @param animationSpec 使用的动画，通常从 [MochiMotionTokens] 里选。
+     * @param initialVelocity 起始速度，例如手指松开时的速度。传 `null` 时沿用被打断前的速度。
      */
     public suspend fun animateTo(
         targetValue: Float,
@@ -73,8 +79,10 @@ public class MochiSpringState(initialValue: Float) {
     }
 
     /**
-     * 给静止点 [restValue] 一个初速，压下与回弹共用一根弹簧。静止时第一次峰值相对静止点为 [amplitude]。
-     * 负数表示先向较小值运动。再次触发时位置连续，初速由本次冲量指定。
+     * 离开 [restValue] 一下再弹回来，用于点击反馈。连续调用时动作会平滑衔接。
+     *
+     * @param restValue 静止时的值。
+     * @param amplitude 离开多远，负数表示朝较小的方向。
      */
     public suspend fun pulse(restValue: Float, amplitude: Float) {
         require(amplitude.isFinite())

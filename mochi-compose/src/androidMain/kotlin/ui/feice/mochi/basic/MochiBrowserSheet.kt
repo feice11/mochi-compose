@@ -86,9 +86,21 @@ import ui.feice.mochi.theme.emphasized
 import ui.feice.mochi.utils.smoothstep
 
 /**
- * 内置面板系统浏览器（对标 iOS 26 `SFSafariViewController`）：
- * 基于 [MochiSheet] 承载原生 `WebView`，支持多页链接跳转、前进后退、返回键优先退网页历史、外部深链安全拦截，
- * 并通过双缓冲 CPU 软件光栅背景源使顶栏边缘模糊、底栏浮动胶囊、更多菜单及确认弹窗安全折射实时网页内容。
+ * 在底部面板里打开网页，用户不离开应用就能看完链接内容。
+ * 支持前进、后退和刷新。按返回键时先退回上一个网页，没有上一页时关闭面板。
+ *
+ * 用 [rememberMochiBrowserState] 创建状态，调用 [MochiBrowserState.open] 打开网址。要把网页放进自己的页面布局时用 [MochiBrowserView]。
+ *
+ * ```kotlin
+ * val browser = rememberMochiBrowserState()
+ * MochiButton(onClick = { browser.open("https://example.com") }) { Text("查看条款") }
+ * MochiBrowserSheet(browser)
+ * ```
+ *
+ * @param state 控制面板开关、当前网址和前进后退。
+ * @param onDismiss 面板关闭后调用。
+ * @param behavior 是否显示底栏、是否允许 JavaScript 等设置。
+ * @param onExternalUri 网页要打开其他应用时先调用。返回 `true` 表示已经处理，不再走默认流程。
  */
 @Composable
 public fun MochiBrowserSheet(
@@ -120,11 +132,12 @@ public fun MochiBrowserSheet(
 }
 
 /**
- * 面板浏览器的完整视图主体，既由 [MochiBrowserSheet] 内部承载，也可独立嵌入自定义容器。
+ * 可以放进任意布局的网页浏览器，带地址栏和工具栏。只想从底部弹出时直接用 [MochiBrowserSheet]。
  *
- * 内部通过软件 `Canvas` 快照构建独立的 [LocalMochiBackdrop] 与 [LocalGlassSources]，
- * 确保激活的 `WebView` 绝不被录制进硬件离屏 `RenderNode`（彻底规避 Vulkan 驱动崩溃），
- * 同时让顶栏边缘模糊、栏按钮、底部浮动胶囊、下拉菜单与确认对话框实时折射网页色彩。
+ * @param state 控制当前网址和前进后退。
+ * @param onClose 点击关闭按钮时调用。传 `null` 时不显示关闭按钮。
+ * @param behavior 是否显示底栏、是否允许 JavaScript 等设置。
+ * @param onExternalUri 网页要打开其他应用时先调用。返回 `true` 表示已经处理，不再走默认流程。
  */
 @Composable
 public fun MochiBrowserView(

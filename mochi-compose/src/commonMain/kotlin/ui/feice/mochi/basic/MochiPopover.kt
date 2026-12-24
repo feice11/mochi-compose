@@ -97,7 +97,14 @@ import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.windowOriginOnScreen
 
-/** 弹出层的颜色 */
+/**
+ * [MochiPopoverBox] 的颜色。
+ *
+ * @property panel 面板底色。
+ * @property content 面板文字和图标的颜色。
+ * @property anchor 面板刚从锚点展开时的颜色。不指定时使用 [panel]。
+ * @property shadow 面板阴影的颜色。
+ */
 @Immutable
 public data class MochiPopoverColors(
     /** 面板 */
@@ -112,24 +119,24 @@ public data class MochiPopoverColors(
     val shadow: Color,
 )
 
-/** 弹出层的默认值 */
+/** 弹出层的默认尺寸和配色。 */
 public object MochiPopoverDefaults {
     /** 默认宽度（屏幕放不下时自动收窄） */
     public val Width: Dp = 300.dp
 
-    /** 面板圆角（iOS 26 弹出层比菜单更圆） */
+    /** 面板的默认圆角半径。 */
     public val CornerRadius: Dp = 26.dp
 
     /** 内容内边距；内容里的圆角元素按 圆角 − 内边距 做同心 */
     public val ContentPadding: Dp = 16.dp
 
-    /** 小尖角的高度 */
+    /** 小箭头的高度。 */
     public val ArrowHeight: Dp = 8.dp
 
-    /** 小尖角底边的半宽 */
+    /** 小箭头底边宽度的一半。 */
     public val ArrowHalfWidth: Dp = 10.dp
 
-    /** 设置弹出层面板、内容和锚点的配色。 */
+    /** 创建弹出层的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         panel: Color = MochiTheme.colorScheme.surfaceContainerHigh,
@@ -140,16 +147,22 @@ public object MochiPopoverDefaults {
 }
 
 /**
- * 从按钮弹出的弹出层（iOS 的 popover）：按钮和面板是同一个组件，和 [MochiDropdown] 共用同一套实现——
- * 按下放大、指尖发光、按钮颜色融进面板、融球颈、果冻、橡皮筋都一样，只是面板里放的是任意内容、按内容尺寸长出来。
- * **触发者是按钮时都用它**；锚点不是按钮（程序主动弹出的提示、自定义控件）才用 [MochiPopoverBox]。
+ * 点击后在旁边弹出一小块自定义内容的按钮，适合简单的调节或补充信息。
+ * 只有一列选项时用 [MochiDropdown]，内容较多时用 [MochiSheet]。锚点不是按钮时用 [MochiPopoverBox]。
  *
- * - 默认在按钮下面，放不下时翻到上面；`behavior.openMode = Cover` 时按钮整个长成面板（iOS 26 的 ⋯）
- * - 点面板外面或按返回键关闭；内容比屏幕高时可以滚；按在面板上面板发光
- * - 按钮外观来自 [colors]：buttonColor / buttonContentColor 是按钮，panelColor / panelContentColor 是面板
+ * 默认显示在按钮下方，放不下时显示在上方。点击外面或按返回键关闭。
  *
- * @param popover 面板内容（已经带 [contentPadding]）
- * @param width 面板宽度（至少和按钮一样宽，屏幕放不下时自动收窄）
+ * @param expanded 弹出层是否打开。
+ * @param onExpandedChange 需要打开或关闭时调用，把新值写回 [expanded]。
+ * @param popover 弹出层里的内容，过高时可以滚动。
+ * @param width 面板宽度，至少与按钮一样宽。
+ * @param contentPadding 内容到面板边缘的距离。
+ * @param behavior 打开方式、对齐方式和震动。
+ * @param physics 弹出和拖动时的变形程度。
+ * @param motion 打开和关闭的动画。
+ * @param buttonPadding 按钮内容到边缘的距离。
+ * @param buttonMinHeight 按钮最小高度。
+ * @param buttonContent 按钮里的内容。
  */
 @Composable
 public fun MochiPopoverButton(
@@ -193,16 +206,22 @@ public fun MochiPopoverButton(
 }
 
 /**
- * 锚在任意内容上的弹出层：[anchor] 不归它管（可能不是按钮），所以没有按钮按压、融色和融球颈，
- * 只从锚点位置长出面板；形变、果冻和下拉菜单同一套（[computeFrame]），内容在形状展开到 [MochiMotion.contentAt] 后才显影。
- * 触发者是按钮时用 [MochiPopoverButton]。
+ * 在任意内容旁边弹出一小块自定义内容，适合由代码主动显示的说明，或锚点是自定义控件的情况。
+ * 点击按钮弹出时用 [MochiPopoverButton]，只有一句话的提示用 `MochiTooltip`。
  *
- * - 默认在锚点下面，放不下时翻到上面；[cover] = true 时面板从锚点所在位置铺开、盖住锚点
- * - 点面板外面或按返回键关闭；内容比屏幕高时可以滚
- * - [arrow] = true 时画一个指向锚点的小尖角（提示气泡用）
+ * [anchor] 的点击需要自己处理，在里面把 [expanded] 改为 `true`。
  *
- * @param popover 面板内容（已经带 [contentPadding]）
- * @param anchorCornerRadius 锚点的圆角，形变从这个圆角开始；默认胶囊
+ * @param expanded 弹出层是否打开。
+ * @param onExpandedChange 需要关闭时调用，把新值写回 [expanded]。
+ * @param popover 弹出层里的内容，过高时可以滚动。
+ * @param width 面板宽度。
+ * @param align 面板与锚点哪一侧对齐。
+ * @param cover 是否从锚点原位展开并盖住它。为 `false` 时显示在锚点下方或上方。
+ * @param arrow 是否显示指向锚点的小箭头。
+ * @param anchorCornerRadius 锚点的圆角半径，展开动画从这个形状开始。
+ * @param contentPadding 内容到面板边缘的距离。
+ * @param motion 打开和关闭的动画。
+ * @param anchor 弹出层依附的内容。
  */
 @Composable
 public fun MochiPopoverBox(

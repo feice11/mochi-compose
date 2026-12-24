@@ -49,22 +49,27 @@ import ui.feice.mochi.utils.usesDirectGl
  * 内部用不算 SDF 的着色器（那里两个公式结果相同，见 bodyHoleInto）。Path 按尺寸缓存。
  */
 
-/** 一块圆角矩形（px）。cornerRadius 超过短边一半就是胶囊 */
+/**
+ * 一块圆角矩形，单位为像素。
+ *
+ * @property rect 位置和大小。
+ * @property cornerRadius 圆角半径。超过短边的一半时为胶囊形。
+ */
 @Immutable
 public class MochiBlob(public val rect: Rect, public val cornerRadius: Float)
 
-/**
- * 一帧的融球几何。
- * @param fuse 融合半径（px），越大颈越粗越黏，0 = 不连
- * @param blend 0..1，颜色过渡开关：0 = 全是 a 色，1 = 按离谁近过渡
- * @param merge 0..1，a 整块被 b 色吞掉（a、b 重合的包裹式展开用）
- */
+/** 某一帧里两块形状的位置和融合程度，传给 [drawMochiMetaball]。 */
 @Immutable
 public class MochiMetaballFrame(
+    /** 第一块形状。 */
     public val a: MochiBlob,
+    /** 第二块形状，画在上面。 */
     public val b: MochiBlob,
+    /** 两块之间连接部分的粗细，单位为像素。`0f` 表示不连接。 */
     public val fuse: Float,
+    /** 颜色如何过渡：`0f` 时全部使用第一块的颜色，`1f` 时从第一块的颜色渐变到第二块。 */
     public val blend: Float = 1f,
+    /** 第一块变成第二块颜色的程度。`1f` 表示完全变成第二块的颜色，用于两块重叠时的展开动画。 */
     public val merge: Float = 0f,
 ) {
     /** shader 实际需要画的区域（含阴影柔尾和融合膨胀），没必要整屏跑 shader */
@@ -111,13 +116,26 @@ public class MochiMetaballFrame(
     internal val aCoincidesB: Boolean get() = a.rect == b.rect && a.cornerRadius == b.cornerRadius
 }
 
-/** 融球颜色 */
+/**
+ * 融合形状的颜色。
+ *
+ * @property a 第一块的颜色。
+ * @property b 第二块的颜色。
+ * @property shadow 阴影的颜色。
+ */
 @Immutable
 public data class MochiMetaballColors(val a: Color, val b: Color, val shadow: Color)
 
 /**
- * 两层投影（px）：大而淡、往里收的环境影 + 小而很淡的接触影。
- * [ambientInset] 把环境影的形状先往里收这么多再模糊：形状边上只剩很淡的一点，浓度往外慢慢散开，看着轻、没有贴边的一圈
+ * 融合形状的阴影，由大而淡的一层和小而贴近的一层组成。距离和模糊的单位都是像素。
+ *
+ * @property ambientOffset 大阴影向下偏移的距离。
+ * @property ambientSigma 大阴影的模糊程度。
+ * @property ambientAlpha 大阴影的不透明度。
+ * @property keyOffset 小阴影向下偏移的距离。
+ * @property keySigma 小阴影的模糊程度。
+ * @property keyAlpha 小阴影的不透明度。
+ * @property ambientInset 大阴影向内收缩多少，数值越大，边缘处的阴影越淡。
  */
 @Immutable
 public data class MochiMetaballShadow(
@@ -131,23 +149,23 @@ public data class MochiMetaballShadow(
 ) {
     /** 可关闭阴影或按浮起程度生成阴影参数。 */
     public companion object {
-        /** 没有阴影 */
+        /** 没有阴影。 */
         public val None: MochiMetaballShadow = MochiMetaballShadow(0f, 0.5f, 0f, 0f, 0.5f, 0f)
 
         /**
-         * 按「浮起程度」给阴影：越高越淡越散（大尺寸的玻璃投更大更柔的影子）。
-         * 组件里优先用主题的档位（`MochiTheme.shadows.floating.resolve(…)`，见 [ui.feice.mochi.theme.MochiShadows]），
-         * 这里是默认档位表背后的连续版本：0 = [ui.feice.mochi.theme.MochiShadows.rest]，1 = floating。
-         * @param elevation 0..1（比如展开进度）
-         * @param visibility 0..1，整体淡入淡出
-         * @param dark 深色背景上阴影要更重才看得出
+         * 按浮起的高度计算阴影，越高越大越柔和。制作组件时，优先使用 [ui.feice.mochi.theme.MochiShadows] 里的阴影。
+         *
+         * @param density 屏幕密度。
+         * @param elevation 浮起的高度，范围 `0f` 到 `1f`。
+         * @param dark 是否为深色。
+         * @param visibility 显示程度，范围 `0f` 到 `1f`。
          */
         public fun elevated(density: Density, elevation: Float, dark: Boolean, visibility: Float = 1f): MochiMetaballShadow =
             ui.feice.mochi.theme.elevation(elevation.coerceIn(0f, 1f)).resolve(density, dark, visibility)
     }
 }
 
-/** 融球渲染器：持有 shader 和 Path 缓存，一处融球一个，用 [rememberMochiMetaballRenderer] 创建 */
+/** 绘制融合形状需要的缓存，每处融合使用一个，用 [rememberMochiMetaballRenderer] 创建。 */
 @Stable
 public class MochiMetaballRenderer internal constructor() {
     // 所有融球共用一套 shader，第一次真的要画融球时才编译（一页几十个按钮，每个都编译 3 个 AGSL 会让打开新页卡一下）。
@@ -172,14 +190,20 @@ private object SharedSinglePassMetaballShader : ThreadLocal<SinglePassMetaballSh
 /** 仅供桌面逐帧对比测试切换渲染 46584e4c^ 原始融球行为；常规运行恒为 false。 */
 internal var render46584e4cMetaballForTest: Boolean = false
 
-/** 记住融球绘制器，供 [drawMochiMetaball] 在帧间复用绘制缓存。 */
+/** 创建并记住融合形状的绘制缓存，传给 [drawMochiMetaball]。 */
 @Composable
 public fun rememberMochiMetaballRenderer(): MochiMetaballRenderer = remember { MochiMetaballRenderer() }
 
 /**
- * 画一帧融球：阴影 + 颈、a 的本体、b 的本体（b 画在最上面）。
- * @param smoothing 连续曲率圆角的平滑度，0 = 普通圆角
- * @param glow 叠加的按压高光；glowOrigin 是这个 DrawScope 原点在 glow 坐标系里的位置
+ * 画出两块会互相融合的形状，用于自定义动画。需要玻璃外观时用 `MochiGlassBlobs`。
+ *
+ * @param renderer 绘制缓存，不要在每一帧重新创建。
+ * @param frame 这一帧两块形状的位置和融合程度。
+ * @param colors 形状和阴影的颜色。
+ * @param shadow 阴影。
+ * @param smoothing 圆角的平滑程度。`0f` 为普通圆角，`1f` 最平滑。
+ * @param glow 叠加在上面的按压亮光。
+ * @param glowOrigin 绘制区域左上角在 [glow] 坐标里的位置。
  */
 public fun DrawScope.drawMochiMetaball(
     renderer: MochiMetaballRenderer,
@@ -400,8 +424,12 @@ public fun DrawScope.drawMochiMetaball(
 }
 
 /**
- * 「靠近就连上」的融合系数 0..1：两块的间距 ≥ restGap 时是 0，贴上时是 1，中间平滑过渡。
- * 乘上最大融合半径就是 [MochiMetaballFrame.fuse]。
+ * 根据两块的距离计算融合程度，贴在一起时为 `1f`，相距达到 [restGap] 时为 `0f`。
+ * 乘以最大融合距离后，就是 [MochiMetaballFrame.fuse]。
+ *
+ * @param a 第一块的位置和大小。
+ * @param b 第二块的位置和大小。
+ * @param restGap 相距多远时完全断开，单位为像素。
  */
 public fun proximityFuse(a: Rect, b: Rect, restGap: Float): Float {
     if (restGap <= 0f || restGap.isNaN()) return 0f

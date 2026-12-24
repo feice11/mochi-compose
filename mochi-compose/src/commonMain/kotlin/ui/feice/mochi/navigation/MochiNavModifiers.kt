@@ -31,20 +31,23 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 
 /**
- * 标记一个可以「打开成页面」的元素（卡片、图标）。`navigator.push(route, from = key)` 时，
- * 新页面从这个元素的位置、圆角、底色开始长成整屏，关闭时缩回来。
- * 页面打开着或正在转场时，元素自己隐藏——视觉上是它「变成了」页面（和 iOS 打开应用时图标消失一样）。
+ * 标记一张可以展开成页面的卡片。打开页面时传入相同的标识，页面就会从卡片的位置展开，返回时缩回来：
  *
- * 只在 [MochiNavHost] 里面生效。
- * @param cornerRadius 元素的圆角（转场起点和终点的圆角）
- * @param color 元素的底色（转场中垫在卡片快照与目标页面之下）
+ * ```kotlin
+ * AlbumCard(Modifier.mochiNavSource("album-1", 26.dp, cardColor).clickable { navigator.push("album/1", from =
+ * "album-1") })
+ * ```
+ *
+ * 只在 [MochiNavHost] 或 [MochiNavDisplay] 里有效。
+ *
+ * @param key 标识，在同一页面里不能重复。
+ * @param cornerRadius 卡片的圆角半径。
+ * @param color 卡片的底色。
  */
 public fun Modifier.mochiNavSource(key: String, cornerRadius: Dp, color: Color): Modifier =
     this then NavSourceElement(key, cornerRadius, color)
 
-/**
- * 共享元素标记（保留兼容）。
- */
+/** 没有效果，可以直接移除。从卡片展开页面用 [mochiNavSource]，让图片在两页之间移动用 [mochiNavSharedElement]。 */
 @Deprecated("移除此修饰符。来源卡片转场使用 mochiNavSource。", ReplaceWith("this"))
 @Suppress("UNUSED_PARAMETER")
 public fun Modifier.mochiSharedElement(key: String): Modifier = this
@@ -246,10 +249,7 @@ private class OccluderNode :
     }
 }
 
-/**
- * 推入新页时收起（标签栏、底部工具栏用）。侧推时照 iOS 的 hidesBottomBarWhenPushed：元素留在下层页里，跟着它往左退、被新页盖住；
- * 从来源打开时元素往下滑出屏幕，返回时原路滑回来。
- */
+/** 打开新页面时隐藏，返回时恢复，用于标签栏和底部工具栏。 */
 public fun Modifier.mochiHideWhenCovered(): Modifier = this then HideWhenCoveredElement
 
 private object HideWhenCoveredElement : ModifierNodeElement<HideWhenCoveredNode>() {

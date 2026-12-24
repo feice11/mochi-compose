@@ -55,18 +55,15 @@ import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.smoothstep
 
 /**
- * 内容换掉时的「模糊替换」参数（对齐 iOS SwiftUI `.blurReplace` / `.contentTransition`）：
- * 旧内容快速变糊、按方向缩放、先行淡出让位，新内容从散焦、缩放、透明态平滑收束对焦，两者叠在原位错峰交接。
+ * 内容替换时模糊过渡的参数。常用的几种可以直接用 [MochiBlurTransitions]。
  *
- * @param blur 完全隐去时的模糊半径（基于 iOS 录屏拟合的近似默认值 `7.dp`）。模糊不可用时仅淡入淡出和缩放
- * @param scale 新内容入场起始缩放比例（近似 iOS `.blurReplace(.downUp)` 默认取 `0.86f`）
- * @param slide 完全隐去时沿 direction 方向的位移，按内容自己的高度算（计数器的数字与符号滚动用它）
- * @param enter 新内容出现的动画：默认对齐 iOS `Animation.default`（`Spring.smooth` 约 `480ms` 临界阻尼，不过冲）
- * @param exit 旧内容消失的动画：默认 `280ms` 临界阻尼，比入场更快让开，使新内容后半程独自清晰对焦
- * @param overflow 内容画出自己边界的距离。包着玻璃（外阴影画在玻璃外面）时传 [ui.feice.mochi.effect.glass.mochiGlassOverflow]：
- *   模糊和半透明的图层按这一圈往外留边，过渡中阴影不会被切成直角矩形。默认 0（文字、图标仍自动留出 3σ 模糊柔边）
- * @param exitScale 旧内容消失时缩到多大，默认和 [scale] 一样（`.downUp`）；设为大于 1（如 `1.12f`）即 `.upUp` 放大散焦退场，
- *   也可与略大于 1 的 [scale] 组合构成前后景深切换（见 [MochiBlurTransitions.Depth]）
+ * @property blur 完全消失时的模糊半径。设备不支持模糊时只改变透明度和大小。
+ * @property scale 新内容出现时从多大开始。
+ * @property slide 移动的距离，按内容自身高度的倍数计算。`0f` 表示不移动。
+ * @property enter 新内容出现的动画。
+ * @property exit 旧内容消失的动画。
+ * @property overflow 内容画出自身边界多远。内容带有阴影时需要设置，否则过渡中阴影会被切掉。
+ * @property exitScale 旧内容消失时变到多大，默认与 [scale] 相同。
  */
 @Immutable
 public data class MochiBlurTransition(
@@ -85,17 +82,17 @@ public data class MochiBlurTransition(
  */
 internal val ContentEnterSpring: AnimationSpec<Float> = MochiSprings.smooth(480, visibilityThreshold = 0.001f)
 
-/** 内容退场默认弹簧（近似拟合）：280ms 临界阻尼，旧内容更快散焦退场让位，避免与新内容在半程死撞导致对比度塌陷。 */
+/** 内容退场默认弹簧：280ms 临界阻尼，旧内容先让开，避免和新内容叠在一起看不清。 */
 internal val ContentExitSpring: AnimationSpec<Float> = MochiSprings.smooth(280, visibilityThreshold = 0.001f)
 
 /** 保留内部别名兼容同包引用。 */
 internal val ContentSpring: AnimationSpec<Float> = ContentEnterSpring
 
-/** 独立元素显隐入场弹簧（近似拟合）：460ms 带极轻微空间弹性（bounce = 0.08），透明度与模糊仍截断在 [0, 1]。 */
+/** 独立元素显隐入场弹簧：460ms 带极轻微空间弹性（bounce = 0.08），透明度与模糊仍截断在 [0, 1]。 */
 private val AppearEnterSpring: AnimationSpec<Float> = mochiSpring(460, bounce = 0.08, visibilityThreshold = 0.001f)
 
 /**
- * 计数器伴随字符与滑动数字的入场弹簧（近似拟合）：440ms、微回弹（bounce = 0.14，阻尼比 0.86），
+ * 计数器伴随字符与滑动数字的入场弹簧：440ms、微回弹（bounce = 0.14，阻尼比 0.86），
  * 与弧面数字滚轮（约 445ms、9.5% 过冲）节奏一致，回弹仅体现在位移与缩放上。
  */
 internal val CounterSpring: AnimationSpec<Float> = mochiSpring(440, bounce = 0.14, visibilityThreshold = 0.001f)
@@ -139,10 +136,7 @@ public object MochiBlurTransitions {
         exit = MochiSprings.smooth(220, visibilityThreshold = 0.001f),
     )
 
-    /**
-     * 计数器的伴随符号或单格滚动：沿变化方向滑过去（变大往上、变小往下），带连续模糊与轻微缩放。
-     * 新内容到位时带克制回弹（iOS numericText 节奏），旧内容临界阻尼利落退场。
-     */
+    /** 数字和单位变化使用的过渡，沿变化方向移动并轻微回弹。 */
     public val Counter: MochiBlurTransition = MochiBlurTransition(
         blur = 5.dp,
         scale = 0.94f,
@@ -210,17 +204,16 @@ private class CrossfadeActivation {
 }
 
 /**
- * 内容换掉时做模糊替换：[targetState] 一变，旧内容变糊淡出、新内容从糊里清晰起来，叠在原位交叉进行；
- * 途中又换回来时，那份内容从当前的样子接着变清晰，不重新开始。
+ * 内容变化时，旧内容变模糊消失，新内容变清晰出现。适合图标、按钮内容和小块信息的替换。
+ * 只替换文字时用 [MochiBlurText]，控制显示和隐藏用 [MochiBlurVisibility]，整页切换用 [MochiBlurPortal]。
  *
- * 减弱动态效果（[ui.feice.mochi.anim.LocalMochiReduceMotion]，或系统关了动画）时直接换，不做过渡。
+ * 过渡期间占用的大小也会平滑变化。系统关闭动画时直接替换。
  *
- * 占的大小在新旧内容之间按进度平滑过渡（文字变长变短时，后面的东西被平滑推开，不跳）。
- * 内容是空的（什么都不画）时大小为 0，所以出现 / 消失也是它：见 [MochiBlurVisibility]。
- *
- * @param direction 内容往哪边走：+1 = 往上（新的从下面来、旧的往上走，数字变大），−1 = 往下，0 = 原位。
- *   只有 [MochiBlurTransition.slide] 不为 0 时才有位移
- * @param contentAlignment 新旧内容大小不同时，各自在占位里怎么对齐
+ * @param targetState 当前状态，改变时播放过渡。
+ * @param transition 过渡的参数。
+ * @param direction 移动方向：`1` 向上，`-1` 向下，`0` 不移动。只在 [MochiBlurTransition.slide] 不为 `0f` 时有效。
+ * @param contentAlignment 新旧内容大小不同时如何对齐。
+ * @param content 根据状态显示的内容。
  */
 @Composable
 public fun <T> MochiBlurCrossfade(
@@ -354,7 +347,7 @@ internal fun steppedBlurLevel(px: Float): Int {
 }
 
 /**
- * 不透明度与模糊错峰曲线（按公开录屏与光学对比度拟合的近似曲线）：
+ * 不透明度与模糊错峰曲线：
  * - 不透明度在 p ∈ [0, 0.86] 提前升满，避免细笔画在高斯模糊摊薄墨迹后再叠乘低 alpha 造成中段发灰掏空；
  * - 模糊按 `1 - p^1.6` 变化：退场（p 从 1 降下）初期斜率更陡，第一时间柔化旧字锐边避免重影；
  *   入场后半程在文字已具备饱满浓度后连续平滑收束至 0，呈现清晰的光学对焦尾段。
@@ -444,8 +437,13 @@ private class BlurSlotTransformNode<T>(var slot: BlurSlot<T>, var transition: Mo
 }
 
 /**
- * 出现 / 消失做模糊淡入淡出：从更小、更糊、透明里清晰起来，消失时原路退回。
- * 占的大小跟着进度从 0 长到内容大小（旁边的东西被平滑推开）。
+ * 用模糊过渡显示或隐藏内容，旁边的内容会平滑让出位置。
+ * 希望旁边的内容明显移开、且不使用模糊时，用 [MochiRoomVisibility]。
+ *
+ * @param visible 是否显示。
+ * @param transition 过渡的参数。
+ * @param contentAlignment 过渡期间内容如何对齐。
+ * @param content 要显示或隐藏的内容。
  */
 @Composable
 public fun MochiBlurVisibility(
@@ -459,8 +457,17 @@ public fun MochiBlurVisibility(
 }
 
 /**
- * 文字换掉时做模糊替换（[MochiBlurCrossfade] 包了一层 [Text]）。同样的文字不会重新播放。
- * 想整段文字消失 / 出现，用 [MochiBlurVisibility] 包住它；数字用 [MochiCounterText]。
+ * 文字变化时使用模糊过渡，例如按钮从「播放」变为「暂停」。文字没有变化时不会播放。
+ * 数字用 [MochiCounterText]，有前后顺序的文字用 [MochiRollText]。
+ *
+ * @param text 当前文字。
+ * @param color 文字颜色。
+ * @param style 文字样式。
+ * @param maxLines 最多显示几行。
+ * @param overflow 放不下时如何处理。
+ * @param minFontScale 放不下时，字号最多缩小到原来的几倍。`1f` 表示不缩小。
+ * @param transition 过渡的参数。
+ * @param contentAlignment 新旧文字长度不同时如何对齐。
  */
 @Composable
 public fun MochiBlurText(

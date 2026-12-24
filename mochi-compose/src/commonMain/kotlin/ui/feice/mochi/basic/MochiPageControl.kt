@@ -43,7 +43,13 @@ import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.stringResource
 
-/** 页面指示器的颜色 */
+/**
+ * [MochiPageControl] 的颜色。
+ *
+ * @property active 当前页圆点的颜色。
+ * @property inactive 其他圆点的颜色。
+ * @property track 按住拖动时背景的颜色。
+ */
 @Immutable
 public data class MochiPageControlColors(
     val active: Color,
@@ -54,7 +60,7 @@ public data class MochiPageControlColors(
 
 /** 页面指示器的默认值 */
 public object MochiPageControlDefaults {
-    /** 点的直径 */
+    /** 圆点的直径。 */
     public val DotSize: Dp = 8.dp
 
     /** 当前页拉长后的宽度 */
@@ -66,10 +72,10 @@ public object MochiPageControlDefaults {
     /** 整条的高度（也是按住拖动的热区高度） */
     public val Height: Dp = 28.dp
 
-    /** 最多露出几个点 */
+    /** 最多同时显示几个圆点。 */
     public const val MaxVisible: Int = 7
 
-    /** 指定当前页和其他页的指示点颜色。 */
+    /** 创建页码圆点的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         active: Color = MochiTheme.colorScheme.onSurface,
@@ -79,13 +85,13 @@ public object MochiPageControlDefaults {
 }
 
 /**
- * 页面指示器（iOS 的 UIPageControl）：
- * - 当前页的点拉长成胶囊，翻页时长度在相邻两点之间连续转移（跟着 [position] 走，不跳）
- * - 点左半边 / 右半边 = 上一页 / 下一页
- * - 按住后左右拖动快速翻页（底衬出现、整条轻微放大），每换一页轻震一下
- * - 页数超过 [maxVisible] 时只露出一段，两端的点缩小
+ * 一排页码圆点，显示一共有几页、当前在哪页。点击左右两侧可以翻页，按住拖动可以快速翻页。
+ * 配合 `HorizontalPager` 使用时，直接用接收 `PagerState` 的重载。
  *
- * @param position 带小数的当前页（比如 PagerState 的 currentPage + currentPageOffsetFraction）
+ * @param pageCount 总页数。
+ * @param position 返回当前位置，翻页途中带小数，例如 `1.5f` 表示在第 2 页和第 3 页中间。
+ * @param onPageSelect 用户选择页面时调用，参数是页码，从 0 开始。
+ * @param maxVisible 最多显示几个圆点，页数更多时只显示当前页附近的一段。
  */
 @Composable
 public fun MochiPageControl(
@@ -230,7 +236,12 @@ private fun PageControlImpl(
     }
 }
 
-/** 直接接 [PagerState]：点按 / 拖动选页时让 pager 翻过去（点按用动画，拖动时直接跳） */
+/**
+ * 与 `HorizontalPager` 联动的页码圆点，点击和拖动会直接翻页。
+ *
+ * @param state 与 `HorizontalPager` 相同的状态。
+ * @param maxVisible 最多显示几个圆点，页数更多时只显示当前页附近的一段。
+ */
 @Composable
 public fun MochiPageControl(
     state: PagerState,

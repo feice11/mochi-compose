@@ -22,14 +22,18 @@ public object MochiDialogScrollContentDefaults {
 }
 
 /**
- * 对话框（[MochiDialog] 的 content）里放长内容：限制最大高度、可以滚动，
- * 上下边缘按滚动位置渐隐——还能往哪边滚，那一边就淡出；滚到头就是实的，文字不会被一条直边硬切掉。
+ * 对话框里可以滚动的内容区域，放在 [MochiDialog] 的 `content` 里。内容超过 [maxHeight] 后可以滚动，边缘会淡出提示还有内容。
  *
- * ```
- * MochiDialog(visible, onDismiss, title = "选择") {
- *     MochiDialogScrollContent { MochiListCard { options.forEach { MochiListRow(it) } } }
+ * ```kotlin
+ * MochiDialog(visible, onDismiss, title = "选择音质", actions = actions) {
+ *     MochiDialogScrollContent {
+ *         options.forEach { MochiListRow(it) }
+ *     }
  * }
  * ```
+ *
+ * @param maxHeight 最大高度。
+ * @param content 从上到下排列的内容。
  */
 @Composable
 public fun MochiDialogScrollContent(

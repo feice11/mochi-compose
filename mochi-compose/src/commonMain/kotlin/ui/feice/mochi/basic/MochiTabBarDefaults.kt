@@ -38,17 +38,16 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
 
-/**
- * 标签栏的一项。
- * @param icon 图标，参数是当前该用的颜色（选中块经过时在两种颜色间连续过渡）
- * @param selectedIcon 选中时的图标（通常是实心版，iOS 的习惯）；选中块经过时和 [icon] 交叉淡入淡出。null = 一直用 [icon]
- * @param badge 图标右上角的角标：null = 没有，"" = 一个小红点，其他 = 红色胶囊里的文字（通常是数字）
- */
+/** 标签栏里的一个标签。 */
 @Immutable
 public class MochiTabItem private constructor(
+    /** 标签文字。只显示图标时，读屏仍会念出它。 */
     public val label: String,
+    /** 选中时的图标，通常是实心版。传 `null` 时一直使用 [icon]。 */
     public val selectedIcon: (@Composable (tint: Color) -> Unit)?,
+    /** 角标文字。空字符串显示小圆点，`null` 不显示角标。 */
     public val badge: String?,
+    /** 图标。参数是当前应使用的颜色。 */
     public val icon: @Composable (tint: Color) -> Unit,
     internal val vectors: TabVectors?,
 ) {
@@ -78,7 +77,17 @@ public class MochiTabItem private constructor(
 @Immutable
 internal class TabVectors(val icon: ImageVector, val selectedIcon: ImageVector, val size: Dp)
 
-/** 标签栏配色 */
+/**
+ * [MochiTabBar] 的颜色。
+ *
+ * @property container 标签栏底色，使用玻璃外观时无效。
+ * @property indicator 选中标签的底色。
+ * @property selectedContent 选中标签的图标和文字颜色。
+ * @property content 其他标签的图标和文字颜色。
+ * @property shadow 标签栏阴影的颜色。
+ * @property badge 角标底色。
+ * @property onBadge 角标文字颜色。
+ */
 @Immutable
 public data class MochiTabBarColors(
     /** 胶囊底色 */
@@ -97,16 +106,16 @@ public data class MochiTabBarColors(
 )
 
 /**
- * 标签栏的手感。
- * @param height 胶囊高度
- * @param itemWidth 每一项的理想宽度（项少时整条变窄居中，像 iOS 26）
- * @param gel 选中块移动时的果冻拉伸强度，0 = 关
- * @param fuseRadius 选中块和拖在它后面那滴「残影」之间融球颈的半径，0 = 不要残影
- * @param pressScale 按住时选中块放大到多少
- * @param hapticProfile 按住滑过标签时的触感
- * @param showLabels 是否显示标签文字；false = 只有图标（更矮、每项更窄，见 [MochiTabBarDefaults.iconOnlyBehavior]）
- * @param selectedLabelOnly 只有选中项显示标签：有文字的布局里，没选中的图标居中，选中时往上让位、标签淡入；
- *   只有图标的布局里，选中项的标签横排在图标右边，那一格跟着变宽（选中块滑动时宽度连续变化）
+ * [MochiTabBar] 的尺寸和动画设置。
+ *
+ * @property height 标签栏高度。
+ * @property itemWidth 每个标签的理想宽度。标签较少时，整条会变窄并居中。
+ * @property gel 选中块移动时拉伸的程度。`0f` 表示不变形。
+ * @property fuseRadius 选中块移动时后方拖尾的圆滑程度。`0.dp` 表示没有拖尾。
+ * @property pressScale 按住时选中块放大到多少倍。
+ * @property hapticProfile 按住滑过标签时的震动方式。
+ * @property showLabels 是否显示标签文字。
+ * @property selectedLabelOnly 是否只显示选中标签的文字。
  */
 @Immutable
 public data class MochiTabBarBehavior(
@@ -128,26 +137,29 @@ public data class MochiTabBarBehavior(
  */
 @Immutable
 public class MochiTabBarAction(
+    /** 点击按钮时执行的操作。 */
     public val onClick: () -> Unit,
+    /** 读屏念出的名称。 */
     public val contentDescription: String? = null,
+    /** 按钮图标。参数是当前应使用的颜色。 */
     public val icon: @Composable (tint: Color) -> Unit,
 )
 
-/**
- * 标签栏右边独立的搜索圆钮（iOS 26 的搜索标签）。
- * 点它 [onActiveChange] (true)：标签栏收成只显示当前标签的小圆，圆钮展开成搜索框并聚焦；
- * 点左边的小圆或按返回 [onActiveChange] (false) 原路缩回。
- * @param active 是否正在搜索（由调用方保存）
- * @param icon 圆钮里的图标，参数是该用的颜色；null = 库自带的放大镜
- */
+/** 标签栏右侧的搜索功能。点击后标签栏收成一个小图标，搜索框展开并获得焦点。 */
 @Immutable
 public class MochiTabBarSearch(
+    /** 是否正在搜索，由调用方保存。 */
     public val active: Boolean,
+    /** 需要进入或退出搜索时调用，把新值写回 [active]。 */
     public val onActiveChange: (Boolean) -> Unit,
+    /** 当前搜索文字。 */
     public val query: String,
+    /** 搜索文字变化时调用。 */
     public val onQueryChange: (String) -> Unit,
     placeholder: String? = null,
+    /** 按下键盘上的搜索键时调用。 */
     public val onSearch: (String) -> Unit = {},
+    /** 搜索图标，参数是应使用的颜色。传 `null` 时使用默认的放大镜。 */
     public val icon: (@Composable (tint: Color) -> Unit)? = null,
 ) {
     internal val customPlaceholder: String? = placeholder
@@ -158,7 +170,7 @@ public class MochiTabBarSearch(
 
 /** 标签栏的配色、布局、选中反馈与底部安全区。 */
 public object MochiTabBarDefaults {
-    /** 选中项优先使用控件色板的指定颜色，其余默认色按当前主题和栏材质选取。 */
+    /** 创建标签栏的配色。没有传入的颜色按当前主题和材质选择。 */
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else surfaceContainerLowest },
@@ -173,7 +185,7 @@ public object MochiTabBarDefaults {
         MochiTabBarColors(container, indicator, selectedContent, content, shadow, badge, onBadge)
     }
 
-    /** 带标签的底栏配置。只显示图标时可改用 [iconOnlyBehavior]。 */
+    /** 创建带文字的标签栏设置。只显示图标时用 [iconOnlyBehavior]。每一项的含义见 [MochiTabBarBehavior]。 */
     public fun behavior(
         height: Dp = 64.dp,
         itemWidth: Dp = 92.dp,
@@ -186,7 +198,7 @@ public object MochiTabBarDefaults {
     ): MochiTabBarBehavior =
         MochiTabBarBehavior(height, itemWidth, gel, fuseRadius, pressScale, hapticProfile, showLabels, selectedLabelOnly)
 
-    /** 只有图标的标签栏：52dp 高、每项 60dp，选中块接近圆形；[selectedLabelOnly] = 选中项的标签横排在图标右边 */
+    /** 创建只显示图标的标签栏设置，高度和宽度都更小。每一项的含义见 [MochiTabBarBehavior]。 */
     public fun iconOnlyBehavior(
         height: Dp = 52.dp,
         itemWidth: Dp = 60.dp,
@@ -204,24 +216,24 @@ public object MochiTabBarDefaults {
 }
 
 /**
- * 滚动收起（iOS 26）：内容往下滚时标签栏收成只显示当前图标的小胶囊，往上滚或点它就展开。
- * 把 [nestedScrollConnection] 挂到可滚动内容的 `Modifier.nestedScroll` 上，再把它传给 [MochiTabBar]。
+ * 让标签栏随页面滚动收起和展开，用 [rememberMochiTabBarScrollBehavior] 创建。
+ * 把 [nestedScrollConnection] 传给滚动内容的 `Modifier.nestedScroll`，再把它传给 [MochiTabBar]。
  */
 @Stable
 public class MochiTabBarScrollBehavior internal constructor(private val scope: CoroutineScope, private val threshold: Float) {
     internal val fraction = Animatable(0f)
     private var accumulated = 0f
 
-    /** 是否收起 */
+    /** 标签栏当前是否收起。 */
     public var collapsed: Boolean by mutableStateOf(false)
         private set
 
-    /** 收起（带动画） */
+    /** 收起标签栏。 */
     public fun collapse() {
         animateTo(true)
     }
 
-    /** 展开（带动画） */
+    /** 展开标签栏。 */
     public fun expand() {
         animateTo(false)
     }
@@ -248,7 +260,11 @@ public class MochiTabBarScrollBehavior internal constructor(private val scope: C
     }
 }
 
-/** 同向滚动超过 [threshold] 后收起或展开标签栏，改变方向时重新累计距离。 */
+/**
+ * 创建并记住随滚动收起标签栏的设置。
+ *
+ * @param threshold 朝同一方向滚动多远后才收起或展开。
+ */
 @Composable
 public fun rememberMochiTabBarScrollBehavior(threshold: Dp = 24.dp): MochiTabBarScrollBehavior {
     val scope = rememberCoroutineScope()

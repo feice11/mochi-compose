@@ -16,10 +16,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * 超椭圆（Lamé 曲线 |x/a|ⁿ + |y/b|ⁿ = 1）：整条边都在弯，没有「直边 + 圆角」的接缝，
- * 适合方形的图标块（像 iOS 的 app 图标）。圆角矩形的圆角相对边长比较小时看起来生硬，换成它就柔和了。
+ * 方中带圆的形状，整条边都略微弯曲，适合图标底块。普通卡片用 [MochiRoundedRectangle]。
  *
- * @param exponent n：越大越接近方形，越小越接近圆。4 ≈ 很圆润，5（默认）≈ iOS 图标，8 以上已经很方
+ * @property exponent 越大越接近方形，越小越接近圆形。一般在 `4f` 到 `8f` 之间。
  */
 @Immutable
 public class MochiSuperellipse(private val exponent: Float = 5f) : Shape {

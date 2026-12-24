@@ -38,37 +38,37 @@ import ui.feice.mochi.theme.MochiTopBarStyle
 
 /** 面板浏览器顶栏左上角关闭按钮的样式 */
 public enum class MochiBrowserDismissStyle {
-    /** 44dp 圆形关闭图标按钮（✕） */
+    /** 圆形的关闭图标。 */
     Close,
 
-    /** 胶囊文字按钮（「完成」） */
+    /** 「完成」文字按钮。 */
     Done,
 }
 
 /** 网页触发外部应用或自定义协议链接时的处理策略 */
 public enum class MochiBrowserExternalPolicy {
-    /** 弹出对话框向用户确认后再拉起外部应用 */
+    /** 先询问用户，再打开其他应用。 */
     Ask,
 
-    /** 仅在用户主动点击触发时直接拉起外部应用 */
+    /** 用户点击链接时直接打开其他应用，网页自动跳转时不会打开。 */
     Allow,
 
-    /** 拦截外部应用拉起，存在回退网页地址时在当前面板内打开 */
+    /** 不打开其他应用。链接提供了备用网页时，在浏览器里打开它。 */
     Block,
 }
 
 /** 当前网页连接的安全状态 */
 public enum class MochiBrowserSecurity {
-    /** 加密 HTTPS 连接 */
+    /** 使用 HTTPS 的加密连接。 */
     Https,
 
-    /** 明文 HTTP 连接 */
+    /** 没有加密的 HTTP 连接。 */
     Cleartext,
 
-    /** SSL 证书不受信任或校验失败 */
+    /** 证书无效或不受信任。 */
     Untrusted,
 
-    /** 内联 HTML、`about:`、`data:` 或内部页面 */
+    /** 应用提供的 HTML 或空白页，不来自网络。 */
     Internal,
 }
 
@@ -111,16 +111,24 @@ public class MochiBrowserError(public val code: Int, public val description: Str
  */
 @Immutable
 public class MochiBrowserColors(
+    /** 面板底色。 */
     public val container: Color,
+    /** 顶部地址栏的底色。 */
     public val topBar: Color,
+    /** 网页标题的颜色。 */
     public val title: Color,
+    /** 连接安全时图标的颜色。 */
     public val securityIcon: Color,
+    /** 连接不安全时图标的颜色。 */
     public val warningIcon: Color,
+    /** 加载进度条的颜色。 */
     public val progress: Color,
+    /** 地址栏下方分隔线的颜色。 */
     public val divider: Color,
+    /** 底部工具栏背后渐隐区域的颜色。 */
     public val bottomEdge: Color,
 ) {
-    /** 复制并覆盖部分颜色 */
+    /** 复制一份配色，只替换传入的几项。 */
     public fun copy(
         container: Color = this.container,
         topBar: Color = this.topBar,
@@ -186,17 +194,26 @@ public class MochiBrowserColors(
  */
 @Immutable
 public class MochiBrowserBehavior(
+    /** 关闭按钮的样式。 */
     public val dismissStyle: MochiBrowserDismissStyle = MochiBrowserDismissStyle.Close,
+    /** 网页要打开其他应用时如何处理，例如电话或应用商店链接。 */
     public val externalPolicy: MochiBrowserExternalPolicy = MochiBrowserExternalPolicy.Ask,
+    /** 是否显示底部工具栏。 */
     public val showBottomBar: Boolean = true,
+    /** 向下滚动网页时是否收起上下两栏。 */
     public val collapseBarsOnScroll: Boolean = true,
+    /** 是否在面板顶部显示拖动用的短横条。 */
     public val grabber: Boolean = true,
+    /** 面板停在半屏时，是否暂时隐藏系统导航栏。 */
     public val hideNavigationBar: Boolean = true,
+    /** 是否允许网页运行 JavaScript。 */
     public val javaScriptEnabled: Boolean = true,
+    /** 是否允许网页使用本地存储。许多网站登录时需要它。 */
     public val domStorageEnabled: Boolean = true,
+    /** 是否允许双指缩放网页。 */
     public val supportZoom: Boolean = true,
 ) {
-    /** 复制并覆盖部分行为配置 */
+    /** 复制一份行为设置，只替换传入的几项。 */
     public fun copy(
         dismissStyle: MochiBrowserDismissStyle = this.dismissStyle,
         externalPolicy: MochiBrowserExternalPolicy = this.externalPolicy,
@@ -261,7 +278,7 @@ public object MochiBrowserDefaults {
     /** 独立模式下的顶栏最小高度 */
     public val HeaderHeight: Dp = 56.dp
 
-    /** 从当前主题构建面板浏览器配色 */
+    /** 创建浏览器面板的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.run {
@@ -287,7 +304,7 @@ public object MochiBrowserDefaults {
         MochiBrowserColors(container, topBar, title, securityIcon, warningIcon, progress, divider, bottomEdge)
     }
 
-    /** 构建面板浏览器行为配置 */
+    /** 创建浏览器面板的行为设置。每一项的含义见 [MochiBrowserBehavior] 的同名属性。 */
     public fun behavior(
         dismissStyle: MochiBrowserDismissStyle = MochiBrowserDismissStyle.Close,
         externalPolicy: MochiBrowserExternalPolicy = MochiBrowserExternalPolicy.Ask,

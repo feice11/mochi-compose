@@ -31,11 +31,16 @@ import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.LocalTextStyle
 
 /**
- * 文字。颜色不传就用 [LocalContentColor]，样式不传就用 [LocalTextStyle]，
- * 所以放在按钮、菜单这些容器里会自动拿到容器的前景色。
+ * 显示文字。颜色和样式默认跟随所在的容器，例如放在按钮里会自动使用按钮的文字颜色。
+ * 文字内容变化时需要过渡动画，用 [MochiBlurText]；数字变化用 [MochiCounterText]。
  *
- * @param minFontScale 放不下时先把字号缩小（最小缩到 字号 × minFontScale），还放不下才按 [overflow] 省略。
- *   iOS 标题的做法：长标题宁可小一点也尽量显示全。1 = 不缩（默认；位于 [MochiButton] 内且未显式要求多行时默认按 0.8 柔和缩字并省略截断）
+ * @param text 要显示的文字。
+ * @param color 文字颜色。不指定时使用 [LocalContentColor]。
+ * @param style 文字样式。
+ * @param maxLines 最多显示几行。
+ * @param overflow 放不下时如何处理。
+ * @param softWrap 是否自动换行。
+ * @param minFontScale 放不下时，字号最多缩小到原来的几倍，仍放不下才按 [overflow] 处理。`1f` 表示不缩小。
  */
 @Composable
 public fun Text(
@@ -70,13 +75,7 @@ public fun Text(
 /** 按钮容器为内部单行 [Text]（默认或显式 `maxLines = 1`）提供禁止折行 + 缩字 + 省略兜底信号；显式多行（`maxLines >= 2` 或含换行符）保持原参数 */
 internal val LocalMochiSingleLineButtonText = staticCompositionLocalOf { false }
 
-/**
- * 设为 true 时，这棵子树里的 [Text] 换字体（字族、字重、字号这些排版属性）时原位模糊替换：旧字体的文字变糊淡出，
- * 新字体的从糊里清晰起来，只有文字自己在糊，不用整屏截图做模糊转场。颜色变化不算换字体，照常跟着配色插值。
- *
- * 默认 false：大多数页面只在主题页换字体，那里已经有整屏的转场；整页文字同时做模糊替换会多出很多模糊图层。
- * 适合文字不多、要在原地换整套风格的地方（比如引导里选主题）
- */
+/** 为 `true` 时，[Text] 更换字体、字号或字重会有过渡动画。适合文字较少、需要当场预览字体的页面，默认为 `false`。 */
 public val LocalMochiFontCrossfade: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 /** Internal layout hook shares the public text renderer, including font resolution and autosizing. */

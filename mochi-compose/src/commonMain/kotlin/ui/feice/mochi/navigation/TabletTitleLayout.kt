@@ -11,7 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** 给悬浮在页面之上的共享顶栏让位。尺寸相对内容区计算，不含侧栏。 */
+/** 页面上方有共用的导航控件时，告诉标题栏需要让出多少位置。宽度不包含侧边栏。 */
 @Immutable
 public class MochiTitleBarReservation(
     /** 从内容区起始边到历史按钮组外缘，含起始边距。 */
@@ -22,7 +22,7 @@ public class MochiTitleBarReservation(
     public val centerOffset: Dp = 0.dp,
 )
 
-/** 为子页面的标题栏预留共用按钮和标签栏的位置。默认不占位，面板内部自动忽略。 */
+/** 标题栏需要为共用导航控件让出的位置。默认为 `null`，表示不需要。 */
 public val LocalMochiTitleBarReservation: ProvidableCompositionLocal<MochiTitleBarReservation?> =
     staticCompositionLocalOf { null }
 

@@ -39,17 +39,37 @@ import ui.feice.mochi.theme.MochiDefaults
  */
 @Stable
 public interface MochiDesktopWindowScope {
+    /** 当前窗口。 */
     public val window: ComposeWindow
+
+    /** 窗口的大小、位置和状态。 */
     public val state: WindowState
+
+    /** 窗口是否已经最大化。 */
     public val maximized: Boolean
+
+    /** 窗口是否为当前窗口。 */
     public val windowActive: Boolean
+
+    /** 窗口的返回操作。 */
     public val backState: MochiWindowBackState
+
+    /** 顶栏里按钮的位置，用来区分点击和拖动窗口。 */
     public val hitRegions: MochiWindowHitRegions
+
+    /** 加在自定义顶栏的空白处，让它可以拖动窗口。 */
     public val dragModifier: Modifier
+
+    /** 是否正在使用 Windows 系统提供的窗口动画和贴边功能。 */
     public val isNativeWindowsFrameActive: Boolean
 
+    /** 最小化窗口。 */
     public fun minimize()
+
+    /** 最大化窗口，已经最大化时还原。 */
     public fun toggleMaximize()
+
+    /** 请求关闭窗口。 */
     public fun close()
 }
 
@@ -79,21 +99,41 @@ private class DesktopWindowScopeImpl(
     }
 }
 
-/**
- * 当前运行环境是否启用了 Windows 64 位原生 `WS_OVERLAPPEDWINDOW` + DWM 无边框窗口桥接。
- * 非 Windows 平台自动优雅降级至 Compose 跨平台窗口拖拽、贴边停靠与边缘缩放手势。
- */
+/** 当前系统是否支持 Windows 的窗口动画和贴边功能。为 `false` 时，拖动和调整大小由库自己处理。 */
 public val isMochiNativeWindowsFrameSupported: Boolean
     get() = WindowsNativeFrame.isSupported
 
 /**
- * 一行接入的 Mochi 桌面窗口宿主：
- * - Windows 64 位下自动挂载 `WS_OVERLAPPEDWINDOW` + DWM 原生无边框桥接，完整保留系统打开/最小化/最大化/还原/关闭过渡动画、
- *   Aero Snap、`Win+方向键`、最大化精确对齐显示器工作区（不盖任务栏）以及拖拽顶边不越出显示器工作区顶边；
- * - macOS / Linux 等非 Windows 平台优雅降级为 Compose 拖拽移动、双击缩放、贴边半屏/四分屏停靠、顶边防越界与边缘缩放手柄；
- * - 默认集成 [MochiWindowTitleBar]（或通过 [topBar] 传入 [MochiDesktopTopBar] 等自定义顶栏）、红绿灯/胶囊控制组、
- *   模态遮罩整窗同步压暗（保持右上角红绿灯可悬停与点击）、鼠标侧键与 `Alt+←` 返回联动及纯图标按钮悬浮提示宿主；
- * - [contentBehindTitleBar] 让正文铺到标题栏后面，标题栏高度按状态栏边距下发，应用顶栏的模糊一直铺到窗口顶边。
+ * 使用 Mochi 标题栏的桌面窗口，代替 Compose 的 `Window`。拖动、最大化、贴边、鼠标侧键返回和 `Alt+←` 都已经处理。
+ *
+ * ```kotlin
+ * fun main() = application {
+ *     MochiDesktopWindow(onCloseRequest = ::exitApplication, title = "笔记") {
+ *         MochiTheme { App() }
+ *     }
+ * }
+ * ```
+ *
+ * @param onCloseRequest 关闭窗口时调用，通常是 `exitApplication`。
+ * @param state 窗口的大小和位置。
+ * @param visible 是否显示窗口。
+ * @param title 窗口标题，也显示在任务栏。
+ * @param icon 窗口图标。
+ * @param awtIcons 不同尺寸的窗口图标，让任务栏图标更清楚。
+ * @param resizable 是否可以调整大小。
+ * @param minimumSize 窗口的最小尺寸。
+ * @param controlsStyle 窗口按钮使用红绿灯还是 Windows 样式。
+ * @param trafficLightOrder 红绿灯的排列顺序。
+ * @param labels 窗口按钮的读屏名称和悬停说明。
+ * @param backEnabled 是否支持鼠标侧键和快捷键返回。
+ * @param fallbackOnBack 没有页面处理返回时调用，返回 `true` 表示已经处理。
+ * @param onPreviewKeyEvent 在页面收到按键前调用，返回 `true` 时不再传给页面。
+ * @param onKeyEvent 页面没有处理按键时调用。
+ * @param titleBarIcon 标题栏里的图标。
+ * @param decorator 包住整个窗口内容，可以在这里提供主题，让标题栏也使用它。
+ * @param topBar 自定义顶栏，例如 [MochiDesktopTopBar]。传 `null` 时使用默认标题栏。
+ * @param contentBehindTitleBar 页面是否延伸到标题栏后面，让应用顶栏与标题栏连成一片。
+ * @param content 窗口内容。
  */
 @Composable
 public fun MochiDesktopWindow(
@@ -164,8 +204,27 @@ public fun MochiDesktopWindow(
 }
 
 /**
- * 面向已持有 [ComposeWindow] 的一体式桌面窗口外壳内容组件：
- * 自动完成原生边框挂载（或非 Windows 降级手势与边缘缩放手柄）、AWT 背景同步、焦点追踪、窗口级返回与模态遮罩联动。
+ * 为已有的窗口加上 Mochi 的标题栏和窗口操作。新建窗口时直接用 [MochiDesktopWindow]。
+ *
+ * @param window 已有的窗口，需要去掉系统标题栏。
+ * @param state 窗口的大小和位置。
+ * @param onCloseRequest 关闭窗口时调用。
+ * @param title 窗口标题。
+ * @param awtIcons 不同尺寸的窗口图标。
+ * @param resizable 是否可以调整大小。
+ * @param minimumSize 窗口的最小尺寸。
+ * @param controlsStyle 窗口按钮使用红绿灯还是 Windows 样式。
+ * @param trafficLightOrder 红绿灯的排列顺序。
+ * @param trafficLightColors 红绿灯的颜色。
+ * @param labels 窗口按钮的读屏名称和悬停说明。
+ * @param backEnabled 是否支持鼠标侧键和快捷键返回。
+ * @param fallbackOnBack 没有页面处理返回时调用，返回 `true` 表示已经处理。
+ * @param backState 窗口的返回操作。
+ * @param hitRegions 记录按钮位置，避免点击按钮时被当成拖动窗口。
+ * @param titleBarIcon 标题栏里的图标。
+ * @param topBar 自定义顶栏。传 `null` 时使用默认标题栏。
+ * @param contentBehindTitleBar 页面是否延伸到标题栏后面。
+ * @param content 窗口内容。
  */
 @Composable
 public fun MochiDesktopWindowFrame(

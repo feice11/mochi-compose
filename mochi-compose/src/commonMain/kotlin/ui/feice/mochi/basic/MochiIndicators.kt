@@ -39,12 +39,11 @@ import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * iOS 的转圈加载（UIActivityIndicatorView）：8 根胶囊辐条，一道亮光顺时针平滑扫过——
- * 每根先很快亮起（周期的 10%），再慢慢暗回去（到 50%），之后保持底色，相邻辐条错开 1/8 周期。
- * 放在列表行尾表示这一行在加载，不打断整个列表。
+ * 转圈图标，表示正在处理，但不知道还要多久。知道进度时用 [MochiProgressBar] 或 [MochiProgressRing]。
  *
- * @param color 辐条颜色，默认浅色主题黑 60%、深色主题白 80%；亮暗在它的透明度上再乘 0.3..1
- * @param reveal 不为 null 时不转，按返回值（0..1）从顶上开始顺时针一根根把辐条显出来（下拉刷新还没松手时的样子）
+ * @param size 图标边长。
+ * @param color 图标颜色。
+ * @param reveal 传入后图标停止转动，并按返回值显示一部分，范围 `0f` 到 `1f`。用于下拉刷新时跟随手指逐渐出现。
  */
 @Composable
 public fun MochiActivityIndicator(
@@ -112,25 +111,29 @@ public object MochiProgressDefaults {
     /** 水平进度条的高度。 */
     public val BarHeight: Dp = 6.dp
 
-    /** 进度环的外径。 */
+    /** 进度环的默认直径。 */
     public val RingSize: Dp = 28.dp
 
-    /** 进度环的线宽。 */
+    /** 进度环的默认线宽。 */
     public val RingStrokeWidth: Dp = 3.dp
 
     /** 进度条、环形进度轨道相对进度色的透明度 */
     public const val TrackAlpha: Float = 0.3f
 
-    /** 转圈辐条的默认颜色：浅色主题黑 60%，深色主题白 80% */
+    /** 转圈图标的默认颜色。 */
     @Composable
     public fun activityColor(): Color =
         if (MochiTheme.colorScheme.isDark) Color.White.copy(alpha = 0.8f) else Color.Black.copy(alpha = 0.6f)
 }
 
 /**
- * 进度条：G2 胶囊轨道 + 胶囊进度，进度变化用弹簧过渡。适合放在信息卡片里（iOS 储存空间卡那种）。
- * 轨道默认是进度色的 30%。
- * @param progress 0..1
+ * 横向进度条，表示任务已经完成多少，例如下载或上传。不知道进度时用不带 `progress` 参数的重载。
+ * 表示容量、温度等数值时用 [MochiLinearGauge]。
+ *
+ * @param progress 完成的比例，范围 `0f` 到 `1f`。
+ * @param color 已完成部分的颜色。
+ * @param trackColor 未完成部分的颜色。
+ * @param height 进度条粗细。
  */
 @Composable
 public fun MochiProgressBar(
@@ -170,7 +173,13 @@ public fun MochiProgressBar(
     )
 }
 
-/** 总量未知时沿阅读方向扫过轨道。减弱动态效果时，进度段停在轨道中间。 */
+/**
+ * 没有具体进度的横条，表示任务正在进行。能算出进度时用带 `progress` 参数的重载。
+ *
+ * @param color 移动部分的颜色。
+ * @param trackColor 背景横条的颜色。
+ * @param height 进度条粗细。
+ */
 @Composable
 public fun MochiProgressBar(
     modifier: Modifier = Modifier,

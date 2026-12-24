@@ -75,26 +75,23 @@ import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.supportsBlur
 
 /**
- * 为任意界面元素（文字、图片、列表行、卡片或完整视图）添加防还原隐私遮罩。
+ * 遮住敏感内容，例如余额、手机号或照片，点击后再显示。遮住时屏幕上不会画出原内容，截图也无法还原，读屏同样读不到。
  *
- * - **防还原绘制**：`hidden = true` 落定后绝不向屏幕绘制原内容像素，仅从单格不小于
- *   [MochiPrivacyDefaults.MinSampleCellSize] 的低清离屏采样经多遍高斯预平滑提取同色系墨迹与色云；截图、拉高对比度或反卷积均无法还原原文。
- * - **无障碍防泄露**：隐藏期间自动清除子树全部无障碍语义（不暴露文本、编辑框或复制动作）。若需要一并阻断外层
- *   `SelectionContainer` 的跨节点文本选词，可搭配 [MochiPrivacyBox] 使用。
- * - **样式专属可打断弹簧过渡**：
- *   - [MochiPrivacyStyle.Particles]：颗粒从点按处向外推散消失，遮回时反向聚拢；
- *   - [MochiPrivacyStyle.Frosted]：光学高斯模糊半径随弹簧平滑收回至清晰，遮回时反向失焦；
- *   - [MochiPrivacyStyle.Redacted]：实色涂抹块像擦除一样从起始侧平滑抹开，遮回时反向覆盖。
- * - **按需帧循环**：点云粒子动画仅在样式为 [MochiPrivacyStyle.Particles]、处于隐藏或过渡态、位于可见视口内、
- *   宿主处于前台且未开启减弱动态效果时运行；离屏或静止样式零帧循环开销。
+ * 外层有 `SelectionContainer` 时，隐藏的文字仍可能被选中复制，这种情况改用 [MochiPrivacyBox]。
+ * 整个页面在切到后台时遮住，用 [MochiPrivacyScreen]。
  *
- * @param hidden 是否处于隐私隐藏状态
- * @param style 隐私遮罩视觉样式，默认为 Telegram 剧透风格点云 [MochiPrivacyStyle.Particles]
- * @param shape 遮罩裁剪形状，默认为 `8.dp` 连续圆角矩形 [MochiPrivacyDefaults.Shape]
- * @param onClick 可选点击回调；非空时在遮罩层拦截轻点（保留外层列表滚动）并触发过渡
- * @param hiddenContentDescription 隐藏态向读屏服务暴露的替代说明；为 `null` 且无 [onClick] 时对无障碍隐藏该区域
- * @param blockTouchesWhenHidden `hidden = true` 且 `onClick == null` 时是否拦截投向子树内部控件的点击与长按手势
- * @param revealOrigin [MochiPrivacyStyle.Particles] 显式指定的散逸起点（局部像素坐标）；为 [Offset.Unspecified] 时优先取最近触点，否则取区域中心
+ * ```kotlin
+ * var hidden by rememberSaveable { mutableStateOf(true) }
+ * Text("¥12,480.00", Modifier.mochiPrivacy(hidden, onClick = { hidden = !hidden }))
+ * ```
+ *
+ * @param hidden 是否遮住。
+ * @param style 遮挡样式：颗粒、毛玻璃或实色块。
+ * @param shape 遮挡区域的形状。
+ * @param onClick 点击时调用，在这里切换 [hidden]。传 `null` 时不响应点击。
+ * @param hiddenContentDescription 遮住时读屏念出的说明，例如「余额已隐藏」。
+ * @param blockTouchesWhenHidden 遮住且没有设置 [onClick] 时，是否阻止点击里面的控件。
+ * @param revealOrigin 颗粒从哪里散开，单位为像素。不指定时从点击处散开。
  */
 public fun Modifier.mochiPrivacy(
     hidden: Boolean,
@@ -115,18 +112,16 @@ public fun Modifier.mochiPrivacy(
 )
 
 /**
- * 带防选词保护的隐私容器：在 [Modifier.mochiPrivacy] 基础上，于隐藏期间通过 [DisableSelection] 阻断外层
- * `SelectionContainer` 的文本选中与拷贝，同时利用 `movableContentOf` 完整保留子组件状态。
+ * 遮住敏感内容的容器，隐藏时文字不能被选中或复制。不涉及文字选择时，直接用 [Modifier.mochiPrivacy] 更简单。
  *
- * @param hidden 是否处于隐私隐藏状态
- * @param modifier 外层修饰符
- * @param style 隐私遮罩视觉样式，默认为 [MochiPrivacyStyle.Particles]
- * @param shape 遮罩裁剪形状，默认为 [MochiPrivacyDefaults.Shape]
- * @param onClick 可选点击回调；非空时轻点直接切换或触发回调
- * @param hiddenContentDescription 隐藏态替代子树暴露给无障碍服务的文本说明
- * @param blockTouchesWhenHidden `hidden = true` 且 `onClick == null` 时是否拦截内部子控件的触摸事件
- * @param contentAlignment 容器内对齐方式
- * @param content 被保护的内容插槽
+ * @param hidden 是否遮住。
+ * @param style 遮挡样式：颗粒、毛玻璃或实色块。
+ * @param shape 遮挡区域的形状。
+ * @param onClick 点击时调用，在这里切换 [hidden]。传 `null` 时不响应点击。
+ * @param hiddenContentDescription 遮住时读屏念出的说明。
+ * @param blockTouchesWhenHidden 遮住且没有设置 [onClick] 时，是否阻止点击里面的控件。
+ * @param contentAlignment 内容在容器里的位置。
+ * @param content 需要保护的内容。
  */
 @Composable
 public fun MochiPrivacyBox(
@@ -164,17 +159,14 @@ public fun MochiPrivacyBox(
 }
 
 /**
- * 在应用退入后台（Android 生命周期 `ON_PAUSE` / `ON_STOP`）或桌面窗口失焦时，自动对修饰区域覆盖隐私遮罩，
- * 回到前台（`ON_RESUME` 或重获窗口焦点）时按所选样式弹簧过渡揭开。
+ * 应用切到后台时遮住这部分内容，回来后恢复。桌面端在窗口失去焦点时遮住。
+ * 遮住整个页面时，直接用 [MochiPrivacyScreen]。
  *
- * Android 上同步按 [recentsPolicy] 管理宿主窗口的最近任务缩略图保护（API 33+ 默认调用
- * `Activity.setRecentsScreenshotEnabled(false)`，API 23–32 默认设置 `FLAG_SECURE`），节点卸载或 [enabled] 关闭时自动恢复。
- *
- * @param enabled 是否启用后台自动打码与最近任务缩略图保护
- * @param style 后台遮罩样式，默认为点云 [MochiPrivacyStyle.Particles]
- * @param recentsPolicy 系统最近任务缩略图保护策略，默认为 [MochiRecentsPolicy.Auto]
- * @param shape 遮罩轮廓形状，页面级默认使用 [RectangleShape]
- * @param onBackgroundPrivacyChange 后台遮盖状态改变时的可选通知回调
+ * @param enabled 是否启用。
+ * @param style 遮挡样式。
+ * @param recentsPolicy 系统最近任务里的缩略图如何保护，只用于 Android。
+ * @param shape 遮挡区域的形状。
+ * @param onBackgroundPrivacyChange 遮住或恢复时调用。
  */
 public fun Modifier.mochiPrivacyOnBackground(
     enabled: Boolean = true,
@@ -191,16 +183,13 @@ public fun Modifier.mochiPrivacyOnBackground(
 )
 
 /**
- * 页面级隐私保护宿主：当应用退入后台或进入最近任务概览时自动对整页打码，并在回前台时平滑揭开。
+ * 应用切到后台或进入最近任务时遮住整个页面，回来后恢复，适合支付、聊天等页面。离开这个页面后不再生效。
  *
- * 仅在挂载且 [enabled] 为 `true` 期间对宿主页面生效，离开该路由后立即恢复宿主原有的最近任务缩略图与截屏配置。
- *
- * @param modifier 外层修饰符
- * @param enabled 是否开启后台自动打码，默认为 `true`
- * @param style 后台遮罩视觉样式，默认为 [MochiPrivacyStyle.Particles]
- * @param recentsPolicy 系统最近任务缩略图保护策略，默认为 [MochiRecentsPolicy.Auto]
- * @param onBackgroundPrivacyChange 后台遮盖状态改变时的可选回调
- * @param content 页面正文插槽
+ * @param enabled 是否启用。
+ * @param style 遮挡样式。
+ * @param recentsPolicy 系统最近任务里的缩略图如何保护。
+ * @param onBackgroundPrivacyChange 遮住或恢复时调用。
+ * @param content 页面内容。
  */
 @Composable
 public fun MochiPrivacyScreen(

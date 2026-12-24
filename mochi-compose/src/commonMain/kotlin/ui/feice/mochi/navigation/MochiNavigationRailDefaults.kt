@@ -18,29 +18,29 @@ import ui.feice.mochi.theme.MochiTheme
 
 /** 常驻侧栏的容器与排布样式。 */
 public enum class MochiNavigationRailStyle {
-    /** 贴紧起始边通高排布，项目自顶部对齐，背景与页面画布一体（玻璃主题下使用栏玻璃材质）。 */
+    /** 紧贴屏幕边缘，占满整个高度。 */
     Docked,
 
-    /** 垂直居中的独立悬浮容器。 */
+    /** 浮在内容旁边，垂直居中。 */
     Floating,
 }
 
 /** 常驻侧栏的选中块形状。 */
 public enum class MochiNavigationRailIndicator {
-    /** 包裹图标与文字的连续曲率圆角方块。 */
+    /** 方块，包住图标和文字。 */
     Tile,
 
-    /** 仅包裹图标的连续圆角小胶囊。 */
+    /** 胶囊，只包住图标。 */
     Pill,
 }
 
 /**
- * 由底部 [MochiTabBarDefaults] 的配色、连续圆角与弹簧规则派生的常驻侧栏组合预设。
+ * 侧边导航栏的一套样式。常用的几种见 [MochiNavigationRailDefaults]。
  *
- * @property style 容器排布（贴边通高 [MochiNavigationRailStyle.Docked] 或垂直居中悬浮 [MochiNavigationRailStyle.Floating]）。
- * @property indicator 选中块形状（仅包裹图标的 [MochiNavigationRailIndicator.Pill] 或同时包裹图标与文字的 [MochiNavigationRailIndicator.Tile]）。
- * @property solidSelected 为 `true` 时使用与底栏一致的 `secondaryContainer` 实心选中块；为 `false` 时隐藏底块并以强调色高亮图标与文字。
- * @property behavior 与底栏共用的文字显示档位、果冻拉伸与触感配置。
+ * @property style 紧贴屏幕边缘还是浮在内容旁边。
+ * @property indicator 选中背景只包住图标，还是同时包住图标和文字。
+ * @property solidSelected 选中项是否有底色。为 `false` 时只改变图标和文字颜色。
+ * @property behavior 尺寸、文字显示方式和动画。
  */
 @Immutable
 public data class MochiNavigationRailPreset(
@@ -52,7 +52,7 @@ public data class MochiNavigationRailPreset(
 
 /** 常驻侧栏的几何尺寸、具名预设、默认外观与配色。 */
 public object MochiNavigationRailDefaults {
-    /** 默认容器样式。 */
+    /** 默认样式，紧贴屏幕边缘。 */
     public val Style: MochiNavigationRailStyle = MochiNavigationRailStyle.Docked
 
     /** 默认选中块形状（与底栏同源的原尺寸胶囊）。 */
@@ -79,7 +79,7 @@ public object MochiNavigationRailDefaults {
         behavior = behavior(showLabels = true, selectedLabelOnly = true),
     )
 
-    /** 预设 2：实心方块——贴边通高、`64dp` 宽 G2 连续圆角方块同时包裹图标与文字、全部显示文字。 */
+    /** 选中背景为方块，同时包住图标和文字，所有项都显示文字。 */
     public val TilePreset: MochiNavigationRailPreset = MochiNavigationRailPreset(
         style = MochiNavigationRailStyle.Docked,
         indicator = MochiNavigationRailIndicator.Tile,
@@ -129,7 +129,7 @@ public object MochiNavigationRailDefaults {
     /** 仅图标时方块选中指示器的高度。 */
     public val TileIconOnlyHeight: Dp = 56.dp
 
-    /** 方块选中指示器的连续曲率圆角半径。 */
+    /** 方块选中背景的圆角半径。 */
     public val TileCornerRadius: Dp = 18.dp
 
     /** 胶囊选中指示器的宽度。 */
@@ -145,9 +145,10 @@ public object MochiNavigationRailDefaults {
     public val Padding: Dp = 8.dp
 
     /**
-     * 与底部 [MochiTabBarDefaults.colors] 同源的常驻侧栏配色：
-     * - [solidSelected] 为 `true` 时直接复用底栏配色（`indicator = secondaryContainer`、`selectedContent = tabSelected ?: onSecondaryContainer`，玻璃模式下同底栏）；
-     * - [solidSelected] 为 `false` 时不画选中底块（`indicator = Color.Transparent`），选中图标与文字使用强调色（`tabSelected ?: primary`）。
+     * 创建侧边导航栏的配色，默认与底部标签栏一致。
+     *
+     * @param solidSelected 选中项是否有底色。
+     * @param style 紧贴边缘还是浮在内容旁边。
      */
     @Composable
     public fun colors(

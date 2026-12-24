@@ -28,7 +28,13 @@ public object MochiSmoothGradient {
         return x * x * (3f - 2f * x)
     }
 
-    /** 从 [from] 到 [to] 的色标（位置 0..1）；对全透明端点自动对齐对端 RGB，防止向透明黑插值发灰 */
+    /**
+     * 生成从一种颜色平滑过渡到另一种颜色的色标，传给 `Brush` 使用。其中一种颜色完全透明时，过渡中间不会发灰。
+     *
+     * @param from 起始颜色。
+     * @param to 结束颜色。
+     * @param count 色标数量，越多越平滑。
+     */
     public fun stops(from: Color, to: Color, count: Int = Stops): Array<Pair<Float, Color>> {
         val ef = if (from.alpha == 0f && to.alpha > 0f) to.copy(alpha = 0f) else from
         val et = if (to.alpha == 0f && from.alpha > 0f) from.copy(alpha = 0f) else to
@@ -38,11 +44,25 @@ public object MochiSmoothGradient {
         }
     }
 
-    /** 竖直方向：[startY] 处是 [from]，[endY] 处是 [to] */
+    /**
+     * 创建竖向平滑渐变。
+     *
+     * @param from 起始颜色。
+     * @param to 结束颜色。
+     * @param startY 起始位置，单位为像素。
+     * @param endY 结束位置，单位为像素。
+     */
     public fun vertical(from: Color, to: Color, startY: Float, endY: Float): Brush =
         smoothLinearGradient(from, to, Offset(0f, startY), Offset(0f, endY))
 
-    /** 水平方向：[startX] 处是 [from]，[endX] 处是 [to] */
+    /**
+     * 创建横向平滑渐变。
+     *
+     * @param from 起始颜色。
+     * @param to 结束颜色。
+     * @param startX 起始位置，单位为像素。
+     * @param endX 结束位置，单位为像素。
+     */
     public fun horizontal(from: Color, to: Color, startX: Float, endX: Float): Brush =
         smoothLinearGradient(from, to, Offset(startX, 0f), Offset(endX, 0f))
 }

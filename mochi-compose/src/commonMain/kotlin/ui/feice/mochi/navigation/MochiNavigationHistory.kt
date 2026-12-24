@@ -97,7 +97,12 @@ public class MochiNavigationHistory internal constructor(initialRoute: String, p
     }
 }
 
-/** 保存当前路由及双向历史，最多保留 [capacity] 次访问（含当前页）。 */
+/**
+ * 创建并记住可以前进和后退的浏览记录，传给 [MochiHistoryNavHost]。
+ *
+ * @param initialRoute 第一个页面。
+ * @param capacity 最多保留多少条记录，包含当前页面。
+ */
 @Composable
 public fun rememberMochiNavigationHistory(initialRoute: String, capacity: Int = 32): MochiNavigationHistory =
     rememberSaveable(initialRoute, capacity, saver = MochiNavigationHistory.saver(capacity)) {
@@ -105,8 +110,12 @@ public fun rememberMochiNavigationHistory(initialRoute: String, capacity: Int = 
     }
 
 /**
- * 用标签页的景深转场在同一内容区浏览 [history]，按路由保留 rememberSaveable 状态。
- * [handleBack] 开启时接管可后退时的系统返回。临时面板应在宿主外独立管理。
+ * 像浏览器一样可以前进和后退的页面区域，适合平板右侧的内容区或文档浏览。
+ * 普通应用的逐级打开和返回用 [MochiNavHost]。
+ *
+ * @param history 浏览记录，用它打开、后退和前进。
+ * @param handleBack 系统返回时是否先后退到上一条记录。
+ * @param content 根据路由显示页面。
  */
 @Composable
 public fun MochiHistoryNavHost(

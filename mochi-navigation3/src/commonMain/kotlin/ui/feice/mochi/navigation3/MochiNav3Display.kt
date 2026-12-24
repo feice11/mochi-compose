@@ -21,8 +21,8 @@ import ui.feice.mochi.navigation.MochiPageTransition
 import ui.feice.mochi.navigation.MochiScreenCorners
 
 /**
- * 用 Mochi 的转场显示 Navigation 3 的返回栈，替换 `NavDisplay`。
- * `NavKey`、`NavBackStack`、`entryProvider` 和 `NavEntryDecorator`（包括每页的 ViewModel）都照原样传进来。
+ * 用 Mochi 的动画显示 Navigation 3 的页面，直接替换 `NavDisplay` 即可，已有的页面和 `entryProvider` 不需要修改。
+ * 没有使用 Navigation 3 时，用 `MochiNavHost` 或 `MochiNavDisplay`。
  *
  * ```kotlin
  * MochiNav3Display(
@@ -35,13 +35,17 @@ import ui.feice.mochi.navigation.MochiScreenCorners
  * )
  * ```
  *
- * 可以互相嵌套：返回先退内层，内层只剩一页才轮到外层，两层都有预测性返回。
- * 单页的转场和展开来源写在 `metadata` 里，见 [MochiNav3Metadata]。不支持 `Scene`，一次只显示栈顶那一页。
+ * 单个页面的动画写在 `metadata` 里，见 [MochiNav3Metadata]。可以嵌套使用，返回时先处理里面的页面。
+ * 不支持 `Scene`，一次只显示一个页面。
  *
- * @param backStack 自底向顶的页面，至少一项
- * @param onBack 请求返回一页，在这里移除 [backStack] 的最后一项。不移除就相当于拦下返回，页面会弹回原位
- * @param entryDecorators 与 `NavDisplay` 含义相同。传入自己的列表时，要保留页内状态需自行加上
- *   `rememberSaveableStateHolderNavEntryDecorator()`
+ * @param backStack 从最早到最新的页面，至少一项。
+ * @param onBack 需要返回时调用，在这里移除最后一项。不移除时页面会弹回原位。
+ * @param entryDecorators 与 `NavDisplay` 的含义相同。传入自己的列表时，需要加上 `rememberSaveableStateHolderNavEntryDecorator()` 才能保留页面状态。
+ * @param defaultTransition 默认的页面动画。
+ * @param spec 打开和返回的动画参数。
+ * @param corners 屏幕的圆角。传 `null` 时自动获取。
+ * @param windowGlass 菜单和面板的玻璃是否取用整页画面。页面里有 `WebView` 等原生视图时传 `false`，否则部分设备会崩溃。
+ * @param entryProvider 根据页面返回要显示的内容。
  */
 @Composable
 public fun <T : Any> MochiNav3Display(

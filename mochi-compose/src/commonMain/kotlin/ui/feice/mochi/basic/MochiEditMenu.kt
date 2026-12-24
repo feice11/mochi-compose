@@ -87,18 +87,19 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 
 /**
- * 仿 iOS 26/27 `UIEditMenuInteraction` 的横向胶囊编辑菜单。
+ * 横向排列的编辑操作，例如剪切、拷贝、翻译，显示在选中内容的旁边。操作较多时可以左右翻页。
+ * 竖向的操作列表用 [MochiContextMenu]。
  *
- * - 锚定在窗口矩形 [anchorBoundsInWindow] 上，优先摆在锚点上方（间距 [MochiEditMenuDefaults.AnchorGap]），
- *   上方安全区不足时自动翻转至下方，水平居中于锚点并夹紧在状态栏、导航栏与软键盘安全区内；选区把手拖动时以 `0.12s` 临界阻尼弹簧平滑追随；
- * - 进场由朝向锚点尖端的正圆水滴种子（`min(30dp, rowHeight * 0.68)`）按真实像素宽高生长为修长胶囊，每一帧端头半径恒为
- *   `min(width, height) * 0.5`，杜绝矩阵非均匀压缩造成的椭圆端头与描边畸变；外层胶囊边缘、镜面高光与浮动投影全程保持锐利，
- *   仅前景内容穿过内部光学透镜（边缘内向折射、`4.5dp -> 0dp` 融合模糊与 `1.16x -> 1.0x` 焦距聚拢）；退场沿 `0.26s, ζ=0.92`
- *   单调收拢回锚点水滴，中途打断保持位置与速度连续；
- * - 操作项超出可用宽度时自动拆分为多页，翻页时外层胶囊宽度按弹簧平滑伸缩并伴随内部透镜折射脉冲与逐项微错峰滑移；
- * - 按住滑选时，前快后慢（`0.15s / 0.25s`）的顶光镜面高亮胶囊随手指拉伸滑移、相邻细分隔线自动融隐，手指滑出胶囊外侧时整粒胶囊呈
- *   `26.dp` 橡皮筋弹性拉拽并在松手后回弹归位；
- * - 表面材质自动跟随主题 [MochiTheme.materials]（`menuGlass`）：液态玻璃与纯色模式均支持 [arrow] 一体化平滑圆角肩部指向尖角。
+ * 需要自己提供位置，并控制显示和隐藏。只想让内容长按后弹出时，用 [Modifier.mochiEditMenu] 或 [MochiEditMenuBox]。
+ * 菜单优先显示在内容上方，空间不够时显示在下方。
+ *
+ * @param visible 是否显示。
+ * @param onDismissRequest 需要关闭时调用，由调用方把 [visible] 改为 `false`。
+ * @param anchorBoundsInWindow 选中内容在窗口里的位置，菜单会靠近它。
+ * @param items 操作列表。
+ * @param arrow 是否显示指向内容的小箭头。
+ * @param dismissOnOutsideTap 点击菜单外是否关闭。
+ * @param dismissOnBack 按返回键是否关闭。
  */
 @Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
@@ -174,12 +175,14 @@ public fun MochiEditMenu(
 
 private class RetainedItemsHolder(var items: ImmutableList<MochiEditMenuItem>)
 
-/**
- * 为任意元素挂载长按横向编辑菜单（如对话消息气泡、注释块）：
- * - 按住越过防滚动延迟后轻微内缩并叠加柔和压暗高亮；若手指滑动交由列表滚动则立即收回；
- * - 按满长按阈值触发轻触感（[MochiHaptics.longPress]）并在该元素的窗口边界弹出 [MochiEditMenu]，元素柔和回弹。
- */
 // MochiEditMenu 仅通过 DisposableEffect 注册窗口浮层槽位，不在原位发射布局节点
+
+/**
+ * 长按当前内容时弹出横向的编辑操作。操作列表较长或需要预览时用 [MochiContextMenu]。
+ *
+ * @param items 操作列表。
+ * @param arrow 是否显示指向内容的小箭头。
+ */
 @Suppress("ktlint:compose:content-emitter-returning-values-check")
 @Composable
 public fun Modifier.mochiEditMenu(
@@ -328,7 +331,13 @@ private suspend fun AwaitPointerEventScope.awaitHoldCancelled(
     }
 } == true
 
-/** 包裹任意锚点内容并在长按时弹出 [MochiEditMenu] 的便捷容器，行为同 [Modifier.mochiEditMenu] */
+/**
+ * 包住一块内容，长按时弹出横向的编辑操作。效果与 [Modifier.mochiEditMenu] 相同，适合需要额外容器的情况。
+ *
+ * @param items 操作列表。
+ * @param arrow 是否显示指向内容的小箭头。
+ * @param content 可以长按的内容。
+ */
 @Composable
 public fun MochiEditMenuBox(
     items: ImmutableList<MochiEditMenuItem>,

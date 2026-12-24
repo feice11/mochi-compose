@@ -47,7 +47,15 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.rememberMochiHaptics
 
-/** 分档滑条的配色 */
+/**
+ * [MochiStepSlider] 的颜色。
+ *
+ * @property container 背景的颜色。
+ * @property fill 已选部分的颜色。
+ * @property thumb 圆钮的颜色。
+ * @property tick 未选部分里圆点的颜色。
+ * @property tickOnFill 已选部分里圆点的颜色。
+ */
 @Immutable
 public data class MochiStepSliderColors(
     /** 外面的白色胶囊 */
@@ -64,16 +72,16 @@ public data class MochiStepSliderColors(
 
 /** 离散档位滑块各层胶囊的尺寸和配色。 */
 public object MochiStepSliderDefaults {
-    /** 整条高度 */
+    /** 控件的默认高度。 */
     public val Height: Dp = 56.dp
 
-    /** 外胶囊到里面那段的留白（四周一样，同心） */
+    /** 背景边缘到里面填充部分的距离。 */
     public val Padding: Dp = 8.dp
 
     /** 拇指外面那圈 [MochiStepSliderColors.fill] 的宽度 */
     public val ThumbRing: Dp = 4.dp
 
-    /** 设置底槽、填充段和拇指配色。填充段两侧的刻度可单独配色。 */
+    /** 创建分档滑块的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         container: Color = MochiDefaults.groupedContainer(),
@@ -87,17 +95,12 @@ public object MochiStepSliderDefaults {
 }
 
 /**
- * 分档滑条：几个离散档位之间选一个（推理强度、画面档位这类）。
+ * 在几个有高低顺序的档位里选一个，例如画质或字号。每一档显示一个圆点，拖到新档位会立即切换。
+ * 档位需要用文字区分时用 [MochiSegmentedControl]，连续的值用 [MochiSlider]。
  *
- * 一条加粗的胶囊：主色从左边铺到拇指，白色圆拇指嵌在主色那段的右端（外面一圈主色），每一档一个小圆点，
- * 铺过的点在主色上是淡白色，没到的是灰色；外胶囊、主色段、拇指三者同心。
- *
- * - 点哪里就去最近的那一档；按住拖动时拇指跟手，经过每一档轻震一下并立即换档（不等松手），松手弹簧吸附到最近的档（带一点回弹）；
- * - 外面改 [value] 时同样用弹簧滑过去；
- * - 按下时拇指轻轻放大。
- *
- * @param value 当前档位，0 until [count]
- * @param count 档位数（≥ 2）
+ * @param value 当前档位，从 0 开始，小于 [count]。
+ * @param onValueChange 换到新档位时调用。
+ * @param count 档位数量，至少为 2。
  */
 @Composable
 public fun MochiStepSlider(

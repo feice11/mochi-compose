@@ -24,17 +24,13 @@ import ui.feice.mochi.utils.supportsShaders
 import ui.feice.mochi.utils.usesDirectGl
 
 /**
- * 给任意形状投一层柔和的双层阴影（和菜单、融球同一套参数 [MochiMetaballShadow]）：
- * 往里收、大半径的淡环境影 + 很软很淡的接触影，边缘是高斯模糊、没有断层，不用 Material 的光源阴影。
- * 环境影的内收（[MochiMetaballShadow.ambientInset]）在这个任意形状版本里按外接矩形等比缩小形状来做。
+ * 为任意形状画出柔和的阴影。先画阴影，再画形状本身。
  *
- * 阴影垫在形状下面（形状本身几乎不画），先画阴影，再画形状本体：本体的抗锯齿边缘直接盖在柔和的阴影上，
- * 不会出现一圈发硬的灰线（挖洞裁切没有抗锯齿，边上会留一圈硬线）。
+ * 形状逐帧变化时会持续占用显存，圆角矩形和胶囊应使用接收 `rect` 的重载。Android 9 以下会按形状的外框近似显示。
  *
- * API 28 以下硬件加速画不了任意形状的模糊阴影：退化成按 [path] 外接矩形的胶囊，几圈往外扩、越来越淡地叠出来。
- *
- * 形状每帧在变（动画、拖动）时不要用这个版本：系统按路径内容给每个形状生成一张模糊遮罩纹理，而且不会回收，
- * 形状一直变就一直涨显存。胶囊、圆角矩形用 [drawMochiShadow] 的矩形版本。
+ * @param path 形状。
+ * @param shadow 阴影的距离、模糊程度和浓淡。
+ * @param color 阴影颜色。
  */
 public fun DrawScope.drawMochiShadow(path: Path, shadow: MochiMetaballShadow, color: Color) {
     if (color.alpha <= 0.001f || (shadow.ambientAlpha <= 0.001f && shadow.keyAlpha <= 0.001f)) return
@@ -75,9 +71,12 @@ internal expect fun DrawScope.drawSoftShadow(path: Path, shadow: MochiMetaballSh
 internal expect fun DrawScope.drawSoftRoundShadow(rect: Rect, r: Float, s: Float, dy: Float, color: Color)
 
 /**
- * 胶囊 / 圆角矩形（[rect]、圆角 [cornerRadius]）的柔和双层阴影，参数同上。按圆角矩形画：系统对圆角矩形的模糊有解析画法，
- * 只按（模糊半径、圆角）缓存一张很小的纹理，形状每帧变也不会每帧生成新的遮罩。
- * 模糊过的阴影上看不出连续曲率和圆弧圆角的差别，所以连续曲率的胶囊也用它
+ * 为圆角矩形或胶囊画出柔和的阴影，适合位置和大小会变化的元素。
+ *
+ * @param rect 形状的位置和大小。
+ * @param cornerRadius 圆角半径，单位为像素。
+ * @param shadow 阴影的距离、模糊程度和浓淡。
+ * @param color 阴影颜色。
  */
 public fun DrawScope.drawMochiShadow(rect: Rect, cornerRadius: Float, shadow: MochiMetaballShadow, color: Color) {
     drawMochiShadowImpl(rect, cornerRadius, shadow, color, opaqueInterior = false)

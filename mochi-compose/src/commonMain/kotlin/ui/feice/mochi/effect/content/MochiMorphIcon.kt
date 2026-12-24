@@ -43,7 +43,7 @@ import ui.feice.mochi.theme.LocalContentColor
 
 /** 图标原位变形的默认参数 */
 public object MochiMorphIconDefaults {
-    /** 变形的弹簧（近似 SF Symbols Magic Replace 节奏）：440ms、微回弹 0.10，给笔画配对迁移留足可辨识过程 */
+    /** 图标变形的默认动画。 */
     public val Spring: AnimationSpec<Float> = mochiSpring(440, bounce = 0.10, visibilityThreshold = 0.001f)
 
     /** 变形到一半时的峰值连续模糊（柔化中间几何过渡形态） */
@@ -51,14 +51,14 @@ public object MochiMorphIconDefaults {
 }
 
 /**
- * 图标换成另一个时原位变形（SF Symbols 的 magic replace）：两个图标的每一笔（每条轮廓）按位置配对，
- * 沿着轮廓均匀取点，一一对应着从旧的形状挪到新的形状，粗细也跟着变；对不上的笔画从自己的中心长出来 / 缩没。
- * 变到一半轻轻糊一下，掩盖中间形状不规整的那一刻。途中又换图标，从当前的形状接着变，不跳。
+ * 更换图标时，线条从旧图标平滑变形成新图标，适合播放与暂停、菜单与关闭这类含义相关的切换。
+ * 两个图标差别很大时，中间形状会显得杂乱，改用 [MochiBlurCrossfade]。
  *
- * 填充和描边的笔画各自配对（填充的变成填充、描边的变成描边）；整个图标用 [tint] 一种颜色画（和 tint 过的图标一样）。
- * 两个图标差别很大、不想看到中间形状时，用 [MochiBlurCrossfade] 做模糊替换。
- *
- * @param size 图标的边长，视口按 [ImageVector] 自己的 viewport 缩放进来
+ * @param icon 当前图标，改变时播放变形。
+ * @param tint 图标颜色，整个图标只使用一种颜色。
+ * @param size 图标边长。
+ * @param spec 变形使用的动画。
+ * @param blur 变形途中的最大模糊半径。`0.dp` 表示不模糊。
  */
 @Composable
 public fun MochiMorphIcon(
@@ -495,7 +495,7 @@ private fun dist(x0: Float, y0: Float, x1: Float, y1: Float): Float {
 
 /** 图标「描绘」动画的默认参数 */
 public object MochiDrawIconDefaults {
-    /** 画出来 / 擦掉的弹簧（不过冲：笔画不该画过头） */
+    /** 绘制图标线条的默认动画。 */
     public val Spring: AnimationSpec<Float> = MochiMotions.responseSpring(0.7f, 1f)
 
     /** 后一笔比前一笔晚多少开始（占整段进度的比例） */
@@ -503,10 +503,15 @@ public object MochiDrawIconDefaults {
 }
 
 /**
- * 图标「描绘」（SF Symbols 7 的 Draw On / Draw Off）：[drawn] 变成 true 时，描边的笔画沿着自己的方向一笔笔画出来，
- * 一笔比一笔晚一点开始；变成 false 时原路擦掉。填充的部分跟着淡入淡出。途中切换从当前进度接着走。
+ * 像手写一样把图标的线条依次画出来，适合完成时的对勾等需要强调的时刻。填充部分会淡入。
  *
- * @param initiallyDrawn 第一次出现时是不是已经画好（false = 一出现就从空白画出来）
+ * @param icon 要绘制的图标。
+ * @param drawn 是否画出来。改为 `false` 时按相反方向擦除。
+ * @param tint 图标颜色。
+ * @param size 图标边长。
+ * @param initiallyDrawn 第一次显示时是否已经画好。传 `false` 时，一出现就播放绘制动画。
+ * @param spec 绘制使用的动画。
+ * @param stagger 各笔画依次开始的间隔程度。`0f` 表示同时开始。
  */
 @Composable
 public fun MochiDrawIcon(

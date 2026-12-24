@@ -23,7 +23,17 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
 
-/** 图表配色 */
+/**
+ * 图表的颜色。
+ *
+ * @property grid 刻度线的颜色。
+ * @property axisLabel 坐标文字的颜色。
+ * @property rule 选中数据时竖线的颜色。
+ * @property annotationContainer 数值气泡的底色。
+ * @property annotationLabel 气泡里标签的颜色。
+ * @property annotationValue 气泡里数值的颜色。
+ * @property palette 数据依次使用的颜色。
+ */
 @Immutable
 public data class MochiChartColors(
     /** 水平网格线 */
@@ -61,7 +71,7 @@ public data class MochiChartBehavior(
     val hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 )
 
-/** 图表的默认值。几何数值照 Swift Charts（iOS 17 / 26）默认外观估的，属于近似值。 */
+/** 图表的默认尺寸、颜色和数值格式。 */
 public object MochiChartDefaults {
     /** modifier 没给固定高度时的高度 */
     public val Height: Dp = 200.dp
@@ -72,7 +82,7 @@ public object MochiChartDefaults {
     /** 折线线宽（Swift Charts LineMark 默认 2pt） */
     public val LineWidth: Dp = 2.dp
 
-    /** 折线点标记半径 */
+    /** 折线图圆点的默认半径。 */
     public val PointRadius: Dp = 3.dp
 
     /** 环形图内半径占外半径的比例（Apple 示例里的 0.618）；0 = 饼图 */
@@ -102,10 +112,7 @@ public object MochiChartDefaults {
         return format.format(value.toDouble())
     }
 
-    /**
-     * 默认调色板：主题的 primary、tertiary、secondary，再各配一档往卡片底色退一半的浅色。
-     * 只用主题色，换种子色、换外观时整套跟着变。
-     */
+    /** 图表的默认颜色列表，取自当前主题，换主题时会一起变化。 */
     @Composable
     public fun palette(): ImmutableList<Color> {
         val cs = MochiTheme.colorScheme
@@ -122,14 +129,14 @@ public object MochiChartDefaults {
         }
     }
 
-    /** 坐标轴标签字阶：主题最小一级（11sp，对应 iOS caption2），常规字重 */
+    /** 坐标文字的默认样式。 */
     @Composable
     public fun axisLabelStyle(): TextStyle {
         val base = MochiTheme.textStyles.labelSmall
         return remember(base) { base.copy(fontWeight = FontWeight.Normal, letterSpacing = 0.sp) }
     }
 
-    /** 指定图表网格、坐标标签和选中标记的配色。 */
+    /** 创建图表的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         // 网格线和列表分隔线同色（iOS 的 separator）
@@ -149,7 +156,7 @@ public object MochiChartDefaults {
         MochiChartColors(grid, axisLabel, rule, annotationContainer, annotationLabel, annotationValue, palette)
     }
 
-    /** 控制图表选中状态、标注位置及动画。 */
+    /** 创建图表的交互和动画设置。每一项的含义见 [MochiChartBehavior]。 */
     public fun behavior(
         selectable: Boolean = true,
         keepSelection: Boolean = false,

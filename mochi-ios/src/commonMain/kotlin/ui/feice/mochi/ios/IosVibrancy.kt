@@ -19,19 +19,18 @@ import ui.feice.mochi.theme.LocalContentColor
 /** 活力的级别：[Primary] 最醒目（纯色），往后越来越淡、越来越多地透出背后的颜色 */
 public enum class IosVibrancyLevel { Primary, Secondary, Tertiary, Quaternary }
 
-/**
- * iOS 的活力（vibrancy）数值：24A435（iOS 27）CoreMaterial 里 platformStroke（文字、图标、线）和 platformFill（填充）
- * 两组 visualstyleset 的原值。除 primary 外每一级都是一个 vibrantColorMatrix（4×5，第 5 列是 0..1 的偏移），
- * 套在背后的材质上；primary 是纯色（深色白、浅色黑，不透明度 0.96），不读背后。
- *
- * 用法见 [IosVibrant]。iOS 把它压在材质（模糊过的背景）上，这里用 [IosVibrant] 的 blur 模糊背后来接近；观感接近，不保证逐像素一致
- */
+/** [IosVibrant] 使用的颜色数值。也可以把 `fill` 传给 `MochiKeypadVibrancy`，让键盘按键透出背景颜色。 */
 @Immutable
 public object IosVibrancy {
     private val PrimaryDark = Color.White.copy(alpha = 0.96f)
     private val PrimaryLight = Color.Black.copy(alpha = 0.96f)
 
-    /** 文字、图标用的那一组（platformStroke）；[IosVibrancyLevel.Primary] 返回 null（纯色，见 [primary]） */
+    /**
+     * 返回文字和图标使用的颜色矩阵。[IosVibrancyLevel.Primary] 返回 `null`，直接使用 [primary] 的颜色。
+     *
+     * @param level 文字的重要程度。
+     * @param isDark 背后是否为深色。
+     */
     public fun label(level: IosVibrancyLevel, isDark: Boolean): List<Float>? = when (level) {
         IosVibrancyLevel.Primary -> null
         IosVibrancyLevel.Secondary -> if (isDark) StrokeDarkSecondary else StrokeLightSecondary
@@ -106,9 +105,16 @@ public object IosVibrancy {
 }
 
 /**
- * iOS 活力文字 / 图标：[content] 里的文字、图标按 [level] 混进背后（[backdrop]，先模糊 [blur]）。
- * [Primary][IosVibrancyLevel.Primary] 不读背后，内容色给成 [IosVibrancy.primary]；其余级别内容只当遮罩，颜色来自背后过了矩阵。
- * [fill] 为 true 时用填充那一组（按钮底、胶囊底）。[isDark] 是材质的深浅（压在照片上的白字算深色）
+ * 让文字和图标透出背后内容的颜色，例如放在模糊照片上的次要文字。
+ * [IosVibrancyLevel.Primary] 保持清晰的黑色或白色，不受背后内容影响。
+ *
+ * @param backdrop 背后的内容。
+ * @param level 文字的重要程度，级别越低越淡。
+ * @param isDark 背后是否为深色。照片上使用白字时传 `true`。
+ * @param blur 背后内容的模糊半径。
+ * @param fill 是否用于按钮等控件的底色。文字和图标传 `false`。
+ * @param contentAlignment 内容在容器里的位置。
+ * @param content 文字或图标。
  */
 @Composable
 public fun IosVibrant(

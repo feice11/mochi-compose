@@ -99,35 +99,47 @@ import ui.feice.mochi.utils.smoothstep
 
 /** 对话框按钮的角色（决定配色） */
 public enum class MochiDialogActionRole {
-    /** 普通：灰色胶囊 */
+    /** 普通操作。 */
     Default,
 
-    /** 首选：主色实心胶囊（iOS 26 的蓝色按钮） */
+    /** 推荐的操作，使用主题色突出显示。 */
     Primary,
 
-    /** 取消：灰色胶囊，按返回键等同于点它 */
+    /** 取消，按返回键时也会执行它。 */
     Cancel,
 
-    /** 危险操作：灰色胶囊 + 红字 */
+    /** 删除等危险操作，使用警示色。 */
     Destructive,
 }
 
-/**
- * 对话框的一个按钮。点了先执行 [onClick]，再关闭对话框（调 onDismissRequest）。
- *
- * @param holdToConfirm 要按住才生效（[MochiHoldButton]）：按住时一层颜色从左往右填满，填满才执行、关闭；
- *   用在「看完再关」的提示或危险操作上
- */
+/** 对话框里的一个按钮。点击后先执行 [onClick]，再关闭对话框。 */
 @Immutable
 public class MochiDialogAction(
+    /** 按钮文字，用动词写清楚结果，例如「删除」。 */
     public val label: String,
+    /** 按钮的作用。取消会排在最后，危险操作使用警示色。 */
     public val role: MochiDialogActionRole = MochiDialogActionRole.Default,
+    /** 是否可以点击。 */
     public val enabled: Boolean = true,
+    /** 是否需要按住一段时间才执行，用于后果严重的操作。 */
     public val holdToConfirm: Boolean = false,
+    /** 选中后执行的操作，不需要自己关闭对话框。 */
     public val onClick: () -> Unit = {},
 )
 
-/** 对话框配色 */
+/**
+ * [MochiDialog] 的颜色。
+ *
+ * @property container 对话框底色。
+ * @property title 标题颜色。
+ * @property message 说明文字颜色。
+ * @property scrim 背后遮罩的颜色。
+ * @property button 普通按钮的底色。
+ * @property buttonContent 普通按钮的文字颜色。
+ * @property primary 主按钮的底色。
+ * @property onPrimary 主按钮的文字颜色。
+ * @property destructive 危险操作的文字颜色。
+ */
 @Immutable
 public data class MochiDialogColors(
     val container: Color,
@@ -144,16 +156,16 @@ public data class MochiDialogColors(
 
 /** 对话框的布局尺寸与配色。 */
 public object MochiDialogDefaults {
-    /** 对话框最大宽度 */
+    /** 对话框的默认最大宽度。 */
     public val MaxWidth: Dp = 320.dp
 
     /** 按钮离对话框边的距离；圆角 = 按钮半高 + 它（同心） */
     public val ButtonInset: Dp = 14.dp
 
-    /** 按钮高度 */
+    /** 对话框按钮的高度。 */
     public val ButtonHeight: Dp = 48.dp
 
-    /** 设置面板、文字和按钮的颜色，默认随主题明暗变化。 */
+    /** 创建对话框的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else surfaceContainerLowest },
@@ -171,20 +183,33 @@ public object MochiDialogDefaults {
 }
 
 /**
- * iOS 26 风格的警告框。主题配置了警告框玻璃且有可用背景时绘制玻璃，否则使用实色。
- * - 出现时从稍大一点缩放到位、淡入，后面的页面压暗；消失时淡出、略微缩小
- * - 圆角卡片，标题和说明靠左；按钮是胶囊：两个时并排，其余竖排；按钮离卡片边 [MochiDialogDefaults.ButtonInset]，
- *   卡片圆角 = 按钮半高 + 它，按钮和卡片同心
- * - 底部按钮滑选：按住任一按钮后手指在按钮间滑动，滑到哪个亮哪个（每换一个轻震），松手就是选它；滑出按钮区松手不选。
- *   按钮只有按下的轻微放大和指尖高光，卡片和按钮都不跟手形变
- * - 预见式返回：返回手势拖动时卡片跟着缩小、朝手势那侧偏一点，后面的压暗变浅；松手关闭，取消则弹回
+ * 打断当前操作，让用户确认一件事或看到重要提示。不需要用户回应的提示用 [MochiToastHost]，要填写较多内容时用 [MochiSheet]。
  *
- * 默认点外面不关闭（iOS 的警告框也是这样），返回键 / 返回手势关闭；[dismissOnBack] 为 false 时返回手势只让卡片
- * 跟着缩一下、松手弹回，不关闭（配合按住才关闭的按钮，确保提示被看到）。
- * 点任何一个按钮：先执行它的 onClick，再调 [onDismissRequest]。
+ * 两个按钮并排显示，其余数量竖着排列。默认点击对话框外不会关闭，避免误触。
+ * 点击任何按钮都会先执行它的 `onClick`，再调用 [onDismissRequest]。
  *
- * [icon] 默认放在标题上面，低窗口下可与标题并排。每次弹出，图标位里的 `MochiLucideIcon` 会逐笔描出、实心部分最后淡入
- * （通过 [LocalMochiIconDraw]），所有带图标的对话框出场一致，调用方不用自己写动画。警告类提示用 "triangle-exclamation-point" 之类的描边图标。
+ * ```kotlin
+ * MochiDialog(
+ *     visible = confirmDelete,
+ *     onDismissRequest = { confirmDelete = false },
+ *     title = "删除这条录音？",
+ *     message = "删除后无法恢复。",
+ *     actions = persistentListOf(
+ *         MochiDialogAction("取消", MochiDialogActionRole.Cancel),
+ *         MochiDialogAction("删除", MochiDialogActionRole.Destructive) { delete() },
+ *     ),
+ * )
+ * ```
+ *
+ * @param visible 是否显示。
+ * @param onDismissRequest 需要关闭时调用，由调用方把 [visible] 改为 `false`。
+ * @param title 标题，直接说清要确认什么。
+ * @param actions 按钮列表。
+ * @param message 标题下方的说明。
+ * @param icon 标题上方的图标。使用 `MochiLucideIcon` 时，出现时会有描边动画。
+ * @param dismissOnOutsideTap 点击对话框外是否关闭。
+ * @param dismissOnBack 按返回键是否关闭。
+ * @param content 说明和按钮之间的自定义内容。内容较长时用 [MochiDialogScrollContent] 包住。
  */
 @Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable

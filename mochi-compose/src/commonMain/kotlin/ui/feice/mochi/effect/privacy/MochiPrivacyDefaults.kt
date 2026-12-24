@@ -19,23 +19,13 @@ import ui.feice.mochi.theme.MochiTheme
  * 所有样式在隐藏态落定后均不向屏幕绘制原内容像素，无法通过截图、拉高对比度、反卷积或无障碍树还原被遮内容。
  */
 public enum class MochiPrivacyStyle {
-    /**
-     * Telegram 剧透风格点云（默认）：稀疏微粒各自独立执行缓慢随机游走与淡入淡出生命周期循环；
-     * 文字与行内控件上采用与内容同色系的单色颗粒，图片与高覆盖率媒体上铺设极度模糊的平滑底色并叠加微光颗粒；
-     * 切换显隐时颗粒从点按处向外推散消失或反向聚拢。
-     */
+    /** 不断飘动的细小颗粒，显示时从点击处散开。图片会同时变得非常模糊。 */
     Particles,
 
-    /**
-     * 高品质平滑毛玻璃模糊：仅基于抹除字形细节的低清离屏采样经多遍高斯预平滑、双三次连续插值、鲜艳度提亮与防色带微抖动合成细腻毛玻璃；
-     * 切换显隐时模糊半径随弹簧平滑收回或恢复。
-     */
+    /** 模糊的毛玻璃，能看出大致颜色，看不出内容。 */
     Frosted,
 
-    /**
-     * 实色圆角涂抹块：使用与主题表面调和的连续圆角实色块遮盖，不取样原内容颜色；
-     * 切换显隐时涂抹块像擦除一样从一侧抹开或反向遮回。
-     */
+    /** 实色块，不显示原内容的任何颜色。 */
     Redacted,
 }
 
@@ -43,27 +33,16 @@ public enum class MochiPrivacyStyle {
  * 应用退入后台或进入系统最近任务概览时的窗口级缩略图保护策略。
  */
 public enum class MochiRecentsPolicy {
-    /**
-     * 按系统能力自动选择（默认）：
-     * - Android 13（API 33）及以上调用 `Activity.setRecentsScreenshotEnabled(false)` 关闭最近任务现场缩略图，前台仍允许正常截屏；
-     * - Android 6.0 至 12L（API 23–32）在生效期间为宿主窗口添加 `FLAG_SECURE`，防止系统在生命周期重绘完成前抓取明文缩略图。
-     */
+    /** 自动选择。Android 13 及以上只隐藏最近任务里的缩略图，仍然可以截屏；更早的版本会同时禁止截屏。 */
     Auto,
 
-    /**
-     * 仅调用系统最近任务缩略图开关：Android 13+ 禁用最近任务缩略图；
-     * Android 12L 及以下不添加 `FLAG_SECURE`，保留前台截屏能力，后台仅依赖 `ON_PAUSE` 同步打码重绘。
-     */
+    /** 只隐藏最近任务里的缩略图，不禁止截屏。Android 13 以下只能依靠切到后台时的遮挡。 */
     RecentsOnly,
 
-    /**
-     * 所有 Android 版本均在生效期间为宿主窗口启用 `FLAG_SECURE`，同时拦截最近任务缩略图、前台截屏与录屏。
-     */
+    /** 隐藏最近任务里的缩略图，同时禁止截屏和录屏。 */
     SecureWindow,
 
-    /**
-     * 不修改宿主 `Activity` 或 `Window` 标志，仅在生命周期暂停或桌面窗口失焦时执行界面级遮盖。
-     */
+    /** 不改变系统设置，只在切到后台时遮住界面。 */
     None,
 }
 
@@ -74,7 +53,7 @@ public object MochiPrivacyDefaults {
     /** 默认遮罩圆角半径。 */
     public val CornerRadius: Dp = 8.dp
 
-    /** 默认遮罩形状（G2 连续曲率圆角矩形）。 */
+    /** 遮挡区域的默认形状。 */
     public val Shape: Shape = MochiRoundedRectangle(CornerRadius)
 
     /**
@@ -101,9 +80,7 @@ public object MochiPrivacyDefaults {
     /** [MochiPrivacyStyle.Redacted] 单侧擦除与遮回过渡边缘的羽化宽度。 */
     public val RedactedWipeFeather: Dp = 14.dp
 
-    /**
-     * [MochiPrivacyStyle.Redacted] 实色涂抹块的默认填充色，随主题深浅色模式自适应。
-     */
+    /** 实色遮挡块的默认颜色，会根据深浅色调整。 */
     @Composable
     @ReadOnlyComposable
     public fun redactedColor(): Color {

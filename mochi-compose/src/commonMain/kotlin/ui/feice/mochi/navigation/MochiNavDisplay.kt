@@ -17,8 +17,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 
 /**
- * 页面列表由应用自己拿着的页面容器：往 [backStack] 里加一项就打开一页，去掉一项就返回。
- * 页面用任意类型表示，参数写成属性，不用拼字符串。
+ * 根据应用自己保存的页面列表显示页面：添加一项就打开新页面，移除一项就返回。
+ * 页面可以是任意类型，参数直接写成属性。希望由库管理页面列表时用 [MochiNavHost]。
  *
  * ```kotlin
  * sealed interface Screen
@@ -34,15 +34,19 @@ import androidx.compose.ui.Modifier
  * }
  * ```
  *
- * 转场、共享顶栏、预测性返回和右滑返回与 [MochiNavHost] 相同。可以互相嵌套：返回先退内层，内层退到只剩一页才轮到外层。
+ * 可以嵌套使用，返回时先处理里面的页面。
  *
- * @param backStack 自底向顶的页面，至少一项。列表暂时为空时保持上一次的画面。用可观察的列表，或每次传入新列表
- * @param onBack 请求返回一页，在这里移除 [backStack] 的最后一项。不移除就相当于拦下返回，页面会弹回原位。
- *   长按返回按钮跳回更早的页时会连续调用多次
- * @param contentKey 页面的身份。相同就当作同一页，只更新内容不播转场。需要在系统回收后恢复页内状态时，
- *   它的 `toString()` 要稳定，data class 已经满足
- * @param source 从哪个 [mochiNavSource] 展开，返回来源的 key。`null` 使用普通转场
- * @param pageTransition 单独指定某一页的转场，返回 `null` 用 [defaultTransition]
+ * @param backStack 从最早到最新的页面，至少一项。使用可以观察的列表，或每次传入新的列表。
+ * @param onBack 需要返回时调用，在这里移除最后一项。不移除时页面会弹回原位。跳回更早的页面时会连续调用多次。
+ * @param contentKey 返回页面的标识。标识相同时只更新内容，不播放动画。它的 `toString()` 应保持稳定，用来恢复页面状态。
+ * @param source 返回页面从哪个 [mochiNavSource] 展开。返回 `null` 时使用普通动画。
+ * @param pageTransition 为某个页面单独指定动画。返回 `null` 时使用 [defaultTransition]。
+ * @param defaultTransition 默认的页面动画。
+ * @param spec 打开和返回的动画参数。
+ * @param corners 屏幕的圆角。传 `null` 时自动获取。
+ * @param predictiveBack 返回手势是否实时跟随手指。
+ * @param windowGlass 菜单和面板的玻璃是否取用整页画面。页面里有 `WebView` 等原生视图时传 `false`，否则部分设备会崩溃。
+ * @param content 根据页面显示内容。
  */
 @Composable
 public fun <K : Any> MochiNavDisplay(

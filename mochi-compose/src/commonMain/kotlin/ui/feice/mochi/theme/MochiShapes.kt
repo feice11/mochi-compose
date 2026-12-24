@@ -10,7 +10,17 @@ import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
 
 /**
- * MD3 Expressive 形状刻度。全部是 Kyant0/Capsule 默认的连续曲率（G2）圆角（[ui.feice.mochi.shape.MochiContinuity]）；[full] 是胶囊。
+ * 应用统一使用的圆角，从小到大排列。通过 `MochiTheme.shapes` 读取，都使用平滑的连续圆角。
+ *
+ * @property extraSmall 最小的圆角。
+ * @property small 小圆角。
+ * @property medium 中等圆角。
+ * @property large 大圆角，也是普通容器的默认圆角。
+ * @property largeIncreased 比 [large] 稍大。
+ * @property extraLarge 特大圆角。
+ * @property extraLargeIncreased 比 [extraLarge] 稍大。
+ * @property extraExtraLarge 最大的圆角。
+ * @property full 胶囊形。
  */
 @Immutable
 public data class MochiShapes(

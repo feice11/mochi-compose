@@ -15,20 +15,23 @@ import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.theme.MochiTheme
 
-/** 操作确认的尺寸 */
+/** [MochiConfirmationDialogBox] 的默认尺寸。 */
 public object MochiConfirmationDialogDefaults {
     /** 从按钮弹出时的宽度 */
     public val PopoverWidth: Dp = 270.dp
 }
 
 /**
- * 操作确认（iOS 的 confirmationDialog），没有来源按钮时的样子。iOS 26 去掉了从底部滑上来的操作列表，
- * 改成和警告框同一种居中对话框：标题、说明在上，操作按钮是胶囊，两个时并排、更多时竖排（取消在最下面）。
- * 这里直接就是 [MochiDialog]（同一套出现动画、按钮按压发光、预见式返回），不另画一套。
+ * 让用户从几个操作里选一个再继续，例如「删除这张照片」或「从所有设备删除」。点击对话框外等同于取消。
  *
- * 和警告框不同的是：点对话框外面等同于取消。有来源按钮时用 [MochiConfirmationDialogBox]，从按钮弹出。
+ * 能确定是哪个按钮触发时，用 [MochiConfirmationDialogBox] 从按钮处弹出，更容易看出关联。
+ * 只提示一件事、或需要放自定义内容时用 [MochiDialog]。
  *
- * [MochiDialogActionRole.Destructive] 红字，[MochiDialogActionRole.Cancel] 排在最后；点了先执行 onClick 再调 [onDismissRequest]。
+ * @param visible 是否显示。
+ * @param onDismissRequest 需要关闭时调用，由调用方把 [visible] 改为 `false`。选中操作后也会调用。
+ * @param actions 可选的操作，取消会自动排到最后。选中时先执行操作自己的 `onClick`。
+ * @param title 标题。
+ * @param message 补充说明，写清楚操作的后果。
  */
 @Composable
 public fun MochiConfirmationDialog(
@@ -54,9 +57,21 @@ public fun MochiConfirmationDialog(
 }
 
 /**
- * 有来源按钮的操作确认：iOS 26 的做法是从按钮弹出。按钮和面板就是一个 [MochiDropdown]（同一套实现：按下放大发光、
- * 按钮颜色融进面板、按住直接滑选、滑出面板被橡皮筋拉住），[title] / [message] 显示在选项上面；
- * 取消操作不显示（点外面就是取消）。选中一项时先执行它的 onClick，菜单随后收起。
+ * 点击后从自身弹出确认选项的按钮，适合删除、清空等需要再确认一步的操作。没有对应按钮时用 [MochiConfirmationDialog]。
+ *
+ * [actions] 里的取消项不会显示，点击外面即可取消。
+ *
+ * @param expanded 确认选项是否打开。
+ * @param onExpandedChange 需要打开或关闭时调用，把新值写回 [expanded]。
+ * @param actions 可选的操作。选中时执行操作自己的 `onClick`，然后关闭。
+ * @param title 显示在选项上方的标题。
+ * @param message 标题下方的补充说明。
+ * @param behavior 打开方式、对齐方式和震动。
+ * @param physics 弹出和拖动时的变形程度。
+ * @param motion 打开和关闭的动画。
+ * @param buttonPadding 按钮内容到边缘的距离。
+ * @param buttonMinHeight 按钮最小高度。
+ * @param buttonContent 按钮里的内容。
  */
 @Composable
 public fun MochiConfirmationDialogBox(

@@ -31,13 +31,13 @@ public object MochiTooltipDefaults {
     /** 窗口边缘的预留空间。 */
     public val WindowMargin: Dp = 8.dp
 
-    /** 文字左右留白。 */
+    /** 文字左右两侧的留白。 */
     public val HorizontalPadding: Dp = 12.dp
 
-    /** 文字上下留白。 */
+    /** 文字上下两侧的留白。 */
     public val VerticalPadding: Dp = 8.dp
 
-    /** 默认使用主题的反色表面和对应文字色。 */
+    /** 创建工具提示的配色，默认与页面形成较强对比。 */
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.inverseSurface,

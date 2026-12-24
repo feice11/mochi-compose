@@ -56,14 +56,24 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
- * 一组可长按拖排的等高卡片。适合数量有限的工具或快捷操作，所有卡片一同布局。
- * [key] 必须唯一且随数据移动。[onMove] 在松手后通知调用方把原下标移到目标下标。
+ * 可以长按拖动排序的卡片网格，适合快捷操作、小工具等数量不多的内容。每张卡片还可以占用多列。
+ * 数据很多时应使用懒加载网格，这里会一次创建所有卡片。
  *
- * [span] 是期望列数，空间不足时只收窄显示。提供 [onSpanChange] 后，可拖动底部末端的手柄，
- * 也可点按它逐列加宽，最宽时回到一列。拖动期间只预览，取消时保留原始数据。
- * [content] 接收数据和实际显示的列数。关闭 [editing] 不影响 [onItemClick]。
+ * 拖动时只显示预览，松手后才调用 [onMove]，需要由调用方更新 [items]。
  *
- * 父布局需要有限宽度。若在普通竖向滚动容器里使用，传入它的 [scrollState] 开启贴边自动滚动。
+ * @param items 卡片数据。
+ * @param key 返回每张卡片的标识，不能重复，也不能随位置变化。
+ * @param onMove 拖动结束后调用，把第 `from` 项移到 `to` 的位置。
+ * @param editing 是否可以拖动和调整宽度，不影响点击。
+ * @param span 每张卡片占几列。空间不足时会自动减少。
+ * @param onSpanChange 用户调整宽度时调用。传 `null` 时不能调整。
+ * @param onItemClick 点击卡片时调用。
+ * @param scrollState 外层页面的滚动状态。传入后，拖到屏幕边缘时页面会自动滚动。
+ * @param minColumnWidth 每列的最小宽度，用来决定显示几列。
+ * @param rowHeight 每行高度。
+ * @param spacing 卡片之间的距离。
+ * @param actionLabels 读屏使用的排序和调整宽度的操作名称。
+ * @param content 卡片内容，参数是数据和实际占用的列数。
  */
 @Composable
 public fun <T> MochiEditableGrid(

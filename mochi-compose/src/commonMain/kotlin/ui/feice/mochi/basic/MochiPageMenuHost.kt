@@ -54,8 +54,10 @@ private class PageMenuSlot(val hostKey: Any, val entry: MochiNavEntry?, val back
 private val LocalPageMenuSlot = staticCompositionLocalOf<PageMenuSlot?> { null }
 
 /**
- * Keep button-triggered item menus on their source page during navigation.
- * Place one host around the whole destination, outside its title and scroll containers.
+ * 让页面里打开的菜单跟随所在页面。切换页面时，菜单会和原页面一起移走，不会留在新页面上。
+ * 每个页面放一个，包住标题和滚动内容。
+ *
+ * @param content 整个页面的内容。
  */
 @Composable
 public fun MochiPageMenuHost(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {

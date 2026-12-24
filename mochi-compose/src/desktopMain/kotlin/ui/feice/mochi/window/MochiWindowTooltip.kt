@@ -77,13 +77,13 @@ import ui.feice.mochi.theme.MochiTheme
  * 桌面悬浮提示气泡相对于锚点控件的弹出位置偏好。
  */
 public enum class MochiWindowTooltipPlacement {
-    /** 默认优先在锚点下方居中弹出，触底空间不足时自动翻转至上方。 */
+    /** 自动选择，优先显示在下方。 */
     Auto,
 
-    /** 优先在锚点下方居中弹出，空间不足时翻转至上方。 */
+    /** 优先显示在下方，放不下时显示在上方。 */
     Below,
 
-    /** 优先在锚点上方居中弹出，触顶空间不足时自动翻转至下方。 */
+    /** 优先显示在上方，放不下时显示在下方。 */
     Above,
 }
 
@@ -141,13 +141,14 @@ private class TooltipPopupFace(private val source: Backdrop) :
 }
 
 /**
- * 桌面通用悬浮提示组件：可包裹任意 [ui.feice.mochi.basic.MochiIconButton]、[ui.feice.mochi.basic.MochiBarIconButton]、
- * 顶栏动作项或自定义控件。
- * - 采用非聚焦 [Popup]，不抢夺按钮悬停态与键盘焦点；
- * - 同一窗口内共享热切换协调器：首次静止等待 [delayMillis] 弹出，快速掠过相邻按钮时自动缩短至 80ms；
- * - 当子控件被点击按下时立即收起提示，不遮挡操作反馈；
- * - 材质自动跟随当前主题：启用液态玻璃主题且由 [MochiWindowScaffold] / [MochiDesktopWindow] 提供窗口背景源时采用玻璃气泡，
- *   否则采用与主题明暗匹配的连续圆角实色表面。
+ * 鼠标悬停时显示的说明，用于桌面端只有图标的按钮。按下按钮后会立即消失。
+ * 同时支持手机长按时，用 [ui.feice.mochi.basic.MochiTooltip]。
+ *
+ * @param text 说明文字。
+ * @param enabled 是否显示说明。
+ * @param delayMillis 悬停多久后显示，单位为毫秒。在相邻按钮之间移动时会更快。
+ * @param placement 显示在按钮的哪一侧。
+ * @param content 被说明的控件。
  */
 @Composable
 public fun MochiWindowTooltip(
@@ -179,7 +180,14 @@ public fun MochiWindowTooltip(
 }
 
 /**
- * 与内部按钮共用同一个 [MutableInteractionSource] 的 [MochiWindowTooltip] 重载（适用于红绿灯及顶栏自定义按钮）。
+ * 与按钮共用悬停状态的版本，适合自己需要读取悬停或按下状态的按钮。
+ *
+ * @param text 说明文字。
+ * @param interactionSource 与按钮共用的交互状态。
+ * @param enabled 是否显示说明。
+ * @param delayMillis 悬停多久后显示，单位为毫秒。
+ * @param placement 显示在按钮的哪一侧。
+ * @param content 被说明的控件，把参数传给它的 `interactionSource`。
  */
 @Composable
 public fun MochiWindowTooltip(

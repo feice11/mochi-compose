@@ -13,11 +13,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 
 /**
- * 供宿主主题适配模块实现。配色和内边距为 null 时使用宿主默认值。
- * 按钮插槽内应将宿主的内容色和文字样式同步给 Mochi。
+ * 让 Mochi 使用其他主题的按钮等控件，用于制作主题适配。Material 3 应用直接使用 `mochi-material3` 模块。
+ *
+ * 颜色和内边距为 `null` 时，应使用原控件的默认值。显示按钮内容时，需要把原主题的文字颜色和样式传给 Mochi。
  */
 public interface MochiHostControls {
-    /** 用宿主按钮绘制 [content]，同一行的内容共享宿主的文字样式和前景色。 */
+    /**
+     * 绘制普通按钮。
+     *
+     * @param onClick 点击时调用。
+     * @param style 调用方选择的按钮样式。
+     * @param cornerRadius 圆角半径。`null` 表示使用自己的默认形状。
+     * @param contentPadding 内容边距。`null` 表示使用自己的默认值。
+     * @param colors 调用方指定的颜色。`null` 表示使用自己的默认配色。
+     * @param content 按钮内容，应提供合适的文字样式和颜色。
+     */
     @Composable
     public fun Button(
         onClick: () -> Unit,
@@ -30,7 +40,15 @@ public interface MochiHostControls {
         content: @Composable RowScope.() -> Unit,
     )
 
-    /** 用宿主图标按钮绘制 [content]，未指定 [cornerRadius] 时沿用宿主形状。 */
+    /**
+     * 绘制图标按钮。
+     *
+     * @param onClick 点击时调用。
+     * @param style 调用方选择的按钮样式。
+     * @param cornerRadius 圆角半径。`null` 表示使用自己的默认形状。
+     * @param colors 调用方指定的颜色。`null` 表示使用自己的默认配色。
+     * @param content 按钮图标。
+     */
     @Composable
     public fun IconButton(
         onClick: () -> Unit,
@@ -42,7 +60,13 @@ public interface MochiHostControls {
         content: @Composable () -> Unit,
     )
 
-    /** 将 [checked] 传给宿主开关，允许父级通过空的 [onCheckedChange] 接管点击。 */
+    /**
+     * 绘制开关。
+     *
+     * @param checked 当前是否打开。
+     * @param onCheckedChange 切换时调用。为 `null` 时只显示状态，不处理点击。
+     * @param colors 调用方指定的颜色。`null` 表示使用自己的默认配色。
+     */
     @Composable
     public fun Switch(
         checked: Boolean,
@@ -52,7 +76,16 @@ public interface MochiHostControls {
         colors: MochiSwitchColors?,
     )
 
-    /** 将取值范围和离散步数传给宿主滑块，手势结束时通知 [onValueChangeFinished]。 */
+    /**
+     * 绘制滑块。
+     *
+     * @param value 当前值。
+     * @param onValueChange 拖动时持续调用。
+     * @param valueRange 数值范围。
+     * @param steps 两端之间的停顿点数量。`0` 表示可以停在任意位置。
+     * @param onValueChangeFinished 手指松开后调用。
+     * @param colors 调用方指定的颜色。`null` 表示使用自己的默认配色。
+     */
     @Composable
     public fun Slider(
         value: Float,

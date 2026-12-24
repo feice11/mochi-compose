@@ -26,26 +26,22 @@ import kotlin.math.abs
 import ui.feice.mochi.anim.isReduceMotion
 
 /**
- * 仿 SwiftUI `scrollTransition`：按列表项在视口里的位置算出相位，交给 [transition] 设置图层（缩放、透明度、位移、旋转）。
+ * 列表项进入或离开屏幕时改变大小、透明度或角度。常用效果可以直接取自 [MochiScrollTransitions]。
  *
- * 相位 phase 的含义（和 SwiftUI 的 `.visible` 阈值一致）：
- * - `0`：整项都在可见范围内（identity），不做任何变换
- * - `-1 … 0`：正越过开头一侧的边缘（竖向是上边，横向是开头那边，RTL 下是右边），数值是被挡出去的比例
- * - `0 … 1`：正越过末尾一侧的边缘
- *
- * 挂在 Lazy 列表项的**最外层**（`item { }` 里的第一个可组合项），它的直接父级就是列表视口。
- * 位置在布局阶段（放置时）算，图层参数在同一帧更新，滚动时不重组；Lazy 列表每滚一帧都会重新放置可见项，
- * 所以只支持 LazyColumn / LazyRow / Lazy 网格 / Pager，`Column + verticalScroll` 不会逐帧更新。
+ * 加在列表项的最外层。只支持懒加载列表、网格和 `Pager`，`Column` 加 `verticalScroll` 不会更新。
  *
  * ```kotlin
- * LazyRow { items(cards) { card ->
- *     Card(Modifier.mochiScrollTransition(Orientation.Horizontal, transition = MochiScrollTransitions.carousel())) { … }
- * } }
+ * LazyRow {
+ *     items(albums) { album ->
+ *         AlbumCover(album, Modifier.mochiScrollTransition(Orientation.Horizontal, transition =
+ *   MochiScrollTransitions.carousel()))
+ *     }
+ * }
  * ```
  *
- * @param orientation 列表的滚动方向
- * @param insets 可见范围的内缩（例如列表上方盖着顶栏时传顶栏高度），越过内缩后的边缘才开始变换
- * @param transition 按相位设置图层；每次调用前图层参数已重置为默认值
+ * @param orientation 列表的滚动方向。
+ * @param insets 可见范围的留白。例如列表上方有顶栏时传顶栏高度，内容进入顶栏后面时就开始变化。
+ * @param transition 根据位置设置效果。`0f` 表示完全可见，`-1f` 表示完全移出起始边，`1f` 表示完全移出末尾边。
  */
 public fun Modifier.mochiScrollTransition(
     orientation: Orientation = Orientation.Vertical,

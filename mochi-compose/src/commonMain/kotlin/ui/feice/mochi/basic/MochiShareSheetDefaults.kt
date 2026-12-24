@@ -49,84 +49,72 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
-/**
- * 分享面板顶部的被分享内容预览元数据（对齐 iOS 26 `UIActivityViewController` 头部信息栏）。
- *
- * @param title 被分享对象的主标题（单行加粗展示，超长尾部省略）
- * @param subtitle 次要说明（如文件大小、页数或域名，单行脚注字号）
- * @param optionsLabel 可选的格式或分享选项按钮文案（如「选项」），非空时渲染在副标题下方
- * @param onOptionsClick 点击选项按钮时的回调
- * @param thumbnail 左侧 `48.dp` G2 圆角缩略图插槽；为空时不展示缩略图占位
- */
+/** 分享面板顶部显示的内容信息。 */
 @Immutable
 public class MochiSharePreview(
+    /** 内容名称，只显示一行。 */
     public val title: String,
+    /** 补充信息，例如文件大小或网址。 */
     public val subtitle: String? = null,
+    /** 选项按钮的文字。传 `null` 时不显示按钮。 */
     public val optionsLabel: String? = null,
+    /** 点击选项按钮时执行的操作。 */
     public val onOptionsClick: (() -> Unit)? = null,
+    /** 左侧的缩略图。传 `null` 时不留位置。 */
     public val thumbnail: (@Composable () -> Unit)? = null,
 )
 
-/**
- * 分享面板首排近期联系人快捷投送项。
- *
- * @param id 稳定唯一标识（用于列表键与状态复用）
- * @param name 联系人或群组名称（居中最多两行展示；存在 [channelLabel] 时单行展示）
- * @param channelLabel 可选的分发渠道说明（如「隔空投送」「信息」）
- * @param avatar `56.dp` 圆形头像内容插槽
- * @param badge 右下角 `20.dp` 渠道角标插槽
- * @param onClick 点击联系人时的回调
- */
+/** [MochiShareSheet] 第一排的一个联系人。 */
 @Immutable
 public class MochiShareContact(
+    /** 联系人的标识，不能重复。 */
     public val id: String,
+    /** 联系人名称。 */
     public val name: String,
+    /** 名称下方的文字，例如通过哪个应用联系。 */
     public val channelLabel: String? = null,
+    /** 联系人头像。 */
     public val avatar: @Composable () -> Unit,
+    /** 头像右下角的小图标，通常是应用图标。 */
     public val badge: (@Composable () -> Unit)? = null,
+    /** 选中联系人时执行的操作。 */
     public val onClick: () -> Unit,
 )
 
-/**
- * 分享面板第二排应用与系统目标项（如隔空投送、备忘录、邮件等）。
- *
- * @param id 稳定唯一标识
- * @param label 应用或目标名称（居中最多两行展示）
- * @param icon `54.dp` 连续曲率圆角方块图标插槽
- * @param onClick 点击目标时的回调
- */
+/** [MochiShareSheet] 第二排的一个分享目标，例如邮件或备忘录。 */
 @Immutable
 public class MochiShareTarget(
+    /** 分享目标的标识，不能重复。 */
     public val id: String,
+    /** 分享目标的名称。 */
     public val label: String,
+    /** 分享目标的图标。 */
     public val icon: @Composable () -> Unit,
+    /** 选中分享目标时执行的操作。 */
     public val onClick: () -> Unit,
 )
 
-/**
- * 分享面板下方的分组菜单操作项（如拷贝、存储图像、添加书签等）。
- *
- * @param id 稳定唯一标识（在「编辑操作」中用于固定收藏与拖拽排序身份）
- * @param label 操作主文案
- * @param subtitle 可选补充说明文案
- * @param destructive 是否以警示色渲染（如隐藏或举报类操作）
- * @param pinned 是否置于顶部「个人收藏」分组
- * @param group 未收藏时的所属分组编号；相同编号的操作合并进同一张 `MochiListSection` 卡片
- * @param icon 行尾 `22.dp` 符号图标插槽，回调参数传入当前行解析后的前景色
- * @param onClick 点击操作行时的回调
- */
+/** [MochiShareSheet] 下方的一项操作，例如复制或添加书签。 */
 @Immutable
 public class MochiShareAction(
+    /** 操作的标识，不能重复。保存顺序时用它识别。 */
     public val id: String,
+    /** 操作名称。 */
     public val label: String,
+    /** 操作的补充说明。 */
     public val subtitle: String? = null,
+    /** 是否使用警示色，用于删除等操作。 */
     public val destructive: Boolean = false,
+    /** 是否已收藏。收藏的操作显示在最上面。 */
     public val pinned: Boolean = false,
+    /** 分组编号。编号相同的操作显示在同一张卡片里。 */
     public val group: Int = 0,
+    /** 图标。参数是当前文字颜色，把它用作图标颜色。 */
     public val icon: (@Composable (tint: Color) -> Unit)? = null,
+    /** 选中这项操作时执行。 */
     public val onClick: () -> Unit,
 ) {
-    /** 复制当前操作项并按需覆盖指定字段（常用于在「编辑操作」中切换 [pinned] 状态）。 */
+    /** 复制这项操作，只替换传入的几项，例如改变 [pinned]。 */
     public fun copy(
         id: String = this.id,
         label: String = this.label,
@@ -139,27 +127,24 @@ public class MochiShareAction(
     ): MochiShareAction = MochiShareAction(id, label, subtitle, destructive, pinned, group, icon, onClick)
 }
 
-/**
- * [MochiShareSheet] 的颜色配置。
- *
- * @param sheetBackground 面板不透明态底色（开启面板液态玻璃时，半屏档位自动透出底层玻璃，全屏平滑过渡至此颜色）
- * @param title 预览主标题、联系人名称、目标标签及操作行主文案颜色
- * @param subtitle 预览副标题、联系人渠道名及次要说明颜色
- * @param accent 预览选项按钮及编辑态添加收藏图标强调色
- * @param destructive 警示操作文案及编辑态移除收藏按钮颜色
- * @param thumbnailContainer 预览缩略图圆角底块颜色
- * @param targetContainer 应用目标方块与角标托底表面色
- * @param divider 头部与横向条带之间的细分隔线颜色
- */
+/** [MochiShareSheet] 的颜色。 */
 @Immutable
 public data class MochiShareSheetColors(
+    /** 面板底色。 */
     public val sheetBackground: Color,
+    /** 标题的颜色。 */
     public val title: Color,
+    /** 补充文字的颜色。 */
     public val subtitle: Color,
+    /** 选项按钮等可点击文字的颜色。 */
     public val accent: Color,
+    /** 危险操作的颜色。 */
     public val destructive: Color,
+    /** 缩略图的底色。 */
     public val thumbnailContainer: Color,
+    /** 分享目标图标的底色。 */
     public val targetContainer: Color,
+    /** 分隔线的颜色。 */
     public val divider: Color,
 )
 
@@ -186,13 +171,13 @@ public object MochiShareSheetDefaults {
     /** 应用分享目标方块图标边长 */
     public val TargetIconSize: Dp = 54.dp
 
-    /** 应用分享目标连续圆角半径（对齐 iOS 应用图标 `22.37%` 比例） */
+    /** 分享目标图标的圆角半径。 */
     public val TargetIconCorner: Dp = 54.dp * 0.2237f
 
     /** 操作行尾部符号图标尺寸 */
     public val ActionIconSize: Dp = 22.dp
 
-    /** 解析当前 [MochiTheme] 下的分享面板默认配色。 */
+    /** 创建分享面板的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         sheetBackground: Color = MochiDefaults.sheetBackground(),

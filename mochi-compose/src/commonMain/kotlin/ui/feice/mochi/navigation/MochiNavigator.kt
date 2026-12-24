@@ -30,14 +30,13 @@ import kotlinx.coroutines.CompletableDeferred
 import ui.feice.mochi.utils.smoothstep
 
 /**
- * 页面返回栈。路由是 String，保存在 rememberSaveable 里（旋转屏幕、进程重建后还在）。
- * 配合 [MochiNavHost] 显示；用 [rememberMochiNavigator] 创建。
+ * 保存打开过的页面，并用来打开新页面和返回。用 [rememberMochiNavigator] 创建，交给 [MochiNavHost] 显示。
+ * 旋转屏幕或系统回收后，页面列表仍会恢复。
  *
  * ```kotlin
- * val nav = rememberMochiNavigator("home")
- * MochiNavHost(nav) { route -> … }
- * nav.push("detail", from = "card-1")   // 从带 mochiNavSource("card-1") 的卡片「打开应用」式展开
- * nav.pop()
+ * navigator.push("detail/42")                  // 打开页面
+ * navigator.push("detail/42", from = "card-42") // 从标记过的卡片展开
+ * navigator.pop()                              // 返回
  * ```
  */
 @Stable
@@ -101,19 +100,21 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
     internal fun usesSourceMorph(e: MochiNavEntry): Boolean = e.source != null && effectiveTransition(e).supportsSourceMorph
 
     /**
-     * 打开一页。
-     * @param from 来源元素的 key（[mochiNavSource]）。给了就从那个元素「打开应用」式地长成整页，关闭时缩回去；
-     *   不给则采用当前宿主默认转场（Android 与 Desktop 默认均为 [MochiPageTransition.IosPush]）
+     * 打开新页面。
+     *
+     * @param route 新页面的路由。
+     * @param from 从哪张卡片展开，传入它在 [mochiNavSource] 里的标识。不传时使用默认动画。
      */
     public fun push(route: String, from: String? = null) {
         pushInternal(route = route, from = from, explicitTransition = null)
     }
 
     /**
-     * 使用指定的 [MochiPageTransition] 预设打开一页（返回时对称采用同一预设退出）。
-     * @param route 目标路由
-     * @param transition 本次跳转与对应返回所使用的页面转场预设
-     * @param from 可选来源元素的 key（[mochiNavSource]，供 [MochiPageTransition.IosZoom] 与 [MochiPageTransition.MaterialContainerTransform] 执行容器变形）
+     * 用指定的动画打开新页面，返回时使用相同的动画。
+     *
+     * @param route 新页面的路由。
+     * @param transition 页面动画。
+     * @param from 从哪张卡片展开，传入它在 [mochiNavSource] 里的标识。只对支持从卡片展开的动画有效。
      */
     public fun push(route: String, transition: MochiPageTransition, from: String? = null) {
         pushInternal(route = route, from = from, explicitTransition = transition)
@@ -709,7 +710,11 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
     }
 }
 
-/** 创建并记住一个导航器，root 是根路由（不能返回的那一页） */
+/**
+ * 创建并记住导航器。
+ *
+ * @param root 第一个页面的路由，不能再往前返回。
+ */
 @Composable
 public fun rememberMochiNavigator(root: String): MochiNavigator =
     rememberSaveable(root, saver = MochiNavigator.saver(root)) { MochiNavigator(root, null, 0) }
@@ -942,9 +947,7 @@ internal class OccluderHandle {
     var layer: GraphicsLayer? = null
 }
 
-/**
- * 当前页面的转场是否已经结束（打开动画走完、也没在关闭）。
- */
+/** 当前页面的打开动画是否已经结束。加载大量内容前先等它变为 `true`，可以避免动画卡顿。 */
 @Composable
 public fun rememberMochiNavSettled(): State<Boolean> {
     val e = LocalMochiNavEntry.current

@@ -14,9 +14,17 @@ import androidx.compose.ui.unit.lerp
 import ui.feice.mochi.effect.metaball.MochiMetaballShadow
 
 /**
- * 一档阴影：大而淡、往里收的环境影 + 小而很淡的接触影（见 [MochiMetaballShadow]）。
- * 不透明度是乘在阴影颜色上的系数，浅色、深色各一份（深色背景上要更重才看得出）。
- * 只要一层贴着的软影（控件拇指）时把环境影的不透明度设成 0
+ * 一种阴影的外观，由大而淡的一层和小而贴近的一层组成。深色背景上阴影不明显，所以浓淡分开设置。
+ *
+ * @property ambientOffset 大阴影向下偏移的距离。
+ * @property ambientBlur 大阴影的模糊程度。
+ * @property ambientInset 大阴影向内收缩多少，数值越大，边缘处越淡。
+ * @property ambientAlpha 浅色时大阴影的不透明度。
+ * @property ambientAlphaDark 深色时大阴影的不透明度。
+ * @property keyOffset 小阴影向下偏移的距离。
+ * @property keyBlur 小阴影的模糊程度。
+ * @property keyAlpha 浅色时小阴影的不透明度。
+ * @property keyAlphaDark 深色时小阴影的不透明度。
  */
 @Immutable
 public data class MochiShadowLevel(
@@ -30,7 +38,13 @@ public data class MochiShadowLevel(
     val keyAlpha: Float,
     val keyAlphaDark: Float,
 ) {
-    /** 换算成画阴影用的像素参数；[visibility] 0..1 整体淡入淡出 */
+    /**
+     * 转换成 `drawMochiShadow` 使用的像素数值。
+     *
+     * @param density 屏幕密度。
+     * @param dark 是否为深色。
+     * @param visibility 显示程度，范围 `0f` 到 `1f`。
+     */
     public fun resolve(density: Density, dark: Boolean, visibility: Float = 1f): MochiMetaballShadow = with(density) {
         MochiMetaballShadow(
             ambientOffset = ambientOffset.toPx(),
@@ -44,7 +58,13 @@ public data class MochiShadowLevel(
     }
 }
 
-/** 两档之间插值（按压、展开时阴影跟着进度变） */
+/**
+ * 计算两种阴影之间的过渡，用于按下或展开时的动画。
+ *
+ * @param start 进度为 `0f` 时的阴影。
+ * @param stop 进度为 `1f` 时的阴影。
+ * @param fraction 进度。
+ */
 public fun lerp(start: MochiShadowLevel, stop: MochiShadowLevel, fraction: Float): MochiShadowLevel {
     val t = fraction.coerceIn(0f, 1f)
     fun f(a: Float, b: Float) = a + (b - a) * t
@@ -62,19 +82,16 @@ public fun lerp(start: MochiShadowLevel, stop: MochiShadowLevel, fraction: Float
 }
 
 /**
- * 阴影档位表：组件只从这里按语义取档位，配合 [MochiColorScheme.shadow] 绘制，不在组件内部硬编码半径或不透明度。
- * 用 `MochiTheme(shadows = MochiShadows(floating = …))` 换掉某一档，或传 [MochiShadows.None] 全局关闭阴影。
+ * 各类浮动元素使用的阴影。需要调整时传给 `MochiTheme` 的 `shadows`，全部关闭用 [MochiShadows.None]。
+ * 只有浮在内容上方的元素才有阴影，卡片、列表行和普通按钮没有。
  *
- * 只有浮在内容之上的元素允许投射阴影，且任何档位的视觉浓淡不得重于底栏外框的 [raised]：
- * - [contact]：贴着轨道或色板的静止控件拇指（开关、滑块、强度滑条、取色器游标与通道拇指）
- * - [contactPressed]：按住拖动中的开关、滑块与取色器拇指
- * - [low]：低浮起轻浮层
- * - [raised]：常驻浮动栏外框（底栏、悬浮侧栏静止态）、悬浮操作按钮、表情回应条与长按拖拽拾起项
- * - [lifted]：按住抬起的浮动栏或悬浮按钮、提示条
- * - [floating]：展开的菜单、弹出层、警告框、顶部通知、放大镜与浮动侧边栏（扩散更广、接触影更淡）
- *
- * 正文内的选中指示块、分段选择器滑块、卡片、列表行与普通按钮默认不画阴影。
- * 菜单、弹出层展开时在 [rest] 和 [floating] 之间按进度插值。
+ * @property contact 开关和滑块的圆钮。
+ * @property contactPressed 按住时的开关和滑块圆钮。
+ * @property low 较低的浮层。
+ * @property raised 底栏、悬浮侧栏和悬浮按钮。
+ * @property lifted 按住时的底栏和悬浮按钮，以及短提示。
+ * @property floating 打开的菜单、对话框、通知和浮动侧边栏。
+ * @property rest 菜单刚开始展开时，逐渐过渡到 [floating]。
  */
 @Immutable
 public data class MochiShadows(
@@ -95,7 +112,7 @@ public data class MochiShadows(
     }
 }
 
-// 控件拇指静止与按压：统一直乘 MochiTheme.colorScheme.shadow（不再隐式乘 0.22 系数），大而淡、边缘几乎无硬线
+// 控件拇指静止与按压：统一直乘 MochiTheme.colorScheme.shadow，大而淡、边缘几乎无硬线
 private val Contact = MochiShadowLevel(
     ambientOffset = 2.dp,
     ambientBlur = 6.dp,

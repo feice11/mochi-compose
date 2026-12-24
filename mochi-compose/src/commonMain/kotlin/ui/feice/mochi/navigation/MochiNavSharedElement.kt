@@ -43,17 +43,13 @@ import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
 
 /**
- * 「从来源打开」（[mochiNavSource]）转场里真正飞过去的共享元素：来源页和目标页各标一个同 [key] 的元素（比如卡片上的封面图和详情页顶部的大图），
- * 转场中两边原地的元素都藏起来，由导航宿主在所有页面上面画一个从来源位置、大小、圆角连续变到目标位置的元素
- * （两边录下来的画面在中途交叉淡化，画面一样时看不出交接），容器变形、页面淡入淡出照旧。
+ * 从卡片展开页面时，让卡片里的图片移动并变成新页面里的大图。在两个页面的对应元素上使用相同的 [key]。
  *
- * 适合两边是同一张图、比例相同（或接近）的元素；画面按「铺满」等比缩放、居中裁切。
- * 只在 [MochiNavHost] 里、页面是从来源打开的转场中生效；侧推和静止时就是普通绘制。
+ * 需要与 [mochiNavSource] 搭配，普通打开页面时没有效果。两边最好是同一张图，且宽高比相近。
  *
- * @param shape 元素此刻看得见的轮廓（被外层裁掉的圆角也要算上，比如只在卡片左边的封面图：左边两个圆角是卡片的）。
- *   飞行中按四个角的半径插值
- * @param contentScale 录下来的画面怎么放进飞行中的矩形：图片用 [ContentScale.Crop]（铺满、居中裁切）；
- *   文字、图标这类两边字号不同的用 [ContentScale.Fit]（等比放进去、居中，不裁）
+ * @param key 标识，两个页面必须相同。
+ * @param shape 元素看得见的形状。被卡片裁掉的圆角也要算上，例如贴在卡片左侧的图片只有左边两个圆角。
+ * @param contentScale 移动过程中如何适应大小。图片用 [ContentScale.Crop]，文字和图标用 [ContentScale.Fit]。
  */
 public fun Modifier.mochiNavSharedElement(
     key: String,

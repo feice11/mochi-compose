@@ -33,19 +33,19 @@ public object MochiDefaults {
         else -> MochiWidthClass.Compact
     }
 
-    /** 窗口扣除左右安全区后的宽度。嵌套布局可将自己的可用宽度传给 [widthClass]。 */
+    /** 窗口减去左右安全区后的宽度。 */
     @Composable
     public fun availableWidth(): Dp = safeWindowWidth()
 
-    /** 当前窗口的可用宽度分档。 */
+    /** 当前窗口宽度属于窄、中等还是宽，用来选择布局。 */
     @Composable
     public fun widthClass(): MochiWidthClass = widthClass(availableWidth())
 
-    /** 窗口高度不足 480dp 时收起大标题。软键盘的弹出不会单独触发折叠。 */
+    /** 窗口高度是否较小，例如手机横屏。此时应避免大标题。弹出键盘不会影响结果。 */
     @Composable
     public fun isCompactHeight(): Boolean = compactWindowHeight()
 
-    /** 页面正文左右对齐基准线（16dp，与顶栏按钮外缘及列表卡片外缘共线） */
+    /** 页面正文到屏幕左右边缘的距离，顶栏按钮和卡片都按它对齐。 */
     public val PageHorizontalPadding: Dp = 16.dp
 
     /** 页面相邻区块之间的标准纵向间距（28dp） */
@@ -54,35 +54,36 @@ public object MochiDefaults {
     /** 无卡片主操作舞台与周边区块的宽松呼吸间距（36dp） */
     public val StageSpacing: Dp = 36.dp
 
-    /** Switch/slider knob color; the default Mochi appearance keeps its white knob. */
+    /** 开关圆钮的颜色。 */
     @Composable
     @ReadOnlyComposable
     public fun controlThumb(): Color = LocalMochiControlPalette.current?.thumb ?: Color.White
 
-    /** A thin slider track needs a separate knob color from a full-height switch track. */
+    /** 滑块圆钮的颜色。 */
     @Composable
     @ReadOnlyComposable
     public fun sliderThumb(): Color = LocalMochiControlPalette.current?.sliderThumb ?: Color.White
 
-    /** Switch/slider inactive track, optionally supplied by an appearance preset. */
+    /** 开关关闭时和滑块未填充部分的颜色。 */
     @Composable
     @ReadOnlyComposable
     public fun controlTrack(): Color = LocalMochiControlPalette.current?.inactiveTrack?.takeIf { it != Color.Unspecified } ?: fill()
 
-    /** Switch on-track: the primary color unless an appearance preset supplies its own. */
+    /** 开关打开时的底色。 */
     @Composable
     @ReadOnlyComposable
     public fun switchTrack(): Color =
         LocalMochiControlPalette.current?.switchTrack?.takeIf { it != Color.Unspecified } ?: MochiTheme.colorScheme.primary
 
-    /** 栏、菜单与回应条共用的选中指示底色，统一读取主题 [MochiColorScheme.secondaryContainer]。 */
+    /** 标签栏、菜单等选中项的底色。 */
     @Composable
     @ReadOnlyComposable
     public fun selectedIndicator(): Color = MochiTheme.colorScheme.secondaryContainer
 
     /**
-     * 栏、菜单与回应条共用的选中项前景色：优先读取控件色板 [MochiControlPalette.tabSelected]（如 Nothing 红色指示），
-     * 否则在玻璃表面上使用 [MochiColorScheme.primary]，纯色表面上使用 [MochiColorScheme.onSecondaryContainer]。
+     * 标签栏、菜单等选中项的文字和图标颜色。
+     *
+     * @param glass 是否显示在玻璃上。
      */
     @Composable
     @ReadOnlyComposable
@@ -92,15 +93,12 @@ public object MochiDefaults {
     /** 禁用状态的透明度（文字、图标、控件统一用它） */
     public const val DisabledAlpha: Float = 0.4f
 
-    /** 弹出层（对话框、长按预览、底部面板）后面压暗背景的颜色：浅色 30%，深色 50% */
+    /** 对话框、面板等弹出时，盖在页面上的半透明颜色。 */
     @Composable
     @ReadOnlyComposable
     public fun scrim(): Color = Color.Black.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.5f else 0.3f)
 
-    /**
-     * 分组样式（inset grouped）的页面画布底色：浅色是一层浅灰配白卡片；
-     * 深色默认取 MD3 画布色 [MochiColorScheme.background]（开启纯黑深色时为 `#000000`），卡片与浮层逐档变亮。
-     */
+    /** 页面底色，与 [groupedContainer] 的卡片搭配。浅色时为浅灰，卡片为白色。 */
     @Composable
     @ReadOnlyComposable
     public fun groupedBackground(): Color = MochiTheme.colorScheme.run {
@@ -113,11 +111,7 @@ public object MochiDefaults {
         }
     }
 
-    /**
-     * 底部面板的底色：浮起一层的分组底色（iOS 面板里的 systemGroupedBackground，elevated），上面的白 / 亮一档卡片才分得出来。
-     * 在玻璃面板里面读是透明的（[groupedBackground] 也是）：底色由面板自己画（半屏是玻璃，拉到全屏变成这个颜色），
-     * 页面照常用它当底色就行，不用按玻璃开关分支
-     */
+    /** 底部面板的底色。面板使用玻璃时返回透明，由面板自己绘制。 */
     @Composable
     @ReadOnlyComposable
     public fun sheetBackground(): Color = MochiTheme.colorScheme.run {
@@ -130,11 +124,7 @@ public object MochiDefaults {
         }
     }
 
-    /**
-     * 控件底槽的填充色（iOS 的 system fill）：关着的开关、滑块没走到的那段、分段选择器的底槽。
-     * 用半透明的前景色，所以放在白卡片上、灰底上都看得清（实色的 surfaceContainerHighest 在白卡片上几乎看不见）。
-     * 外观预设可以用 [MochiControlPalette.fill] 换成自己的（iOS 外观用系统的 tertiarySystemFill）
-     */
+    /** 控件的半透明底色，例如搜索框和分段选择。放在白色卡片或灰色背景上都能看清。 */
     @Composable
     @ReadOnlyComposable
     public fun fill(): Color = LocalMochiControlPalette.current?.fill?.takeIf { it != Color.Unspecified }
@@ -160,7 +150,7 @@ public object MochiDefaults {
         }
     }
 
-    /** 分组样式里卡片的底色（和 [groupedBackground] 配对） */
+    /** 卡片底色，与 [groupedBackground] 的页面搭配。 */
     @Composable
     @ReadOnlyComposable
     public fun groupedContainer(): Color = MochiTheme.colorScheme.run {
@@ -175,11 +165,7 @@ public object MochiDefaults {
     }
 }
 
-/**
- * 这一层是不是浮起的表面（iOS 的 userInterfaceLevel = elevated）。[ui.feice.mochi.basic.MochiSheet] 里面是 true：
- * 深色下面板本身亮一档，[MochiDefaults.groupedBackground] / [MochiDefaults.groupedContainer] 跟着换成 elevated 那一套，
- * 卡片仍然比面板亮一档，不会和面板融成一片
- */
+/** 当前内容是否在面板等浮起的界面里。为 `true` 时，深色背景和卡片会更亮一些，避免与下面的页面混在一起。 */
 public val LocalMochiElevated: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 /** 在玻璃面板里面（[ui.feice.mochi.basic.MochiSheet]）：页面底色读出来是透明的，见 [MochiDefaults.sheetBackground] */

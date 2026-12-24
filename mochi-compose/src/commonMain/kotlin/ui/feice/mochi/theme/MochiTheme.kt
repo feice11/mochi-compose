@@ -28,8 +28,22 @@ import ui.feice.mochi.basic.MochiHostControls
 import ui.feice.mochi.effect.glow.mochiPressIndication
 
 /**
- * 组件库主题：MD3 Expressive 的配色 / 字阶 / 形状 / 动效。
- * 深色模式默认采用 MD3 表面色调层级；[pureBlackDark]（默认跟随 `controller.pureBlackDark`）为 true 时将深色画布与分组背景切换为纯黑。
+ * Mochi 的主题，所有组件都要放在它里面。通常在应用根部使用一次。
+ *
+ * ```kotlin
+ * val controller = remember { ThemeController(ColorSchemeMode.MonetSystem) }
+ * MochiTheme(controller) { App() }
+ * ```
+ *
+ * @param controller 控制深浅色、主题色和对比度。
+ * @param textStyles 文字样式。
+ * @param shapes 圆角规格。
+ * @param motionScheme 动画。
+ * @param systemBarAppearance 是否根据深浅色调整系统状态栏和导航栏的图标颜色。
+ * @param pureBlackDark 深色时背景是否使用纯黑，默认使用 [controller] 的设置。
+ * @param materials 栏、菜单和面板使用玻璃还是纯色。整套玻璃用 [mochiGlassMaterials] 创建。
+ * @param shadows 各种浮层的阴影。
+ * @param content 应用内容。
  */
 @Composable
 public fun MochiTheme(
@@ -81,7 +95,12 @@ public fun MochiTheme(
     )
 }
 
-/** 配色平滑过渡。 */
+/**
+ * 主题色变化时，让所有颜色平滑过渡。`MochiTheme` 已经自带，只有自己管理配色时才需要。
+ *
+ * @param target 目标配色。
+ * @param animate 是否播放动画。为 `false` 时立即切换。
+ */
 @Composable
 public fun animateMochiColorScheme(target: MochiColorScheme, animate: Boolean = true): MochiColorScheme {
     val state = remember { SchemeTransition(target) }
@@ -113,7 +132,20 @@ private class SchemeTransition(initial: MochiColorScheme) {
 
 private const val ColorTransitionMillis = 420
 
-/** 直接传入配色的 [MochiTheme] 重载；[pureBlackDark] 为 true 时在深色下将画布与分组背景切换为纯黑，容器与浮层保留层级。 */
+/**
+ * 直接使用一套配色的主题，适合已经有自己的配色，或用 [lightColorScheme] 生成配色的应用。
+ * 需要跟随系统壁纸和深浅色时，用接收 [ThemeController] 的重载。
+ *
+ * @param colors 使用的配色。
+ * @param textStyles 文字样式。
+ * @param shapes 圆角规格。
+ * @param motionScheme 动画。
+ * @param systemBarAppearance 是否根据深浅色调整系统状态栏和导航栏的图标颜色。
+ * @param pureBlackDark 深色时背景是否使用纯黑。
+ * @param materials 栏、菜单和面板使用玻璃还是纯色。整套玻璃用 [mochiGlassMaterials] 创建。
+ * @param shadows 各种浮层的阴影。
+ * @param content 应用内容。
+ */
 @Composable
 public fun MochiTheme(
     colors: MochiColorScheme,
@@ -167,8 +199,19 @@ public fun MochiTheme(
 }
 
 /**
- * 给已有宿主的一段内容提供 Mochi 主题。窗口、系统栏、导航和滚动由宿主管理。
- * 外观模块可传入 [controls] 复用宿主控件，插槽文字默认继承 [contentColor] 和 [textStyle]。
+ * 在使用其他主题的应用里，让一部分界面使用 Mochi 组件。窗口、系统栏和导航仍由原来的应用管理。
+ * 使用 Material 3 的应用，直接用 `mochi-material3` 模块的 `MochiMaterialTheme`。
+ *
+ * @param colors 使用的配色。
+ * @param textStyles 文字样式。
+ * @param shapes 圆角规格。
+ * @param motionScheme 动画。
+ * @param materials 栏、菜单和面板使用玻璃还是纯色。
+ * @param shadows 各种浮层的阴影，默认没有阴影。
+ * @param controls 用原应用的控件代替 Mochi 的部分控件。传 `null` 时使用 Mochi 的控件。
+ * @param contentColor 文字和图标的默认颜色。
+ * @param textStyle 默认文字样式。
+ * @param content 使用 Mochi 组件的界面。
  */
 @Composable
 public fun MochiHostTheme(
@@ -230,7 +273,7 @@ public object MochiTheme {
         @Composable @ReadOnlyComposable
         get() = LocalMochiMotionScheme.current
 
-    /** 当前子树的浮层材质和滚动边缘设置，可由 [MochiMaterialsScope] 局部覆盖。 */
+    /** 当前界面的栏、菜单和面板使用的材质。 */
     public val materials: MochiMaterials
         @Composable @ReadOnlyComposable
         get() = LocalMochiMaterials.current

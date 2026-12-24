@@ -38,12 +38,11 @@ import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.utils.smoothstep
 
 /**
- * 可变颜色的点亮方式（SF Symbols 的 variableColor）。
+ * [MochiVariableColorSymbol] 各层依次亮起的方式。
  *
- * @param cumulative false = 逐层（iterative）：一次只亮一层，从第一层走到最后一层；
- *   true = 累积（cumulative）：一层层亮起来并保持，亮满后一起暗回去
- * @param reversing 走到头后原路返回（亮满后从最后一层往回暗）
- * @param hideInactiveLayers 没亮的层完全隐去；false 时变暗到 [MochiVariableColorDefaults.InactiveAlpha]
+ * @property cumulative 亮过的层是否保持亮起。为 `false` 时每次只亮一层。
+ * @property reversing 亮到最后一层后是否按相反顺序返回。
+ * @property hideInactiveLayers 没有亮起的层是否完全隐藏。为 `false` 时只变淡。
  */
 @Immutable
 public data class MochiVariableColorStyle(
@@ -52,26 +51,27 @@ public data class MochiVariableColorStyle(
     val hideInactiveLayers: Boolean = false,
 )
 
-/** 可变颜色的时序与透明度（近似 iOS 观感）。 */
+/** 分层图标动画的默认时长和透明度。 */
 public object MochiVariableColorDefaults {
     /** 每一层走过的时长（毫秒）；一遍 = (层数 + 1) × 它，往返时 = 2 × 层数 × 它 */
     public const val StepMillis: Int = 200
 
-    /** 没亮的层的透明度 */
+    /** 没有亮起的层的透明度。 */
     public const val InactiveAlpha: Float = 0.3f
 }
 
 /**
- * 分层图标的可变颜色（SF Symbols 的 variableColor 近似）：[layers] 按点亮顺序叠在一起画（比如 Wi-Fi 的点和三道弧），
- * 静止时按 [value] 显示强度（`value > i / 层数` 的层亮着，其余变暗），[trigger] 变一次按 [style] 依次点亮一遍，
- * [isActive] 为真期间循环点亮（搜索中、连接中），变假时平滑回到 [value] 的样子。
+ * 由几层组成、可以依次亮起的图标，适合信号强度、音量，以及正在搜索或连接的状态。
  *
- * 只改各层透明度，不缩放不位移，减弱动态效果时照常。各层应同尺寸、同视口，按它们自己的坐标叠放。
- *
- * @param value 静止时的强度 0..1
- * @param trigger 变成新的非 null / 非 false 值时点亮一遍（第一次组合不播）
- * @param isActive 为真期间循环点亮；状态提示，由调用方的状态驱动
- * @param options 一次触发连播几遍、速度倍率
+ * @param layers 各层图形，按亮起的顺序排列，尺寸必须相同。
+ * @param contentDescription 读屏念出的名称。只作装饰时传 `null`。
+ * @param tint 图标颜色。
+ * @param size 图标边长。
+ * @param value 强度，范围 `0f` 到 `1f`，决定静止时亮起几层。
+ * @param trigger 变成新的值时，各层依次亮起一遍。
+ * @param isActive 是否循环播放，例如正在连接时传 `true`。
+ * @param style 各层亮起的方式。
+ * @param options 播放次数和速度。
  */
 @Composable
 public fun MochiVariableColorSymbol(

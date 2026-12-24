@@ -76,31 +76,34 @@ import ui.feice.mochi.utils.BackHandler
 private enum class ComposerTrailingMode { Send, Secondary, DisabledSend }
 
 /**
- * iOS 26 风格的信息与 AI 对话底部输入坞（对齐 iMessage 与对话工作台底栏）。
+ * 聊天页底部的消息输入栏，左侧是附件按钮，中间是会随内容变高的输入框，右侧是发送按钮。
+ * 普通表单里的输入用 [MochiTextField]。
  *
- * - **底部对齐三段布局**：左侧 `38.dp` 展开圆钮（或自定义 [leadingButton]）、中间同心增高输入胶囊、右侧 `38.dp` 动态切换发送 / 次要动作圆钮；
- * - **同心自动增高胶囊**：单行最小高度 `42.dp`、连续圆角半径固定 `21.dp`——单行态即标准 G2 胶囊，多行输入或挂载 [replyBanner]、
- *   [attachmentsRow] 时经 [mochiAnimateHeight] 平滑长高为同心圆角矩形；当主题开启栏或控件玻璃且提供 [backdrop] 时自动启用液态玻璃折射；
- * - **焦点与面板互斥编排**：展开 [attachmentTray] 时自动收起软键盘并释放焦点，点击输入框重新聚焦时自动收起已展开的附件面板；
- * - **发送键弹性浮现**：[canSend] 成立时，右侧动作槽通过 [MochiBlurCrossfade] 与 [MochiMotionTokens.Pop] 弹簧切换为主色发送圆钮，点击触发确认震动与 [onSend]。
+ * 输入内容和附件面板的开关状态都由调用方保存。附件面板和软键盘不会同时出现，打开一个会收起另一个。
  *
- * @param value 当前输入文本
- * @param onValueChange 文本变更回调（内置中文拼音等 IME 组合态选区保护）
- * @param onSend 点击发送按钮或触发软键盘「发送」动作时的回调
- * @param modifier 作用于输入坞外层容器的修饰符
- * @param enabled 是否启用输入与按钮交互
- * @param placeholder 输入为空时的占位文案
- * @param maxLines 输入框最大可见行数，超出后在内部滚动
- * @param canSend 当前是否允许发送（默认 `value.isNotBlank()`；带独立附件时可由业务显式置为 `true`）
- * @param trayExpanded 底部扩展附件面板是否处于展开状态
- * @param onTrayExpandedChange 展开或收起附件面板时的状态回调；非空且未自定义 [leadingButton] 时渲染默认旋转 `+` 圆钮
- * @param backdrop 液态玻璃采样的底层内容背景源（配合 [MochiToolbarScaffold] 或 `rememberMochiBarBackdrop` 使用）
- * @param colors 输入坞配色
- * @param replyBanner 胶囊内部顶端的引用回复横幅插槽（推荐使用 [MochiComposerReplyBanner]）
- * @param attachmentsRow 胶囊内部待发送附件芯片预览行插槽
- * @param leadingButton 自定义左侧按钮插槽；为 `null` 时按 [onTrayExpandedChange] 渲染默认 `+` 圆钮
- * @param secondaryAction [canSend] 为 `false` 时右侧展示的次要操作插槽（如语音输入按钮）；为 `null` 时展示半透明禁用发送圆钮
- * @param attachmentTray 输入行下方平滑展开的扩展面板插槽（如相册、拍摄、文件网格）
+ * ```kotlin
+ * var draft by rememberSaveable { mutableStateOf("") }
+ * MochiComposerBar(
+ *     value = draft,
+ *     onValueChange = { draft = it },
+ *     onSend = { send(draft); draft = "" },
+ * )
+ * ```
+ *
+ * @param value 输入框里的文字。
+ * @param onValueChange 文字变化时调用。
+ * @param onSend 点击发送按钮，或按下键盘上的发送键时调用。发送后由调用方清空 [value]。
+ * @param placeholder 没有输入时显示的提示。
+ * @param maxLines 输入框最多长到几行，再多就在框内滚动。
+ * @param canSend 是否可以发送。默认要求有文字；允许只发附件时，由调用方决定。
+ * @param trayExpanded 附件面板是否打开。
+ * @param onTrayExpandedChange 需要打开或关闭附件面板时调用。传入后左侧会显示「+」按钮。
+ * @param backdrop 玻璃外观使用的背景内容，通常由外层页面自动提供。
+ * @param replyBanner 输入框顶部的引用内容，可以用 [MochiComposerReplyBanner]。
+ * @param attachmentsRow 输入框里待发送附件的预览。
+ * @param leadingButton 自定义左侧按钮，代替默认的「+」。
+ * @param secondaryAction 没有内容可发送时显示在右侧的按钮，例如语音输入。传 `null` 时显示不可用的发送按钮。
+ * @param attachmentTray 附件面板的内容，在输入栏下方展开。
  */
 @Composable
 public fun MochiComposerBar(
@@ -376,12 +379,11 @@ public fun MochiComposerBar(
 }
 
 /**
- * [MochiComposerBar] 胶囊顶部的标准引用回复横幅组件，省去业务侧手动拼接左侧强调竖条与关闭按钮。
+ * 输入框里的引用条，提示正在回复哪条消息。放在 [MochiComposerBar] 的 `replyBanner` 里。
  *
- * @param sender 被引用消息的发送者名称
- * @param previewText 被引用消息的单行摘要文案
- * @param onDismiss 点击右侧关闭按钮取消引用时的回调
- * @param modifier 作用于横幅外层容器的修饰符
+ * @param sender 被回复的人。
+ * @param previewText 被回复消息的摘要，只显示一行。
+ * @param onDismiss 点击关闭按钮、取消引用时调用。
  */
 @Composable
 public fun MochiComposerReplyBanner(sender: String, previewText: String, onDismiss: () -> Unit, modifier: Modifier = Modifier) {

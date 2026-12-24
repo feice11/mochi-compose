@@ -31,38 +31,43 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * 渐变遮罩每条边的长度（0 = 这条边不遮）。start / end 按阅读方向，RTL 下自动对调。
+ * 四条边各自淡出的长度，`0.dp` 表示这条边不处理。左右按阅读方向区分，从右到左的语言会自动对调。
+ *
+ * @property top 上边。
+ * @property bottom 下边。
+ * @property start 阅读方向的起始边。
+ * @property end 阅读方向的结束边。
  */
 @Immutable
 public data class MochiFadeEdges(val top: Dp = 0.dp, val bottom: Dp = 0.dp, val start: Dp = 0.dp, val end: Dp = 0.dp) {
     /** 为相对的两边或全部四边设置相同的渐隐长度。 */
     public companion object {
-        /** 上下两边 */
+        /** 只处理上下两边。 */
         public fun vertical(extent: Dp = MochiFadeMaskDefaults.Extent): MochiFadeEdges = MochiFadeEdges(top = extent, bottom = extent)
 
-        /** 左右两边 */
+        /** 只处理左右两边。 */
         public fun horizontal(extent: Dp = MochiFadeMaskDefaults.Extent): MochiFadeEdges = MochiFadeEdges(start = extent, end = extent)
 
-        /** 四边 */
+        /** 四条边都处理。 */
         public fun all(extent: Dp = MochiFadeMaskDefaults.Extent): MochiFadeEdges = MochiFadeEdges(extent, extent, extent, extent)
     }
 }
 
-/** 每条边此刻遮多深（0..1，在绘制阶段读，可以每帧变，不会触发重组） */
+/** 返回每条边当前效果的强度，范围 `0f` 到 `1f`。可以逐帧变化，例如滚到顶部时让上边恢复清晰。 */
 public fun interface MochiFadeAmount {
     /** 返回 [edge] 的遮罩强度，0 为不遮挡，1 为完整渐隐。 */
     public fun amount(edge: MochiFadeEdge): Float
 }
 
-/** 哪一条边 */
+/** 表示哪一条边。 */
 public enum class MochiFadeEdge { Top, Bottom, Start, End }
 
 /** 渐隐遮罩的长度和强度。 */
 public object MochiFadeMaskDefaults {
-    /** 默认渐隐长度 */
+    /** 默认的淡出长度。 */
     public val Extent: Dp = 24.dp
 
-    /** 四边都按满强度遮 */
+    /** 四条边始终使用完整强度。 */
     public val Full: MochiFadeAmount = MochiFadeAmount { 1f }
 }
 
@@ -307,7 +312,13 @@ public fun Modifier.mochiScrollFadeMask(state: ScrollState, extent: Dp = MochiFa
         ScrollFadeAmount(state, extent.value, vertical, { state.value.toFloat() }, { (state.maxValue - state.value).toFloat() }),
     )
 
-/** [LazyColumn] / [LazyRow] 的渐变遮罩，规则同 [mochiScrollFadeMask] */
+/**
+ * 用于 [LazyColumn] 和 [LazyRow] 的边缘淡出，只在那一侧还有内容时出现。
+ *
+ * @param state 列表的滚动状态。
+ * @param extent 淡出的长度。
+ * @param vertical 是否为竖向列表。横向列表传 `false`。
+ */
 public fun Modifier.mochiScrollFadeMask(
     state: LazyListState,
     extent: Dp = MochiFadeMaskDefaults.Extent,

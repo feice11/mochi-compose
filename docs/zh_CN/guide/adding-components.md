@@ -27,7 +27,7 @@ API 签名约定（与 miuix 保持一致）：
 - **参数顺序**：必填参数（状态与回调在前）→ `modifier: Modifier = Modifier` → `enabled: Boolean = true` → 视觉与行为参数（`colors`、`behavior` 等，默认值取自 `MochiXxxDefaults`）→ 尾随 `@Composable` 内容插槽。
 - **主题取值**：颜色工厂函数标记 `@Composable` 并使用 `remember` 缓存，默认值只从 `MochiTheme.colorScheme`（及适用的 `LocalMochiControlPalette`）读取；文字样式使用 `MochiTheme.textStyles`；圆角形状使用 `MochiTheme.shapes`、`MochiRoundedRectangle` 或 `MochiCapsule`（基于 Kyant Capsule 的 G2 连续曲率圆角 `MochiContinuity`）。
 - **不可变集合**：公开列表参数统一使用 `kotlinx.collections.immutable.ImmutableList`。
-- **显式 API 模式**：所有库模块启用 Kotlin Explicit API 模式，公开类型、函数与属性需显式声明 `public` 与返回类型，并编写 KDoc。
+- **显式 API 模式**：所有库模块启用 Kotlin Explicit API 模式，公开类型、函数与属性需显式声明 `public` 与返回类型，并按 [CONTRIBUTING 的 KDoc 一节](../../../CONTRIBUTING.zh-CN.md#kdoc)编写说明。
 
 ## 3. 编排档位、触摸节奏与通用效果
 

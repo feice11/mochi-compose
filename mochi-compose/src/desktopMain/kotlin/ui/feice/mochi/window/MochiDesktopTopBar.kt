@@ -70,14 +70,16 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
-/**
- * 桌面顶栏导航右侧快捷目的地项（用于在顶栏直接放置全局快捷入口，如「任务」「下载」「设置」等）。
- */
+/** [MochiDesktopTopBar] 右侧的快捷入口，例如下载或设置。 */
 @Immutable
 public class MochiDesktopTopBarDestination(
+    /** 名称。 */
     public val label: String,
+    /** 图标。 */
     public val icon: ImageVector,
+    /** 是否显示名称。为 `false` 时只在悬停时显示。 */
     public val showLabel: Boolean = true,
+    /** 角标数字。`0` 表示不显示。 */
     public val badgeCount: Int = 0,
 ) {
     override fun equals(other: Any?): Boolean {
@@ -102,7 +104,7 @@ public class MochiDesktopTopBarDestination(
  * [MochiDesktopTopBar] 的默认几何尺寸与内置矢量图标。
  */
 public object MochiDesktopTopBarDefaults {
-    /** 一体式桌面顶栏标准高度（兼顾紧凑窗口头与快捷胶囊按钮、红绿灯对齐）。 */
+    /** 桌面顶栏的默认高度。 */
     public val Height: Dp = 46.dp
 
     /** 顶栏内胶囊操作按钮的标准高度。 */
@@ -174,9 +176,29 @@ public object MochiDesktopTopBarDefaults {
 }
 
 /**
- * 在 [MochiDesktopWindowScope] 内直接与 [MochiNavigator] 联动的桌面一体式顶栏导航重载：
- * - 顶栏本身保持固定静止（不随正文纵向推入而位移或缩放），仅对标题与层级面包屑执行 [MochiBlurText] 过渡，对返回簇执行 [MochiBlurVisibility] 渐显；
- * - 自动绑定 [MochiNavigator.backStack]、返回上一级、深层一键回根页、面包屑逐级跳转，以及窗口最小化/最大化/关闭、`dragModifier` 与 `hitRegions`。
+ * 桌面窗口的顶栏，把返回按钮、页面标题、快捷入口和窗口按钮放在一行。用在 [MochiDesktopWindow] 里。
+ * 页面标题和返回自动跟随 [navigator]，窗口的拖动、最大化和关闭也已经接好。
+ *
+ * @param navigator 应用的导航器。
+ * @param routeTitle 根据路由返回页面标题。
+ * @param subtitle 标题旁的副标题。
+ * @param showHomeWhenDeep 打开多级页面后，是否显示回到首页的按钮。
+ * @param homeLabel 回到首页按钮的说明。
+ * @param rootNavigationIcon 没有上一页时，左侧显示的图标，例如展开侧栏。
+ * @param onRootNavigationClick 点击这个图标时执行的操作。
+ * @param rootNavigationLabel 这个图标的说明。
+ * @param destinations 右侧的快捷入口。
+ * @param selectedDestinationIndex 当前入口的序号。`-1` 表示没有选中。
+ * @param onSelectDestination 点击入口时调用，参数是序号。
+ * @param background 顶栏底色。
+ * @param backgroundProgress 返回背景的显示程度，范围 `0f` 到 `1f`。
+ * @param height 顶栏高度。
+ * @param controlsStyle 窗口按钮使用红绿灯还是 Windows 样式。
+ * @param trafficLightOrder 红绿灯的排列顺序。
+ * @param trafficLightColors 红绿灯的颜色。
+ * @param labels 窗口按钮的读屏名称和悬停说明。
+ * @param leadingIcon 标题前的图标，通常是应用图标。
+ * @param actions 右侧的其他按钮。
  */
 @Composable
 public fun MochiDesktopWindowScope.MochiDesktopTopBar(
@@ -235,8 +257,35 @@ public fun MochiDesktopWindowScope.MochiDesktopTopBar(
 }
 
 /**
- * 在非窗口作用域（如测试画布或自定义嵌入宿主）中直接与 [MochiNavigator] 联动的桌面一体式顶栏导航重载：
- * 顶栏保持原位静止，自动根据 [MochiNavigator.backStack] 驱动 [MochiBlurText] 面包屑、返回按钮与一键回首页动作。
+ * 跟随导航器的桌面顶栏，用于没有使用 [MochiDesktopWindow] 的窗口，需要自己处理窗口操作。
+ *
+ * @param navigator 应用的导航器。
+ * @param routeTitle 根据路由返回页面标题。
+ * @param onMinimize 点击最小化时调用。
+ * @param onToggleMaximize 点击最大化或还原时调用。
+ * @param onClose 点击关闭时调用。
+ * @param dragModifier 让顶栏空白处可以拖动窗口的修饰符，通常由 [MochiDesktopWindow] 提供。
+ * @param subtitle 标题旁的副标题。
+ * @param maximized 窗口是否已经最大化。
+ * @param windowActive 窗口是否为当前窗口。为 `false` 时按钮变灰。
+ * @param showHomeWhenDeep 打开多级页面后，是否显示回到首页的按钮。
+ * @param homeLabel 回到首页按钮的说明。
+ * @param rootNavigationIcon 没有上一页时，左侧显示的图标，例如展开侧栏。
+ * @param onRootNavigationClick 点击这个图标时执行的操作。
+ * @param rootNavigationLabel 这个图标的说明。
+ * @param destinations 右侧的快捷入口。
+ * @param selectedDestinationIndex 当前入口的序号。`-1` 表示没有选中。
+ * @param onSelectDestination 点击入口时调用，参数是序号。
+ * @param background 顶栏底色。
+ * @param backgroundProgress 返回背景的显示程度，范围 `0f` 到 `1f`。
+ * @param height 顶栏高度。
+ * @param controlsStyle 窗口按钮使用红绿灯还是 Windows 样式。
+ * @param trafficLightOrder 红绿灯的排列顺序。
+ * @param trafficLightColors 红绿灯的颜色。
+ * @param labels 窗口按钮的读屏名称和悬停说明。
+ * @param hitRegions 记录按钮位置，避免点击按钮时被当成拖动窗口。
+ * @param leadingIcon 标题前的图标，通常是应用图标。
+ * @param actions 右侧的其他按钮。
  */
 @Composable
 public fun MochiDesktopTopBar(
@@ -309,8 +358,31 @@ public fun MochiDesktopTopBar(
 }
 
 /**
- * 在 [MochiDesktopWindowScope] 内直接使用的桌面一体式顶栏导航重载：
- * 自动绑定当前窗口的最小化/最大化/关闭、最大化状态、焦点激活态、原生 `HTCAPTION` 命中区、`dragModifier` 与 `backState`。
+ * 自己指定标题的桌面顶栏，用在 [MochiDesktopWindow] 里，适合没有使用 [MochiNavigator] 的应用。
+ *
+ * @param breadcrumbs 从上级到当前页面的标题。只有一项时显示为普通标题。
+ * @param subtitle 标题旁的副标题。
+ * @param canNavigateBack 是否显示返回按钮。
+ * @param onNavigateBack 点击返回时调用。
+ * @param canNavigateHome 是否显示回到首页的按钮。
+ * @param onNavigateHome 点击回到首页时调用。
+ * @param homeLabel 回到首页按钮的说明。
+ * @param onBreadcrumbClick 点击上级标题时调用，参数是序号。
+ * @param rootNavigationIcon 没有上一页时，左侧显示的图标，例如展开侧栏。
+ * @param onRootNavigationClick 点击这个图标时执行的操作。
+ * @param rootNavigationLabel 这个图标的说明。
+ * @param destinations 右侧的快捷入口。
+ * @param selectedDestinationIndex 当前入口的序号。`-1` 表示没有选中。
+ * @param onSelectDestination 点击入口时调用，参数是序号。
+ * @param background 顶栏底色。
+ * @param backgroundProgress 返回背景的显示程度，范围 `0f` 到 `1f`。
+ * @param height 顶栏高度。
+ * @param controlsStyle 窗口按钮使用红绿灯还是 Windows 样式。
+ * @param trafficLightOrder 红绿灯的排列顺序。
+ * @param trafficLightColors 红绿灯的颜色。
+ * @param labels 窗口按钮的读屏名称和悬停说明。
+ * @param leadingIcon 标题前的图标，通常是应用图标。
+ * @param actions 右侧的其他按钮。
  */
 @Composable
 public fun MochiDesktopWindowScope.MochiDesktopTopBar(
@@ -375,7 +447,37 @@ public fun MochiDesktopWindowScope.MochiDesktopTopBar(
 }
 
 /**
- * 单标题简写重载。
+ * 只显示一个标题的桌面顶栏，需要自己处理窗口操作。
+ *
+ * @param title 标题。
+ * @param onMinimize 点击最小化时调用。
+ * @param onToggleMaximize 点击最大化或还原时调用。
+ * @param onClose 点击关闭时调用。
+ * @param dragModifier 让顶栏空白处可以拖动窗口的修饰符，通常由 [MochiDesktopWindow] 提供。
+ * @param subtitle 标题旁的副标题。
+ * @param maximized 窗口是否已经最大化。
+ * @param windowActive 窗口是否为当前窗口。为 `false` 时按钮变灰。
+ * @param canNavigateBack 是否显示返回按钮。
+ * @param onNavigateBack 点击返回时调用。
+ * @param canNavigateHome 是否显示回到首页的按钮。
+ * @param onNavigateHome 点击回到首页时调用。
+ * @param homeLabel 回到首页按钮的说明。
+ * @param rootNavigationIcon 没有上一页时，左侧显示的图标，例如展开侧栏。
+ * @param onRootNavigationClick 点击这个图标时执行的操作。
+ * @param rootNavigationLabel 这个图标的说明。
+ * @param destinations 右侧的快捷入口。
+ * @param selectedDestinationIndex 当前入口的序号。`-1` 表示没有选中。
+ * @param onSelectDestination 点击入口时调用，参数是序号。
+ * @param background 顶栏底色。
+ * @param backgroundProgress 返回背景的显示程度，范围 `0f` 到 `1f`。
+ * @param height 顶栏高度。
+ * @param controlsStyle 窗口按钮使用红绿灯还是 Windows 样式。
+ * @param trafficLightOrder 红绿灯的排列顺序。
+ * @param trafficLightColors 红绿灯的颜色。
+ * @param labels 窗口按钮的读屏名称和悬停说明。
+ * @param hitRegions 记录按钮位置，避免点击按钮时被当成拖动窗口。
+ * @param leadingIcon 标题前的图标，通常是应用图标。
+ * @param actions 右侧的其他按钮。
  */
 @Composable
 public fun MochiDesktopTopBar(
@@ -446,12 +548,38 @@ public fun MochiDesktopTopBar(
 }
 
 /**
- * 一体式桌面顶栏导航组件：
- * - 将左上角返回簇（支持 [MochiBlurVisibility] 渐显与 [MochiMorphIcon] 原位变形，深层子页可附加一键回首页按钮）、
- *   当前页标题 / 多级可点击层级面包屑（采用 [MochiBlurText] 平滑切换）、中部窗口拖拽区、右侧快捷目的地与操作按钮组、
- *   以及最外侧红绿灯（或 Windows 胶囊窗口控制组）整合为单条通栏；
- * - 顶栏背景与下沿细线采用 [mochiScrollEdgeFade]，横跨左侧常驻侧栏与右侧内容区无缝衔接；
- * - 所有交互按钮均自动挂载悬停提示气泡并登记至 [MochiWindowHitRegions]，保证原生 `HTCAPTION` 拖拽不吞点击。
+ * 显示多级标题的桌面顶栏，需要自己处理窗口操作。使用 [MochiDesktopWindow] 时，选择不需要这些参数的重载更方便。
+ *
+ * @param breadcrumbs 从上级到当前页面的标题。只有一项时显示为普通标题。
+ * @param onMinimize 点击最小化时调用。
+ * @param onToggleMaximize 点击最大化或还原时调用。
+ * @param onClose 点击关闭时调用。
+ * @param dragModifier 让顶栏空白处可以拖动窗口的修饰符，通常由 [MochiDesktopWindow] 提供。
+ * @param subtitle 标题旁的副标题。
+ * @param maximized 窗口是否已经最大化。
+ * @param windowActive 窗口是否为当前窗口。为 `false` 时按钮变灰。
+ * @param canNavigateBack 是否显示返回按钮。
+ * @param onNavigateBack 点击返回时调用。
+ * @param canNavigateHome 是否显示回到首页的按钮。
+ * @param onNavigateHome 点击回到首页时调用。
+ * @param homeLabel 回到首页按钮的说明。
+ * @param onBreadcrumbClick 点击上级标题时调用，参数是序号。
+ * @param rootNavigationIcon 没有上一页时，左侧显示的图标，例如展开侧栏。
+ * @param onRootNavigationClick 点击这个图标时执行的操作。
+ * @param rootNavigationLabel 这个图标的说明。
+ * @param destinations 右侧的快捷入口。
+ * @param selectedDestinationIndex 当前入口的序号。`-1` 表示没有选中。
+ * @param onSelectDestination 点击入口时调用，参数是序号。
+ * @param background 顶栏底色。
+ * @param backgroundProgress 返回背景的显示程度，范围 `0f` 到 `1f`。
+ * @param height 顶栏高度。
+ * @param controlsStyle 窗口按钮使用红绿灯还是 Windows 样式。
+ * @param trafficLightOrder 红绿灯的排列顺序。
+ * @param trafficLightColors 红绿灯的颜色。
+ * @param labels 窗口按钮的读屏名称和悬停说明。
+ * @param hitRegions 记录按钮位置，避免点击按钮时被当成拖动窗口。
+ * @param leadingIcon 标题前的图标，通常是应用图标。
+ * @param actions 右侧的其他按钮。
  */
 @Composable
 public fun MochiDesktopTopBar(
@@ -718,7 +846,14 @@ public fun MochiDesktopTopBar(
 }
 
 /**
- * 桌面顶栏专用图标按钮：内置 [MochiMorphIcon] 原位图标变形、胶囊悬停/按压回弹、可选微章圆点、悬浮提示气泡及原生 `HTCAPTION` 排除登记。
+ * 桌面顶栏里的图标按钮，悬停时显示说明。
+ *
+ * @param icon 图标，改变时会平滑变形。
+ * @param contentDescription 按钮的说明，也用于读屏。
+ * @param onClick 点击时执行的操作。
+ * @param selected 是否选中。
+ * @param showBadgeDot 是否显示小圆点，表示有新内容。
+ * @param hitRegions 记录按钮位置，避免点击按钮时被当成拖动窗口。
  */
 @Composable
 public fun MochiDesktopTopBarIconButton(
@@ -801,8 +936,12 @@ public fun MochiDesktopTopBarIconButton(
 }
 
 /**
- * 桌面通栏骨架：将 [topBar]（通常为 [MochiDesktopTopBar]）通栏置于顶部，下方横向并排放置常驻侧栏 [navigationRail] 与主内容区 [content]，
- * 保证顶栏材质与底边细线完整横跨侧栏与正文，无任何垂直断口。
+ * 桌面页面的整体布局：顶栏占满整个宽度，下方左侧是导航栏，右侧是页面。
+ *
+ * @param topBar 顶栏，通常是 [MochiDesktopTopBar]。
+ * @param background 底色。
+ * @param navigationRail 左侧的导航栏，通常是 `MochiNavigationRail`。
+ * @param content 页面内容。
  */
 @Composable
 public fun MochiDesktopTopBarScaffold(

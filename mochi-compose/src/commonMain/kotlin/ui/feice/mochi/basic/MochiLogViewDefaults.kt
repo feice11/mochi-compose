@@ -27,14 +27,14 @@ public object MochiLogViewDefaults {
     /** 文字与可滚动区域边界的距离。 */
     public val ContentPadding: PaddingValues = PaddingValues(16.dp)
 
-    /** 保留主题的小号正文字阶，改用等宽字族。 */
+    /** 日志的默认文字样式，使用小号等宽字体。 */
     @Composable
     public fun textStyle(): TextStyle {
         val style = MochiTheme.textStyles.bodySmall
         return remember(style) { style.copy(fontFamily = FontFamily.Monospace) }
     }
 
-    /** 默认使用分组表面底色与正文前景色。 */
+    /** 创建日志的配色，默认使用卡片底色和正文颜色。 */
     @Composable
     public fun colors(
         container: Color = MochiDefaults.groupedContainer(),

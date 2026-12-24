@@ -33,10 +33,16 @@ import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.stringResource
 
 /**
- * 提示卡（TipKit 的 TipView）：放在列表或页面里，左边图标、标题和说明，右上角关闭。
- * 关掉时整张卡模糊淡出、高度平滑收起（[MochiBlurVisibility]），下面的内容被平滑拉上来。
+ * 页面里的功能提示卡，用来介绍一个新功能，用户可以关闭。
+ * 提示针对某个按钮时，用 [MochiTipPopover] 直接指向它。
  *
- * @param visible false 时收起；关闭按钮调 [onDismiss]，由调用方把 visible 改成 false（并记住不再显示）
+ * 是否显示由调用方决定。用户关闭后应记下来，避免再次出现。
+ *
+ * @param title 提示标题。
+ * @param visible 是否显示。
+ * @param onDismiss 点击关闭按钮时调用。
+ * @param message 补充说明。
+ * @param icon 左侧图标。
  */
 @Composable
 public fun MochiTipCard(
@@ -59,15 +65,18 @@ public fun MochiTipCard(
 }
 
 /**
- * 提示气泡（TipKit 的 popoverTip）：从被介绍的按钮弹出，指着它。按钮和气泡是同一个组件，走菜单引擎
- * （和 [MochiPopoverButton] 同一套）：按下放大发光、按钮颜色融进气泡、融球颈连着按钮，收起时原路缩回按钮——
- * 融球颈就是 iOS 的小尖角，不另画尖角。
+ * 自带功能提示的图标按钮，提示会从按钮处展开。适合介绍新功能，或在长按时说明按钮的作用。
+ * 只需要一句简短说明时用 [MochiTooltip]。
  *
- * - [onClick] 不为 null：轻点执行按钮自己的操作（比如收藏），长按才展开提示；为 null 时轻点就展开
- * - 程序主动显示（[visible] = true）时也从按钮长出来；点外面、返回键或右上角关闭都调 `onVisibleChange(false)`
- * - 按钮外观来自 [colors]（默认和图标菜单按钮一样），[size] 是按钮直径
- *
- * @param buttonContent 按钮里的内容（通常是图标）
+ * @param title 提示标题。
+ * @param visible 提示是否显示。
+ * @param onVisibleChange 需要显示或关闭提示时调用，把新值写回 [visible]。
+ * @param message 补充说明。
+ * @param icon 提示里的图标。
+ * @param onClick 轻点按钮时执行的操作，此时长按才显示提示。传 `null` 时轻点就显示提示。
+ * @param align 提示与按钮哪一侧对齐。
+ * @param size 按钮直径。
+ * @param buttonContent 按钮图标，需要自己设置 `contentDescription`。
  */
 @Composable
 public fun MochiTipPopover(

@@ -22,11 +22,12 @@ private val CjkLanguages = setOf("zh", "ja", "ko")
 private fun Locale.isCjk(): Boolean = language in CjkLanguages
 
 /**
- * 时间滚筒（iOS UIDatePicker 的 .time + .wheels）：时、分（循环），12 小时制多一列上午 / 下午。
- * 中文等语言上午 / 下午在前（「下午 3:30」），其他语言在后。
+ * 用滚轮选择时间，适合闹钟和提醒。列表里空间有限时用 [MochiTimeField]，选择时长用 [MochiDurationPicker]。
  *
- * @param is24Hour 默认跟随系统设置
- * @param minuteInterval 分钟的步长（比如 5 = 00、05、10…），时间不在步长上时显示最近的一格
+ * @param time 当前时间。
+ * @param onTimeChange 滚轮停下后调用。
+ * @param is24Hour 是否使用 24 小时制，默认跟随系统设置。
+ * @param minuteInterval 分钟的间隔，例如 `5` 只显示 00、05、10。
  */
 @Composable
 public fun MochiTimePicker(
@@ -88,9 +89,14 @@ public fun MochiTimePicker(
 }
 
 /**
- * 日期滚筒（iOS UIDatePicker 的 .date + .wheels）：年、月、日。中日韩按年月日排列；其他地区按当地格式排列月和日，年在最后。
- * 月和日循环；滚到这个月没有的日子（2 月 30 日）时那几天是灰的，停稳后自动滚回月末，和 iOS 一样。
- * 超出 [min] / [max] 的日期停稳后滚回边界。
+ * 用滚轮选择年、月、日，适合生日这类离今天较远的日期。需要看到星期或选择一段日期时用 [MochiCalendar]。
+ *
+ * 顺序跟随系统地区。滚到不存在或超出范围的日期时，会自动回到最近的可选日期。
+ *
+ * @param date 当前日期。
+ * @param onDateChange 滚轮停下后调用。
+ * @param min 最早可以选择的日期。
+ * @param max 最晚可以选择的日期。
  */
 @Composable
 public fun MochiDatePicker(
@@ -194,11 +200,15 @@ private fun monthLabels(locale: Locale): ImmutableList<String> = if (locale.isCj
 }
 
 /**
- * 时长滚筒（iOS 的 .countDownTimer）：时、分、秒，每列右边固定一个单位，不跟着滚。
+ * 用滚轮选择时长，适合倒计时。选择一天里的时刻用 [MochiTimePicker]。
  *
- * @param seconds 总秒数
- * @param maxHours 小时列的最大值
- * @param showSeconds false 时只有时、分两列
+ * @param seconds 当前时长，单位为秒。
+ * @param onSecondsChange 滚轮停下后调用，参数是总秒数。
+ * @param maxHours 最多可以选择多少小时。
+ * @param showSeconds 是否显示秒。
+ * @param hourLabel 小时的单位文字。
+ * @param minuteLabel 分钟的单位文字。
+ * @param secondLabel 秒的单位文字。
  */
 @Composable
 public fun MochiDurationPicker(

@@ -26,8 +26,17 @@ import ui.feice.mochi.effect.scroll.mochiScrollIndicator
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 只读日志。按需排版 [lines]，长行自动换行，每条记录可单独选取文字。日志的保留数量由调用方控制。
- * 默认保留 [state] 的阅读位置。启用 [followTail] 后，记录数或末条内容变化时滚到末尾。
+ * 等宽字体的只读日志，适合显示构建输出或诊断信息。只排版看得见的部分，记录很多时也能流畅滚动。
+ * 长行会自动换行，每条记录里的文字可以选取。
+ *
+ * 组件不限制记录数量，需要由调用方决定保留多少。
+ *
+ * @param lines 日志记录，每项可以包含换行。
+ * @param state 滚动位置。需要从外部控制滚动时传入。
+ * @param followTail 是否自动滚到最新一条。用户想查看旧记录时应设为 `false`。
+ * @param textStyle 文字样式。
+ * @param shape 背景的形状。
+ * @param contentPadding 文字到边缘的距离。
  */
 @Composable
 public fun MochiLogView(

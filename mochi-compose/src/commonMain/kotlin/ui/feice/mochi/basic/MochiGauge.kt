@@ -42,21 +42,28 @@ import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.theme.MochiTheme
 
-/** 仪表的默认值 */
+/** 仪表的默认设置。 */
 public object MochiGaugeDefaults {
     /** 圆形仪表的开口：弧占 270° */
     public const val Sweep: Float = 270f
 
-    /** 刻度数（含两端） */
+    /** 圆形仪表的刻度数量，包含两端。 */
     public const val Ticks: Int = 11
 }
 
 /**
- * 圆形仪表（iOS 的 Gauge，.accessoryCircular 一类）：开口朝下的弧（[MochiProgressRing] 的 sweep 版），
- * 弧内侧一圈刻度，中间是数值（变化时按计数器滚动）和单位，开口两边是最小 / 最大值。
+ * 圆形仪表，用弧线显示一个数值在范围里的位置，例如温度、湿度或信号强度。
+ * 表示任务完成进度时用 [MochiProgressRing]，空间较窄时用 [MochiLinearGauge]。
  *
- * @param value 当前值（在 [range] 里）
- * @param format 中间显示的整数，默认四舍五入
+ * @param value 当前值，应在 [range] 内。
+ * @param range 数值范围。
+ * @param size 仪表直径。
+ * @param strokeWidth 弧线粗细。
+ * @param label 数值下方的文字，通常是单位。
+ * @param minLabel 起点处的文字，例如「0」。
+ * @param maxLabel 终点处的文字，例如「100」。
+ * @param color 弧线颜色。
+ * @param format 把数值转成中间显示的整数，默认四舍五入。
  */
 @Composable
 public fun MochiGauge(
@@ -154,8 +161,18 @@ public fun MochiGauge(
 }
 
 /**
- * 线性仪表（iOS 的 Gauge .linearCapacity）：上面一行是标题和当前值，下面是圆头的容量条，两端标最小 / 最大值。
- * 值变化时填充用弹簧过渡、数字按计数器滚动。
+ * 横条形仪表，显示一个数值在范围里的位置，适合已用空间、电量这类容量信息。
+ * 表示任务完成进度时用 [MochiProgressBar]。
+ *
+ * @param value 当前值，应在 [range] 内。
+ * @param range 数值范围。
+ * @param label 横条上方的标题。
+ * @param valueSuffix 数值后面的单位。
+ * @param minLabel 左下方的文字，通常是最小值。
+ * @param maxLabel 右下方的文字，通常是最大值。
+ * @param color 已填充部分的颜色。
+ * @param trackColor 未填充部分的颜色。
+ * @param format 把数值转成显示的整数，默认四舍五入。
  */
 @Composable
 public fun MochiLinearGauge(

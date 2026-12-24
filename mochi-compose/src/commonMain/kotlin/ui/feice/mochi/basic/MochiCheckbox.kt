@@ -42,7 +42,13 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 
-/** 勾选圈的配色 */
+/**
+ * [MochiCheckbox] 的颜色。
+ *
+ * @property checked 选中时的底色。
+ * @property checkmark 对勾的颜色。
+ * @property ring 未选中时圆圈的颜色。
+ */
 @Immutable
 public data class MochiCheckboxColors(
     /** 勾上后的实心圆 */
@@ -55,10 +61,10 @@ public data class MochiCheckboxColors(
 
 /** 勾选圈的尺寸和配色。 */
 public object MochiCheckboxDefaults {
-    /** 勾选圈直径（和列表编辑模式的勾选圈一样） */
+    /** 圆圈的默认直径。 */
     public val Size: Dp = 24.dp
 
-    /** 为选中底色、对勾和未选中的描边指定颜色。 */
+    /** 创建勾选圈的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         checked: Color = MochiTheme.colorScheme.primary,
@@ -68,10 +74,13 @@ public object MochiCheckboxDefaults {
 }
 
 /**
- * iOS 式圆形勾选圈：没勾是一圈细线；勾上时实心圆从小长大，对勾一笔画出来，轻震一下。
+ * 圆形勾选框，用来从一组选项里选任意多个，或确认「不再提示」这类附加选项。
+ * 只能选一个时用 [MochiRadioButton]，立即生效的设置用 [MochiSwitch]，需要「部分选中」时用 [MochiTriStateCheckbox]。
  *
- * [onCheckedChange] 为 null 时只负责显示——整行可点的场景（「不再提示」这类）把点击交给行本身，
- * 让文字和勾选圈一起成为点击区域。
+ * 旁边有文字时，让整行可以点击：外层处理点击，这里的 [onCheckedChange] 传 `null`。
+ *
+ * @param checked 是否选中。
+ * @param onCheckedChange 用户点击时调用，参数是新值。传 `null` 时只显示状态。
  */
 @Composable
 public fun MochiCheckbox(

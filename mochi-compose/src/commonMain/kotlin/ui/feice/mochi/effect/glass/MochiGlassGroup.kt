@@ -67,23 +67,25 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.supportsBlur
 
-/** 玻璃块位置或尺寸的弹簧：角频率 [omega]（rad/s）、阻尼比 [damping] */
+/**
+ * 玻璃移动或改变大小时的动画。
+ *
+ * @property omega 速度，越大越快。
+ * @property damping 回弹程度。`1f` 不回弹，越小回弹越明显。
+ */
 @Immutable
 public data class MochiGlassSpring(val omega: Float, val damping: Float) {
-    /** 为玻璃块的平移和缩放分别提供弹簧参数。 */
+    /** 默认的动画。 */
     public companion object {
-        /** 网页版默认的位置弹簧 */
+        /** 移动时的默认动画。 */
         public val Position: MochiGlassSpring = MochiGlassSpring(12.9f, 0.7f)
 
-        /** 网页版默认的尺寸弹簧 */
+        /** 改变大小时的默认动画。 */
         public val Size: MochiGlassSpring = MochiGlassSpring(11.9f, 0.7f)
     }
 }
 
-/**
- * 玻璃容器里的一块（SwiftUI 的一个 glassEffect）。位置、尺寸都有弹簧（位置 ω 12.9、尺寸 ω 11.9，阻尼 0.7），
- * 按压时放大 1.875%。坐标是容器里的 px，以块的中心为准。用 [MochiGlassGroupState.item] 创建
- */
+/** [MochiGlassGroup] 里的一块玻璃，用 [MochiGlassGroupState.item] 创建，每一项的含义见该函数。位置以中心为准，单位为像素。 */
 @Stable
 public class MochiGlassItem internal constructor(
     cornerRadius: Dp?,
@@ -131,10 +133,10 @@ public class MochiGlassItem internal constructor(
     internal var opacity = 0f
     internal var blur = 0f
 
-    /** 这块现在的中心（px） */
+    /** 当前的中心位置，单位为像素。 */
     public val center: Offset get() = Offset(px.x, py.x)
 
-    /** 这块现在的大小（px，含按压放大） */
+    /** 当前的大小，单位为像素，包含按下时的放大。 */
     public val size: Size get() = Size(rw, rh)
 
     internal class Keyframes(var t: Float, val track: LiquidTrack, val sx: Float, val sy: Float)
@@ -142,11 +144,7 @@ public class MochiGlassItem internal constructor(
     internal class SourceKeyframes(var t: Float, val track: LiquidTrack, val dx: Float, val dy: Float)
 }
 
-/**
- * 一组会融在一起的玻璃（SwiftUI 的 GlassEffectContainer）：所有可见的块画成一块玻璃的光滑并集，
- * 间距小于材质的 [MochiGlass.spacing] 时开始连起来。块的出现、消失用网页版逐帧录下的 SwiftUI glassEffectID 轨迹
- * （[bloom]：新块从来源中心以 20% 大小长出、在来源里鼓起再脱离；收回时反过来），过程中内容按原生曲线模糊。
- */
+/** 管理一组会互相融合的玻璃：每块的位置、大小，以及出现和收回的动画。用 [rememberMochiGlassGroupState] 创建。 */
 @Stable
 public class MochiGlassGroupState {
     internal val items = ArrayList<MochiGlassItem>()
@@ -157,7 +155,14 @@ public class MochiGlassGroupState {
     internal var onPress: ((Offset) -> Unit)? = null
     internal var onRelease: (() -> Unit)? = null
 
-    /** 新建一块，按添加顺序融合（第一块是主形状）；[positionSpring] / [sizeSpring] 换掉默认弹簧 */
+    /**
+     * 添加一块玻璃。第一块是主体，其他块靠近时与它融合。
+     *
+     * @param cornerRadius 圆角半径。传 `null` 时为胶囊形。
+     * @param visible 是否显示。
+     * @param positionSpring 移动时的动画。
+     * @param sizeSpring 改变大小时的动画。
+     */
     public fun item(
         cornerRadius: Dp? = null,
         visible: Boolean = true,
@@ -169,7 +174,7 @@ public class MochiGlassGroupState {
         wake++
     }
 
-    /** 移走一块 */
+    /** 移除一块玻璃。 */
     public fun remove(item: MochiGlassItem) {
         if (pressed === item) {
             item.press.target = 1f
@@ -183,7 +188,14 @@ public class MochiGlassGroupState {
         wake++
     }
 
-    /** 把 [item] 放到中心 [center]、大小 [size]（px）；[snap] 为 true 时不走弹簧直接到位（拖动时用） */
+    /**
+     * 把一块玻璃移动到新的位置和大小。
+     *
+     * @param item 要移动的玻璃。
+     * @param center 中心位置，单位为像素。
+     * @param size 大小，单位为像素。
+     * @param snap 是否直接到位。拖动时传 `true`，其他时候使用动画。
+     */
     public fun place(item: MochiGlassItem, center: Offset, size: Size = Size(item.w, item.h), snap: Boolean = false) {
         val initialPlace = item.rw == 0f
         item.tx = center.x
@@ -214,7 +226,12 @@ public class MochiGlassGroupState {
         e.opacity = if (e.visible) ((grow - 0.45f) / 0.45f).coerceIn(0f, 1f) * e.op else 0f
     }
 
-    /** 按下 [item]（[at] 是容器里的 px）：放大 1.875%，玻璃里亮起矩阵层和光晕 */
+    /**
+     * 按下一块玻璃，让它略微放大并在手指处发亮。
+     *
+     * @param item 按下的玻璃。
+     * @param at 手指在 [MochiGlassGroup] 里的位置，单位为像素。
+     */
     public fun press(item: MochiGlassItem, at: Offset) {
         item.press.omega = LiquidPressSpec.DownOmega
         item.press.zeta = LiquidPressSpec.DownZeta
@@ -225,7 +242,7 @@ public class MochiGlassGroupState {
         wake++
     }
 
-    /** 松开 */
+    /** 松开一块按住的玻璃，恢复原来的大小。 */
     public fun release(item: MochiGlassItem) {
         item.press.omega = LiquidPressSpec.UpOmega
         item.press.zeta = LiquidPressSpec.UpZeta
@@ -238,8 +255,11 @@ public class MochiGlassGroupState {
     }
 
     /**
-     * 从 [source] 长出 [items]（[leaving] = false），或把它们收回 [source]（true）。按离来源远近排序，最近的走 near 轨迹、
-     * 其余的走 far 轨迹并依次晚 35ms；来源自己朝它们的方向被挤一下。挂起到全部走完
+     * 让几块玻璃从 [source] 里分离出来，或收回到它里面，例如点击按钮后展开一组操作。动画结束后返回。
+     *
+     * @param source 起点或终点。
+     * @param items 要展开或收回的玻璃，离 [source] 近的先动。
+     * @param leaving 为 `false` 时展开，为 `true` 时收回。
      */
     public suspend fun bloom(source: MochiGlassItem, items: List<MochiGlassItem>, leaving: Boolean) {
         val sx = source.tx
@@ -289,9 +309,13 @@ public class MochiGlassGroupState {
     }
 
     /**
-     * 直接出现在目标位置：从偏离 [offset]（px）、缩成 [scale] 的样子弹到位（网页版控制中心的模块：上移 10、97% 大小）。
-     * [from] 给了就从这个大小（px）长过去，盖过 [scale]（网页版搜索结果面板从字下面一小团长出来）；
-     * [contentBlur] 大于 0 时内容按融合时的模糊曲线走一遍，数值是曲线的时间倍率（越小越快）。配合 [MochiGlassGroup] 的 alpha 淡入
+     * 让一块玻璃直接在目标位置出现，不从其他玻璃里分离。
+     *
+     * @param item 要显示的玻璃。
+     * @param offset 开始时偏离目标位置多远，单位为像素。
+     * @param scale 开始时的缩放比例。
+     * @param from 开始时的大小，单位为像素。设置后不使用 [scale]。
+     * @param contentBlur 内容从模糊变清晰的时长倍数。`0f` 表示不模糊。
      */
     public fun appear(item: MochiGlassItem, offset: Offset = Offset.Zero, scale: Float = 1f, from: Size? = null, contentBlur: Float = 0f) {
         item.visible = true
@@ -492,15 +516,19 @@ public class MochiGlassGroupState {
     }
 }
 
-/** 记住玻璃组内各块的位置和动画状态，供 [MochiGlassGroup] 与子项共用。 */
+/** 创建并记住一组玻璃的状态，传给 [MochiGlassGroup] 和 [mochiGlassItem]。 */
 @Composable
 public fun rememberMochiGlassGroupState(): MochiGlassGroupState = remember { MochiGlassGroupState() }
 
 /**
- * 画 [state] 里所有可见的块：一块玻璃（光滑并集），按 [material] 取样 [backdrop]；[content] 放在玻璃上面，
- * 每块的内容用 [mochiGlassItem] 摆到它的位置（跟着弹簧、按压、融合时的模糊和淡入淡出）。
- * 玻璃自适应翻转明暗时，[content] 里的 [ui.feice.mochi.theme.LocalContentColor] 跟着换成白 / 黑。
- * [alpha] 整组淡入淡出（投影跟着淡）。没有材质或背景时每块画成材质的纯色
+ * 一组会互相融合的玻璃，靠近时边缘相连，分开时断开。适合一个按钮展开成几个按钮的效果。
+ * 只有一块玻璃时用 [MochiGlassSurface]。
+ *
+ * @param state 各块玻璃的位置和动画。
+ * @param material 玻璃材质。传 `null` 时使用纯色。
+ * @param backdrop 玻璃背后的内容，通常由外层页面自动提供。
+ * @param alpha 整组的透明度，范围 `0f` 到 `1f`。
+ * @param content 玻璃上的内容，每一项用 [mochiGlassItem] 对齐到对应的玻璃。
  */
 @Composable
 public fun MochiGlassGroup(
@@ -604,8 +632,10 @@ public fun MochiGlassGroup(
 }
 
 /**
- * 把内容摆到 [item] 上：大小是它的目标尺寸，按当前弹簧位置平移、按当前大小缩放，跟着出现的进度淡入，
- * 支持模糊时，融合过程中按原生曲线调整模糊半径。
+ * 把内容放到指定的玻璃上，跟着它移动、缩放和显示。用在 [MochiGlassGroup] 的 `content` 里。
+ *
+ * @param state 与 [MochiGlassGroup] 相同的状态。
+ * @param item 对应的玻璃。
  */
 public fun Modifier.mochiGlassItem(state: MochiGlassGroupState, item: MochiGlassItem): Modifier = mochiGlassItem(state, item, true)
 

@@ -169,7 +169,7 @@ internal data class MochiOverlayArgs(
     val onDisposeOverlay: () -> Unit,
     /** 引擎此刻是否还在画浮层：按钮组藏不藏直接看它，浮层一停画组同一帧就回来（不等浮层组合销毁） */
     val overlayVisible: () -> Boolean,
-    /** 照 FlClash 开合（见 DropdownMorph）：给出开始收起时的进度，null = 在打开；整个参数为 null 用旧编排 */
+    /** 水滴托盘式开合（见 DropdownMorph）：给出开始收起时的进度，null = 在打开；整个参数为 null 时不用这套编排 */
     val morph: (() -> Float?)?,
     /** 非包裹且入口留在原位：面板复用包裹模式的同一套水滴托盘弹簧从入口长出与收回，不隐藏原入口、不另画收缩水滴 */
     val keepAnchorInPlace: Boolean,
@@ -1632,7 +1632,7 @@ internal fun solidShadowVisibilityUnderGlass(
     return (baseVisibility * (1f - glassAlpha.coerceIn(0f, 1f))).coerceIn(0f, 1f)
 }
 
-/** FlClash 的模糊是 sigma（px）：换成 RenderEffect 的半径（sigma = 0.57735·r + 0.5），太小就不模糊 */
+/** 开合编排里的模糊是 sigma（px）：换成 RenderEffect 的半径（sigma = 0.57735·r + 0.5），太小就不模糊 */
 internal fun morphBlur(sigma: Float): androidx.compose.ui.graphics.RenderEffect? {
     if (sigma < 0.6f || !ui.feice.mochi.utils.supportsBlur) return null
     val r = (sigma - 0.5f) / 0.57735f

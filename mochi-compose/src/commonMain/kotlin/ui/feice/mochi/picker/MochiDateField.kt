@@ -32,7 +32,13 @@ import ui.feice.mochi.effect.content.MochiBlurTransitions
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
-/** 紧凑日期 / 时间胶囊的颜色 */
+/**
+ * [MochiDateField] 和 [MochiTimeField] 的颜色。
+ *
+ * @property container 底色。
+ * @property content 文字颜色。
+ * @property activeContent 面板打开时的文字颜色。
+ */
 @Immutable
 public data class MochiDateFieldColors(
     val container: Color,
@@ -43,7 +49,7 @@ public data class MochiDateFieldColors(
 
 /** 紧凑日期 / 时间胶囊的默认值 */
 public object MochiDateFieldDefaults {
-    /** 设置日期和时间胶囊的底色，以及静止和激活时的文字颜色。 */
+    /** 创建日期和时间按钮的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         container: Color = MochiDefaults.fill(),
@@ -51,10 +57,10 @@ public object MochiDateFieldDefaults {
         activeContent: Color = MochiTheme.colorScheme.primary,
     ): MochiDateFieldColors = remember(container, content, activeContent) { MochiDateFieldColors(container, content, activeContent) }
 
-    /** 胶囊内边距 */
+    /** 文字到按钮边缘的距离。 */
     public val ContentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
 
-    /** 日期的默认格式：跟随系统区域的中等长度格式（「2026年10月17日」/「Oct 17, 2026」） */
+    /** 按系统语言显示日期的默认格式。 */
     @Composable
     public fun dateFormatter(): (MochiDate) -> String {
         val locale = currentLocale()
@@ -69,7 +75,7 @@ public object MochiDateFieldDefaults {
         }
     }
 
-    /** 时间的默认格式：跟随系统的 12 / 24 小时设置 */
+    /** 按系统的 12 或 24 小时设置显示时间的默认格式。 */
     @Composable
     public fun timeFormatter(): (MochiTime) -> String {
         val formatter = currentTimeFormatter()
@@ -86,9 +92,14 @@ public object MochiDateFieldDefaults {
 }
 
 /**
- * 紧凑日期（iOS UIDatePicker 的 .compact）：列表行尾的灰色胶囊，就是一个 [MochiPopoverButton]——
- * 按下放大发光、胶囊的灰色融进弹出的月历面板，和下拉菜单同一套；选了日期胶囊里的文字模糊替换，
- * 弹出层打开时文字用强调色；点外面关闭。
+ * 显示日期的小按钮，点击后弹出月历。适合放在列表行尾，或与 [MochiTimeField] 并排。
+ * 需要一直显示月历时用 [MochiCalendar]。
+ *
+ * @param date 当前日期。
+ * @param onDateChange 选择日期后调用。
+ * @param min 最早可以选择的日期。
+ * @param max 最晚可以选择的日期。
+ * @param format 把日期转成显示的文字。
  */
 @Composable
 public fun MochiDateField(
@@ -116,7 +127,12 @@ public fun MochiDateField(
 }
 
 /**
- * 紧凑时间：同 [MochiDateField]，弹出层里是时间滚筒（[MochiTimePicker]）。
+ * 显示时间的小按钮，点击后弹出时间滚轮。需要一直显示滚轮时用 [MochiTimePicker]。
+ *
+ * @param time 当前时间。
+ * @param onTimeChange 时间变化时调用。
+ * @param minuteInterval 分钟的间隔，例如 `5` 只显示 00、05、10。
+ * @param format 把时间转成显示的文字。
  */
 @Composable
 public fun MochiTimeField(

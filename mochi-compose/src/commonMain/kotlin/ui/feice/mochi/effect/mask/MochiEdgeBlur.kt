@@ -580,8 +580,12 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 }
 
 /**
- * 渐进模糊：越靠边越模糊，边长与深浅同 [mochiFadeMask]。
- * 混合多级高斯模糊。设备不支持模糊时原样绘制。
+ * 让内容的边缘逐渐变模糊，越靠近边缘越模糊。只想让边缘淡出时用 [mochiFadeMask]。
+ * 设备不支持模糊时没有效果。
+ *
+ * @param edges 哪几条边需要模糊，以及模糊的范围。
+ * @param blur 最边缘处的模糊半径。
+ * @param amount 各边效果的强度，可以随滚动变化。
  */
 public fun Modifier.mochiProgressiveBlur(
     edges: MochiFadeEdges,

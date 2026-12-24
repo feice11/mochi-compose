@@ -27,7 +27,17 @@ import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiTheme
 
-/** 一组选项中选一项。放在 `MochiListRow` 行尾且整行可点时，给行传 `onClick`、`selected` 与 `role = Role.RadioButton`，此处传 `onClick = null`。 */
+/**
+ * 从一组互斥的选项里选一个，例如音质或排序方式。
+ * 选项只有两到四个且文字很短时，可以改用 [MochiSegmentedControl]。可以多选时用 [MochiCheckbox]。
+ *
+ * 每个选项放一个，由调用方保存选中的是哪一项。单独使用时，给外层加 `Modifier.selectableGroup()`，并为每个按钮设置 `contentDescription`。
+ *
+ * 放在列表行尾时让整行可点：给 `MochiListRow` 传 `onClick`、`selected` 和 `role = Role.RadioButton`，这里的 [onClick] 传 `null`。
+ *
+ * @param selected 当前选项是否选中。
+ * @param onClick 点击时调用。传 `null` 时只显示状态，点击交给外层处理。
+ */
 @Composable
 public fun MochiRadioButton(
     selected: Boolean,

@@ -34,15 +34,23 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
- * 步进器（iOS 的 UIStepper，iOS 26 的胶囊样子）：左边是当前值，右边一对挨着的 − / + 胶囊按钮。
+ * 用减号和加号按钮调整一个整数，适合份数、人数这类范围不大的值。
+ * 范围很大时用 [MochiIntField] 直接输入，连续变化的值用 [MochiSlider]。
  *
- * - 点一下加减 [step]，每一下轻震；值用计数器样式滚动（变大往上、变小往下）
- * - 按住不放：0.5 秒后开始连续加减，越按越快（和 iOS 一样）
- * - 到了 [range] 的一端，对应的按钮变灰、停止连发并释放按压形变
- * - 两个按钮在一个按钮组里：按下的那个放大，和旁边那个像水滴一样连在一起
+ * 数值由调用方保存，在 [onValueChange] 里更新。长按按钮会连续加减，越按越快。
+ * 到达 [range] 两端时，对应的按钮自动禁用。
  *
- * @param showValue false 时只有两个按钮（值显示在别处）
- * @param format 值怎么显示
+ * ```kotlin
+ * var guests by rememberSaveable { mutableIntStateOf(2) }
+ * MochiStepper(value = guests, onValueChange = { guests = it }, range = 1..8)
+ * ```
+ *
+ * @param value 当前值。
+ * @param onValueChange 每次加减后调用，参数是新值。
+ * @param range 允许的范围，包含两端。
+ * @param step 每次加减多少。
+ * @param showValue 是否在按钮左侧显示当前值。值已经显示在别处时传 `false`。
+ * @param format 把数值转成显示的文字，例如加上单位。
  */
 @Composable
 public fun MochiStepper(

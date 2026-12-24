@@ -31,9 +31,12 @@ import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 三态勾选圈。未选显示空心圈，部分选中显示横线，全选显示对勾。
- * 调用方根据 [state] 决定 [onClick] 是选中全部还是清空选择。
- * 放在 `MochiListRow` 行尾且整行可操作时，给行传 `onClick`、`toggleableState` 与 `role = Role.Checkbox`，此处传 `onClick = null`。
+ * 可以表示「部分选中」的勾选框，用于全选一组选项。每一项自己使用 [MochiCheckbox]。
+ *
+ * 放在列表行尾时让整行可点：给 `MochiListRow` 传 `onClick`、`toggleableState` 和 `role = Role.Checkbox`，这里的 [onClick] 传 `null`。
+ *
+ * @param state 全选、部分选中或未选中，由调用方根据下面的选项计算。
+ * @param onClick 点击时调用，由调用方决定改成全选还是清空。传 `null` 时只显示状态。
  */
 @Composable
 public fun MochiTriStateCheckbox(

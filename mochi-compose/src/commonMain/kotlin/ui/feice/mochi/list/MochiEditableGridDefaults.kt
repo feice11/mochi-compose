@@ -10,7 +10,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.shape.MochiRoundedRectangle
 
-/** 屏幕阅读器的排序和调宽操作名称。 */
+/**
+ * [MochiEditableGrid] 在读屏里的操作名称。
+ *
+ * @property earlier 向前移动。
+ * @property later 向后移动。
+ * @property wider 增加宽度。
+ * @property narrower 减小宽度。
+ */
 @Immutable
 public data class MochiGridActionLabels(val earlier: String, val later: String, val wider: String, val narrower: String)
 
@@ -36,7 +43,7 @@ public object MochiEditableGridDefaults {
 
     internal val Shape = MochiRoundedRectangle(MochiListDefaults.SectionCorner)
 
-    /** 按系统语言提供中、英、西三种名称。应用单独切换语言时可以传入自己的名称。 */
+    /** 返回当前系统语言的操作名称，支持中文、英文和西班牙文。应用有自己的语言设置时，应传入自己的文字。 */
     @Composable
     public fun actionLabels(): MochiGridActionLabels = when (Locale.current.language) {
         "zh" -> MochiGridActionLabels("向前移动", "向后移动", "加宽一列", "缩窄一列")

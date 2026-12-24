@@ -27,12 +27,14 @@ public fun ColorSchemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
 }
 
 /**
- * 主题控制器：管配色模式、种子色、取色算法和对比度。属性都是可观察状态，改了界面会自动重组。
+ * 控制应用的深浅色、主题色和对比度。修改属性后，界面会自动更新。
  *
  * ```kotlin
  * val controller = remember { ThemeController(ColorSchemeMode.MonetSystem) }
- * MochiTheme(controller = controller) { ... }
+ * MochiTheme(controller) { App() }
  * ```
+ *
+ * 需要在重启后保留设置时，由应用保存这些值，并在创建时传入。
  */
 @Stable
 public class ThemeController(
@@ -71,7 +73,7 @@ public class ThemeController(
     /** 深色模式下是否将页面画布与最深背景设为纯黑（容器与浮层仍保留色调分层）。 */
     public var pureBlackDark: Boolean by mutableStateOf(pureBlackDark)
 
-    /** 当前模式下实际用的配色 */
+    /** 返回当前使用的配色。 */
     @Composable
     public fun currentColorScheme(): MochiColorScheme {
         val systemDark = isSystemInDarkTheme()
@@ -85,8 +87,10 @@ public class ThemeController(
     }
 
     /**
-     * 同一套种子色、取色算法和对比度，指定明暗生成的配色（不看 [colorSchemeMode] 里的明暗）。
-     * 用于预览：比如在深色界面里预览这套主题，预览也该是深色的。
+     * 用当前的主题色生成指定深浅的配色，适合在设置页预览深色和浅色效果。
+     *
+     * @param isDark 是否为深色。
+     * @param pureBlackDark 深色时背景是否使用纯黑。
      */
     @Composable
     public fun colorScheme(isDark: Boolean, pureBlackDark: Boolean = this.pureBlackDark): MochiColorScheme {

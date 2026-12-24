@@ -106,29 +106,23 @@ import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.supportsShaders
 
 /**
- * 底部标签栏：iOS 26 的浮起胶囊 + MD3E 的选中指示块。
+ * 底部标签栏，用来切换应用的几个主要页面，通常放三到五个标签。
+ * 页面里切换同类内容用 [MochiTabRow] 或 [MochiSegmentedControl]。
  *
- * - 选中块滑到新标签时按速度拉长（果冻），后面一小滴水滴紧随；融球拖尾平滑限制在半个标签以内，追上后融回
- * - 按住任意位置：选中块放大、发光并跟手，底栏也发光，并被手指带着轻微挪动、鼓起；滑过标签时轻震，
- *   拖出两端选中块和底栏一起被橡皮筋拉长，松手吸附到最近的标签并带一点果冻回弹
- * - 底栏始终包住选中块，四角和选中块的圆角同心（底栏圆角 = 选中块圆角 + 内边距），怎么变形都对齐
- * - 经过的标签颜色连续过渡，不是一下跳过去
- * - 给了 [scrollBehavior] 时，内容往下滚收成只显示当前图标的小胶囊，往上滚或点它展开
- * - 投影是柔和的双层阴影（[drawMochiShadow]，和菜单同一套参数），按住浮起时更深更软
+ * 需要保存每个标签的滚动位置，并在宽屏上换成侧栏时，用 `MochiTabScaffold`，它已经包含标签栏。
+ * 可以在标签上按住拖动来切换。
  *
- * [material] 不为 null（默认跟主题 [MochiTheme.materials]）时整条换成 iOS 26 的玻璃标签栏：
- * 玻璃胶囊、灰色选中块、按下鼓成放大图标的玻璃泡，没有投影、发光和水滴，详见文档。背景来源由 [backdrop] 给（[MochiBackdrop]）。
- * 下面的各种布局、滚动收起、搜索、附件条在玻璃标签栏里一样可用，搜索框和附件条也是玻璃。
- *
- * 三种布局（可以组合）：
- * - 只有图标：`behavior = MochiTabBarDefaults.iconOnlyBehavior()`
- * - [search]：右边独立的搜索圆钮；点开后标签栏收成小圆、圆钮展开成搜索框，途中两者之间拉出融球颈
- * - [accessory]：标签栏上方的附件条（iOS 的 bottomAccessory，比如迷你播放条）；
- *   滚动收起时它连续挪到小圆右边同一行，这时参数 inline = true，请给紧凑版内容（切换时自动模糊替换）
- *
- * 项少时整条按 [MochiTabBarBehavior.itemWidth] 变窄并居中；默认避开底部导航栏。
- *
- * @param onReselect 点已经选中的那个标签时调用（iOS：再点一次当前标签回到顶部）；null = 忽略
+ * @param selectedIndex 当前标签的序号，从 0 开始。
+ * @param onSelect 切换标签时调用，参数是新的序号。
+ * @param items 标签列表。
+ * @param scrollBehavior 向下滚动时收成一个小图标，向上滚动时恢复。传 `null` 时始终完整显示。
+ * @param behavior 高度、宽度和是否显示文字。只显示图标时用 [MochiTabBarDefaults.iconOnlyBehavior]。
+ * @param windowInsets 需要避开的系统区域，默认避开底部导航栏。
+ * @param onReselect 点击已经选中的标签时调用，通常用来滚回顶部。
+ * @param search 标签栏右侧的搜索按钮，点击后展开成搜索框。
+ * @param accessory 标签栏上方的附加内容，例如正在播放的歌曲。参数为 `true` 时空间变窄，应显示精简版。
+ * @param material 玻璃材质。传 `null` 时使用纯色背景。
+ * @param backdrop 玻璃外观使用的背景内容，通常由外层页面自动提供。
  */
 @Composable
 public fun MochiTabBar(
@@ -153,7 +147,25 @@ public fun MochiTabBar(
     )
 }
 
-/** 标签栏两端可放独立的快捷操作。[textOnly] 为 true 时标签只显示文字。 */
+/**
+ * 可以只显示文字，并在两端放独立按钮的底部标签栏。基本用法与不带 [textOnly] 的重载相同。
+ *
+ * @param selectedIndex 当前标签的序号，从 0 开始。
+ * @param onSelect 切换标签时调用，参数是新的序号。
+ * @param items 标签列表。
+ * @param textOnly 是否只显示文字，不显示图标。
+ * @param scrollBehavior 向下滚动时收成一个小图标，向上滚动时恢复。传 `null` 时始终完整显示。
+ * @param behavior 高度、宽度和是否显示文字。
+ * @param windowInsets 需要避开的系统区域，默认避开底部导航栏。
+ * @param onReselect 点击已经选中的标签时调用，通常用来滚回顶部。
+ * @param search 标签栏右侧的搜索按钮，点击后展开成搜索框。
+ * @param accessory 标签栏上方的附加内容。参数为 `true` 时空间变窄，应显示精简版。
+ * @param material 玻璃材质。传 `null` 时使用纯色背景。
+ * @param backdrop 玻璃外观使用的背景内容，通常由外层页面自动提供。
+ * @param leadingAction 标签栏左侧的独立按钮。
+ * @param trailingAction 标签栏右侧的独立按钮。
+ * @param onCapsuleRectChange 标签栏位置或大小变化时调用，用来让其他元素与它对齐。
+ */
 @Composable
 public fun MochiTabBar(
     selectedIndex: Int,
@@ -1018,7 +1030,7 @@ internal inline fun DrawScope.drawTabIndicator(
     // 选中块后面拖着的水滴：一开始就比选中块小一圈（藏在选中块里面，探出来时已经是一滴），
     // 离得越远越小，和选中块之间拉出融球颈。
     // smin(a, b, k) 在 |a-b| < k 的地方都会往外胀 (k-|a-b|)²/4k。选中块平直的上下沿外面 |a-b| 恰好是
-    // 两者半高差 hd，所以只有 k ≤ hd 才完全不胀（以前按「最多胀 k/4」封顶是错的，点快了交界处会鼓起来）。
+    // 两者半高差 hd，所以只有 k ≤ hd 才完全不胀，否则点快了交界处会鼓起来。
     // 水滴高度按这一帧选中块的实际高度算（果冻压扁时也跟着变矮），hd 始终够大，颈不会太细
     if (colors.indicator.alpha <= 0.001f) return
     val tailPosition = state.dropletPosition

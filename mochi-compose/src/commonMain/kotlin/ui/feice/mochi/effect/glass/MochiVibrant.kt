@@ -27,10 +27,14 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.utils.supportsBlend
 
 /**
- * 活力取色（vibrancy）：[content] 作为遮罩，内部填充背后内容经过高斯模糊 [blur] 与 4×5 色矩阵 [matrix] 处理后的颜色。
+ * 让文字或图标透出背后内容的颜色，适合放在壁纸和照片上。内容本身只决定形状。
+ * [matrix] 或 [backdrop] 为 `null`，以及 Android 10 以下时，按原来的颜色显示。
  *
- * [matrix] 或 [backdrop] 为 `null`、或 Android 10 以下时照常绘制 [content]。
- * 模糊不可用时仅对背景套用色矩阵。
+ * @param backdrop 背后的内容。
+ * @param matrix 4×5 颜色矩阵，按行排列共 20 个数，用来调整透出的颜色。
+ * @param blur 背后内容的模糊半径。
+ * @param contentAlignment 内容在容器里的位置。
+ * @param content 决定形状的文字或图标。
  */
 @Composable
 public fun MochiVibrant(

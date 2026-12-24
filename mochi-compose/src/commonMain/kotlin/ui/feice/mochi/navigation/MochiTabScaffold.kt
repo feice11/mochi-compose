@@ -93,13 +93,13 @@ public val LocalMochiBottomBarInset: ProvidableCompositionLocal<Dp> = compositio
 /** [MochiTabScaffold] 的选中状态。程序里切标签（比如从详情页跳到「检测」）用 [select] */
 @Stable
 public class MochiTabScaffoldState internal constructor(initialIndex: Int) {
-    /** 当前选中的标签 */
+    /** 当前标签的序号，从 0 开始。 */
     public var selectedIndex: Int by mutableIntStateOf(initialIndex)
         private set
 
     internal val pages = mutableStateMapOf<Int, TabPageSlot>()
 
-    /** 切到第 [index] 个标签（和点标签栏一样，有同层级过渡） */
+    /** 切换到指定的标签。 */
     public fun select(index: Int) {
         selectedIndex = index
     }
@@ -109,7 +109,11 @@ public class MochiTabScaffoldState internal constructor(initialIndex: Int) {
     }
 }
 
-/** 选中的标签跨重建保存 */
+/**
+ * 创建并记住当前标签，旋转屏幕后仍会恢复。
+ *
+ * @param initialIndex 第一次显示哪个标签。
+ */
 @Composable
 public fun rememberMochiTabScaffoldState(initialIndex: Int = 0): MochiTabScaffoldState =
     rememberSaveable(saver = MochiTabScaffoldState.Saver) { MochiTabScaffoldState(initialIndex) }
@@ -122,10 +126,7 @@ public object MochiTabScaffoldDefaults {
     /** 没有底部栏时，正文底部在导航栏之上留的空 */
     public val EndPadding: Dp = 40.dp
 
-    /**
-     * 滚动正文的底部留白：在 [MochiTabScaffold] 里 = 底部栏占的高度 + [BarClearance]，
-     * 不在时 = 导航栏 + [EndPadding]。Mochi 的标题骨架已经用了它
-     */
+    /** 滚动内容底部需要留出的距离，避免被标签栏或系统导航栏遮住。库里的页面骨架已经处理。 */
     @Composable
     public fun contentBottomPadding(): Dp {
         val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -135,33 +136,40 @@ public object MochiTabScaffoldDefaults {
 }
 
 /**
- * 根页标签骨架。扣除左右安全区后，宽度达到 [MochiDefaults.MediumWidth] 时在起始侧显示
- * [MochiNavigationRail]，其余宽度显示底部 [MochiTabBar]。传 `adaptiveNavigation = false` 可固定使用底栏。
+ * 应用的主要页面框架：窄屏在底部显示标签栏，宽屏自动换成侧边导航栏。
+ * 每个标签分别保存自己的状态和滚动位置，再次点击当前标签会回到顶部。
  *
- * - 各标签的页面状态和滚动位置各自保留（切走再切回来还在原处）；切换用同层级的景深过渡，也可以左右滑跟手切换
- * - 再点一次当前标签：平滑回到顶部（页面用 Mochi 的标题骨架时自动接好；自己写的滚动页用 [MochiTabReselectHandler]）
- * - 侧栏常驻，空间不足时可纵向滚动。[behavior] 和 [collapseOnScroll] 只作用于底栏
- * - 正文底部自动让出标签栏的高度（[LocalMochiBottomBarInset]），不用在列表末尾手写补白
- * - 往下滚时标签栏收成只剩当前图标的小圆、往上滚展开（纯色、玻璃标签栏都是）
- * - 玻璃标签栏（主题 materials.bar 不为 null）：标签页内容录成玻璃的背景来源；纯色标签栏：后面垫一层渐隐底色
- * - 放在 [MochiNavHost] 的根页里时，推入新页标签栏跟着收起（[mochiHideWhenCovered]）
+ * 放在 [MochiNavHost] 的根页面里，打开下一级页面时标签栏会自动隐藏：
  *
- * ```
- * MochiNavHost(nav) { route ->
+ * ```kotlin
+ * MochiNavHost(navigator) { route ->
  *     when (route) {
- *         "home" -> MochiTabScaffold(tabs, state = tabState) { index ->
- *             when (index) { 0 -> CatalogPage(); 1 -> DetectorPage(); else -> SettingsPage() }
+ *         "home" -> MochiTabScaffold(tabs) { index ->
+ *             if (index == 0) LibraryPage() else SettingsPage()
  *         }
- *         …
+ *         "detail" -> DetailPage()
  *     }
  * }
  * ```
  *
- * @param state 选中状态，程序里切标签时自己持有一个 [rememberMochiTabScaffoldState]
- * @param onSelect 选中的标签变了（点击或左右滑）之后调用，用来同步业务状态
- * @param collapseOnScroll 是否随正文滚动收起标签栏；false 时保持展开，再点回顶和转场隐藏照常。
- * @param swipeBetweenTabs 左右滑切换标签
- * @param content 第 index 个标签的页面
+ * 页面骨架会自动为标签栏留出底部空间。自己写滚动页面时，用 [MochiTabReselectHandler] 处理回到顶部，
+ * 底部留白用 [LocalMochiBottomBarInset]。需要始终使用底栏时，用带 `adaptiveNavigation` 参数的重载。
+ *
+ * @param items 标签列表。
+ * @param state 保存当前标签。需要由代码切换标签时自己创建并传入。
+ * @param onSelect 标签切换后调用，点击和左右滑动都会触发。
+ * @param behavior 底部标签栏的尺寸和动画。
+ * @param background 页面底色。
+ * @param swipeBetweenTabs 是否可以左右滑动切换标签。
+ * @param collapseOnScroll 向下滚动时是否收起底部标签栏。
+ * @param railBehavior 侧栏的尺寸和文字显示方式。
+ * @param railStyle 侧栏紧贴屏幕边缘还是浮在内容旁边。
+ * @param railIndicator 侧栏选中背景的形状。
+ * @param railSolidSelected 侧栏选中项是否有底色。
+ * @param railColors 侧栏的颜色。
+ * @param railDividersAfter 侧栏在哪些序号的后面显示分隔线。
+ * @param railFooter 侧栏底部的固定内容，使用 [MochiNavigationRailItem]。
+ * @param content 根据标签序号显示页面。
  */
 @Composable
 public fun MochiTabScaffold(
@@ -235,9 +243,24 @@ public fun MochiTabScaffold(
 }
 
 /**
- * 控制根页是否按可用宽度在侧栏和底栏间切换。两种布局共用 [state]、页面和重选回调。
+ * 可以选择是否在宽屏上换成侧边导航栏的页面框架，其余用法相同。
  *
- * @param adaptiveNavigation 为 true 时从中等宽度开始显示侧栏，为 false 时始终显示底栏。
+ * @param items 标签列表。
+ * @param adaptiveNavigation 宽屏上是否使用侧边导航栏。为 `false` 时始终使用底部标签栏。
+ * @param state 保存当前标签。需要由代码切换标签时自己创建并传入。
+ * @param onSelect 标签切换后调用，点击和左右滑动都会触发。
+ * @param behavior 底部标签栏的尺寸和动画。
+ * @param background 页面底色。
+ * @param swipeBetweenTabs 是否可以左右滑动切换标签。
+ * @param collapseOnScroll 向下滚动时是否收起底部标签栏。
+ * @param railBehavior 侧栏的尺寸和文字显示方式。
+ * @param railStyle 侧栏紧贴屏幕边缘还是浮在内容旁边。
+ * @param railIndicator 侧栏选中背景的形状。
+ * @param railSolidSelected 侧栏选中项是否有底色。
+ * @param railColors 侧栏的颜色。
+ * @param railDividersAfter 侧栏在哪些序号的后面显示分隔线。
+ * @param railFooter 侧栏底部的固定内容，使用 [MochiNavigationRailItem]。
+ * @param content 根据标签序号显示页面。
  */
 @Composable
 public fun MochiTabScaffold(
@@ -550,10 +573,13 @@ private val BottomBackdropCaptureHeight = 136.dp
 private val BottomBackdropCapturePadding = 48.dp
 
 /**
- * 在 [MochiTabScaffold] 的标签页里登记「再点一次当前标签」要做的事（通常是回到顶部）。
- * Mochi 的标题骨架已经登记；自己写 LazyColumn + [MochiTitleBar] 的页面调用它：
- * `MochiTabReselectHandler { listState.animateScrollToItem(0) }`。一页只认最先登记的那个，
- * 页里面板等嵌套滚动区域的登记不会顶替页面本身。不在标签页里时什么都不做。
+ * 设置再次点击当前标签时的操作，通常是滚回顶部。库里的页面骨架已经处理，自己写滚动页面时才需要：
+ *
+ * `MochiTabReselectHandler { listState.animateScrollToItem(0) }`
+ *
+ * 每个页面只使用最先设置的一个。
+ *
+ * @param onReselect 再次点击当前标签时执行。
  */
 @Composable
 public fun MochiTabReselectHandler(onReselect: suspend () -> Unit) {

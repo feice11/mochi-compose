@@ -6,9 +6,9 @@ package ui.feice.mochi.icons
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 
-/** 兼容旧版 Ionicons 名称的 Lucide 图标入口。 */
+/** 兼容 Ionicons 名称的图标入口，新代码使用 [MochiLucide]。 */
 public actual object MochiIonicons {
-    /** 内置数据版本。 */
+    /** 内置图标数据的版本。 */
     public actual const val Version: String = LucideVersion
 
     /** 全部图标，按名字排序（会读资源，第一次调用放到后台线程） */
@@ -18,9 +18,12 @@ public actual object MochiIonicons {
     public fun exists(name: String): Boolean = IconStore.exists(DesktopIconAssets, name, legacy = true)
 
     /**
-     * 取一个图标。[name] 写基础名（"heart"）时按 [style] 选画法；
-     * 写带后缀的旧全名（"heart-outline" / "add-sharp"）时固定为对应画法。[weight] 让描边跟着旁边文字的字重变粗变细。
-     * 名字不存在返回 null
+     * 按名称取得图标，不存在时返回 `null`。在界面里直接用 [MochiIonicon] 更方便。
+     *
+     * @param name 图标名称，例如 `"heart"`。
+     * @param style 描边、实心还是直角。
+     * @param weight 线条粗细，通常与旁边文字的字重相同。
+     * @param optical 是否调整大小和位置，让不同图标看起来一样大。跟在文字后的箭头、对勾等小符号传 `false`。
      */
     public fun vector(
         name: String,

@@ -44,19 +44,19 @@ public object MochiProgressiveImageDefaults {
 }
 
 /**
- * 加载期间展示预先模糊的缩略图。原图就绪后逐渐变清晰。
- * 换图时上一张图保留在底层，新图从透明开始显现。
+ * 图片加载完成前先显示模糊的缩略图，完成后逐渐变清晰。组件不负责下载，图片由调用方加载好再传入。
  *
- * @param image 高清目标位图；为 `null` 时处于加载等待态
- * @param modifier 外层修饰符
- * @param thumbnail 极小尺寸缩略图占位；非空时自动烘焙柔和模糊底图
- * @param contentDescription 无障碍描述
- * @param contentScale 图片缩放裁剪方式
- * @param shape 容器 G2 连续圆角裁剪轮廓
- * @param maxBlur 原图显影起点的模糊半径
- * @param skipIfCached 若组件首次挂载时 [image] 已非空，是否跳过动画直接展示清晰原图
- * @param placeholderColor 无缩略图时的兜底占位底色
- * @param revealOverride 可选外部显影进度覆盖（`0f..1f`），用于手势检视或帧采样测试
+ * 更换图片时，旧图会保留到新图显示出来。
+ *
+ * @param image 完整图片。还没有加载好时传 `null`。
+ * @param thumbnail 很小的缩略图，加载期间会模糊显示。
+ * @param contentDescription 读屏念出的图片说明。只作装饰时传 `null`。
+ * @param contentScale 图片如何适应容器大小。
+ * @param shape 图片的形状。
+ * @param maxBlur 刚开始显示时的模糊半径。
+ * @param skipIfCached 第一次显示时 [image] 已经可用，是否直接显示清晰图片。
+ * @param placeholderColor 没有缩略图时的占位颜色。
+ * @param revealOverride 用外部数值控制清晰程度，范围 `0f` 到 `1f`。传 `null` 时自动播放。
  */
 @Composable
 public fun MochiProgressiveImage(
@@ -197,7 +197,9 @@ private fun BoxScope.Photo(
 }
 
 /**
- * 从原图生成极小尺寸（默认长边 `36px`）的模糊缩略图，供 [MochiProgressiveImage] 的 `thumbnail` 参数使用。
+ * 由原图生成很小的模糊图片，用作 [MochiProgressiveImage] 的 `thumbnail`。
+ *
+ * @param maxDimension 较长一边的像素数。
  */
 public fun ImageBitmap.createMochiBlurThumbnail(maxDimension: Int = 36): ImageBitmap = bakeTinyBlurredThumbnail(this, maxDimension)
 

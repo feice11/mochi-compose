@@ -48,18 +48,16 @@ import ui.feice.mochi.utils.supportsBlur
 import ui.feice.mochi.utils.usesGlsl
 
 /**
- * 栏朝内容一侧的「滚动边缘效果」，不需要另画分隔线。
+ * 给顶栏或底栏加上背景，让滚到后面的内容不影响阅读。库里的页面骨架已经带有，自己制作栏时才需要。
  *
- * - 顶栏（[bottom] = false，照 iOS 27）：有模糊时栏的整块区域盖一层半透明的页面底色 [color]，到栏下沿直接截断，下沿一条很淡的细线；
- *   栏下面内容的均匀模糊由滚动容器自己做：容器加 [ui.feice.mochi.effect.mask.mochiScrollEdgeBlur]（标题脚手架、面板脚手架已经接好），
- *   底色的不透明度来自主题的 [MochiMaterials.scrollEdge]。
- *   不模糊时（主题没有 scrollEdge 或设备不支持模糊）和底栏一样：栏后面铺实的底色，朝内容一侧多延出 [extent] 渐隐成透明
- * - 底栏（[bottom] = true）：只是页面底色的渐变遮罩，栏后面铺底色，朝内容一侧多延出 [extent] 渐隐成透明，不模糊
+ * 顶栏在设备支持模糊时使用半透明底色，否则使用渐隐的底色。底栏始终使用渐隐的底色。
+ * 顶栏下方内容的模糊需要另外给滚动容器加上 [ui.feice.mochi.effect.mask.mochiScrollEdgeBlur]。
  *
- * 自带 [mochiNavOccluder]：从这一页的卡片打开时，栏先盖在变形的容器上再淡掉，不会被一下盖住。
- *
- * @param alpha 整体不透明度（在 draw 阶段读，比如跟着滚动距离从 0 到 1），不会触发重组
- * @param tone 保留兼容：底色固定是页面底色，栏上的文字不再跟着背后内容换色，[MochiScrollEdgeTone.darkText] 一直是 null
+ * @param color 页面底色。
+ * @param bottom 是否为底栏。
+ * @param extent 渐隐部分的长度。
+ * @param alpha 返回背景的显示程度，范围 `0f` 到 `1f`，可以跟随滚动变化。
+ * @param tone 不再影响外观，新代码不需要传。
  */
 @Suppress("UNUSED_PARAMETER")
 public fun Modifier.mochiScrollEdgeFade(
@@ -343,20 +341,22 @@ private const val HairlineDark = 0.12f
 private const val ToneMillis = 300
 
 /**
- * 滚动边缘渐隐该有多浓：内容停在顶部时是 0（栏下面没有内容，渐隐不出现，不会盖住第一行内容和栏上的按钮），
- * 往上滚进栏下面 [extent] 这么远时到 1。iOS 26 的滚动边缘效果也只在内容滚到栏下面时才出现。
- * 传给 [mochiScrollEdgeFade] 的 alpha 或 [MochiTitleBar] 的 backgroundProgress；在绘制阶段读，不重组。
+ * 根据滚动位置计算栏背景应显示多少：内容在顶部时不显示，开始滚动后逐渐出现。
+ * 结果可以传给 [mochiScrollEdgeFade] 的 `alpha`，或 [MochiTitleBar] 的 `backgroundProgress`。
  */
 public object MochiScrollEdgeDefaults {
-    /** 滚多远渐隐到满 */
+    /** 滚动多远后栏的背景完全显示。 */
     public val Extent: Dp = 16.dp
 
     /** 顶栏下沿细线的粗细（至少 1 像素） */
     public val Hairline: Dp = 0.5.dp
 
     /**
-     * 栏上文字的颜色：跟着 [tone] 在 [default]（主题色）、深色字、浅色字之间 0.3s 过渡。
-     * [secondary] 为 true 时是副标题那种次要文字（更淡一些）
+     * 根据栏背后内容的明暗选择文字颜色。
+     *
+     * @param tone 背后内容的明暗。
+     * @param default 默认颜色。
+     * @param secondary 是否为副标题等次要文字。
      */
     @Composable
     public fun textColor(tone: MochiScrollEdgeTone, default: Color, secondary: Boolean = false): Color {
@@ -372,7 +372,12 @@ public object MochiScrollEdgeDefaults {
         return animateColorAsState(target, tween(ToneMillis), label = "scrollEdgeText").value
     }
 
-    /** 返回滚动边缘的绘制进度。内容从起点滚过 [extent] 时进度从 0 变到 1。 */
+    /**
+     * 根据普通滚动页面的位置，返回栏背景的显示程度。
+     *
+     * @param state 页面的滚动状态。
+     * @param extent 滚动多远后完全显示。
+     */
     @Composable
     public fun progress(state: ScrollState, extent: Dp = Extent): () -> Float {
         GlassScrollWhile(state) { state.isScrollInProgress }
@@ -386,7 +391,12 @@ public object MochiScrollEdgeDefaults {
         }
     }
 
-    /** 按列表首项的滚动偏移计算边缘进度。首项离开视口后返回 1。 */
+    /**
+     * 根据列表的滚动位置，返回栏背景的显示程度。
+     *
+     * @param state 列表的滚动状态。
+     * @param extent 滚动多远后完全显示。
+     */
     @Composable
     public fun progress(state: LazyListState, extent: Dp = Extent): () -> Float {
         GlassScrollWhile(state) { state.isScrollInProgress }
@@ -403,7 +413,12 @@ public object MochiScrollEdgeDefaults {
         }
     }
 
-    /** 按网格首项的滚动偏移计算边缘进度。首项离开视口后返回 1。 */
+    /**
+     * 根据网格的滚动位置，返回栏背景的显示程度。
+     *
+     * @param state 网格的滚动状态。
+     * @param extent 滚动多远后完全显示。
+     */
     @Composable
     public fun progress(state: LazyGridState, extent: Dp = Extent): () -> Float {
         GlassScrollWhile(state) { state.isScrollInProgress }
@@ -421,7 +436,7 @@ public object MochiScrollEdgeDefaults {
     }
 }
 
-/** 已并入通用渐变遮罩 [ui.feice.mochi.effect.mask.mochiScrollFadeMask]（同样的规则，曲线更平滑，也支持 Lazy 列表和左右两边） */
+/** 已移到 [ui.feice.mochi.effect.mask.mochiScrollFadeMask]，新代码使用那个版本。 */
 @Deprecated(
     "Moved to ui.feice.mochi.effect.mask.mochiScrollFadeMask",
     ReplaceWith("mochiScrollFadeMask(state, extent)", "ui.feice.mochi.effect.mask.mochiScrollFadeMask"),

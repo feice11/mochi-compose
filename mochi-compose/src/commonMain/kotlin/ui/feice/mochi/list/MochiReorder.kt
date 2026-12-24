@@ -49,14 +49,8 @@ import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
- * 长按拖动排序的状态（iOS 列表的拖动排序）。用 [rememberMochiReorderState] 创建，
- * 再给同一个父布局里的每一行加 [mochiReorderable]（同一个 state、各自的 key 和当前下标）。
- *
- * - 长按一行：轻震、整行浮起（放大一点、带阴影），然后跟着手指上下拖
- * - 拖过别的行的一半：那一行平滑让开（每让一次轻震），松手时浮起的行落进空位
- * - 松手时调用 onMove(from, to)，调用方自己把数据挪过去；之后画面接着从手指放下的位置平滑落位，不跳
- *
- * 放在 [MochiListCard] 里时，拖动期间把 `MochiListCard(showDividers = !state.isDragging)`，免得分隔线横在浮起的行上。
+ * 管理长按拖动排序，用 [rememberMochiReorderState] 创建，再给每一行加上 [mochiReorderable]。
+ * 用在 [MochiListCard] 里时，把 `showDividers` 设为 `!state.isDragging`，拖动时会更整洁。
  */
 @Stable
 public class MochiReorderState internal constructor() {
@@ -67,7 +61,7 @@ public class MochiReorderState internal constructor() {
 
     internal var haptics: MochiHaptics? = null
 
-    /** 正在拖的那一行 */
+    /** 正在拖动的行的标识，没有拖动时为 `null`。 */
     public var draggingKey: Any? by mutableStateOf(null)
         private set
 
@@ -221,7 +215,11 @@ public class MochiReorderState internal constructor() {
 
 internal class RowGeom(var top: Float, var height: Float, var index: Int)
 
-/** 创建拖动排序状态；[onMove] 在松手时调用，把 from 处的数据挪到 to */
+/**
+ * 创建并记住排序状态。
+ *
+ * @param onMove 松手后调用，把第 `from` 项移到 `to` 的位置。
+ */
 @Composable
 public fun rememberMochiReorderState(onMove: (from: Int, to: Int) -> Unit): MochiReorderState {
     val state = remember { MochiReorderState() }
@@ -232,8 +230,23 @@ public fun rememberMochiReorderState(onMove: (from: Int, to: Int) -> Unit): Moch
 }
 
 /**
- * 让这一行可以长按拖动排序。同一个父布局里的所有行用同一个 [state]；[key] 要稳定（跟着数据走，不是下标），
- * [index] 是它现在的下标。[liftedColor] 是浮起时整行的底色（一般是卡片底色），浮起的行盖住下面的内容。
+ * 让一行可以长按拖动排序。所有行必须在同一个 `Column` 里，不支持懒加载列表。
+ *
+ * ```kotlin
+ * val reorder = rememberMochiReorderState { from, to -> tasks.add(to, tasks.removeAt(from)) }
+ * MochiListCard(showDividers = !reorder.isDragging) {
+ *     tasks.forEachIndexed { index, task ->
+ *         key(task.id) {
+ *             MochiListRow(task.name, modifier = Modifier.mochiReorderable(reorder, task.id, index, cardColor))
+ *         }
+ *     }
+ * }
+ * ```
+ *
+ * @param state 所有行共用的排序状态。
+ * @param key 这一行的标识，应跟随数据，不要使用序号。
+ * @param index 这一行当前的序号。
+ * @param liftedColor 拖动时这一行的底色，应与卡片底色相同。
  */
 public fun Modifier.mochiReorderable(state: MochiReorderState, key: Any, index: Int, liftedColor: Color): Modifier =
     this then ReorderElement(state, key, index, liftedColor)

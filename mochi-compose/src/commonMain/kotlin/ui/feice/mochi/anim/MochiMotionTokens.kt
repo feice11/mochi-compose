@@ -20,13 +20,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.math.roundToInt
 
 /**
- * 编排档位：库里组件的开关、位移、显影都从这几档里挑，不在组件里手写弹簧参数。
- * 同一次变化里的参与者用同一档，才会同时起步、同时停（见设计规范「编排」）。
+ * 组件动画的统一档位。自己写动画时也从这里挑，和库里的组件一起变化时节奏才一致。
  *
- * 位置 / 尺寸用弹簧，透明度用独立的短时长（[Fade] / [FadeOut]），不跟弹簧走：东西看清了还在落位，不拖泥带水。
- *
- * 不归档的几类：逆向得到的原生值（iOS 菜单、透镜、玻璃按压形变）、物理吸附（滚轮）、
- * 内容变换（[MochiSprings.snappy] 300ms，见内容变换文档）和主题里给使用者的 MD3E 档位（[ui.feice.mochi.theme.MochiMotionScheme]）。
+ * 同一次变化里的元素使用同一档，才会同时开始、同时停下。位置和大小用弹簧档位，透明度用 [Fade] 和 [FadeOut]。
  */
 public object MochiMotionTokens {
     private const val ProgressThreshold = 0.0005f
@@ -66,7 +62,7 @@ public object MochiMotionTokens {
     /** 松开：带回弹地回到原样。response 0.38s，阻尼比 0.62 */
     public val PressRelease: FiniteAnimationSpec<Float> = token(0.38f, 0.62f)
 
-    /** 透明度淡入：150ms，不跟弹簧 */
+    /** 透明度淡入，时长 150 毫秒。 */
     public val Fade: FiniteAnimationSpec<Float> = fadeIn(1f)
 
     /** 透明度淡出：120ms，比淡入短，旧内容先让开 */
@@ -98,15 +94,19 @@ public object MochiMotionTokens {
 }
 
 /**
- * 一次变化的转场：位置 / 尺寸走 [spatial]，透明度走 [fadeIn] / [fadeOut]。
+ * 一次界面变化使用的动画组合。父布局用 [ProvideMochiTransition] 提供，子组件读取 [MochiTransition.current]，整块内容就能同步变化。
  *
- * 父容器用 [ProvideMochiTransition] 往下传，子组件里因为这次变化而动的部分（卡片高度、展开箭头、行内控件出现）
- * 读 [MochiTransition.current]，不各自挑参数，于是同时起步、同时停。没有父容器提供时是 [Default]（[MochiMotionTokens.Settle]）。
+ * @property spatial 位置和大小的动画。
+ * @property fadeIn 内容出现时透明度的动画。
+ * @property fadeOut 内容消失时透明度的动画。
  */
 @Immutable
 public class MochiTransition(
+    /** 位置和大小的动画。 */
     public val spatial: FiniteAnimationSpec<Float>,
+    /** 内容出现时透明度的动画。 */
     public val fadeIn: FiniteAnimationSpec<Float> = MochiMotionTokens.Fade,
+    /** 内容消失时透明度的动画。 */
     public val fadeOut: FiniteAnimationSpec<Float> = MochiMotionTokens.FadeOut,
 ) {
     /** 提供默认转场和组合树当前使用的转场。 */
@@ -114,14 +114,18 @@ public class MochiTransition(
         /** 列表、卡片里的高度与展开：[MochiMotionTokens.Settle] + 短淡入淡出 */
         public val Default: MochiTransition = MochiTransition(MochiMotionTokens.Settle)
 
-        /** 当前这一层的转场 */
+        /** 当前位置应使用的动画组合。外层没有提供时返回 [Default]。 */
         public val current: MochiTransition
             @Composable @ReadOnlyComposable
             get() = LocalMochiTransition.current
     }
 }
 
-/** 让 [content] 里因这次变化而动的组件都用 [transition] */
+/**
+ * 让 [content] 里的组件在同一次变化中使用相同的动画。例如卡片展开时，高度、箭头和新出现的控件会同步完成。
+ *
+ * @param transition 要使用的动画组合。
+ */
 @Composable
 public fun ProvideMochiTransition(transition: MochiTransition, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalMochiTransition provides transition, content = content)

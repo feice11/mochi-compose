@@ -30,15 +30,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.anim.mochiReduceMotion
 
-/** 窗口或局部容器可用宽度的分档，见 [MochiDefaults.widthClass]。 */
+/** 可用宽度的分类，用来决定使用单列还是多列布局。用 [MochiDefaults.widthClass] 取得。 */
 public enum class MochiWidthClass {
-    /** 不足 600dp。 */
+    /** 小于 600dp，通常是手机竖屏。 */
     Compact,
 
-    /** 从 600dp 到不足 840dp。 */
+    /** 600dp 到 840dp，通常是小平板或手机横屏。 */
     Medium,
 
-    /** 至少 840dp。 */
+    /** 840dp 或以上，通常是平板横屏和桌面窗口。 */
     Expanded,
 }
 
@@ -54,8 +54,10 @@ private val ReflowSaver = Saver<Animatable<Float, AnimationVector1D>, Float>(
 )
 
 /**
- * 自适应布局的展开进度。首次显示直接到目标位置，旋转重建时从上次位置继续。
- * 在同一页面只需读取一次，所有行共用 0（堆叠）到 1（并排）的进度。
+ * 窗口变宽或变窄时，返回布局变化的进度：`0f` 为上下排列，`1f` 为左右并排，中间平滑变化。
+ * 每个页面读取一次，让所有行使用同一个进度。
+ *
+ * @param expanded 是否应使用并排布局。
  */
 @Composable
 public fun mochiReflowProgress(expanded: Boolean): Float = rememberReflowFraction(expanded).value.coerceIn(0f, 1f)

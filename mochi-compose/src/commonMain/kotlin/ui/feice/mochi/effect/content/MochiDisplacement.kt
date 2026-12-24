@@ -63,19 +63,20 @@ public enum class MochiRoomAxis {
 
 /** 移位、让位和滚动换字共用的曲线。三者一起出现时步调一致。 */
 public object MochiDisplacementDefaults {
-    /** 换到新位置：略微过冲，和控件位移同一套手感 */
+    /** 元素移动到新位置的默认动画，到达时略微回弹。 */
     public val ShiftSpec: FiniteAnimationSpec<Offset> = spring(ShiftDamping, ShiftStiffness, Offset(0.5f, 0.5f))
 
-    /** 撑开和收回空间 */
+    /** 撑开和收回空间的默认动画。 */
     public val RoomSpec: FiniteAnimationSpec<Float> = MochiMotionTokens.Control
 }
 
 /**
- * 移位：元素在父布局里换了位置时，从旧位置滑到新位置，不瞬移。
- * 适合折行变了、前面删掉一项、顺序调换。放在每个子项上，子项要用 `key` 保持身份。
+ * 元素位置改变时，从旧位置滑到新位置。适合标签换行、删除前面的项目或调整顺序。
  *
- * 首次出现直接就位。旁边的元素正在逐帧变宽时，本来就会被平滑推着走，这里不再叠加一层滞后。
- * 懒加载列表和网格请用自带的 `Modifier.animateItem()`。
+ * 加在每个子项上，并用 `key` 标识子项。第一次出现时没有动画。懒加载列表使用自带的 `Modifier.animateItem()`。
+ *
+ * @param enabled 是否启用动画。
+ * @param animationSpec 移动使用的动画。
  */
 public fun Modifier.mochiShift(
     enabled: Boolean = true,
@@ -145,11 +146,15 @@ private class ShiftNode(var enabled: Boolean, var spec: AnimationSpec<Offset>) :
 }
 
 /**
- * 让位：出现时先把空间撑开、推走旁边的内容，内容随后进来；消失时内容先走，空间再合上。
- * 全程不模糊。放在 `Row` 里用 [MochiRoomAxis.Horizontal]，放在 `Column` 里用 [MochiRoomAxis.Vertical]。
+ * 显示内容时先把旁边的内容推开，隐藏时再合拢。适合一排按钮或标签里增减一项。
+ * 希望使用模糊过渡时用 [MochiBlurVisibility]。
  *
- * 间距写进 [content] 里（例如 `Modifier.padding(start = 8.dp)`），收起后才不会留下一道空隙。
- * 需要柔焦质感时改用 [MochiBlurVisibility]。
+ * 与旁边内容的间距写在 [content] 里，例如 `Modifier.padding(start = 8.dp)`，否则隐藏后会留下空隙。
+ *
+ * @param visible 是否显示。
+ * @param axis 撑开的方向。放在 `Row` 里用横向，放在 `Column` 里用竖向。
+ * @param animationSpec 撑开和收回空间的动画。
+ * @param content 要显示或隐藏的内容。
  */
 @Composable
 public fun MochiRoomVisibility(
@@ -191,8 +196,13 @@ public fun MochiRoomVisibility(
 }
 
 /**
- * 滚动换字：旧字往上走，新字从下面跟上来，宽度同时过渡，旁边的内容跟着让位。
- * [forward] 为 false 时方向相反，适合「上一个」。整段文字才用它，数字用 [MochiCounterText]。
+ * 文字变化时，旧文字向上滚出，新文字从下方进入。适合有前后顺序的内容，例如切换日期或上一步、下一步。
+ * 没有顺序的替换用 [MochiBlurText]，数字用 [MochiCounterText]。
+ *
+ * @param text 当前文字。
+ * @param color 文字颜色。
+ * @param style 文字样式。
+ * @param forward 是否为前进。为 `false` 时滚动方向相反。
  */
 @Composable
 public fun MochiRollText(

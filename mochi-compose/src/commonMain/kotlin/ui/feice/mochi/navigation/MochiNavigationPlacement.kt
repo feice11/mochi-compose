@@ -9,33 +9,28 @@ import ui.feice.mochi.theme.MochiDefaults
 
 /** 应用的主导航放在哪里、占多少地方。 */
 public enum class MochiNavigationPlacement {
-    /** 底部标签栏，手机和窄窗口用 */
+    /** 底部标签栏，适合手机和较窄的窗口。 */
     BottomBar,
 
-    /** 窄侧栏 [MochiNavigationRail]，只放几个顶层入口，占 88dp */
+    /** 窄侧栏 [MochiNavigationRail]，只显示几个主要页面。 */
     Rail,
 
-    /** 宽侧栏，除了顶层入口还能展开整份目录，占三百多 dp */
+    /** 宽侧栏，可以显示完整目录。 */
     Sidebar,
 }
 
 /** 按场景挑选主导航的规则。 */
 public object MochiNavigationPlacementDefaults {
-    /** 宽侧栏连同两侧留白默认按这么宽估算 */
+    /** 计算是否放得下宽侧栏时使用的默认宽度，已包含两侧留白。 */
     public val SidebarWidth: Dp = 320.dp
 
     /**
-     * 按可用宽度和内容挑一种主导航。
+     * 根据窗口宽度决定主要导航放在哪里：窄屏用底栏，较宽时用窄侧栏，空间充足且目录需要一直显示时用宽侧栏。
      *
-     * - 不足 [MochiDefaults.MediumWidth]：底栏。[preferred] 指定了侧栏也一样，放不下
-     * - 应用用 [preferred] 指定了：照指定的来
-     * - 有整份目录要常驻（[hasDirectory]），而且让出侧栏后正文仍有 [MochiDefaults.ExpandedWidth]：宽侧栏
-     * - 其余：窄侧栏
-     *
-     * 判断依据是正文还剩多宽。侧栏不该把两列正文挤成一列。
-     *
-     * @param availableWidth 扣除左右安全区后的宽度，可用 [MochiDefaults.availableWidth]
-     * @param hasDirectory 除顶层入口外，是否还有邮箱文件夹、播放列表这类需要随时切换的二级条目
+     * @param availableWidth 可用宽度，应减去左右安全区，可以用 [MochiDefaults.availableWidth]。
+     * @param hasDirectory 除主要页面外，是否还有需要随时切换的目录，例如邮件文件夹或播放列表。
+     * @param preferred 应用指定的位置。空间不足时仍会使用底栏。
+     * @param sidebarWidth 宽侧栏需要的宽度。
      */
     public fun resolve(
         availableWidth: Dp,

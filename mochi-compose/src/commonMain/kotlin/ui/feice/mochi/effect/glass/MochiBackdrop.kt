@@ -73,21 +73,21 @@ import ui.feice.mochi.utils.supportsShaders
 import ui.feice.mochi.utils.usesGlsl
 
 /**
- * 玻璃背后的内容来源。页面内容加 [mochiBackdropSource]，浮在上面的栏（玻璃）通过 [LocalMochiBackdrop] 拿到它：
+ * 玻璃背后的内容。玻璃栏需要它才能显示出折射和模糊。使用库里的页面骨架时已经接好，只有自己排布页面时才需要。
+ *
+ * 给页面内容加上 [mochiBackdropSource]，再通过 [LocalMochiBackdrop] 提供给上面的玻璃组件：
  *
  * ```kotlin
  * val backdrop = rememberMochiBackdrop()
  * Box {
  *     PageContent(Modifier.mochiBackdropSource(backdrop))
  *     CompositionLocalProvider(LocalMochiBackdrop provides backdrop) {
- *         MochiTabBar(…)
+ *         MochiTabBar(selected, { selected = it }, tabs, Modifier.align(Alignment.BottomCenter))
  *     }
  * }
  * ```
  *
- * 玻璃不能画在来源里面（会画到自己身上）：栏和内容是兄弟，栏在后面。
- * 来源有独立的绘制边界：内容变化时才更新录制，兄弟控件的动画不会连带重录整页。
- * 玻璃引用这个图层，所以内容滚动时玻璃跟着变。
+ * 玻璃组件不能放在页面内容里面，要像上面这样与它并列，并写在后面。
  */
 @Stable
 public class MochiBackdrop internal constructor(internal val layer: Backdrop) {
@@ -1127,8 +1127,9 @@ internal fun rememberSolidBackdrop(color: () -> Color): MochiBackdrop {
 }
 
 /**
- * @param background 录进来源的底色，应等于页面底色。玻璃拿到的背景因此是不透明的，
- *   模糊后透明的地方不会露出栏下面没模糊的内容
+ * 创建并记住玻璃背后的内容，用法见 [MochiBackdrop]。
+ *
+ * @param background 页面底色，应与实际底色相同，否则玻璃里会露出没有模糊的内容。
  */
 @Composable
 public fun rememberMochiBackdrop(background: Color = MochiDefaults.groupedBackground()): MochiBackdrop {
@@ -1139,7 +1140,7 @@ public fun rememberMochiBackdrop(background: Color = MochiDefaults.groupedBackgr
 
 private val UnlimitedCaptureHeight: () -> Int = { Int.MAX_VALUE }
 
-/** 把这块内容作为玻璃的背景来源，见 [MochiBackdrop]；null 时什么都不做 */
+/** 标记玻璃背后的内容，用法见 [MochiBackdrop]。传 `null` 时没有作用。 */
 public fun Modifier.mochiBackdropSource(backdrop: MochiBackdrop?): Modifier = if (backdrop == null) {
     this
 } else {
@@ -1534,9 +1535,10 @@ private class WindowBackdropSourceNode(
 }
 
 /**
- * 顶栏按钮要的背景来源：主题的栏按钮是玻璃（[ui.feice.mochi.theme.MochiMaterials.controlGlass]）时才录，否则 null（不多录一层）。
- * 自己用「懒加载列表 + MochiTitleBar」排页面时，列表加 `Modifier.mochiBackdropSource(它)`、MochiTitleBar 传 `backdrop = 它`；
- * 标题脚手架已经接好
+ * 只在主题的顶栏按钮使用玻璃时才创建，否则返回 `null`，避免多余的绘制。
+ * 自己用列表和 `MochiTitleBar` 组合页面时使用，页面骨架已经接好。
+ *
+ * @param background 页面底色，应与实际底色相同。
  */
 @Composable
 public fun rememberMochiBarBackdrop(background: Color = MochiDefaults.groupedBackground()): MochiBackdrop? =

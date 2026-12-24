@@ -30,9 +30,15 @@ import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
 
 /**
- * 用 [shape] 裁切底色和内容，向子树提供 [contentColor]。不添加内边距、玻璃或阴影。
- * 传入 [onClick] 后整块区域作为按钮响应点击，[enabled] 只控制这项操作。
- * 未传入 [onClick] 时子控件各自处理交互。
+ * 带底色和形状的基础容器，用来搭建库里没有的卡片或色块。
+ * 排列设置项时用 `MochiListSection`，它已经处理好行高和分隔线。
+ *
+ * 内容会按 [shape] 裁切，文字默认使用 [contentColor]。需要内边距时加在 [content] 里。
+ *
+ * @param shape 容器形状。
+ * @param color 底色。
+ * @param contentColor 内容的默认颜色。
+ * @param onClick 点击整块区域时调用。传 `null` 时不可点击，不影响里面的控件。
  */
 @Composable
 public fun MochiSurface(
@@ -68,7 +74,12 @@ public fun MochiSurface(
     }
 }
 
-/** 水平分隔线。默认占满可用宽度，[Dp.Hairline] 对应一个物理像素。 */
+/**
+ * 横向分隔线，默认占满宽度。列表卡片已经自带分隔线，不需要再加。
+ *
+ * @param thickness 粗细。[Dp.Hairline] 表示一个像素。
+ * @param color 颜色。
+ */
 @Composable
 public fun MochiHorizontalDivider(
     modifier: Modifier = Modifier,
@@ -78,7 +89,12 @@ public fun MochiHorizontalDivider(
     Spacer(modifier.fillMaxWidth().height(dividerSize(thickness)).background(color))
 }
 
-/** 垂直分隔线。父布局需要给出有限的高度，[Dp.Hairline] 对应一个物理像素。 */
+/**
+ * 竖向分隔线。所在的行需要有确定的高度，例如给 `Row` 加 `Modifier.height(IntrinsicSize.Min)`。
+ *
+ * @param thickness 粗细。[Dp.Hairline] 表示一个像素。
+ * @param color 颜色。
+ */
 @Composable
 public fun MochiVerticalDivider(
     modifier: Modifier = Modifier,

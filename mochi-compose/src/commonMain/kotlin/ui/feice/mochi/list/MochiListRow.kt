@@ -100,28 +100,39 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.rememberCapBand
 
 /**
- * 一行（iOS 26 的列表单元格）：
- * - 行首图标（可选，[leadingStyle] 选「设置」式图标块还是无底块的符号图标）、标题 + 副标题；保留主题字号，长标题单行省略，副标题最多两行
- * - 行尾：灰色的值、转圈加载、自定义控件（开关等）、蓝色对勾、「›」
- * - 按下：整行灰底高亮（滚动时不闪：稍等一下才亮），松手后淡出
+ * 列表里的一行，放在 `MochiListSection` 里使用。可以显示图标、标题、说明和行尾的值或控件。
  *
- * 尺寸照 iOS 26：最小高度 = 正文行高 + 上下各 15，左右边距 16，图标块 28、到文字 15，符号图标占 24 宽、到文字 16，
- * 标题到副标题 4；图标、文字块、行尾都在整行里垂直居中，值和标题共用基线。每一行（包括首末行）高度规则相同，
- * 卡片不给首末行另外加白。
+ * 标题只显示一行，放不下时省略；[subtitle] 最多两行。简短的数量或状态放 [value]，需要补充说明时才用 [subtitle]。
+ * 行尾放开关时，把 [ui.feice.mochi.basic.MochiSwitch] 传给 [trailing]。纯文字的操作行用 [MochiListButton]。
  *
- * @param value 行尾灰色的值（「WEP」「关闭」）
- * @param chevron 行尾的「›」，表示点进去是下一页
- * @param checked 行尾的对勾（单选列表）
- * @param loading 行尾转圈，表示这一行在加载
- * @param trailing 行尾自定义内容，比如开关
- * @param destructive 标题用警示色（「退出登录」）
- * @param titleTrailing 标题右侧的紧凑状态标记，与标题垂直居中；日期等行尾值仍靠右
- * @param status 右下角的具名状态 chip，与副标题底部对齐；无副标题时独占标题下方一行
- * @param leadingStyle [leading] 是符号图标（默认 [MochiListLeadingStyle.Symbol]，无底块、强调色并随标题字重调节线宽）还是「设置」式彩色图标块（[MochiListLeadingStyle.Tile]）
- * @param leadingSize 图标块（[MochiListLeadingStyle.Tile]）的边长，默认 28；应用列表或头像行需使用自定义边长时请同时传 `leadingStyle = MochiListLeadingStyle.Tile`
- * @param selected 整行作为单选条目（如搭配行尾 `MochiRadioButton(..., onClick = null)`）时的读屏选中态；与 [checked] 不同，不会自动绘制行尾对勾
- * @param toggleableState 整行作为复选或三态复选条目（如搭配行尾 `MochiCheckbox` / `MochiTriStateCheckbox`）时的读屏开关状态
- * @param role 整行点击的无障碍角色；为 `null` 时若设置了 [toggleableState] 默认取 [Role.Checkbox]，否则取 [Role.Button]
+ * ```kotlin
+ * MochiListSection {
+ *     MochiListRow(
+ *         title = "语言",
+ *         value = "简体中文",
+ *         chevron = true,
+ *         onClick = { openLanguage() },
+ *     )
+ * }
+ * ```
+ *
+ * @param title 主标题。
+ * @param onClick 点击整行时调用。传 `null` 时这一行不可点击。
+ * @param subtitle 标题下方的补充说明。
+ * @param value 行尾的灰色文字，例如当前选项。
+ * @param leading 行首的图标，外观由 [leadingStyle] 决定。
+ * @param trailing 行尾的自定义内容，例如开关或按钮。
+ * @param chevron 是否在行尾显示「›」，表示点击后进入下一页。
+ * @param checked 是否在行尾显示对勾，用于单选列表。
+ * @param loading 是否在行尾显示转圈，表示这一行正在加载。
+ * @param destructive 标题是否使用警示色，用于退出登录、删除等操作。
+ * @param titleTrailing 紧跟在标题后面的小标记，例如「新」。
+ * @param status 副标题右侧的状态标签。没有副标题时显示在标题下方。
+ * @param leadingStyle [leading] 的显示方式：单色符号，或带彩色底块的图标。
+ * @param leadingSize 图标底块的边长，只在 [leadingStyle] 为 [MochiListLeadingStyle.Tile] 时有效。
+ * @param selected 整行作为单选项时是否选中，供读屏使用，不会显示对勾。需要对勾时用 [checked]。
+ * @param toggleableState 整行作为复选项时的状态，供读屏使用。
+ * @param role 读屏如何描述这一行。传 `null` 时，设置了 [toggleableState] 视为复选框，否则视为按钮。
  */
 @Composable
 public fun MochiListRow(
@@ -170,6 +181,24 @@ public fun MochiListRow(
     )
 }
 
+/**
+ * 列表里的一行，不含单选和复选的读屏状态。行尾有单选按钮或复选框时，使用带 `selected`、`toggleableState` 参数的重载。
+ *
+ * @param title 主标题，只显示一行。
+ * @param onClick 点击整行时调用。传 `null` 时这一行不可点击。
+ * @param subtitle 标题下方的补充说明，最多两行。
+ * @param value 行尾的灰色文字，例如当前选项。
+ * @param leading 行首的图标，外观由 [leadingStyle] 决定。
+ * @param trailing 行尾的自定义内容，例如开关或按钮。
+ * @param chevron 是否在行尾显示「›」，表示点击后进入下一页。
+ * @param checked 是否在行尾显示对勾，用于单选列表。
+ * @param loading 是否在行尾显示转圈，表示这一行正在加载。
+ * @param destructive 标题是否使用警示色，用于退出登录、删除等操作。
+ * @param titleTrailing 紧跟在标题后面的小标记，例如「新」。
+ * @param status 副标题右侧的状态标签。没有副标题时显示在标题下方。
+ * @param leadingStyle [leading] 的显示方式：单色符号，或带彩色底块的图标。
+ * @param leadingSize 图标底块的边长，只在 [leadingStyle] 为 [MochiListLeadingStyle.Tile] 时有效。
+ */
 @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
 @Composable
 public fun MochiListRow(
@@ -533,8 +562,13 @@ internal fun ListRowImpl(
 }
 
 /**
- * 文字式的操作行（「添加指纹…」「更改密码」那种）：强调色文字，没有图标和行尾。
- * iOS 26 里这种行和普通行一样靠左；单独成组的「退出登录」那种可以 [centered]。
+ * 只有文字的操作行，例如「添加指纹…」或「退出登录」。点击后直接执行操作，不进入下一页。
+ * 需要图标、说明或行尾内容时用 [MochiListRow]。
+ *
+ * @param text 操作名称，用「动词 + 宾语」写清楚。
+ * @param onClick 点击整行时调用。
+ * @param destructive 是否使用警示色，用于不可撤销或影响较大的操作。
+ * @param centered 文字是否居中。单独成组的「退出登录」适合居中，和其他行放在一起时保持靠左。
  */
 @Composable
 public fun MochiListButton(

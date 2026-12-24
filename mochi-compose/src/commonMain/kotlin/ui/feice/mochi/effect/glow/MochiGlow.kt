@@ -59,7 +59,13 @@ import ui.feice.mochi.theme.MochiTheme
  * 也能交给融球渲染器画在 shader 里（drawMochiMetaball 的 glow 参数），两边算法一致。
  */
 
-/** 按压高光的外观与手感 */
+/**
+ * 按住时手指处亮光的外观。
+ *
+ * @property color 亮光的颜色。
+ * @property followResponse 亮光跟上手指的快慢，数值越小跟得越紧。
+ * @property followDamping 亮光停下时的稳定程度。`1f` 表示不来回晃动。
+ */
 @Immutable
 public data class MochiGlowSpec(
     /** 光的颜色（带 alpha，alpha 就是最大亮度） */
@@ -72,7 +78,11 @@ public data class MochiGlowSpec(
 
 /** 按压光晕的颜色和半径计算规则。 */
 public object MochiGlowDefaults {
-    /** 默认白光（取色的 plus 高光，见 drawGlowBody）：浅色主题亮一些，深色主题收着 */
+    /**
+     * 创建亮光的默认外观，会根据深浅色调整亮度。
+     *
+     * @param color 亮光的颜色。
+     */
     @Composable
     public fun spec(color: Color = Color.White.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.22f else 0.3f)): MochiGlowSpec =
         remember(color) { MochiGlowSpec(color) }
@@ -106,8 +116,8 @@ public object MochiGlowDefaults {
 }
 
 /**
- * 一处按压高光的状态。坐标系由使用方决定（局部坐标、窗口坐标、屏幕坐标都行），画的时候再换算。
- * 通常用 [rememberMochiGlowState] 创建；跨窗口共享触点时可以给 pointer，让光心追它。
+ * 控制一处亮光的位置和亮度，用 [rememberMochiGlowState] 创建。
+ * 位置可以使用元素内部、窗口或屏幕坐标，只要前后一致。
  */
 @Stable
 public class MochiGlowState internal constructor(
@@ -128,7 +138,7 @@ public class MochiGlowState internal constructor(
     /** 当前亮度 0..1 */
     public val intensity: Float get() = intensityAnim.value
 
-    /** 当前光半径 */
+    /** 亮光当前的半径，单位为像素。 */
     public val radius: Float get() = radiusAnim.value
 
     /** 光半径正在去的目标值 */
@@ -142,7 +152,7 @@ public class MochiGlowState internal constructor(
     public var held: Boolean by mutableStateOf(false)
         private set
 
-    /** 光心要追的点 */
+    /** 亮光正在移向的位置。 */
     public val target: Offset get() = pointer?.invoke() ?: targetState
 
     /** 手指移动：光心带阻尼地追过去 */
@@ -153,7 +163,13 @@ public class MochiGlowState internal constructor(
         }
     }
 
-    /** 按下：光从 radius 的 35% 长到 radius，亮度到 intensity */
+    /**
+     * 按下时点亮。
+     *
+     * @param at 起始位置。传 `null` 时使用当前位置。
+     * @param radius 完全展开后的半径，单位为像素。
+     * @param intensity 亮度，`1f` 为正常亮度。
+     */
     public suspend fun press(at: Offset? = null, radius: Float, intensity: Float = 1f) {
         if (at != null) targetState = at
         val wasIdle = intensityAnim.value <= 0.001f
@@ -189,7 +205,7 @@ public class MochiGlowState internal constructor(
         held = false
     }
 
-    /** 松手：光淡出 */
+    /** 松手时让亮光淡出。 */
     public suspend fun release() {
         held = false
         if (intensityAnim.value > 0.001f) {
@@ -252,8 +268,10 @@ public class MochiGlowState internal constructor(
 }
 
 /**
- * 创建并记住一处按压高光。
- * pointer：可选的光心目标（比如几个窗口共享的屏幕坐标触点）；不给就用 [MochiGlowState.moveTo]。
+ * 创建并记住一处亮光的状态。
+ *
+ * @param spec 亮光的外观。
+ * @param pointer 返回亮光要跟随的位置，用于几个元素共用同一个手指位置。传 `null` 时用 [MochiGlowState.moveTo] 更新。
  */
 @Composable
 public fun rememberMochiGlowState(spec: MochiGlowSpec = MochiGlowDefaults.spec(), pointer: (() -> Offset)? = null): MochiGlowState {
@@ -264,8 +282,12 @@ public fun rememberMochiGlowState(spec: MochiGlowSpec = MochiGlowDefaults.spec()
 }
 
 /**
- * 在 shape 上画按压高光（从手指处扩散的柔光，滤色叠加，不画贴边的亮边）。只负责画，按压由使用方驱动 [MochiGlowState]。
- * origin：这个元素左上角在 state 坐标系里的位置（state 用局部坐标时保持默认）。
+ * 在元素上画出亮光，只负责显示，由 [state] 控制何时点亮。
+ * 需要自动响应按下时，直接用 [mochiPressGlow]。
+ *
+ * @param state 控制位置和亮度的状态。
+ * @param shape 亮光不会超出这个形状。
+ * @param origin 返回元素左上角在 [state] 坐标里的位置。使用元素内部坐标时不需要设置。
  */
 public fun Modifier.mochiGlow(state: MochiGlowState, shape: Shape, origin: () -> Offset = { Offset.Zero }): Modifier = this
     .drawWithCache {
@@ -274,9 +296,12 @@ public fun Modifier.mochiGlow(state: MochiGlowState, shape: Shape, origin: () ->
     }
 
 /**
- * 按压高光 + 自带手势：按下亮、拖动光跟着走、松手淡出。不消费触摸事件，可以和 clickable 等叠用。
- * 光半径默认按元素大小算（[MochiGlowDefaults.radius]：主要看短边，限制在 [MochiGlowDefaults.MinRadius]..[MochiGlowDefaults.MaxRadius]），
- * 传 [radius] 则固定用它。
+ * 按住时手指处发亮，并跟着手指移动，松手后淡出。库里的按钮已经带有这个效果，它用于自己写的可点击内容。
+ * 不处理点击，可以与 `clickable` 一起使用。
+ *
+ * @param state 用 [rememberMochiGlowState] 创建的状态。
+ * @param shape 亮光不会超出这个形状，应与元素的形状相同。
+ * @param radius 亮光半径。传 `null` 时按元素大小决定。
  */
 public fun Modifier.mochiPressGlow(state: MochiGlowState, shape: Shape, radius: Dp? = null): Modifier = this
     .then(PressGlowElement(state, radius))

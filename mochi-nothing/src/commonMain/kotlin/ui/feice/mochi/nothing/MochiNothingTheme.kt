@@ -20,10 +20,16 @@ import ui.feice.mochi.theme.defaultTextStyles
 private val SolidNothingMaterials = MochiMaterials()
 
 /**
- * Optional colors and control palette. Typography defaults to Mochi, with [nothingTextStyles] available as an opt-in.
- * Dark mode defaults to an MD3 neutral surface hierarchy; set [pureBlackDark] to true for a pure black canvas.
- * [materials] works like in every other theme: pass `mochiGlassMaterials()` or `iosMaterials(glass = …, blur = …)` from mochi-ios
- * to turn on liquid glass bars or scroll-edge blur; the default is solid bars.
+ * Nothing 风格的主题：黑白灰配色，用红色表示选中。代替 `MochiTheme` 放在应用根部，组件用法不变。
+ * 文字默认与 Mochi 相同，需要 Nothing 风格的标题时，给 [textStyles] 传 [nothingTextStyles]。
+ *
+ * @param isDark 是否为深色。
+ * @param pureBlackDark 深色时背景是否使用纯黑。为 `false` 时使用深灰。
+ * @param textStyles 文字样式。
+ * @param shapes 圆角规格。
+ * @param motionScheme 动画。
+ * @param materials 栏、菜单和面板使用玻璃还是纯色，默认为纯色。
+ * @param content 应用内容。
  */
 @Composable
 public fun MochiNothingTheme(

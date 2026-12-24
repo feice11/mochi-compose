@@ -16,22 +16,22 @@ import ui.feice.mochi.utils.smoothstep
 
 /** 底部面板停靠的高度 */
 public enum class MochiSheetDetent {
-    /** 半屏：面板悬浮，四周留边；底部圆角与屏幕同心，顶部圆角上限为 48dp */
+    /** 半屏高度，仍能看到后面的页面。 */
     Medium,
 
-    /** 全屏档向上展开至状态栏下方，宽屏保持居中，后面的页面缩小退后。 */
+    /** 展开到状态栏下方，后面的页面会缩小。 */
     Large,
 }
 
 /** 面板在不同屏幕尺寸下的呈现形态。 */
 public enum class MochiSheetPresentation {
-    /** 自适应：窄屏手机使用底部抽屉（支持半屏/全屏档位），宽屏平板（≥ 600dp）切换为居中圆角模态面板 */
+    /** 窄屏从底部弹出，宽屏显示在中间。 */
     Adaptive,
 
-    /** 始终从屏幕底部滑出并支持 [MochiSheetDetent] 档位停靠 */
+    /** 始终从底部弹出。 */
     Bottom,
 
-    /** 始终作为 iPadOS 风格的居中圆角模态面板呈现，不分半屏与全屏档位，背后页面不缩放退后 */
+    /** 始终显示在屏幕中间，没有半屏和全屏的区别。 */
     Centered,
 }
 

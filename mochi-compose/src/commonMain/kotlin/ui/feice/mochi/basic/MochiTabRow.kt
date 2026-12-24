@@ -36,7 +36,15 @@ import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
-/** 同一页面内的文字标签。默认平分宽度，长标题或标签较多时可开启 [scrollable]。 */
+/**
+ * 页面里的一排文字标签，用来切换同一主题下的内容，例如「全部、未读、已归档」。
+ * 切换应用的主要页面用 [MochiTabBar]，两到五个简短选项也可以用 [MochiSegmentedControl]。
+ *
+ * @param tabs 标签文字。
+ * @param selectedIndex 当前标签的序号，从 0 开始。
+ * @param onSelect 切换标签时调用，参数是新的序号。
+ * @param scrollable 标签较多或文字较长时设为 `true`，可以横向滚动。为 `false` 时平分宽度。
+ */
 @Composable
 public fun MochiTabRow(
     tabs: ImmutableList<String>,

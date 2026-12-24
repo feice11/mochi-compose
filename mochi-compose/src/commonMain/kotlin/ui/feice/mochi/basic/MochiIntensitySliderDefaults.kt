@@ -12,7 +12,18 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 强度调整条的配色（照 Codex 的思考强度滑条）。低值时填充段是 [fill]；越往右，[highBlue] → [highPurple] 的流动渐变越浓。
+ * [MochiIntensitySlider] 的颜色。值较低时填充部分使用 [fill]，接近最大时逐渐变成 [highBlue] 到 [highPurple] 的渐变。
+ *
+ * @property track 轨道底色。
+ * @property trackBorder 轨道边缘的颜色。
+ * @property fill 普通强度时填充部分的颜色。
+ * @property highBlue 高强度渐变的第一种颜色。
+ * @property highPurple 高强度渐变的第二种颜色。
+ * @property thumb 滑块圆钮的颜色。
+ * @property thumbBorder 圆钮边缘的颜色。
+ * @property tickOn 已填充部分里刻度的颜色。
+ * @property tickOff 未填充部分里刻度的颜色。
+ * @property icon 两端图标的颜色。
  */
 @Immutable
 public data class MochiIntensitySliderColors(
@@ -43,7 +54,7 @@ public object MochiIntensitySliderDefaults {
     /** 整体高度（拇指上下各留 2dp） */
     public val Height: Dp = 32.dp
 
-    /** 轨道高度 */
+    /** 轨道的默认粗细。 */
     public val TrackHeight: Dp = 24.dp
 
     /** 拇指直径：比轨道上下各多出 2dp */
@@ -52,7 +63,7 @@ public object MochiIntensitySliderDefaults {
     /** 拇指中心离轨道两端的距离（0 和 1 时） */
     public val ThumbInset: Dp = 13.dp
 
-    /** 刻度圆点直径 */
+    /** 刻度圆点的直径。 */
     public val TickSize: Dp = 4.dp
 
     /** 两端图标和轨道的间距 */
@@ -61,10 +72,7 @@ public object MochiIntensitySliderDefaults {
     /** 从这个值开始，高值的流动渐变、星点开始浮现，到 1 时最浓 */
     public const val HighFrom: Float = 0.5f
 
-    /**
-     * 默认配色。轨道、描边、刻度跟主题；低值填充是主题主色；高值的蓝、紫是 Codex 的 chart-blue / chart-purple
-     * （紫色深色模式更亮），表达的是强度，不跟主题色走。
-     */
+    /** 创建强度滑块的配色。高强度的渐变色默认固定，不随主题变化。 */
     @Composable
     public fun colors(
         track: Color = MochiTheme.colorScheme.onSurface.copy(alpha = 0.1f),

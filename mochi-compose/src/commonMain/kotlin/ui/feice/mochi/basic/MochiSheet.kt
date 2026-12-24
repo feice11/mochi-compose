@@ -158,12 +158,20 @@ import ui.feice.mochi.utils.rememberSafeNavigationBarBottomPx
 import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
 
 /**
- * 统一当前子树的面板形态，包括分享、选色和内置浏览器。非空值优先于单个面板的 presentation。
- * 默认 null，保留各组件原本的显示方式。
+ * 统一设置一部分界面里所有面板的呈现方式，包括分享、选色和浏览器面板。
+ * 提供非空值后，会覆盖单个面板传入的 `presentation`。默认为 `null`，由各面板自己决定。
  */
 public val LocalMochiSheetPresentation: ProvidableCompositionLocal<MochiSheetPresentation?> = staticCompositionLocalOf { null }
 
-/** 首次组合时保存 [detents]。空列表使用全屏档，[initial] 不在列表中时使用首档。 */
+/**
+ * 创建并记住底部面板的状态，用它的 `show` 和 `hide` 控制面板开关。
+ * 屏幕旋转后面板需要保持打开时，用 [rememberSaveableMochiSheetState]。
+ *
+ * [detents] 和 [initial] 只在第一次组合时读取，之后修改不会生效。
+ *
+ * @param detents 面板可以停留的高度。空列表视为只有全屏一档。
+ * @param initial 打开时先停在哪一档。不在 [detents] 里时使用第一档。
+ */
 @Composable
 public fun rememberMochiSheetState(
     detents: List<MochiSheetDetent> = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
@@ -171,8 +179,11 @@ public fun rememberMochiSheetState(
 ): MochiSheetState = remember { MochiSheetState(detents, initial) }
 
 /**
- * 与 [rememberMochiSheetState] 相同，另在状态恢复时重新打开原档位。
- * 只保存已打开面板的目标档位。调用方仍需保存面板内容和选择。
+ * 与 [rememberMochiSheetState] 相同，但屏幕旋转或进程重建后会重新打开原来的档位。
+ * 面板里的内容和用户的选择需要调用方另外保存。
+ *
+ * @param detents 面板可以停留的高度。空列表视为只有全屏一档。
+ * @param initial 打开时先停在哪一档。不在 [detents] 里时使用第一档。
  */
 @Composable
 public fun rememberSaveableMochiSheetState(
@@ -190,33 +201,32 @@ public fun rememberSaveableMochiSheetState(
     ),
 ) { MochiSheetState(detents, initial) }
 
-/** 底部面板与下层背景联动的默认参数。 */
+/** [MochiSheet] 的默认尺寸，以及面板打开时背后页面的默认效果。 */
 public object MochiSheetDefaults {
-    /**
-     * 面板拉向 `Large` 档时，[mochiSheetBackdrop] 是否默认将下层页面缩小为圆角卡片并露出黑底。
-     * Android 默认开启（`true`），桌面窗口默认关闭（`false`，仅保留遮罩压暗）。
-     */
+    /** 面板拉到全屏时，[mochiSheetBackdrop] 是否默认把背后的页面缩成圆角卡片。Android 默认开启，桌面默认关闭。 */
     public val ShrinkBackdrop: Boolean = defaultSheetBackdropShrink
 
-    /** [MochiSheetPresentation.Adaptive] 切换为居中模态面板的窗口宽度阈值。 */
+    /** 窗口达到这个宽度时，[MochiSheetPresentation.Adaptive] 从底部面板改为居中面板。 */
     public val CenteredBreakpoint: Dp = 600.dp
 
-    /** 平板居中模态面板的默认最大宽度。 */
+    /** 居中面板的默认最大宽度。 */
     public val CenteredMaxWidth: Dp = 624.dp
 
-    /** 平板居中模态面板的默认最大高度。 */
+    /** 居中面板的默认最大高度。 */
     public val CenteredMaxHeight: Dp = 680.dp
 
-    /** 平板居中模态面板距窗口四边的最小安全边距。 */
+    /** 居中面板到窗口边缘的最小距离。 */
     public val CenteredMargin: Dp = 32.dp
 
-    /** 平板居中模态面板的四角 G2 连续圆角半径（与头部 10dp 内缩的 44dp 按钮同心）。 */
+    /** 居中面板的圆角半径。 */
     public val CenteredCornerRadius: Dp = 32.dp
 }
 
 /**
- * 给面板「后面」的页面用：开启 [shrink] 时，面板拉到全屏页面缩小、顶边退到状态栏下面、变成圆角卡片，后面露出黑底（iOS 的卡片堆叠）。
- * 桌面窗口默认关闭 [shrink]（只保留面板自身的遮罩压暗），可通过显式传入 [shrink] 覆盖平台默认值。加在页面的根上。
+ * 加在面板背后的页面根节点上。面板拉到全屏时，页面会缩小成一张圆角卡片，露出黑色背景。
+ *
+ * @param state 要跟随的面板状态，和传给 [MochiSheet] 的是同一个。
+ * @param shrink 是否缩小页面。为 `false` 时页面大小不变，只由面板的遮罩压暗。
  */
 @JvmOverloads
 public fun Modifier.mochiSheetBackdrop(state: MochiSheetState, shrink: Boolean = MochiSheetDefaults.ShrinkBackdrop): Modifier =
@@ -349,23 +359,30 @@ private data class SheetOpenRequest(val open: Boolean, val detent: MochiSheetDet
 private const val SheetBackdropThreshold = 0.002f
 
 /**
- * 底部面板。配置了面板玻璃且有可用背景时，半屏档使用玻璃，展开到全屏时过渡到实色。
- * - 可用宽度达到 [MochiDefaults.MediumWidth] 时居中，最大宽度为 [MochiDefaults.ContentMaxWidth]
- * - 半屏时悬浮，左右和底部再留 8dp，顶部两角上限为 48dp
- * - 拖动和展开/收起时保持原来的单层连续圆角轮廓，后面的页面（[mochiSheetBackdrop]）随展开缩小退后
- * - 全屏停稳后开启补底，上拉及回弹继续铺满；向下收起或返回时撤回，导航安全区只约束内容
- * - 内部导航默认继承面板转场圆角；全屏补底时侧推只保留顶部两角，底部两角为直角
- * - 内页转场轮廓、压暗和阴影使用面板可见高度（含导航区）；正文单独保留固定测量高度和安全区
- * - 整块面板都能拖：跟手，往上拉过最高一档被橡皮筋拉住；松手按速度投影吸附到最近的一档（换档时轻震），拉得够低就关闭
- * - 点面板外面、按返回键关闭；预测性返回时面板跟手缩小（往底边收），松手关闭，滑回去取消
- * - [hideNavigationBar]：半屏悬浮时把系统导航栏（手势小白条）藏起来，面板下面那条边干干净净；
- *   拉到全屏、或者面板关掉时恢复。藏起来时从屏幕底边上滑还能临时叫出来
- * - 面板显示期间系统导航栏底色和分隔线透明，关闭系统对比度遮罩；最后一个面板关闭后恢复原设置
+ * 从屏幕底部升起的面板，用来完成一个临时的小任务，例如筛选、分享或编辑一项内容。
+ * 只需要确认或提示时用 [MochiDialog]，内容很多、需要长时间停留时改用新页面。
  *
- * 内容放在 [MochiSheetContent] 里：放不下时能竖着滚，滚到顶再往下拖、往上推还没到最高一档时拖的是面板（和 iOS 一样）。
- * 不要再自己套一层竖着滚动的容器。
- * [modifier] 作用在面板本身上（面板挂在窗口的浮层里，没有别的根布局）。
- * @param navigator 面板内 [ui.feice.mochi.navigation.MochiNavHost] 的同一个导航器；有子页时优先退页，退回根页后才关闭面板
+ * 面板可以停在半屏或全屏，由 [state] 控制。向下拖到底、点击面板外或按返回键都会关闭。
+ * [content] 里用 [MochiSheetContent] 放短内容，用 [MochiLazySheetScaffold] 放长列表。这两个已经处理好滚动和拖动，不要再套竖向滚动的容器。
+ *
+ * ```kotlin
+ * val sheet = rememberMochiSheetState()
+ * MochiButton(onClick = { sheet.show() }) { Text("筛选") }
+ * MochiSheet(sheet) {
+ *     MochiSheetHeader("筛选")
+ *     MochiSheetContent { FilterOptions() }
+ * }
+ * ```
+ *
+ * 需要在宽屏上显示为居中面板时，使用带 `presentation` 参数的重载。
+ *
+ * @param state 控制面板的开关和高度。
+ * @param modifier 作用在面板本身，不影响背后的遮罩。
+ * @param onDismiss 面板关闭后调用。
+ * @param color 面板底色。
+ * @param grabber 是否在顶部显示拖动用的短横条。
+ * @param hideNavigationBar 面板停在半屏时，是否暂时隐藏系统导航栏。全屏或关闭后恢复。
+ * @param navigator 面板里有 `MochiNavHost` 时，传入同一个导航器。返回键会先退出面板内的子页，再关闭面板。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Suppress("ktlint:compose:modifier-not-used-at-root")
@@ -387,27 +404,20 @@ public fun MochiSheet(
 }
 
 /**
- * 指定面板的呈现方式。传入 [MochiSheetPresentation.Adaptive] 时，窄屏使用底部抽屉，宽屏使用居中面板。
- * 居中面板不区分半屏与全屏档位，背后页面保持原尺寸，只加遮罩。
- * - 半屏时悬浮：左右和底部留 8dp，底部圆角与屏幕同心；顶部两角上限为 48dp，小圆角不额外缩减
- * - 拖动和展开/收起时保持原来的单层连续圆角轮廓，后面的页面（[mochiSheetBackdrop]）随展开缩小退后
- * - 全屏停稳后开启补底，上拉及回弹继续铺满；向下收起或返回时撤回，导航安全区只约束内容
- * - 内部导航默认继承面板转场圆角；全屏补底时侧推只保留顶部两角，底部两角为直角
- * - 内页转场轮廓、压暗和阴影使用面板可见高度（含导航区）；正文单独保留固定测量高度和安全区
- * - 居中面板在正文顶部继续下拉时跟手移动，松手按位移和速度决定回位或关闭。
- * - 底部面板整块都能拖：跟手，往上拉过最高一档被橡皮筋拉住；松手按速度投影吸附到最近的一档（换档时轻震），拉得够低就关闭
- * - 点面板外面、按返回键关闭；预测性返回时面板跟手缩小，松手关闭，滑回去取消
- * - [hideNavigationBar]：底部半屏悬浮时把系统导航栏（手势小白条）藏起来，面板下面那条边干干净净；
- *   拉到全屏、居中模态或面板关掉时恢复。藏起来时从屏幕底边上滑还能临时叫出来
- * - 面板显示期间系统导航栏底色和分隔线透明，关闭系统对比度遮罩；最后一个面板关闭后恢复原设置
+ * 可以指定呈现方式的面板。传入 [MochiSheetPresentation.Adaptive] 时，窄屏从底部升起，宽屏显示在窗口中间。
  *
- * 内容放在 [MochiSheetContent] 里：放不下时能竖着滚，滚到顶再往下拖、往上推还没到最高一档时拖的是面板（和 iOS 一样）。
- * 不要再自己套一层竖着滚动的容器。
- * [modifier] 作用在面板本身上（面板挂在窗口的浮层里，没有别的根布局）。
- * @param navigator 面板内 [ui.feice.mochi.navigation.MochiNavHost] 的同一个导航器；有子页时优先退页，退回根页后才关闭面板
- * @param presentation 面板呈现形态。宿主提供非空 [LocalMochiSheetPresentation] 时以宿主的值为准。
- * @param centeredMaxWidth 居中模态面板的最大宽度
- * @param centeredMaxHeight 居中模态面板的最大高度
+ * 居中时没有半屏和全屏的区别，背后的页面只被压暗。在内容顶部继续下拉，可以把面板拖走关闭。其他用法与不带 [presentation] 的重载相同。
+ *
+ * @param state 控制面板的开关和高度。
+ * @param presentation 面板的呈现方式。外层设置了 [LocalMochiSheetPresentation] 时以外层为准。
+ * @param modifier 作用在面板本身，不影响背后的遮罩。
+ * @param onDismiss 面板关闭后调用。
+ * @param color 面板底色。
+ * @param grabber 是否在顶部显示拖动用的短横条。
+ * @param hideNavigationBar 面板停在底部半屏时，是否暂时隐藏系统导航栏。
+ * @param navigator 面板里有 `MochiNavHost` 时，传入同一个导航器。返回键会先退出面板内的子页，再关闭面板。
+ * @param centeredMaxWidth 居中时的最大宽度。
+ * @param centeredMaxHeight 居中时的最大高度。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Suppress("ktlint:compose:modifier-not-used-at-root")
@@ -442,8 +452,19 @@ public fun MochiSheet(
 }
 
 /**
- * 可选择键盘弹出时是否上移居中面板。底部抽屉的键盘行为保持不变。
- * @param liftCenteredOnIme 设为 false 时面板留在原位，仅从正文底部扣除键盘实际遮挡的高度。
+ * 可以指定呈现方式，并决定居中面板是否为键盘让位。底部面板不受 [liftCenteredOnIme] 影响。
+ *
+ * @param state 控制面板的开关和高度。
+ * @param liftCenteredOnIme 键盘弹出时是否把居中面板上移。为 `false` 时面板留在原位，只缩短被键盘挡住的正文。
+ * @param modifier 作用在面板本身，不影响背后的遮罩。
+ * @param onDismiss 面板关闭后调用。
+ * @param color 面板底色。
+ * @param grabber 是否在顶部显示拖动用的短横条。
+ * @param hideNavigationBar 面板停在底部半屏时，是否暂时隐藏系统导航栏。
+ * @param navigator 面板里有 `MochiNavHost` 时，传入同一个导航器。返回键会先退出面板内的子页，再关闭面板。
+ * @param presentation 面板的呈现方式。外层设置了 [LocalMochiSheetPresentation] 时以外层为准。
+ * @param centeredMaxWidth 居中时的最大宽度。
+ * @param centeredMaxHeight 居中时的最大高度。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Suppress("ktlint:compose:modifier-not-used-at-root")
@@ -974,8 +995,8 @@ public fun MochiSheet(
             }
         }
 
-        // 显示 / 收起。动画会被拖动打断（手指接管面板），打断只停下这一段，不能把整个监听结束掉——
-        // 以前打断时异常一路抛出去，之后 hide() 再也没人响应，面板就关不掉了。
+        // 显示 / 收起。动画会被拖动打断（手指接管面板），打断只停下这一段，不能把整个监听结束掉，
+        // 否则之后的 hide() 没人响应，面板就关不掉了。
         // 用 collectLatest：收起途中又 show() 会直接掉头，不会等收完再被错误地卸掉
         LaunchedEffect(state, reduceMotion) {
             snapshotFlow { state.height }.first { it > 0f }
@@ -1635,9 +1656,12 @@ private fun Density.sheetHeaderTitleSideGuard(metrics: SheetLayoutMetrics?, corn
 }
 
 /**
- * 面板正文（放在 [MochiSheetHeader] 下面）：左右边和头部按钮的外沿对齐，和头部之间也留同样的距离——
- * 都是头部按钮的同心内缩（面板圆角 − 22dp，居中面板最少 10dp，底部面板最少 12dp），圆角变化时跟着变（只重新摆放）。
- * 头部本身不带下边距，正文不用它就会贴着关闭按钮、左右也和按钮对不齐。
+ * 面板的正文区域，放在 [MochiSheetHeader] 下面。内容放不下时可以滚动，边距会与头部按钮对齐。
+ *
+ * 滚到顶部后继续下拉会拖动面板。内容是长列表时用 [MochiLazySheetScaffold]，需要头部固定不动时用 [MochiSheetScaffold]。
+ *
+ * @param verticalArrangement 内容之间的竖向间距和排列方式。
+ * @param content 从上到下排列的内容。
  */
 @Composable
 public fun MochiSheetContent(
@@ -1666,11 +1690,14 @@ public fun MochiSheetContent(
 }
 
 /**
- * 面板脚手架（iOS 27 的面板）：[header]（一般是 [MochiSheetHeader]）固定浮在正文上面，正文从它下面滚过去。
- * 停在顶部时和「头部 + [MochiSheetContent]」看起来一样；正文滚进头部下面后，头部整块区域是均匀模糊 + 半透明的面板底色，
- * 到下沿截断、一条细线（和页面顶栏同一套，见 [ui.feice.mochi.navigation.mochiScrollEdgeFade]）。
+ * 头部固定的面板布局。正文滚动时从 [header] 下面穿过，头部背景随之模糊。
+ * 正文很短、不需要滚动时，直接用 [MochiSheetHeader] 加 [MochiSheetContent] 即可。
  *
- * 正文左右和头部按钮的外沿对齐（同心内缩，同 [MochiSheetContent]）；给了 [contentPadding] 时改用它的左右和下边距。
+ * @param header 固定在顶部的内容，通常是 [MochiSheetHeader]。
+ * @param scrollState 正文的滚动位置。需要从外部控制滚动时传入。
+ * @param contentPadding 正文的左右和底部边距。传 `null` 时与头部按钮对齐，顶部始终为头部留出空间。
+ * @param verticalArrangement 内容之间的竖向间距和排列方式。
+ * @param content 从上到下排列的内容。
  */
 @Composable
 public fun MochiSheetScaffold(
@@ -1691,9 +1718,14 @@ public fun MochiSheetScaffold(
 }
 
 /**
- * 带固定头部的长列表面板。在 [MochiSheet] 里直接使用，向上拖先展开面板，列表回到顶部后向下拖可收起面板。
- * [header] 通常放 [MochiSheetHeader]。正文用 [LazyListScope.items] 或 [ui.feice.mochi.list.mochiListSection] 按行加载。
- * [listState] 可在面板外保存。头部高度决定顶部留白，[contentPadding] 只覆盖左右与底部间距。
+ * 头部固定的长列表面板，内容按需加载，适合几十行以上的列表。
+ * 向上拖先展开面板，再滚动列表。列表回到顶部后继续下拉会收起面板。
+ *
+ * @param header 固定在顶部的内容，通常是 [MochiSheetHeader]。
+ * @param listState 列表的滚动位置。放在面板外保存，关闭后再打开可以回到原处。
+ * @param contentPadding 列表的左右和底部边距。传 `null` 时与头部按钮对齐，顶部始终为头部留出空间。
+ * @param verticalArrangement 列表项之间的竖向间距和排列方式。
+ * @param content 列表项，可以用 `items` 或 [ui.feice.mochi.list.mochiListSection] 添加。
  */
 @Composable
 public fun MochiLazySheetScaffold(
@@ -1784,9 +1816,11 @@ private fun SheetScaffoldLayout(
 private val HeaderBandExtra: Dp = 8.dp
 
 /**
- * 面板头部（iOS 26 面板顶上那一排）：左右是 44dp 的顶栏按钮（[MochiBarIconButton] / [MochiBarButton]），中间是标题。
- * 按钮离面板左、右、上三条边的距离都是「面板圆角 − 22dp」（居中面板最少 10dp，底部面板最少 12dp），所以按钮的圆和面板的圆角同心；
- * 屏幕圆角大的机型上按钮自动往里收。拖到全屏、圆角变化时位置跟着变（只重新摆放，不重组）。
+ * 面板顶部的标题栏，标题居中，两侧可以放按钮。按钮位置会随面板圆角调整，保持边距一致。
+ *
+ * @param title 面板标题。
+ * @param navigationIcon 左侧按钮，通常是关闭或返回，用 [MochiBarIconButton]。
+ * @param actions 右侧按钮，例如「完成」，用 [MochiBarButton]。
  */
 @Composable
 public fun MochiSheetHeader(

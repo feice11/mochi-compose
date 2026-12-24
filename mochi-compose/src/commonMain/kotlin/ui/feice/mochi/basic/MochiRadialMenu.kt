@@ -131,11 +131,17 @@ import ui.feice.mochi.utils.stringResource
  */
 @Immutable
 public class MochiRadialItem(
+    /** 选项的标识，选中后用它判断是哪一项。 */
     public val id: String,
+    /** 选项文字。 */
     public val label: String,
+    /** 是否可以选择。 */
     public val enabled: Boolean = true,
+    /** 是否显示为已选中。 */
     public val checked: Boolean = false,
+    /** 下一级选项。不为空时，停在这一项上会进入下一级。 */
     public val children: ImmutableList<MochiRadialItem> = persistentListOf(),
+    /** 选项图标。 */
     public val icon: (@Composable () -> Unit)? = null,
 ) {
     /** 是一组（选中后展开第二级） */
@@ -144,7 +150,7 @@ public class MochiRadialItem(
 
 /** 轮盘的尺寸和手势阈值 */
 public object MochiRadialMenuDefaults {
-    /** 轮盘半径 */
+    /** 环形菜单的默认半径。 */
     public val Radius: androidx.compose.ui.unit.Dp = 132.dp
 
     /** 中间的圆（返回 / 关闭）半径 */
@@ -156,14 +162,11 @@ public object MochiRadialMenuDefaults {
     /** 停在一组上这么久展开第二级 */
     public const val DwellMillis: Long = 420L
 
-    /** 按住把手不动这么久，轮盘收起、改成拖动把手（给了拖动回调时） */
+    /** 可以拖动元素时，按住多久后开始拖动，单位为毫秒。 */
     public const val HoldMillis: Long = 460L
 }
 
-/**
- * 轮盘菜单的状态：开没开、在第几级、高亮哪一格。[fraction] 是展开进度（0–1，弹簧会略微冲过 1 时截住），
- * 页面可以拿它给自己的内容做模糊、压暗（轮盘本身只压一层浅暗，不模糊页面：浮层里拿不到页面的原始图层）
- */
+/** 环形菜单的状态，用 [rememberMochiRadialMenuState] 创建。可以读取 [fraction]，让页面在菜单打开时变暗或模糊。 */
 @Stable
 public class MochiRadialMenuState internal constructor() {
     internal var requested by mutableStateOf(false)
@@ -189,7 +192,7 @@ public class MochiRadialMenuState internal constructor() {
     /** 轮盘开着（包括按住滑动中） */
     public val isOpen: Boolean get() = requested
 
-    /** 展开进度 0–1 */
+    /** 菜单展开的程度，范围 `0f` 到 `1f`。 */
     public val fraction: Float get() = progress.value.coerceIn(0f, 1f)
 
     internal val level: List<MochiRadialItem>
@@ -265,7 +268,7 @@ public class MochiRadialMenuState internal constructor() {
     }
 }
 
-/** 在组合中保留环形菜单状态，供锚点和 [MochiRadialMenu] 共用。 */
+/** 创建并记住环形菜单的状态，由 [mochiRadialMenuAnchor] 和 [MochiRadialMenu] 共用。 */
 @Composable
 public fun rememberMochiRadialMenuState(): MochiRadialMenuState = remember { MochiRadialMenuState() }
 
@@ -309,15 +312,15 @@ private fun annularSector(path: Path, c: Offset, inner: Float, outer: Float, mid
 }
 
 /**
- * 把一个元素（通常是悬浮把手）变成轮盘的入口，交互照 CS:GO 的购买轮盘：
+ * 让一个元素按下后打开环形菜单，通常是悬浮按钮。还需要在页面最上层放一个 [MochiRadialMenu]。
  *
- * - 按下就在元素中心展开轮盘（挨着屏幕边时整盘挪进来）；手指不离开屏幕滑到一格上，松手执行。
- *   指哪选哪：命中看手指在盘上的实际位置，滑出盘外按方向算
- * - 滑到一组上停留 [MochiRadialMenuDefaults.DwellMillis]，原地换成第二级，一笔滑完
- * - 没滑开就松手（轻点）：轮盘留着，再点格子；点中间返回上一级，点外面收起
- * - 第二级里滑回中间圆停一下：回到上一级
- * - 滑开后又回到中间松手：取消
- * - 给了 [onHoldDrag] 时，按住不动 [MochiRadialMenuDefaults.HoldMillis] 轮盘收起、改成拖动这个元素（挪把手的位置）
+ * 按住不放滑到某一项再松手，就会选中它。在有下一级的选项上停一会儿会进入下一级，滑回中间则返回。
+ * 轻点一下时菜单会保持打开，可以再点选。
+ *
+ * @param state 与 [MochiRadialMenu] 相同的状态。
+ * @param onHoldDragStart 按住不动、开始拖动元素时调用。
+ * @param onHoldDrag 拖动元素时调用，参数是移动距离。传入后，按住不动会从打开菜单改为拖动元素。
+ * @param onHoldDragEnd 拖动结束时调用。
  */
 @Composable
 public fun Modifier.mochiRadialMenuAnchor(
@@ -521,7 +524,14 @@ internal fun clampRadialWheelCenter(
     )
 }
 
-/** 显示由 [mochiRadialMenuAnchor] 打开的环形菜单。选中可用的末级选项后调用 [onSelect]。 */
+/**
+ * 围绕手指展开的环形菜单，适合需要快速单手选择的少量操作。放在页面最上层，由 [mochiRadialMenuAnchor] 打开。
+ * 普通的操作列表用 [MochiDropdown]。
+ *
+ * @param state 与 [mochiRadialMenuAnchor] 相同的状态。
+ * @param items 第一级选项。
+ * @param onSelect 选中没有下一级的选项时调用。
+ */
 @Composable
 public fun MochiRadialMenu(state: MochiRadialMenuState, items: ImmutableList<MochiRadialItem>, onSelect: (MochiRadialItem) -> Unit) {
     val haptics = rememberMochiHaptics()

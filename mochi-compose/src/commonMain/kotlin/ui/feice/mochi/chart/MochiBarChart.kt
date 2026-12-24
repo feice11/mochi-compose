@@ -22,22 +22,19 @@ import ui.feice.mochi.shape.drawG2RoundRect
 import ui.feice.mochi.utils.lerp
 
 /**
- * 单系列柱状图（Swift Charts `BarMark`）。
+ * 柱状图，用来比较几个类别的大小，例如每天的步数。按住或横向拖动可以查看单个数值。
+ * 看变化趋势时用 [MochiLineChart]，看各部分占比时用 [MochiSectorChart]。
  *
- * 柱体自由端采用 G2 连续曲率圆角（正值圆顶部两角、负值圆底部两角，基线侧保持平齐；窄柱体自动收敛为半圆头），
- * 首次进入组合时自 `0` 基线弹簧生长，数据更新时从当前显示高度连续过渡，长按或横向拖动可激活规则线与数值气泡。
- *
- * @param points 按横轴顺序排列的数据点
- * @param modifier 修饰符；未指定固定高度时默认高 [MochiChartDefaults.Height]
- * @param color 柱体颜色，[Color.Unspecified] 时取 [MochiChartColors.palette] 首色（单个点可通过 [MochiChartPoint.color] 单独覆盖）
- * @param cornerRadius 柱体自由端的 G2 连续圆角半径
- * @param yTickCount 纵轴期望网格线数量（实际按 1 / 2 / 5 × 10ⁿ 自动取整）
- * @param xLabelStride 横轴标签步长；`0` 表示按标签宽度自动稀疏化
- * @param valueFormatter 选择气泡与无障碍朗读的数值格式化函数
- * @param axisValueFormatter 纵轴刻度标签格式化函数，默认同 [valueFormatter]
- * @param colors 图表配色
- * @param behavior 选择手势、进场动画与触感配置
- * @param onSelectionChange 选中数据点下标变化回调（松手取消时传 `null`）
+ * @param points 数据，按横轴顺序排列。
+ * @param modifier 没有指定高度时使用 [MochiChartDefaults.Height]。
+ * @param color 柱子的颜色。不指定时使用配色里的第一种，单个数据可以用 [MochiChartPoint.color] 另外设置。
+ * @param cornerRadius 柱子末端的圆角半径。
+ * @param yTickCount 纵轴大约显示几条刻度线，实际数量会取整到易读的刻度。
+ * @param xLabelStride 横轴每隔几个数据显示一个标签。`0` 表示按空间自动决定。
+ * @param valueFormatter 选中数据和读屏使用的数值格式，例如加上单位。
+ * @param axisValueFormatter 纵轴刻度的数值格式，默认与 [valueFormatter] 相同。
+ * @param behavior 是否可以选中数据，以及动画和震动。
+ * @param onSelectionChange 选中的数据变化时调用，参数是序号。取消选中时为 `null`。
  */
 @Composable
 public fun MochiBarChart(
@@ -72,22 +69,18 @@ public fun MochiBarChart(
 }
 
 /**
- * 多系列柱状图，支持同一类别下并排（[MochiBarArrangement.Grouped]）或堆叠（[MochiBarArrangement.Stacked]）。
+ * 可以同时显示几组数据的柱状图，例如今年和去年每月的收入。
  *
- * 多个系列按下标对齐，横轴类别标签取自首个系列。堆叠模式下正值自基线向上累加、负值向下累加，仅最外侧一段带 G2 连续圆角；
- * 在并排与堆叠之间切换时，各段柱体的水平槽位与纵向起止位置同步弹簧过渡。
- *
- * @param series 数据系列列表
- * @param modifier 修饰符；未指定固定高度时默认高 [MochiChartDefaults.Height]
- * @param arrangement 多系列排列方式：并排或堆叠
- * @param cornerRadius 柱体自由端的 G2 连续圆角半径
- * @param yTickCount 纵轴期望网格线数量（实际按 1 / 2 / 5 × 10ⁿ 自动取整）
- * @param xLabelStride 横轴标签步长；`0` 表示按标签宽度自动稀疏化
- * @param valueFormatter 选择气泡与无障碍朗读的数值格式化函数
- * @param axisValueFormatter 纵轴刻度标签格式化函数，默认同 [valueFormatter]
- * @param colors 图表配色
- * @param behavior 选择手势、进场动画与触感配置
- * @param onSelectionChange 选中数据点下标变化回调（松手取消时传 `null`）
+ * @param series 几组数据。各组按顺序对应，横轴标签取自第一组。
+ * @param modifier 没有指定高度时使用 [MochiChartDefaults.Height]。
+ * @param arrangement 同一类别的柱子并排显示，还是叠在一起显示总量。
+ * @param cornerRadius 柱子末端的圆角半径。
+ * @param yTickCount 纵轴大约显示几条刻度线，实际数量会取整到易读的刻度。
+ * @param xLabelStride 横轴每隔几个数据显示一个标签。`0` 表示按空间自动决定。
+ * @param valueFormatter 选中数据和读屏使用的数值格式，例如加上单位。
+ * @param axisValueFormatter 纵轴刻度的数值格式，默认与 [valueFormatter] 相同。
+ * @param behavior 是否可以选中数据，以及动画和震动。
+ * @param onSelectionChange 选中的数据变化时调用，参数是序号。取消选中时为 `null`。
  */
 @Composable
 public fun MochiBarChart(

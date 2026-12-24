@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.dp
 
 /** 页内标签的尺寸，颜色与底部标签栏共用。 */
 public object MochiTabRowDefaults {
-    /** 标签最小高度。 */
+    /** 标签的最小高度。 */
     public val MinHeight: Dp = 44.dp
 
     /** 滚动标签左右留白。 */

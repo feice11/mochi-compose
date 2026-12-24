@@ -73,16 +73,24 @@ public object MochiDownloadButtonDefaults {
 }
 
 /**
- * App Store 的「获取」按钮：文字胶囊 → 收成一个圈转着等 → 进度圈（中间停止方块）→ 再展开成「打开」。
- * 胶囊宽度跟着状态用弹簧形变，内容模糊交叉淡变。下载中点它通常是取消，下完点它是打开 / 安装，由 [onClick] 自己判断。
+ * 显示下载过程的按钮：点击后变成转圈，再变成进度环，完成后变成「打开」。
+ * 不需要在按钮上显示进度时，用 [MochiButton] 即可。
  *
- * ```
+ * 下载本身由调用方负责，通过 [state] 告诉按钮当前进度。
+ *
+ * ```kotlin
  * MochiDownloadButton(
- *     state = if (downloading) MochiDownloadState.Loading(p) else MochiDownloadState.Idle,
- *     label = "下载", doneLabel = "安装",
- *     onClick = { … },
+ *     state = downloadState,
+ *     label = "下载",
+ *     doneLabel = "打开",
+ *     onClick = { onDownloadButtonClick() },
  * )
  * ```
+ *
+ * @param state 当前是未开始、下载中还是已完成。
+ * @param label 未开始时的文字。
+ * @param onClick 任何状态下点击都会调用，由调用方根据 [state] 决定开始、取消还是打开。
+ * @param doneLabel 完成后的文字。
  */
 @Composable
 public fun MochiDownloadButton(

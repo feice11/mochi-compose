@@ -22,10 +22,10 @@ import com.materialkolor.utils.ColorUtils
 import kotlin.math.roundToInt
 
 /**
- * MD3 的全套颜色角色。组件只读这里的颜色，不写死色值。
+ * 应用使用的全部颜色，名称和含义与 Material 3 的颜色角色一致。通过 `MochiTheme.colorScheme` 读取。
  *
- * 改个别颜色用 `copy(...)`；整套换色用 [lightColorScheme] / [darkColorScheme] 换种子色，
- * 或者用 [ThemeController] 的 Monet 模式跟随系统取色。
+ * 由主题色生成整套配色用 [lightColorScheme] 或 [darkColorScheme]，跟随系统壁纸用 [ThemeController]。
+ * 只改其中几种颜色时，用 `copy()`。
  */
 @Immutable
 public data class MochiColorScheme(
@@ -91,20 +91,36 @@ public data class MochiColorScheme(
     }
 }
 
-/** 种子色 → tonal 配色的算法，对应 Material 的 dynamic scheme variant */
+/**
+ * 由主题色生成配色的方式，名称与 Material 的配色方案相同。`TonalSpot` 较柔和，是默认值；
+ * `Vibrant` 和 `Expressive` 更鲜艳，`Fidelity` 和 `Content` 更接近原来的颜色，`Neutral` 接近灰色。
+ */
 public enum class PaletteStyle { TonalSpot, Expressive, Vibrant, Content, Fidelity, Neutral }
 
-/** 默认种子色：青绿 */
+/** 没有指定主题色时使用的颜色。 */
 public val DefaultKeyColor: Color = Color(0xFF2B6A5A)
 
-/** 浅色配色，按 MD3 Expressive（2025 配色规范）从种子色生成 */
+/**
+ * 由一种主题色生成整套浅色配色。
+ *
+ * @param keyColor 主题色。
+ * @param style 生成配色的方式，例如柔和或鲜艳。
+ * @param contrastLevel 对比度，`0.0` 为标准，`1.0` 为最高。
+ */
 public fun lightColorScheme(
     keyColor: Color = DefaultKeyColor,
     style: PaletteStyle = PaletteStyle.TonalSpot,
     contrastLevel: Double = 0.0,
 ): MochiColorScheme = generateColorScheme(keyColor, isDark = false, style, contrastLevel)
 
-/** 深色配色，默认采用 MD3 表面色调层级；[pureBlackDark] 为 true 时将画布与分组背景设为纯黑，容器与浮层保留深灰层级。 */
+/**
+ * 由一种主题色生成整套深色配色。
+ *
+ * @param keyColor 主题色。
+ * @param style 生成配色的方式，例如柔和或鲜艳。
+ * @param contrastLevel 对比度，`0.0` 为标准，`1.0` 为最高。
+ * @param pureBlackDark 页面背景是否使用纯黑，适合 OLED 屏幕。
+ */
 public fun darkColorScheme(
     keyColor: Color = DefaultKeyColor,
     style: PaletteStyle = PaletteStyle.TonalSpot,

@@ -74,16 +74,30 @@ import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 
-/** 开关配色 */
+/**
+ * [MochiSwitch] 的颜色。通常用 [MochiSwitchDefaults.colors] 创建，只改需要的几项。
+ *
+ * @property checkedTrack 打开时轨道的颜色。
+ * @property uncheckedTrack 关闭时轨道的颜色。
+ * @property thumb 圆钮的颜色。
+ * @property thumbShadow 圆钮阴影的颜色。
+ */
 @Immutable
 public data class MochiSwitchColors(val checkedTrack: Color, val uncheckedTrack: Color, val thumb: Color, val thumbShadow: Color)
 
-/** 开关配色，默认跟随主题的控件色板。 */
+/** [MochiSwitch] 的默认配色。 */
 public object MochiSwitchDefaults {
-    /** iOS 的系统绿 */
+    /** iOS 系统开关打开时的绿色。想让开关固定为绿色时，传给 [colors] 的 `checkedTrack`。 */
     public val IosGreen: Color = Color(0xFF34C759)
 
-    /** 为开关的两种轨道状态、拇指和阴影指定颜色。 */
+    /**
+     * 创建开关配色。没有传入的颜色取自当前主题。
+     *
+     * @param checkedTrack 打开时轨道的颜色。
+     * @param uncheckedTrack 关闭时轨道的颜色。
+     * @param thumb 圆钮的颜色。
+     * @param thumbShadow 圆钮阴影的颜色。
+     */
     @Composable
     public fun colors(
         checkedTrack: Color = MochiDefaults.switchTrack(),
@@ -96,11 +110,21 @@ public object MochiSwitchDefaults {
 }
 
 /**
- * 开关（iOS 26 的样子和手感，不做玻璃）：64×28 的轨道 + 38×24 的胶囊拇指。
+ * 打开或关闭一项设置，改动立即生效。需要确认后才提交的选择用 [MochiCheckbox]。
  *
- * - 点一下：拇指带速度滑过去，沿运动方向拉长、到位压扁回弹，轨道颜色随拇指位置连续过渡
- * - 按住：拇指放大到溢出轨道、投影变深并发光；左右拖动跟手，拖出两端被橡皮筋拉住，过中线轻震；松手按位置决定开关
- * - 状态改变时有确认触感
+ * 开关状态由调用方保存。点击或拖过中线松手时调用 [onCheckedChange]，把新值写回 [checked] 后开关才会停在新位置。
+ *
+ * 放在列表里时，把它传给 `MochiListRow` 的 `trailing`。
+ *
+ * ```kotlin
+ * var wifi by rememberSaveable { mutableStateOf(true) }
+ * MochiSwitch(checked = wifi, onCheckedChange = { wifi = it })
+ * ```
+ *
+ * @param checked 当前是否打开。
+ * @param onCheckedChange 用户切换时调用，参数是新值。传 `null` 时只显示状态，点击交给外层处理。
+ * @param gel 圆钮滑动时拉长的程度。`0f` 表示不变形，数值越大越明显。
+ * @param hapticProfile 切换时的震动方式。
  */
 @Composable
 public fun MochiSwitch(

@@ -44,9 +44,12 @@ import ui.feice.mochi.shape.MochiFocusModality
 import ui.feice.mochi.theme.MochiControlDefaults
 
 /**
- * 给 Foundation 的 clickable、toggleable 或 selectable 提供按压反馈。
- * [shape] 限定反馈范围，默认铺满矩形。[overlay] 用于按压、键盘焦点和悬停，[glow] 只在按下处点亮。
- * 将底色放在点击修饰符之前。需要拖动时高光跟随手指可改用 [mochiPressGlow]。
+ * 创建按压反馈，传给 `clickable`、`toggleable` 或 `selectable` 的 `indication`。按下、悬停和键盘聚焦时都会显示。
+ * 底色要写在点击修饰符前面。希望亮光跟着手指移动时用 [mochiPressGlow]。
+ *
+ * @param shape 反馈的形状，应与元素的形状相同。
+ * @param overlay 按下、悬停和聚焦时叠加的颜色。
+ * @param glow 按下位置亮光的颜色。
  */
 @Composable
 public fun mochiPressIndication(

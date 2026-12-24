@@ -22,14 +22,19 @@ import ui.feice.mochi.theme.defaultTextStyles
 import ui.feice.mochi.theme.mochiGlassMaterials
 
 /**
- * iOS 外观：系统语义色（[IosPalette]，iOS 26.5 原值）、开关颜色和玻璃材质。布局、动效、手势仍是 Mochi 的。
- * [highContrast] 对应 iOS 的「增强对比度」；[pureBlackDark] 默认开启（遵循 iOS 原生纯黑深色背景，设为 `false` 时切换为分层冷灰深色表面）；
- * 应用里要直接用 iOS 原色时读 [LocalIosPalette]。
- * [glass] / [blur] 是两个独立开关：浮在内容上的栏用液态玻璃（[glassMaterial]，默认 [MochiGlassDefaults.Regular]）、
- * 顶栏下面的内容均匀模糊，默认都开；关掉玻璃后栏是纯色，关掉模糊后顶栏是几乎不透明的底色。
+ * iOS 风格的主题，使用 iOS 系统颜色和玻璃栏。代替 `MochiTheme` 放在应用根部，组件用法不变。
  *
- * 玻璃要背景来源才看得到背后的内容（`rememberMochiBackdrop` + `Modifier.mochiBackdropSource` + `LocalMochiBackdrop`），
- * 没有来源时栏按材质的 fallback 画成纯色。
+ * @param isDark 是否为深色。
+ * @param highContrast 是否使用高对比度颜色。
+ * @param pureBlackDark 深色时背景是否使用纯黑。为 `false` 时使用深灰。
+ * @param textStyles 文字样式。
+ * @param shapes 圆角规格。
+ * @param motionScheme 动画。
+ * @param glass 栏、菜单和面板是否使用玻璃。
+ * @param blur 内容滚到顶栏后面时是否模糊。
+ * @param glassMaterial 使用哪种玻璃。
+ * @param materials 分别指定各处的材质。设置后不再使用上面三项。
+ * @param content 应用内容。
  */
 @Composable
 public fun MochiIosTheme(
@@ -90,10 +95,11 @@ public fun MochiIosTheme(
 }
 
 /**
- * 玻璃和滚动边缘模糊这两种材质，任何主题都能用（传给 `MochiTheme(materials = …)` 或各外观主题的 materials 参数）：
+ * 创建 iOS 风格的材质，玻璃和顶栏模糊可以分别开关。传给任何主题的 `materials` 都可以使用。
  *
- * - [glass]：浮在内容上的栏、菜单、面板、警告框是液态玻璃（[glassMaterial]），选择列表和警告框是更实的 [MochiGlassDefaults.Thick]，见 [mochiGlassMaterials]
- * - [blur]：顶栏下面的内容均匀模糊（[MochiScrollEdge.Default]，iOS 27 的顶栏）；false 时顶栏是几乎不透明的底色
+ * @param glass 栏、菜单和面板是否使用玻璃。
+ * @param blur 内容滚到顶栏后面时是否模糊。
+ * @param glassMaterial 使用哪种玻璃。
  */
 public fun iosMaterials(
     glass: Boolean = true,

@@ -7,21 +7,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 
 /**
- * 屏幕四个物理圆角的半径（px）。转场时沿用这些半径生成 G2 连续曲率轮廓；不是用普通圆弧剪切。整屏静止时不额外处理轮廓。
- * 系统不提供（API 31 以下、屏幕本身是直角）时是 0，和屏幕一致。
+ * 屏幕四个角的圆角半径，单位为像素，用来让页面动画与屏幕形状一致。
+ * 屏幕是直角或系统没有提供时为 0。
+ *
+ * @property topLeft 左上角。
+ * @property topRight 右上角。
+ * @property bottomRight 右下角。
+ * @property bottomLeft 左下角。
  */
 @Immutable
 public data class MochiScreenCorners(val topLeft: Float, val topRight: Float, val bottomRight: Float, val bottomLeft: Float) {
     /** 提供没有圆角时的屏幕几何。 */
     public companion object {
-        /** 直角屏幕 */
+        /** 直角屏幕。 */
         public val None: MochiScreenCorners = MochiScreenCorners(0f, 0f, 0f, 0f)
     }
 }
 
-/**
- * 读取当前屏幕的物理圆角（API 31+ 的 `WindowInsets.getRoundedCorner`），旋转屏幕后重新读取。
- * 窗口还没挂上时先返回 [MochiScreenCorners.None]，挂上后的第一帧更新。
- */
+/** 读取当前屏幕的圆角，旋转屏幕后会更新。Android 12 以下无法读取，返回 [MochiScreenCorners.None]。 */
 @Composable
 public fun rememberMochiScreenCorners(): MochiScreenCorners = rememberPlatformScreenCorners()

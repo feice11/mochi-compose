@@ -73,7 +73,13 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.HalfPi
 import ui.feice.mochi.utils.rememberMochiHaptics
 
-/** 滚筒的颜色 */
+/**
+ * 滚轮的颜色。
+ *
+ * @property content 文字颜色。
+ * @property disabledContent 不可选项的文字颜色。
+ * @property selection 中间选中位置的底色。
+ */
 @Immutable
 public data class MochiWheelPickerColors(
     /** 文字 */
@@ -84,9 +90,9 @@ public data class MochiWheelPickerColors(
     val selection: Color,
 )
 
-/** 滚筒的默认值 */
+/** 滚轮的默认尺寸、文字和配色。 */
 public object MochiWheelPickerDefaults {
-    /** 每一格的高度 */
+    /** 每一项的高度。 */
     public val ItemHeight: Dp = 36.dp
 
     /** 可见的格数（奇数，中间一格是选中项） */
@@ -95,7 +101,7 @@ public object MochiWheelPickerDefaults {
     /** 选中胶囊左右离滚筒边的距离 */
     public val SelectionInset: Dp = 0.dp
 
-    /** 默认颜色：文字取 onSurface，胶囊取 [MochiDefaults.fill] */
+    /** 创建滚轮的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
         content: Color = MochiTheme.colorScheme.onSurface,
@@ -105,7 +111,7 @@ public object MochiWheelPickerDefaults {
         MochiWheelPickerColors(content, disabledContent, selection)
     }
 
-    /** 滚筒文字：比正文大一号（iOS 的 UIPickerView 用 22pt 左右） */
+    /** 滚轮文字的默认样式，比正文略大。 */
     @Composable
     public fun textStyle(): TextStyle {
         val body = MochiTheme.textStyles.body
@@ -117,15 +123,19 @@ public object MochiWheelPickerDefaults {
 private val LocalWheelGrouped = staticCompositionLocalOf { false }
 
 /**
- * 通用滚筒选择器（iOS 的 UIPickerView 单列）：
- * - 每一项摆在圆柱上，越往上下越扁、越淡；中间一条胶囊标出选中项
- * - 拖动 1:1 跟手，松手按惯性滚动并吸附到最近一格；首末项外拉有橡皮筋（[cyclic] 时无限循环）
- * - 每滚过一格轻震一下（iOS 的 selection feedback）；点上下的项直接滚过去
- * - 停稳后才回调 [onSelectedIndexChange]；外部改了 [selectedIndex] 用动画滚过去，不瞬跳
+ * 单列滚轮，从一组有顺序的选项里选一个，例如数量或单位。
+ * 选择日期、时间和时长有现成的 [MochiDatePicker]、[MochiTimePicker] 和 [MochiDurationPicker]。几列并排时放进 [MochiWheelPickerGroup]。
  *
- * @param disabled 返回 true 的项变灰，仍可滚到（调用方在回调里把值改回合法项，滚筒会自己滚回去，比如 2 月 31 日）
- * @param label 固定在选中行右边的单位（比如「小时」），不跟着滚
- * @param alignment 文字在列里的对齐
+ * @param items 选项文字。
+ * @param selectedIndex 选中项的序号，从 0 开始。
+ * @param onSelectedIndexChange 滚轮停下后调用，参数是新的序号。
+ * @param cyclic 是否首尾相接，可以一直滚动。
+ * @param visibleCount 同时显示几项。
+ * @param itemHeight 每一项的高度。
+ * @param alignment 文字的对齐方式。
+ * @param label 固定在选中项右侧的单位，例如「小时」。
+ * @param disabled 返回哪些序号显示为不可选。它们仍可以滚到，需要在 [onSelectedIndexChange] 里改回可选的值。
+ * @param textStyle 文字样式。
  */
 @Composable
 public fun MochiWheelPicker(
@@ -168,8 +178,12 @@ public fun MochiWheelPicker(
 }
 
 /**
- * 多列滚筒（iOS 的 UIPickerView 多列，时间 / 日期选择器就是这样拼的）：里面的 [MochiWheelPicker] 共用一条选中胶囊，
- * 每列宽度由调用方用 `Modifier.weight` 分。各列的格高和格数要一样。
+ * 把几个 [MochiWheelPicker] 并排成一组，共用中间的选中背景。
+ *
+ * 各列的 `itemHeight` 和 `visibleCount` 需要相同，宽度用 `Modifier.weight` 分配。
+ *
+ * @param itemHeight 每一项的高度，应与里面的滚轮相同。
+ * @param content 并排的滚轮。
  */
 @Composable
 public fun MochiWheelPickerGroup(

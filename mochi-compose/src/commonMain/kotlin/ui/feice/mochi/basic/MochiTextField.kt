@@ -94,18 +94,42 @@ import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.stringResource
 
 /**
- * iOS 26 的输入框：
- * - 填充底色，不画边框、不画下划线、聚焦不变色，只有光标是主色；单行是胶囊，多行随内容长高（高度平滑过渡）、变成圆角矩形
- * - 聚焦且有内容时，右边模糊淡入一颗清除按钮（iOS 的 whileEditing）
- * - [secure]：密码点，右边小眼睛切换显示，斜杠原位画出 / 收回；[onRevealChange] 在切换时回调（比如让插画捂眼 / 偷看）
- * - [onFocusChange]：聚焦变化回调，不用再自己在 modifier 上挂 onFocusChanged
- * - [error] 不为 null 时，在输入节点标记错误，改变底色并在下方显示说明。改变 [shakeTrigger] 可再次触发抖动。
- * - [maxLength]：超出的字输不进去，下方右侧的字数像计数器一样滚动
- * - [selectAllOnFocus]：获得焦点时选中全部文字，一输入就整段换掉（Safari 的地址栏、改名框）
- * - [leading] 默认按图标排（离左边 [MochiTextFieldDefaults.LeadingIconInset]）；放胶囊控件（国家码下拉）时
- *   [leadingInset] 传 [MochiTextFieldDefaults.LeadingControlInset]、控件高度用 [MochiTextFieldDefaults.TrailingButtonSize]，和胶囊同心
+ * 文字输入框，用于表单、搜索条件和备注等输入。
+ * 在设置列表里输入用 [MochiListTextFieldRow]，在对话框里用 [MochiDialogTextField]，验证码用 [MochiCodeField]，只输入整数用 [MochiIntField]。
  *
- * 想要聚焦，把 `Modifier.focusRequester(...)` 传进 [modifier] 就行。
+ * 需要主动获得焦点时，在 [modifier] 上加 `Modifier.focusRequester`。
+ *
+ * ```kotlin
+ * var email by rememberSaveable { mutableStateOf("") }
+ * MochiTextField(
+ *     value = email,
+ *     onValueChange = { email = it },
+ *     placeholder = "邮箱",
+ *     error = if (showError) "请输入有效的邮箱地址" else null,
+ * )
+ * ```
+ *
+ * @param value 当前文字。
+ * @param onValueChange 文字变化时调用。
+ * @param placeholder 没有输入时显示的提示。
+ * @param singleLine 是否只允许一行。
+ * @param maxLines 多行时最多长到几行，再多就在框内滚动。
+ * @param secure 是否隐藏输入内容，用于密码。右侧会出现显示密码的按钮。
+ * @param error 错误说明，显示在输入框下方。传 `null` 表示没有错误。
+ * @param supportingText 输入框下方的说明，有错误时改为显示 [error]。
+ * @param maxLength 最多输入多少字，下方会显示字数。传 `null` 时不限制。
+ * @param clearButton 正在输入时是否显示清空按钮。
+ * @param keyboardOptions 键盘类型和回车键的作用。
+ * @param keyboardActions 按下键盘操作键时执行的动作。
+ * @param shakeTrigger 这个值变化时，输入框左右晃动一次提醒用户。默认在 [error] 变化时触发。
+ * @param shape 输入框形状。
+ * @param textStyle 文字样式。
+ * @param leading 文字前的内容，例如图标。
+ * @param trailing 文字后的内容，例如单位。
+ * @param selectAllOnFocus 获得焦点时是否全选，适合改名或地址栏。
+ * @param leadingInset [leading] 到左边缘的距离。放按钮等控件时传 [MochiTextFieldDefaults.LeadingControlInset]。
+ * @param onRevealChange 用户显示或隐藏密码时调用。
+ * @param onFocusChange 获得或失去焦点时调用。
  */
 @Composable
 public fun MochiTextField(
@@ -323,12 +347,19 @@ public fun MochiTextField(
 }
 
 /**
- * iOS 设置 / 通讯录表单里的输入行，放在 MochiListSection 里：左边可选的标签（「姓名」），右边一直到行尾都是输入区。
- * 行高和同一张卡片里的普通 MochiListRow 相同（同样的最小高度和上下留白），多行时自然长高；
- * 聚焦且有内容时行尾原地模糊渐显清除按钮（占位固定，文字不跟着挪）。点整行任何地方都会聚焦。
- * 表单里不能打字、点了选值的行（生日、地区）用 [MochiListFormRow]，值和输入区对齐成同一列。
+ * 列表卡片里的输入行，左侧是标签，右侧直接输入，适合联系人、账号这类表单。放在 `MochiListSection` 里使用。
+ * 点击后打开选择界面的行用 [MochiListFormRow]，两者可以放在一起对齐。
  *
- * @param labelWidth 标签占的宽度；同一张卡片里几行用同一个值，输入区就左对齐成一列
+ * @param value 当前文字。
+ * @param onValueChange 文字变化时调用。
+ * @param label 左侧的标签，例如「姓名」。
+ * @param placeholder 没有输入时显示的提示。
+ * @param singleLine 是否只允许一行。
+ * @param maxLines 多行时最多长到几行。
+ * @param secure 是否隐藏输入内容，用于密码。
+ * @param labelWidth 标签宽度。同一张卡片里使用相同的值，输入内容才会对齐。
+ * @param keyboardOptions 键盘类型和回车键的作用。
+ * @param keyboardActions 按下键盘操作键时执行的动作。
  */
 @Composable
 public fun MochiListTextFieldRow(
@@ -397,9 +428,13 @@ public fun MochiListTextFieldRow(
 }
 
 /**
- * 表单里点了去选值的行（通讯录的「生日」、「地区」）：和 [MochiListTextFieldRow] 同一套布局，
- * 标签占同样的宽度，值从同一列开始（不像设置页那样靠右），和上下的输入行对齐；点整行有按下高亮。
- * 没有值时显示 [placeholder]（淡色）。值换掉时模糊替换。
+ * 表单里点击后选择内容的行，例如生日或地区。布局与 [MochiListTextFieldRow] 对齐。
+ *
+ * @param label 左侧的标签。
+ * @param value 当前选中的内容。传 `null` 时显示 [placeholder]。
+ * @param onClick 点击整行时调用，在这里打开选择界面。
+ * @param placeholder 还没有选择时显示的提示。
+ * @param labelWidth 标签宽度，应与同一张卡片里的其他行相同。
  */
 @Composable
 public fun MochiListFormRow(
@@ -433,13 +468,22 @@ public fun MochiListFormRow(
 }
 
 /**
- * 原地更改（iOS「文件」里重命名、提醒事项改列表名那种）：文字原地变成输入框，位置、字号一点不动；
- * 后面淡入一块圆角底色，全选原文字，键盘弹出。
- * - 键盘上的「完成」或焦点离开：提交（前后空白去掉；空的不提交，恢复原名，除非 [allowEmpty]）
- * - 返回键：放弃修改，恢复原文字
+ * 可以原地修改的文字，例如点击文件名直接改名。平时看起来是普通文字，编辑时位置和字号保持不变。
+ * 一直处于可输入状态的表单用 [MochiTextField]。
  *
- * 编辑状态由调用方持有：点文字本身（[editOnTap]）、或别处的「重命名」按钮把 [editing] 设成 true 都行。
- * @param onValueChange 只在提交时调用，参数是新的文字
+ * 按键盘上的完成键或点击别处会保存，按返回键放弃修改。首尾空白会自动去掉。
+ *
+ * @param value 当前文字。
+ * @param onValueChange 只在保存时调用，参数是修改后的文字。
+ * @param editing 是否正在编辑，由调用方保存。
+ * @param onEditingChange 开始或结束编辑时调用，把新值写回 [editing]。
+ * @param style 文字样式。
+ * @param color 文字颜色。
+ * @param maxLines 最多显示几行。
+ * @param editOnTap 点击文字是否开始编辑。
+ * @param allowEmpty 是否允许保存空白内容。为 `false` 时恢复原来的文字。
+ * @param highlight 编辑时文字背景的颜色。
+ * @param cursor 光标颜色。
  */
 @Composable
 public fun MochiInlineTextField(
@@ -541,9 +585,16 @@ public fun MochiInlineTextField(
 }
 
 /**
- * 对话框里的输入框（iOS 的「新建文件夹」「输入 Wi-Fi 密码」），放进 MochiDialog 的 content：
- * 胶囊输入框，左右往外伸到和对话框按钮对齐（离卡片边 [MochiDialogDefaults.ButtonInset]，和卡片同心），
- * 底色和对话框按钮一样；对话框出现时自动聚焦、弹出键盘（[autoFocus]），对话框会被键盘顶上去。
+ * 对话框里的输入框，例如新建文件夹时输入名称。放在 [MochiDialog] 的 `content` 里，宽度会与按钮对齐。
+ *
+ * @param value 当前文字。
+ * @param onValueChange 文字变化时调用。
+ * @param placeholder 没有输入时显示的提示。
+ * @param secure 是否隐藏输入内容，用于密码。
+ * @param autoFocus 对话框打开后是否自动弹出键盘。
+ * @param error 错误说明，显示在输入框下方。
+ * @param keyboardOptions 键盘类型和回车键的作用。
+ * @param keyboardActions 按下键盘操作键时执行的动作。
  */
 @Composable
 public fun MochiDialogTextField(
@@ -595,10 +646,14 @@ public fun MochiDialogTextField(
 }
 
 /**
- * 验证码输入：一排圆角格子，一格一位。
- * - 当前要输的那格描主色边、光标闪烁；数字进来时模糊放大淡入，删掉时原路退回
- * - 输满 [length] 位调 [onComplete]；[error] 为 true 时格子带警示色，[shakeTrigger] 变化时整排抖一下
- * - 点任何一格都会聚焦、弹出数字键盘；支持系统的短信验证码自动填充（整段粘进来）
+ * 验证码输入框，每一位数字占一格。支持粘贴和系统自动填充短信验证码。
+ *
+ * @param value 已经输入的数字。
+ * @param onValueChange 输入变化时调用。
+ * @param length 验证码位数。
+ * @param error 是否显示为错误状态。
+ * @param shakeTrigger 这个值变化时，整排格子左右晃动一次。
+ * @param onComplete 输满 [length] 位时调用，可以在这里自动提交。
  */
 @Composable
 public fun MochiCodeField(

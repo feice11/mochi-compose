@@ -13,28 +13,21 @@ import ui.feice.mochi.navigation.MochiPageTransition
 import ui.feice.mochi.navigation.rememberMochiNavigator
 
 /**
- * [MochiNavigator] / [MochiNavHost] 的类型化扩展。路由是 `@Serializable` 的 key（object 或 data class），底层复用
- * [MochiNavigator] 的字符串栈与 v2 Saver：15 种 [MochiPageTransition] 转场、共享顶栏
- * （navId/contentKey）、mochiNavSource 来源卡片变形、预测返回与进程重建恢复全部原样工作。
- * 配合 [MochiTypedNavHost] 显示；用 [rememberMochiTypedNavigator] 创建。
+ * 用可序列化的类打开页面的导航器，用 [rememberMochiTypedNavigator] 创建，交给 [MochiTypedNavHost] 显示。
  *
  * ```kotlin
- * val nav = rememberMochiTypedNavigator(HomeKey)
- * MochiTypedNavHost(nav) {
- *     entry<HomeKey> { HomePage(onOpen = { id -> nav.push(DetailKey(id)) }) }
- *     entry<DetailKey>(transition = MochiPageTransition.IosPush) { key -> DetailPage(key.id) }
+ * val navigator = rememberMochiTypedNavigator(HomeKey)
+ * MochiTypedNavHost(navigator) {
+ *     entry<HomeKey> { HomePage(onOpen = { id -> navigator.push(DetailKey(id)) }) }
+ *     entry<DetailKey> { key -> DetailPage(key.id) }
  * }
  * ```
  *
- * key 类型必须带 `@Serializable`（序列化器在调用点编译期解析）；类型化读取（[backStack]、
- * [current]）依赖 [MochiTypedNavHost] 安装的登记表，要在宿主组合之后（如 entry 内容里）读取。
+ * 页面的类必须加上 `@Serializable`。[backStack] 和 [current] 只能在 [MochiTypedNavHost] 的页面里读取。
  */
 @Stable
 public class MochiTypedNavigator @PublishedApi internal constructor(
-    /**
-     * 底层的字符串栈导航器。多页面板（[ui.feice.mochi.basic.MochiSheet] 内套 [ui.feice.mochi.navigation.MochiNavHost]）
-     * 与 [ui.feice.mochi.navigation.MochiBackButton] 长按历史等场景直接操作它。
-     */
+    /** 内部使用的 [MochiNavigator]，需要与接收它的组件配合时使用。 */
     public val mochiNavigator: MochiNavigator,
 ) {
     /** 由 [MochiTypedNavHost] 组合时安装；类型化解码都经过它 */
@@ -96,8 +89,9 @@ public class MochiTypedNavigator @PublishedApi internal constructor(
 }
 
 /**
- * 创建并记住一个类型化导航器，[root] 是根页面的 key（不能返回的那一页）。
- * 返回栈经底层 [MochiNavigator] 的 Saver 保存，旋转屏幕、进程重建后还在。
+ * 创建并记住导航器，旋转屏幕或系统回收后仍会恢复。页面的类需要加上 `@Serializable`。
+ *
+ * @param root 第一个页面，不能再往前返回。
  */
 @Composable
 public inline fun <reified T : Any> rememberMochiTypedNavigator(root: T): MochiTypedNavigator {

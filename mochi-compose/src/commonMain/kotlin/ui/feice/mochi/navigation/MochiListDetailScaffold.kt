@@ -31,14 +31,19 @@ import ui.feice.mochi.theme.rememberReflowFraction
 
 /** 列表与详情并排时的默认尺寸。 */
 public object MochiListDetailDefaults {
-    /** 起始侧列表宽度。 */
+    /** 列表一侧的默认宽度。 */
     public val ListWidth: Dp = 320.dp
 }
 
 /**
- * 扣除左右安全区后，容器宽度达到 [MochiDefaults.ExpandedWidth] 时同时显示 [listPane] 和 [detailPane]。
- * 窄于该值时由 [showDetail] 选择显示详情或列表。调用方保存选择并处理返回，两栏各自管理滚动。
- * [listWidth] 和 [paneSpacing] 仅在并排时生效。列表最多占去间距之外的一半宽度。
+ * 列表和详情组成的页面：宽屏上左右并排，窄屏上一次只显示一个。适合邮件、设置这类应用在平板上的布局。
+ * 选中了哪一项，以及窄屏上的返回，都由调用方处理。
+ *
+ * @param showDetail 窄屏上是否显示详情。宽屏上两者始终同时显示。
+ * @param listPane 列表，需要自己处理滚动。
+ * @param listWidth 并排时列表的宽度，最多占一半。
+ * @param paneSpacing 并排时两者之间的距离。
+ * @param detailPane 详情，需要自己处理滚动。
  */
 @Composable
 public fun MochiListDetailScaffold(

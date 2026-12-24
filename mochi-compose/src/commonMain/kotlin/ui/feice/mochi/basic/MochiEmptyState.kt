@@ -29,18 +29,20 @@ import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 
-/** 空状态的尺寸 */
+/** [MochiEmptyState] 的默认尺寸。 */
 public object MochiEmptyStateDefaults {
-    /** 图标区域的大小 */
+    /** 图标区域的边长。 */
     public val IconSize: Dp = 56.dp
 }
 
 /**
- * 空状态（iOS 的 ContentUnavailableView）：图标、标题、说明和一个可选的操作，整体居中。
- * 第一次出现时模糊淡入（[MochiBlurVisibility]），不瞬切；常见用法：搜索无结果、离线、空列表。
+ * 没有内容时显示的占位说明，例如搜索没有结果、列表为空或网络断开。
+ * 写清楚为什么是空的，并尽量在 [action] 里提供下一步。
  *
- * @param icon 图标，默认颜色是次要文字色（通过 [LocalContentColor] 给）
- * @param action 操作按钮，通常是 [MochiButton]
+ * @param title 简短说明当前情况，例如「没有录音」。
+ * @param message 补充说明，告诉用户可以怎么做。
+ * @param icon 标题上方的图标，默认使用次要文字颜色。
+ * @param action 说明下方的操作，通常放一个 [MochiButton]。
  */
 @Composable
 public fun MochiEmptyState(

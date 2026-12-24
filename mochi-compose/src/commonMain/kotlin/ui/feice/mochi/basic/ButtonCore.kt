@@ -95,8 +95,6 @@ import ui.feice.mochi.theme.MochiTheme
  * （[ui.feice.mochi.theme.MochiMaterials.controlGlass]）时才画玻璃：[MochiButtonStyle.ProminentGlass] / [MochiButtonStyle.Glass]
  * 画成 iOS 的 prominentGlass / glass。填充、色调、描边、文字按钮永远是纯色，主题开了玻璃也一样（纯色的橙色按钮照样能用）；
  * 主题没有玻璃时，玻璃样式按 [MochiButtonStyle.solid] 退回纯色。栏里的按钮另算（[barGlass]）。
- * iOS 26（24A435 UIKitCore 逆向）：glass / prominentGlass 的材质是 `_UIViewGlass` regular（variant 0）；关掉自适应、可形变（setFlexible:YES），圆角样式 4（胶囊）；
- * prominent 两种另外把按钮的底色设成玻璃的 tintColor（禁用时换成 `_disabledColorForColor:`），文字颜色按底色取清晰的前景色。
  * 正文里的玻璃不能取样包含它自己的页面，背景是一块纯色画布（往外多铺一圈）：
  * prominent 两种画布是页面底色（surface），玻璃按按钮底色染色（[ui.feice.mochi.theme.MochiGlass.tint]，和网页版的 tint 同一套矩阵）；
  * 色调按钮用默认配色时画布是材质的 fallback 色，自定义了底色就用那个底色。

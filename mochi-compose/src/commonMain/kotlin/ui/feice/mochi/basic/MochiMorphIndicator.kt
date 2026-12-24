@@ -48,9 +48,12 @@ import ui.feice.mochi.shape.MochiPolygon
 import ui.feice.mochi.shape.MochiShapeMorph
 
 /**
- * 不定进度多边形变形加载指示器：沿 [polygons] 循环执行弹簧特征变形并叠加旋转。
+ * 在几种形状之间循环变化的加载图标，表示正在处理。适合页面中央较大的加载状态，列表行里用更小的 [MochiActivityIndicator]。
  *
- * 开启减弱动态效果或窗口失焦进入后台时自动暂停无限动画循环，静态展示序列首个多边形。
+ * @param size 图标边长。
+ * @param color 图标颜色。不指定时使用 [colors] 里的颜色。
+ * @param containerShape 底块的形状，底色透明时看不到。
+ * @param polygons 依次变化的形状。
  */
 @Composable
 public fun MochiMorphIndicator(
@@ -73,7 +76,13 @@ public fun MochiMorphIndicator(
 }
 
 /**
- * 定进度多边形变形加载指示器：在绘制阶段按 [progress]（`0f..1f`）实时插值多边形序列与逆时针旋转角，不触发重组。
+ * 随进度改变形状的加载图标，适合能算出进度的任务，例如下拉刷新的过程。需要让用户读出具体进度时用 [MochiProgressRing]。
+ *
+ * @param progress 返回完成的比例，范围 `0f` 到 `1f`。
+ * @param size 图标边长。
+ * @param color 图标颜色。不指定时使用 [colors] 里的颜色。
+ * @param containerShape 底块的形状，底色透明时看不到。
+ * @param polygons 从开始到完成依次经过的形状。
  */
 @Composable
 public fun MochiMorphIndicator(
@@ -98,7 +107,12 @@ public fun MochiMorphIndicator(
 }
 
 /**
- * 带主题色块底托的不定进度多边形变形指示器，适合浮在图片或内容卡片上方。
+ * 带底色的变形加载图标，放在图片或卡片上方时更容易看清。
+ *
+ * @param containerSize 底块的边长。
+ * @param indicatorSize 图标边长。
+ * @param containerShape 底块的形状。
+ * @param polygons 依次变化的形状。
  */
 @Composable
 public fun MochiContainedMorphIndicator(
@@ -121,7 +135,13 @@ public fun MochiContainedMorphIndicator(
 }
 
 /**
- * 带主题色块底托的定进度多边形变形指示器。
+ * 带底色、随进度改变形状的加载图标。
+ *
+ * @param progress 返回完成的比例，范围 `0f` 到 `1f`。
+ * @param containerSize 底块的边长。
+ * @param indicatorSize 图标边长。
+ * @param containerShape 底块的形状。
+ * @param polygons 从开始到完成依次经过的形状。
  */
 @Composable
 public fun MochiContainedMorphIndicator(

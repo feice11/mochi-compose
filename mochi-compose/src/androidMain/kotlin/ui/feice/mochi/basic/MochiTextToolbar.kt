@@ -40,11 +40,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
 
 /**
- * 基于 [MochiEditMenu] 的 [TextToolbar] 实现，将文本选区的「剪切、复制、粘贴、全选、自动填充」渲染为
- * iOS 风格横向胶囊编辑菜单。
- *
- * 通过 [rememberMochiTextToolbar] 创建并挂载浮层，或直接使用 [ProvideMochiTextToolbar] 同时接管
- * `LocalTextToolbar` 与 Compose Foundation 1.10+ 的 `LocalTextContextMenuToolbarProvider`。
+ * 选中文字后弹出的编辑菜单，提供剪切、复制、粘贴和全选，外观与 [MochiEditMenu] 一致。
+ * 通常不需要直接创建，用 [ProvideMochiTextToolbar] 包住内容即可。
  */
 @Stable
 public class MochiTextToolbar internal constructor(private val view: View, private val context: Context) : TextToolbar {
@@ -152,13 +149,13 @@ public class MochiTextToolbar internal constructor(private val view: View, priva
     }
 }
 
-/**
- * 记住一个 [MochiTextToolbar] 并在当前组合位置挂载其 [MochiEditMenu] 窗口浮层。
- *
- * 若需要将子树内 `BasicTextField`、`MochiTextField` 与 `SelectionContainer` 的默认文本上下文菜单一并替换为
- * Mochi 横向胶囊菜单，请优先使用 [ProvideMochiTextToolbar]。
- */
 // MochiEditMenu 仅通过 DisposableEffect 注册窗口浮层槽位，不在原位发射布局节点
+
+/**
+ * 创建文字编辑菜单，供自己设置 `LocalTextToolbar` 时使用。大多数情况用 [ProvideMochiTextToolbar] 更简单。
+ *
+ * @param arrow 菜单是否带指向选中文字的小箭头。
+ */
 @Suppress("ktlint:compose:content-emitter-returning-values-check")
 @Composable
 public fun rememberMochiTextToolbar(
@@ -185,11 +182,9 @@ public fun rememberMochiTextToolbar(
 }
 
 /**
- * 为 [content] 子树提供 Mochi 横向胶囊文本工具栏。
+ * 让 [content] 里的输入框和可选择文字使用 Mochi 的编辑菜单，代替系统菜单。通常包在应用根部。
  *
- * 同时接管旧版 [LocalTextToolbar] 与 Compose Foundation 1.10+ 默认启用的 [LocalTextContextMenuToolbarProvider]，
- * 使子树内的 [MochiTextField]、`BasicTextField` 与 `SelectionContainer` 在双击选词、长按拖拽选区时弹出
- * [MochiEditMenu]，且不拦截底层选区水滴把手的拖拽手势。
+ * @param arrow 菜单是否带指向选中文字的小箭头。
  */
 @Composable
 public fun ProvideMochiTextToolbar(

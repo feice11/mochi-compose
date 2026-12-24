@@ -11,7 +11,7 @@ import ui.feice.mochi.theme.lightColorScheme
 
 /** Neutral surfaces with red emphasis for primary actions and selected controls. */
 public object NothingColors {
-    /** Nothing red, shared by primary actions and semantic accent roles. */
+    /** Nothing 的红色，用于主要操作和选中状态。 */
     public val Accent: Color = Color(0xFFD71921)
 }
 
@@ -33,8 +33,10 @@ private val NothingControlLight = MochiControlPalette(
 public fun nothingControlPalette(isDark: Boolean): MochiControlPalette = if (isDark) NothingControlDark else NothingControlLight
 
 /**
- * Full semantic palette, independent of wallpaper seed colors.
- * Dark mode defaults to an MD3 neutral surface hierarchy; set [pureBlackDark] to true for a pure black canvas with charcoal cards.
+ * 创建 Nothing 风格的配色，不受壁纸影响。使用 [MochiNothingTheme] 时已经设置好。
+ *
+ * @param isDark 是否为深色。
+ * @param pureBlackDark 深色时背景是否使用纯黑。为 `false` 时使用深灰。
  */
 public fun nothingColorScheme(isDark: Boolean, pureBlackDark: Boolean = false): MochiColorScheme = when {
     !isDark -> NothingLight

@@ -60,22 +60,18 @@ import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
- * 环形图 / 饼图（仿 Swift Charts `SectorMark`）。
+ * 环形图或饼图，用来看各部分占整体的比例，例如存储空间的使用情况。点击扇区可以选中，再次点击取消。
+ * 部分很多或大小接近时难以比较，改用 [MochiBarChart]。
  *
- * 自 12 点钟方向顺时针排布各扇区，默认采用黄金比例内径构成环形图（设 [innerRadiusRatio] = `0f` 即为饼图），
- * 相邻扇区之间保留等宽平行细缝并对扇区四角做相切圆角平滑。默认开启保留选择（`keepSelection = true`）：
- * 轻点扇区即选中并沿角平分线轻微外移，其他扇区变淡，再次轻点已选扇区或空白中心取消；长按或横向起拖可沿圆环连续滑选。
- *
- * @param points 扇区数据列表；负值与 `NaN` 按 `0` 处理
- * @param modifier 修饰符；未指定固定尺寸时默认采用 `200×200.dp`（[MochiChartDefaults.Height]）
- * @param innerRadiusRatio 内半径占外半径的比例（`0f..0.92f`）；`0f` 为实心饼图
- * @param angularInset 扇区每侧向内平行缩进的半缝宽，相邻扇区实际间距为 `2 × angularInset`
- * @param cornerRadius 扇区内外四角的平滑圆角半径（窄扇区自动按可用弧长与环厚收敛）
- * @param valueFormatter 无障碍朗读使用的数值格式化函数
- * @param colors 图表配色；未单独指定颜色的扇区依次取用 [MochiChartColors.palette]
- * @param behavior 选择手势、进场动画与触感配置（环形图默认 `keepSelection = true`）
- * @param onSelectionChange 选中扇区下标变化回调（未选中时传 `null`）
- * @param centerContent 环形图中心区域插槽，参数为当前选中的扇区下标（未选中时为 `null`），可放置汇总标题与 `MochiCounterText`
+ * @param points 每个扇区的数据。负数按 0 处理。
+ * @param modifier 没有指定大小时使用默认的正方形尺寸。
+ * @param innerRadiusRatio 中间空心部分的半径比例。`0f` 为实心饼图，最大 `0.92f`。
+ * @param angularInset 每个扇区向内收的距离，相邻扇区的空隙是它的两倍。
+ * @param cornerRadius 扇区的圆角半径。
+ * @param valueFormatter 读屏使用的数值格式，例如加上单位。
+ * @param behavior 是否可以选中扇区，以及动画和震动。
+ * @param onSelectionChange 选中的扇区变化时调用，参数是序号。取消选中时为 `null`。
+ * @param centerContent 圆环中间的内容，参数是选中的序号，没有选中时为 `null`。
  */
 @Composable
 public fun MochiSectorChart(

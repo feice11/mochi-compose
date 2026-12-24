@@ -29,21 +29,22 @@ import ui.feice.mochi.theme.LocalMochiIconProvider
 import ui.feice.mochi.theme.LocalMochiSymbolWeight
 
 /**
- * 同一个图标的三种画法。按 iOS 的习惯用：
- * - [Outline] 描边：菜单项、工具栏按钮、未选中的标签、行首符号（默认 1.5dp 圆角描边，随 [LocalMochiSymbolWeight] 调粗细）
- * - [Filled] 实心 / 重磅强调：图标块（设置行、目录卡片）、选中的标签、收藏星标与心形（核心状态图标使用几何实心镂空变体，其余线条图标采用 2.25dp 加粗描边）
- * - [Sharp] 直角：拐角和线头都是方的，整套界面偏硬朗时统一换成它，不和另外两种混用
+ * 图标的画法。
+ *
+ * - [MochiIconStyle.Outline]：圆角线条，适合大多数地方。
+ * - [MochiIconStyle.Filled]：实心或更粗的线条，适合选中状态和带底色的图标。
+ * - [MochiIconStyle.Sharp]：直角线条，适合风格硬朗的界面，应整套统一使用。
  */
 public enum class MochiIconStyle { Outline, Filled, Sharp }
 
-/**
- * 目录里的一个图标：[name] 是 Lucide 主图标名，[tags] 是英文标签与历史别名词，
- * [keywordsZh] 是中文关键词（「heart」→ 心 喜欢 收藏），给中文界面的图标选择器搜索用
- */
+/** 图标目录里的一项，用来制作图标选择界面。 */
 @Immutable
 public class MochiIconInfo internal constructor(
+    /** 图标名称。 */
     public val name: String,
+    /** 用于查找的英文标签和别名。 */
     public val tags: List<String>,
+    /** 用于查找的中文关键词。 */
     public val keywordsZh: List<String>,
     private val styleBits: Int,
 ) {
@@ -60,20 +61,16 @@ private val MochiIconStyle.bit: Int
         MochiIconStyle.Sharp -> 4
     }
 
-/**
- * 兼容旧版 Ionicons 命名的内置图标门面，底层已迁移为全套 [Lucide](https://lucide.dev)（ISC 协议，版本 [Version]）。
- * 新代码可使用更中性的 [MochiLucide] 与 [MochiLucideIcon]；现有 `MochiIonicon("...")` 调用无需改动即可通过内置映射表继续工作。
- *
- * 默认做光学归一：每个图标按墨迹面积缩放到同一个「看起来的大小」，按视觉重心居中（SF Symbols 的做法），
- * 圆的不显大、扁的不显小。跟着文字走的符号（箭头、对勾、关闭、加号）传 optical = false，保持原画布里的大小。
- */
+/** 兼容 Ionicons 名称的图标入口，已有的 `MochiIonicon("...")` 不需要修改。新代码使用 [MochiLucide] 和 [MochiLucideIcon]。 */
 public expect object MochiIonicons {
-    /** 内置数据版本。 */
+    /** 内置图标数据的版本。 */
     public val Version: String
 
     /**
-     * 按名字、英文标签、中文关键词搜索（不分大小写，空格分开的几个词都要命中）。
-     * 排序：名字完全一样 → 名字开头一样 → 名字里有 → 只有关键词命中；同一档按名字排
+     * 按名称、英文标签或中文关键词查找图标，不区分大小写。用空格分开多个词时，需要全部符合。
+     *
+     * @param catalog 要查找的图标目录。
+     * @param query 要查找的文字。
      */
     public fun search(catalog: List<MochiIconInfo>, query: String): List<MochiIconInfo>
 }
@@ -145,13 +142,16 @@ public val LocalMochiIconStyle: androidx.compose.runtime.ProvidableCompositionLo
 
 /** [MochiIonicon] 的默认值 */
 public object MochiIoniconDefaults {
-    /** 17sp 正文旁边的符号框（iOS body 文字旁的符号大小） */
+    /** 图标的默认边长，适合与正文放在一起。 */
     public val Size: Dp = 22.dp
 }
 
 /**
- * 取一个内置图标（兼容旧 Ionicons 名与 Lucide 名），描边粗细跟着 [LocalMochiSymbolWeight]（列表行会放进标题的字重）。
- * 当前主题装了 [ui.feice.mochi.theme.MochiIconProvider]（应用自己的图标集）并且认得这个名字时，用主题的。
+ * 按 Ionicons 名称取得图标，新代码使用 [rememberMochiLucideIcon]。
+ *
+ * @param name 图标名称，例如 `"heart"`。
+ * @param style 描边、实心还是直角。
+ * @param optical 是否调整大小和位置，让不同图标看起来一样大。
  */
 @Composable
 public fun rememberMochiIonicon(name: String, style: MochiIconStyle = LocalMochiIconStyle.current, optical: Boolean = true): ImageVector? {
@@ -172,10 +172,14 @@ internal fun rememberBuiltInIcon(name: String, style: MochiIconStyle, optical: B
 }
 
 /**
- * 画一个内置图标（兼容旧 Ionicons 名字与 Lucide 名字，见 [MochiIonicons] / [MochiLucide]）。默认描边、22dp、用当前内容色。
- * 图标本身就是按钮的唯一内容时写 [contentDescription]；旁边有文字时留空，读屏只读文字。
- * 名字写错时什么也不画（调试包里会抛异常，方便早发现）。
- * 外面提供了 [LocalMochiIconDraw]（比如对话框的图标位）时按它的进度描绘出场：描边一段一段画出来，实心部分最后淡入
+ * 按 Ionicons 名称显示图标，新代码使用 [MochiLucideIcon]。
+ *
+ * @param name 图标名称，例如 `"heart"`。名称不存在时不显示。
+ * @param style 描边、实心还是直角。
+ * @param tint 图标颜色。
+ * @param size 图标边长。
+ * @param contentDescription 读屏念出的名称。旁边已经有文字时传 `null`。
+ * @param optical 是否调整大小和位置，让不同图标看起来一样大。跟在文字后的箭头、对勾等小符号传 `false`。
  */
 @Composable
 public fun MochiIonicon(

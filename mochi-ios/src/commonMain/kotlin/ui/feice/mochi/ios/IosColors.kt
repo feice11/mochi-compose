@@ -12,12 +12,10 @@ import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiControlPalette
 
 /**
- * iOS 26.5 的系统语义色（UIKit 的 UIColor），值是在 iPhone 17 Pro Max 模拟器里按特征（深浅色、高对比度、层级）
- * 逐个解析出来的原值，不是估的。
+ * iOS 系统颜色，名称与 UIKit 的系统颜色对应。在 [MochiIosTheme] 里用 [LocalIosPalette] 读取。
  *
- * - 浅色、深色各一套；打开「增强对比度」时用 HighContrast 那套
- * - 深色模式下，弹出层（sheet、弹窗、菜单）在 elevated 层级，几级背景都亮一档（DarkElevated）；浅色没有区别
- * - 文字（除 label）、分隔线、填充是半透明的，叠在什么上面就透出什么，和 iOS 一样
+ * 大多数情况使用 `MochiTheme.colorScheme` 即可，只有需要系统红、系统蓝等具体颜色时才用它。
+ * 分隔线、填充色和次要文字是半透明的，叠在不同背景上会有不同效果。
  */
 @Immutable
 public data class IosPalette(
@@ -69,7 +67,7 @@ public data class IosPalette(
     val tertiaryFill: Color,
     val quaternaryFill: Color,
 ) {
-    /** 按明暗模式、对比度和表面层级提供 iOS 系统色。 */
+    /** 按深浅色和对比度取得系统颜色。 */
     public companion object {
         /** 浅色外观的标准色板。 */
         public val Light: IosPalette = IosPalette(
@@ -317,7 +315,14 @@ public data class IosPalette(
             quaternaryFill = Color(0x42767680),
         )
 
-        /** 按深浅色、增强对比度、层级与深色纯黑开关取一套。iOS 深色默认 [pureBlackDark] 为 true（原生纯黑背景）；关闭后使用分层冷灰表面。 */
+        /**
+         * 取得一套系统颜色。
+         *
+         * @param isDark 是否为深色。
+         * @param highContrast 是否使用高对比度版本。
+         * @param elevated 是否用于面板、菜单等浮起的界面，深色时背景会更亮一些。
+         * @param pureBlackDark 深色时背景是否使用纯黑。
+         */
         public fun of(
             isDark: Boolean,
             highContrast: Boolean = false,
@@ -363,14 +368,10 @@ private val DarkHighContrastLayered: IosPalette = IosPalette.DarkHighContrast.co
     tertiaryGroupedBackground = Color(0xFF363638),
 )
 
-/** 当前 iOS 外观的系统语义色，[MochiIosTheme] 提供；应用里要用 iOS 原色时读它 */
+/** 当前主题的 iOS 系统颜色，由 [MochiIosTheme] 提供。 */
 public val LocalIosPalette: androidx.compose.runtime.ProvidableCompositionLocal<IosPalette> = staticCompositionLocalOf { IosPalette.Light }
 
-/**
- * iOS 按钮几种配置的底色（UIButton.Configuration，按钮放进窗口布局后从底色视图读出）：
- * tinted 是强调色压低不透明度（浅色 18%、深色 25%），文字是强调色；gray 就是 secondarySystemFill，文字是 label；
- * filled 是不透明的强调色，文字白色
- */
+/** iOS 三种常用按钮的底色：强调色、浅强调色和灰色。 */
 public object IosButtonColors {
     /** 按强调色 [color] 生成按钮底色，浅色不透明度为 18%，深色为 25%。 */
     public fun tinted(color: Color, isDark: Boolean): Color = color.copy(alpha = if (isDark) 0.25f else 0.18f)
@@ -400,25 +401,11 @@ private val IosControlLightHighContrast = buildIosControlPalette(isDark = false,
 private val IosControlDarkHighContrast = buildIosControlPalette(isDark = true, highContrast = true)
 
 /**
- * 把 iOS 的系统语义色映射到 Mochi 的颜色角色。iOS 没有 Material 的「容器色」体系，按组件实际怎么用这些角色来对：
+ * 用 iOS 系统颜色创建 Mochi 的配色。使用 [MochiIosTheme] 时已经设置好，自己组合主题时才需要。
  *
- * - iOS 深色默认保持原生纯黑画布（[pureBlackDark] 默认为 `true`，`systemBackground` / `systemGroupedBackground` 为 `#000000`，分组卡片 `#1C1C1E`）；
- * - 显式传入 `pureBlackDark = false` 时，深色画布与各档容器切换为保持 iOS 冷灰倾向的分层深灰（`#131316` 画布、`#222225` 分组卡片、`#2C2C2E` / `#3A3A3C` 浮层）。
- *
- * | Mochi 角色 | iOS |
- * |---|---|
- * | primary / onPrimary | tintColor（系统蓝）/ 白（filled 按钮） |
- * | primaryContainer / 上面的文字 | secondarySystemFill / label（gray 按钮：低强调一律是中性灰底、正文色；带强调色的是 primary 和 tinted 按钮） |
- * | secondaryContainer / 上面的文字 | secondarySystemFill / label（gray 按钮：iOS 26 普通次要按钮是中性灰底、正文色字） |
- * | secondary、tertiary | systemGray、systemIndigo |
- * | tertiaryContainer / 上面的文字 | tertiarySystemFill / label |
- * | error、errorContainer / 上面的文字 | systemRed、secondarySystemFill / systemRed |
- * | background、onBackground | systemGroupedBackground、label |
- * | surface、surfaceVariant | systemBackground、secondarySystemBackground |
- * | onSurface、onSurfaceVariant | label、secondaryLabel |
- * | 分组页的底色 / 卡片（background / surfaceContainer） | systemGroupedBackground / secondarySystemGroupedBackground |
- * | 深色下弹窗、面板用的 surfaceContainerHigh / Highest | elevated 层级的 secondary / tertiary 背景 |
- * | outline、outlineVariant | opaqueSeparator、separator |
+ * @param isDark 是否为深色。
+ * @param highContrast 是否使用高对比度版本。
+ * @param pureBlackDark 深色时背景是否使用纯黑。为 `false` 时使用深灰。
  */
 public fun iosColorScheme(isDark: Boolean, highContrast: Boolean = false, pureBlackDark: Boolean = true): MochiColorScheme = when {
     !isDark -> if (highContrast) IosSchemeLightHighContrast else IosSchemeLight

@@ -35,12 +35,11 @@ import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.utils.drawFilteredLayer
 
 /**
- * 轴向各向异性模糊修饰符：独立控制水平与垂直模糊半径，用于滚动速度模糊与滚筒方向性动态模糊。
- * 两个轴半径均小于阈值或模糊不可用时直接绘制。大半径沿对应轴独立降采样。
+ * 分别控制横向和竖向的模糊程度，适合做快速滚动时的拖影。各方向模糊相同时用 [mochiBlur]。
  *
- * @param overflow 内容超出布局边界的安全留白
- * @param radiusX 绘制阶段读取的水平模糊半径
- * @param radiusY 绘制阶段读取的垂直模糊半径
+ * @param overflow 内容画出自身边界多远，设置后超出的部分也会一起模糊。
+ * @param radiusX 返回横向模糊半径，可以逐帧变化。
+ * @param radiusY 返回竖向模糊半径，可以逐帧变化。
  */
 public fun Modifier.mochiAxisBlur(overflow: Dp = 0.dp, radiusX: () -> Dp = { 0.dp }, radiusY: () -> Dp = { 0.dp }): Modifier =
     this then AxisBlurElement(radiusX, radiusY, overflow)

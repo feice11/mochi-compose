@@ -29,10 +29,17 @@ import ui.feice.mochi.effect.mask.mochiScrollFadeMask
 import ui.feice.mochi.theme.LocalTextStyle
 
 /**
- * 过长的标题沿阅读方向滚到末尾，停留后回到开头。能放下时保持静止。
- * [iterations] 是往返次数，[velocity] 是每秒移动的距离，[pauseMillis] 是每端的停留时间。
- * [enabled] 为 false、次数为零或减弱动态效果时，长文本改为单行省略。
- * [fadeLength] 只作用于仍有内容未显示的一端。父布局需提供有限宽度。
+ * 放不下时自动横向滚动的单行文字，适合歌名、文件名这类不想截断的标题。放得下时保持静止。
+ * 滚到末尾停一下，再回到开头。所在的容器需要限制宽度，例如给它加 `Modifier.weight(1f)`。
+ *
+ * @param text 要显示的文字。
+ * @param enabled 是否允许滚动。为 `false` 时放不下的部分显示省略号，系统减弱动态效果时也一样。
+ * @param color 文字颜色。
+ * @param style 文字样式。
+ * @param iterations 往返滚动几次。`0` 表示不滚动。
+ * @param velocity 每秒移动的距离。
+ * @param pauseMillis 在两端停留多久，单位为毫秒。
+ * @param fadeLength 两侧淡出的宽度，只在那一侧还有文字没显示时出现。
  */
 @Composable
 public fun MochiMarqueeText(

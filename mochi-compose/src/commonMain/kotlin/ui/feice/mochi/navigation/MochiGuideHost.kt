@@ -57,14 +57,17 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.BackHandler
 
 /**
- * 将引导放在目标控件旁。用 [mochiGuideAnchor] 给控件标记稳定键，操作成功后由调用方切换 [step]。
- * 目标仍接收原来的手势。目标还没排好或已滚出可见区域时，隐藏提示和遮罩，等待它重新出现。
+ * 新手引导：突出显示页面里的一个控件，并在旁边显示说明。用 [mochiGuideAnchor] 标记要介绍的控件。
+ * 只需要指向一个按钮的简单提示用 `MochiTipPopover`。
  *
- * @param step 当前步骤，null 表示不显示。宿主不自动启动引导，也不保存完成记录。
- * @param onDismiss 轻点遮罩、关闭提示或返回时调用。调用方将 [step] 设为 null 即可结束。
- * @param tipWidth 提示的首选宽度，须为有限正值，窗口过窄时缩小。
- * @param scrim 目标外的遮罩色。
- * @param content 页面内容。宿主只覆盖自己的布局范围，通常放在页面根部。
+ * 被介绍的控件仍然可以操作，操作完成后由调用方切换到下一步。控件滚出屏幕时，引导会暂时隐藏。
+ * 是否开始引导、是否看过，都由调用方保存。
+ *
+ * @param step 当前步骤。传 `null` 时不显示引导。
+ * @param onDismiss 用户点击遮罩、关闭提示或返回时调用，在这里把 [step] 设为 `null`。
+ * @param tipWidth 说明的宽度，屏幕较窄时自动缩小。
+ * @param scrim 目标以外区域的遮罩颜色。
+ * @param content 页面内容。
  */
 @Composable
 public fun MochiGuideHost(
