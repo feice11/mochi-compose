@@ -34,6 +34,13 @@ jobs:
       - name: Check formatting
         run: ./gradlew --no-daemon spotlessCheck
 
+      # 命令行能编译不代表 IDE 能解析公共代码：模拟一次 IDE 导入，检查 commonMain 拿到了 Compose
+      - name: Check that the IDE can resolve common code
+        run: |
+          modules="mochi-compose mochi-icons mochi-ios mochi-nothing mochi-material3 mochi-navigation3 mochi-nav-typed"
+          ./gradlew --no-daemon -Didea.sync.active=true $(printf ':%s:prepareKotlinIdeaImport ' $modules) $(printf ':%s:resolveIdeDependencies ' $modules)
+          python3 .github/scripts/check_ide_dependencies.py $modules
+
       # 用 api 目录中的快照检查各目标的公开 API
       - name: Check public API
         run: ./gradlew --no-daemon apiCheck

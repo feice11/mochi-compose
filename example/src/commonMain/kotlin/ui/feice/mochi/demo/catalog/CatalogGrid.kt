@@ -396,8 +396,9 @@ private fun CatalogCard(entry: CatalogEntry, compactHeight: Boolean, modifier: M
     Column(
         modifier
             .fillMaxWidth()
-            .mochiNavSource(entry.id, radius, bg)
+            // 按压写在来源卡片外面：整张卡片一起缩小，页面也从按下后的大小展开
             .mochiPressDeform()
+            .mochiNavSource(entry.id, radius, bg)
             // 不裁切：G2 路径的抗锯齿裁切每次变形都要在 CPU 上重做遮罩，滚动和转场时很费电
             .background(bg, shape)
             .heightIn(min = if (compactHeight) 116.dp else 184.dp)

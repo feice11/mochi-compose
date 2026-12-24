@@ -36,6 +36,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":mochi-compose"))
+            // 只为让 IDE 认识公共代码里的 Material3，构建时由各平台提供
+            if (providers.systemProperty("idea.sync.active").isPresent) implementation(libs.cmp.material3)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
