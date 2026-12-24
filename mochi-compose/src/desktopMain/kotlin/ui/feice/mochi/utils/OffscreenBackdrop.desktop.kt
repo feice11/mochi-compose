@@ -34,7 +34,7 @@ internal actual class PlatformBackdropRaster actual constructor() {
     private var snapshot: SkiaImage? = null
 
     actual fun record(scope: DrawScope, layer: GraphicsLayer, width: Int, height: Int): Boolean {
-        if (width <= 0 || height <= 0) return false
+        if (!OffscreenSurfaces.enabled || width <= 0 || height <= 0) return false
         val allocW = (width + 31) and 31.inv()
         val allocH = (height + 31) and 31.inv()
         var target = surface
@@ -113,7 +113,7 @@ internal actual class PlatformPyramidBaker actual constructor() {
         atlasW: Int,
         atlasH: Int,
     ): Boolean {
-        if (bw <= 0 || bh <= 0 || atlasW <= 0 || atlasH <= 0) return false
+        if (!OffscreenSurfaces.enabled || bw <= 0 || bh <= 0 || atlasW <= 0 || atlasH <= 0) return false
         var atlas = atlasSurface
         if (atlas == null || atlasSurfaceW != atlasW || atlasSurfaceH != atlasH) {
             atlas?.close()

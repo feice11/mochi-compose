@@ -10,7 +10,7 @@ iOS 原生版用 Kotlin/Native 编译 Mochi 和示例目录，在 iPhone 和 iPa
 
 GitHub Actions 的 [iOS 构建](https://github.com/feice11/mochi-compose/actions/workflows/ios.yml)会生成未签名的安装包。
 
-1. 打开最近一次成功的构建，下载 `mochi-iphoneos`，解压得到 `Mochi-iphoneos.ipa`。下载需要登录 GitHub。
+1. 打开最近一次成功的构建，下载 `mochi-ios-unsigned`，解压得到 `Mochi.ipa`。下载需要登录 GitHub。
 2. 用自己的证书或签名工具签名，再安装到设备。
 
 需要 iOS 15 或更高版本。

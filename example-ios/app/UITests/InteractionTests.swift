@@ -41,8 +41,25 @@ final class InteractionTests: XCTestCase {
     func testGlassDropdown() {
         open("dropdown", "-appearance.glass", "true")
         point(0.24, 0.29).tap()
-        sleep(2)
-        shoot("dropdown-glass-open")
+        for second in [1, 3, 6, 10] {
+            sleep(second == 1 ? 1 : 3)
+            shoot("glass-dropdown-\(second)s")
+        }
+    }
+
+    func testGlassOverlays() {
+        open("dialog", "-appearance.glass", "true")
+        point(0.18, 0.27).tap()
+        sleep(3)
+        shoot("glass-dialog")
+        open("sheet", "-appearance.glass", "true")
+        point(0.16, 0.235).tap()
+        sleep(3)
+        shoot("glass-sheet")
+        open("edit-menu", "-appearance.glass", "true")
+        point(0.3, 0.55).press(forDuration: 1.2)
+        sleep(3)
+        shoot("glass-edit-menu")
     }
 
     func testDialog() {

@@ -10,7 +10,7 @@ To use an iOS look on Android or desktop, see [iOS theme](ios-theme.md).
 
 The [iOS workflow](https://github.com/feice11/mochi-compose/actions/workflows/ios.yml) on GitHub Actions produces an unsigned package.
 
-1. Open the latest successful run, download `mochi-iphoneos` and unzip it to get `Mochi-iphoneos.ipa`. Downloading requires a GitHub account.
+1. Open the latest successful run, download `mochi-ios-unsigned` and unzip it to get `Mochi.ipa`. Downloading requires a GitHub account.
 2. Sign it with your own certificate or signing tool, then install it.
 
 It needs iOS 15 or later.

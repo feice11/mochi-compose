@@ -27,20 +27,10 @@ env:
   MOCHI_GRADLE_ARGS: --no-daemon -Dorg.gradle.jvmargs=-Xmx5g
 
 jobs:
+  # 只用一台 Mac：机器紧张时同时要两台，第二台常常排不到
   build:
     runs-on: macos-26
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - sdk: iphoneos
-            configuration: Release
-            destination: generic/platform=iOS
-            signing: CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
-          - sdk: iphonesimulator
-            configuration: Debug
-            destination: generic/platform=iOS Simulator
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
@@ -55,7 +45,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.konan
-          key: konan-${{ matrix.sdk }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          key: konan-ios-${{ hashFiles('gradle/libs.versions.toml') }}
 
       - name: Generate Xcode project
         run: |
@@ -63,51 +53,56 @@ jobs:
           ./gradlew $MOCHI_GRADLE_ARGS -Pmochi.apple :example-ios:syncAppResources
           cd example-ios/app && xcodegen generate
 
-      - name: Build app without signing
+      # 打开菜单、弹窗和面板，侧滑返回，确认浮层与手势能用
+      - name: Tap through overlays and gestures in the simulator
+        id: taps
+        continue-on-error: true
         run: |
+          mkdir -p screenshots/ui
+          udid=$(python3 example-ios/scripts/simulator.py "Mochi UI")
           set -o pipefail
-          xcodebuild -project example-ios/app/Mochi.xcodeproj -scheme Mochi -configuration ${{ matrix.configuration }} \
-            -sdk ${{ matrix.sdk }} -destination '${{ matrix.destination }}' ARCHS=arm64 \
-            -derivedDataPath example-ios/app/build \
-            ${{ matrix.signing }} build | tee xcodebuild.log | grep -E "^(e:|w: .*KLIB)|error:|BUILD|FAILURE|What went wrong|> Task .*(link|compile)" || { tail -80 xcodebuild.log; exit 1; }
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots/ui" xcodebuild test -project example-ios/app/Mochi.xcodeproj -scheme Mochi \
+            -configuration Debug -destination "id=$udid" -derivedDataPath example-ios/app/build > xcodebuild-test.log 2>&1 || failed=1
+          grep -E "^(e:|w: .*KLIB)|Test Case|error:|\*\* TEST|What went wrong" xcodebuild-test.log || tail -80 xcodebuild-test.log
+          test -z "${failed:-}"
 
-      - name: Package
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ios-interaction-screenshots
+          path: screenshots/ui
+
+      - name: Build the device app without signing
         run: |
-          app="example-ios/app/build/Build/Products/${{ matrix.configuration }}-${{ matrix.sdk }}/Mochi.app"
+          xcodebuild -project example-ios/app/Mochi.xcodeproj -scheme Mochi -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' ARCHS=arm64 -derivedDataPath example-ios/app/build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build > xcodebuild.log 2>&1 || { tail -80 xcodebuild.log; exit 1; }
+          app="example-ios/app/build/Build/Products/Release-iphoneos/Mochi.app"
           test -f "$app/Mochi" && test -d "$app/mochi-resources"
           mkdir -p out/Payload && cp -R "$app" out/Payload/
-          cd out && zip -qry "Mochi-${{ matrix.sdk }}.ipa" Payload && ls -lh *.ipa
+          cd out && zip -qry Mochi.ipa Payload && ls -lh Mochi.ipa
 
       - uses: actions/upload-artifact@v4
         with:
-          name: mochi-${{ matrix.sdk }}
-          path: out/*.ipa
+          name: mochi-ios-unsigned
+          path: out/Mochi.ipa
 
-      # 两台模拟器同时跑浅色和深色，任一页闪退就失败
-      - name: Open every page in the simulator
-        if: matrix.sdk == 'iphonesimulator'
+      - name: Open every page in light and dark
         run: |
-          app="$PWD/out/Payload/Mochi.app"
-          bash example-ios/scripts/sweep.sh "$app" light screenshots/light & light=$!
-          bash example-ios/scripts/sweep.sh "$app" dark screenshots/dark & dark=$!
+          app="$PWD/example-ios/app/build/Build/Products/Debug-iphonesimulator/Mochi.app"
+          bash example-ios/scripts/sweep.sh "$app" light screenshots/pages/light & light=$!
+          bash example-ios/scripts/sweep.sh "$app" dark screenshots/pages/dark & dark=$!
           result=0
           wait $light || result=1
           wait $dark || result=1
           exit $result
 
-      # 打开菜单、弹窗和面板，侧滑返回，确认浮层与手势能用
-      - name: Tap through overlays and gestures
-        if: ${{ !cancelled() && matrix.sdk == 'iphonesimulator' }}
-        run: |
-          mkdir -p screenshots/ui
-          udid=$(xcrun simctl list devices -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name']=='Mochi light'][0])")
-          set -o pipefail
-          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots/ui" xcodebuild test -project example-ios/app/Mochi.xcodeproj -scheme Mochi \
-            -configuration Debug -destination "id=$udid" -derivedDataPath example-ios/app/build \
-            | grep -E "Test Case|error:|\*\* TEST|FAILURE"
-
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && matrix.sdk == 'iphonesimulator' }}
+        if: ${{ !cancelled() }}
         with:
-          name: ios-screenshots
-          path: screenshots
+          name: ios-page-screenshots
+          path: screenshots/pages
+
+      - name: Report failed interactions
+        if: ${{ !cancelled() && steps.taps.outcome == 'failure' }}
+        run: exit 1
