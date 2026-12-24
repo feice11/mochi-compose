@@ -255,11 +255,12 @@ half4 main(float2 coord) {
     float2 uv = (P - uBackOrigin) * uBackScale;
     float2 dispN = n * uBackScale;
     float disp = bevel(uInnerAmt, uInnerInvH, d);
-    float3 c = applyUnderTint(toStraight(sampleB(uv + disp * dispN, lodFor(uBlurRadius * blurAt(disp + d)))));
+    float2 lensUV = uv + disp * dispN;
+    float3 c = applyUnderTint(toStraight(sampleB(lensUV, lodFor(uBlurRadius * blurAt(disp + d)))));
     if (uBFEnabled > 0.5) {
         float2 off = float2(uBF.x);
         float bfRawLod = uBF.x * 4.0;
-        float3 bf = applyUnderTint(toStraight((samplePrecomp(uv + off, uBFLod, bfRawLod) + samplePrecomp(uv - off, uBFLod, bfRawLod)) * 0.5));
+        float3 bf = applyUnderTint(toStraight((samplePrecomp(lensUV + off, uBFLod, bfRawLod) + samplePrecomp(lensUV - off, uBFLod, bfRawLod)) * 0.5));
         float3 r3 = uBF.y * min(c, bf) + uBF.z * max(c, bf) + (1.0 - uBF.y - uBF.z) * c;
         c = mix(r3, bf, uBF.w);
     }
@@ -276,7 +277,9 @@ half4 main(float2 coord) {
     c = faceMatrix(c);
     if (uBleedOpacity > 0.0 && d < 1.0) {
         float bd = bevel(uBleedAmt, uBleedInvH, d);
-        float3 b = applyUnderTint(toStraight(samplePrecomp(uv + bd * dispN, uBleedLod, uBleedLod.x + uBleedLod.y)));
+        float bleedLod = uBleedLod.x + uBleedLod.y;
+        float2 bleedUV = mix(lensUV, uv + bd * dispN, clamp(bleedLod * 0.5, 0.0, 1.0));
+        float3 b = applyUnderTint(toStraight(samplePrecomp(bleedUV, uBleedLod, bleedLod)));
         float3 bc = float3(dot(b, uBleed0.xyz), dot(b, uBleed1.xyz), dot(b, uBleed2.xyz)) + float3(uBleed0.w, uBleed1.w, uBleed2.w);
         float f = ramp(d, 1.0, 0.0);
         float L = clamp(dot(c, float3(0.2125, 0.7154, 0.0721)), 0.0, 1.0);
@@ -762,11 +765,12 @@ half4 main(float2 coord) {
     if (cov > 0.0) {
         float2 dispN = n * uBackScale;
         float disp = bevel(uInnerAmt, uInnerInvH, d);
-        float3 c = applyUnderTint(toStraight(sampleB(uv + disp * dispN, lodFor(uBlurRadius * blurAt(disp + d)))));
+        float2 lensUV = uv + disp * dispN;
+        float3 c = applyUnderTint(toStraight(sampleB(lensUV, lodFor(uBlurRadius * blurAt(disp + d)))));
         if (uBFEnabled > 0.5) {
             float2 off = float2(uBF.x);
             float bfRawLod = uBF.x * 4.0;
-            float3 bf = applyUnderTint(toStraight((samplePrecomp(uv + off, uBFLod, bfRawLod) + samplePrecomp(uv - off, uBFLod, bfRawLod)) * 0.5));
+            float3 bf = applyUnderTint(toStraight((samplePrecomp(lensUV + off, uBFLod, bfRawLod) + samplePrecomp(lensUV - off, uBFLod, bfRawLod)) * 0.5));
             float3 r3 = uBF.y * min(c, bf) + uBF.z * max(c, bf) + (1.0 - uBF.y - uBF.z) * c;
             c = mix(r3, bf, uBF.w);
         }
@@ -782,7 +786,9 @@ half4 main(float2 coord) {
         c = faceMatrix(c);
         if (uBleedOpacity > 0.0 && d < 1.0) {
             float bd = bevel(uBleedAmt, uBleedInvH, d);
-            float3 b = applyUnderTint(toStraight(samplePrecomp(uv + bd * dispN, uBleedLod, uBleedLod.x + uBleedLod.y)));
+            float bleedLod = uBleedLod.x + uBleedLod.y;
+            float2 bleedUV = mix(lensUV, uv + bd * dispN, clamp(bleedLod * 0.5, 0.0, 1.0));
+            float3 b = applyUnderTint(toStraight(samplePrecomp(bleedUV, uBleedLod, bleedLod)));
             float3 bc = float3(dot(b, uBleed0.xyz), dot(b, uBleed1.xyz), dot(b, uBleed2.xyz)) + float3(uBleed0.w, uBleed1.w, uBleed2.w);
             float f = ramp(d, 1.0, 0.0);
             float L = clamp(dot(c, float3(0.2125, 0.7154, 0.0721)), 0.0, 1.0);
