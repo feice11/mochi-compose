@@ -177,18 +177,21 @@ listOf("Debug", "Release").forEach { buildVariant ->
 val strippedExeDir = layout.buildDirectory.dir("stripped")
 val stripReleaseExecutable by tasks.registering(Exec::class) {
     dependsOn("linkReleaseExecutableMingwX64", "copySkikoRuntimeReleaseMingwX64")
-    val konanHome = File(System.getenv("KONAN_DATA_DIR") ?: "${System.getProperty("user.home")}/.konan", "dependencies")
-    val strip = konanHome.listFiles { file -> file.name.startsWith("msys2-mingw-w64-x86_64") }
-        ?.map { File(it, "bin/strip.exe") }
-        ?.firstOrNull { it.isFile }
-        ?: error("找不到 Kotlin/Native 的 MinGW strip.exe，先编一次 mingwX64")
+    val konanDependencies = File(System.getenv("KONAN_DATA_DIR") ?: "${System.getProperty("user.home")}/.konan", "dependencies")
     val input = layout.buildDirectory.file("bin/mingwX64/releaseExecutable/MochiNative.exe")
     val output = strippedExeDir.map { it.file("MochiNative.exe") }
     inputs.file(input)
     outputs.file(output)
-    executable = strip.path
     argumentProviders.add { listOf("--strip-all", "-o", output.get().asFile.path, input.get().asFile.path) }
-    doFirst { output.get().asFile.parentFile.mkdirs() }
+    doFirst {
+        output.get().asFile.parentFile.mkdirs()
+        // 工具链在链接时才下载，执行到这里再找
+        executable = konanDependencies.listFiles { file -> file.name.startsWith("msys2-mingw-w64-x86_64") }
+            ?.map { File(it, "bin/strip.exe") }
+            ?.firstOrNull { it.isFile }
+            ?.path
+            ?: error("找不到 Kotlin/Native 的 MinGW strip.exe")
+    }
 }
 
 // 免安装包：解压后运行 MochiNative/MochiNative.exe
