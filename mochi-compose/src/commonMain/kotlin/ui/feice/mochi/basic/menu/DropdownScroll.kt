@@ -4,6 +4,8 @@
 package ui.feice.mochi.basic.menu
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.runtime.Composable
@@ -116,11 +118,19 @@ internal class DropdownScroller(private val controller: MochiController, private
     // 允许低速尾段被点选接管，与惯性自然结束的阈值分开。
     private val tapStopVelocity = with(density) { 60.dp.toPx() }
     private val settleDistance = with(density) { 0.5.dp.toPx() }
+
+    /**
+     * 按下时还没放完的回弹（显示位移，px）。它自己继续收回，不占用手指的位移，
+     * 所以回弹途中再次滑动时列表立刻跟手，不用先把越界拖回来。
+     */
+    private var rebound = 0f
+    private var reboundJob: Job? = null
+
     private val effect = OffsetOverscrollEffect(
         animationSpec = { spring(spec.dampingRatio, spec.stiffness, 0.5f) },
         maxFraction = { spec.rubberBand },
         animationScope = { scope },
-        onOffsetChanged = { controller.scroll = position - it.y },
+        onOffsetChanged = { controller.scroll = position - it.y - rebound },
     )
 
     /** 自绘菜单没有 Compose 滚动节点，由实际面板测量提供视口。 */
@@ -132,25 +142,63 @@ internal class DropdownScroller(private val controller: MochiController, private
 
     val isMoving: Boolean get() = job?.isActive == true
 
-    val isOverscrolled: Boolean get() = effect.visibleOffset != Offset.Zero
+    val isOverscrolled: Boolean get() = effect.visibleOffset != Offset.Zero || rebound != 0f
 
     /** 用户拖动、甩动或滚轮滚动过（[snapTo] 这种程序定位不算），滚动条据此决定是否亮起 */
     var userScrolled: Boolean = false
         private set
 
     private fun publish() {
-        controller.scroll = position - effect.visibleOffset.y
+        controller.scroll = position - effect.visibleOffset.y - rebound
+    }
+
+    private fun clearRebound() {
+        reboundJob?.cancel()
+        reboundJob = null
+        rebound = 0f
+    }
+
+    /** 把当前越界从手指手里拿走，独立收回。 */
+    private fun releaseRebound() {
+        val shown = effect.visibleOffset.y
+        if (shown == 0f) return
+        val start = shown + rebound
+        // 先改 rebound 再清零 effect，中间不会发布一帧跳变的位置
+        reboundJob?.cancel()
+        rebound = start
+        effect.reset()
+        reboundJob = scope.launch {
+            AnimationState(start).animateTo(0f, spring(spec.dampingRatio, spec.stiffness, 0.5f)) {
+                rebound = value
+                publish()
+            }
+            rebound = 0f
+            publish()
+        }
+    }
+
+    /** 贴着同一边继续往外拉：把剩余回弹接回手指，照常按橡皮筋累加。 */
+    private fun catchReboundOutward(dy: Float) {
+        if (rebound == 0f || rebound * dy <= 0f) return
+        val atEdge = if (rebound > 0f) position <= 0f else position >= controller.maxScroll.coerceAtLeast(0f)
+        if (!atEdge) return
+        val shown = effect.visibleOffset.y + rebound
+        clearRebound()
+        effect.seedVisibleY(shown)
     }
 
     private fun consume(delta: Offset): Offset {
         val before = position
-        position = (position - delta.y).coerceIn(0f, controller.maxScroll.coerceAtLeast(0f))
+        val wanted = position - delta.y
+        position = wanted.coerceIn(0f, controller.maxScroll.coerceAtLeast(0f))
         publish()
-        return Offset(0f, before - position)
+        // 没碰到边就算全部用掉。相减会剩一点浮点零头，被当成越界后，后面整段拖动都会变成橡皮筋
+        return if (position == wanted) delta else Offset(0f, before - position)
     }
 
     fun snapTo(value: Float) {
         stop(hold = false)
+        clearRebound()
         position = value.coerceIn(0f, controller.maxScroll.coerceAtLeast(0f))
         effect.reset()
         publish()
@@ -159,6 +207,7 @@ internal class DropdownScroller(private val controller: MochiController, private
     fun scrollByClamped(delta: Float) {
         if (!delta.isFinite()) return
         userScrolled = true
+        clearRebound()
         position = (position + delta).coerceIn(0f, controller.maxScroll.coerceAtLeast(0f))
         effect.reset()
         publish()
@@ -166,12 +215,17 @@ internal class DropdownScroller(private val controller: MochiController, private
 
     /** 新的按下接住明显运动或仍处于越界偏移；低速尾段结束后不拦截点击。 */
     fun stop(hold: Boolean = true): Boolean {
-        val overscrolled = abs(effect.visibleOffset.y) > settleDistance
+        val overscrolled = abs(effect.visibleOffset.y + rebound) > settleDistance
         val moving = (isMoving && abs(speed) > tapStopVelocity) || overscrolled
         owner++
-        if (hold) effect.beginPointerHold() else effect.endPointerHold()
         job?.cancel()
         job = null
+        if (hold) {
+            releaseRebound()
+            effect.beginPointerHold()
+        } else {
+            effect.endPointerHold()
+        }
         speed = 0f
         return moving
     }
@@ -184,6 +238,7 @@ internal class DropdownScroller(private val controller: MochiController, private
     fun dragBy(dy: Float) {
         if (!dy.isFinite()) return
         userScrolled = true
+        catchReboundOutward(dy)
         effect.applyToScroll(Offset(0f, dy), NestedScrollSource.UserInput, ::consume)
     }
 

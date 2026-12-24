@@ -163,7 +163,8 @@ internal class OffsetOverscrollEffect(
         }
 
         unconsumed -= performScroll(unconsumed)
-        if (unconsumed == Offset.Zero) return delta
+        // 滚动容器累加位置时会剩下浮点零头，不能算越界，否则列表中间也会进入橡皮筋
+        if (abs(unconsumed.x) < ScrollResidue && abs(unconsumed.y) < ScrollResidue) return delta
 
         if (isUserInput && !(blockPositiveVertical && unconsumed.y > 0f)) {
             unconsumed -= consumeOffset(unconsumed)
@@ -401,10 +402,21 @@ internal class OffsetOverscrollEffect(
             updateOffset(offset.copyWith(0f))
             return (-shown).toOffset()
         }
-        // computeOffset 的反函数：|v| = D·(1 − e^(−|r|·f/D)) → |r| = −D/f · ln(1 − |v|/D)
-        val raw = -distance / fraction * ln(1f - (abs(next) / distance).coerceAtMost(0.999f)) * next.sign
-        updateOffset(offset.copyWith(raw))
+        updateOffset(offset.copyWith(rawOffset(next, distance, fraction)))
         return d.toOffset()
+    }
+
+    /** computeOffset 的反函数：|v| = D·(1 − e^(−|r|·f/D)) → |r| = −D/f · ln(1 − |v|/D) */
+    private fun rawOffset(shown: Float, distance: Float, fraction: Float): Float =
+        -distance / fraction * ln(1f - (abs(shown) / distance).coerceAtMost(0.999f)) * shown.sign
+
+    /** 让显示位移直接等于 [shown]，供自绘菜单把还没放完的回弹接回手指。 */
+    internal fun seedVisibleY(shown: Float) {
+        val distance = viewport.height
+        val fraction = maxFraction()
+        if (!shown.isFinite() || distance <= 0f || !distance.isFinite() || fraction <= 0f) return
+        axis = Axis.Vertical
+        updateOffset(Offset(0f, rawOffset(shown, distance, fraction)))
     }
 
     private fun consumeOffset(delta: Offset): Offset {
@@ -457,6 +469,8 @@ internal class OffsetOverscrollEffect(
     }
 
     internal companion object {
+        /** 小于它的剩余位移（px）视为浮点误差 */
+        private const val ScrollResidue = 0.01f
         private const val DefaultFrameNanos = 1000L * 1_000_000L / 60L
         private const val ContinuousWheelSettleDelayMs = 120L
 

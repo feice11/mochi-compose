@@ -681,9 +681,12 @@ internal fun SubmenuSurface(
                                             }
                                             down.consume()
                                             tracker.addPointerInputChange(down)
-                                            val slop = viewConfiguration.touchSlop
+                                            // 接住惯性或回弹时直接跟手，和普通列表一样不再等起滑距离
+                                            val slop = if (caught && !hasCustomPanel) 0f else viewConfiguration.touchSlop
+                                            var pointerId = down.id
                                             while (true) {
-                                                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                                val event = awaitPointerEvent()
+                                                val c = event.changes.firstOrNull { it.id == pointerId } ?: break
                                                 if (!scrolling && !contentOwns && c.isConsumed) {
                                                     contentOwns = true
                                                     if (glowHeld) {
@@ -715,7 +718,13 @@ internal fun SubmenuSurface(
                                                     controller.track(origin2 + c.position)
                                                 }
                                                 if (!hasCustomPanel || scrolling) c.consume()
-                                                if (!c.pressed) break
+                                                if (!c.pressed) {
+                                                    // 两指交替滑：前一根抬起时另一根还按着，就接着跟那一根
+                                                    val next = (if (scrolling) event.changes.firstOrNull { it.pressed } else null) ?: break
+                                                    pointerId = next.id
+                                                    tracker.resetTracking()
+                                                    tracker.addPointerInputChange(next)
+                                                }
                                             }
                                             completed = true
                                         } finally {
