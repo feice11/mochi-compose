@@ -240,7 +240,7 @@ Mochi is maintained by one person in spare time. You can sponsor it on [afdian](
 - [miuix](https://github.com/compose-miuix-ui/miuix): project and API conventions
 - [Lucide](https://lucide.dev) (ISC): icon artwork for `mochi-icons`
 
-Thanks also to [Bear](https://github.com/mif9499), [MovTery](https://github.com/MovTery), [N.F](https://github.com/aliencodingjava) and [Xenith](https://github.com/xenith198) for their contributions and help.
+Thanks also to [Bear](https://github.com/mif9499), [MovTery](https://github.com/MovTery), [N.F](https://github.com/aliencodingjava) and [Xenith](https://github.com/xenith198).
 
 ## License
 

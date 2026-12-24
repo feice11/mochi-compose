@@ -240,7 +240,7 @@ Mochi 由个人在业余时间维护，可以在 [爱发电](https://afdian.com/
 - [miuix](https://github.com/compose-miuix-ui/miuix)：工程与 API 规范参考
 - [Lucide](https://lucide.dev)（ISC）：`mochi-icons` 图标集
 
-也感谢 [Bear](https://github.com/mif9499)、[MovTery](https://github.com/MovTery)、[N.F](https://github.com/aliencodingjava) 和 [Xenith](https://github.com/xenith198) 对 Mochi 的贡献与帮助。
+另外感谢 [Bear](https://github.com/mif9499)、[MovTery](https://github.com/MovTery)、[N.F](https://github.com/aliencodingjava) 和 [Xenith](https://github.com/xenith198)。
 
 ## 许可
 

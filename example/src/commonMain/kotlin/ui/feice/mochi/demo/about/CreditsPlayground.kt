@@ -25,14 +25,16 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -45,6 +47,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -67,21 +70,21 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 import ui.feice.mochi.utils.rememberMochiHaptics
 
-private class Credit(val name: String, val login: String, val avatar: Int, val about: String)
+private class Credit(val name: String, val login: String, val avatar: Int, val about: () -> String)
 
 private val Credits = listOf(
-    Credit("Kyant0", "Kyant0", R.drawable.credit_kyant0, "在图形效果上给了 Mochi 很多帮助。"),
-    Credit("MovTery", "MovTery", R.drawable.credit_movtery, "参与了组件库的开发。"),
-    Credit("Xenith", "xenith198", R.drawable.credit_xenith, "参与了组件库和示例的开发与打磨。"),
-    Credit("Bear", "mif9499", R.drawable.credit_bear, "在动画细节上给了 Mochi 很多帮助。"),
-    Credit("Nevoit", "Nevodev", R.drawable.credit_nevoit, "在交互手感上给了 Mochi 很多帮助。"),
-    Credit("N.F", "aliencodingjava", R.drawable.credit_nf, "参与了示例应用的开发和翻译。"),
+    Credit("Kyant0", "Kyant0", R.drawable.credit_kyant0, { tr("图形", "Graphics", "Gráficos") }),
+    Credit("MovTery", "MovTery", R.drawable.credit_movtery, { tr("导航", "Navigation", "Navegación") }),
+    Credit("Xenith", "xenith198", R.drawable.credit_xenith, { tr("组件库和示例", "Library and demo", "Biblioteca y app de ejemplo") }),
+    Credit("Bear", "mif9499", R.drawable.credit_bear, { tr("动画", "Animation", "Animación") }),
+    Credit("Nevoit", "Nevodev", R.drawable.credit_nevoit, { tr("手感", "Interaction feel", "Tacto de la interacción") }),
+    Credit("N.F", "aliencodingjava", R.drawable.credit_nf, { tr("示例和翻译", "Demo and translations", "App de ejemplo y traducciones") }),
 )
 
 /** 鸣谢互动区的状态。放在页面一级，滑出屏幕再回来时麻薯还在原处。 */
 @Stable
 internal class CreditsState {
-    val pile = MochiPile(Credits.size)
+    val pile = MochiPile(Credits.size, top = HeaderHeight)
     val avatars = mutableStateListOf<ImageBitmap>()
     var frame by mutableLongStateOf(0L)
     var running by mutableStateOf(true)
@@ -109,10 +112,8 @@ internal fun CreditsPlayground(state: CreditsState, onOpen: (String) -> Unit, mo
     val calm = mochiReduceMotion()
     val decoder = rememberPhotoDecoder()
     val density = LocalDensity.current.density
-    val brushes = remember(state.avatars.size) {
-        state.avatars.map { ShaderBrush(ImageShader(it, TileMode.Mirror, TileMode.Mirror)) }
-    }
     val path = remember { Path() }
+    val layerPaint = remember { Paint() }
 
     SideEffect {
         pile.calm = calm
@@ -126,6 +127,10 @@ internal fun CreditsPlayground(state: CreditsState, onOpen: (String) -> Unit, mo
             if (full) haptics.confirm() else haptics.tapOpen()
             state.served = if (full) pile.skewer.sortedByDescending { it.y }.map { it.index } else null
         }
+    }
+    val tilts = tiltEffect(enabled = !calm) { x, y ->
+        pile.tilt(x, y)
+        if (pile.awake && !state.running) state.running = true
     }
     LaunchedEffect(state) {
         if (state.avatars.isEmpty()) {
@@ -149,21 +154,21 @@ internal fun CreditsPlayground(state: CreditsState, onOpen: (String) -> Unit, mo
     val served = state.served
     val person = state.selected?.let { Credits[it] }
     val title = when {
-        served != null -> tr("串好一串")
+        served != null -> tr("串好了", "All skewered", "Brocheta lista")
         person != null -> person.name
-        else -> tr("拎一颗看看是谁")
+        else -> tr("拎起来看看", "Pick one up", "Levanta una")
     }
     val detail = when {
         served != null -> served.joinToString(tr("、")) { Credits[it].name }
-        person != null && state.introduced -> tr(person.about)
-        person != null -> tr("按住不放看介绍")
-        else -> tr("拖到竹签上，三颗串成一串")
+        person != null && state.introduced -> person.about()
+        person != null -> tr("再按住一会儿", "Keep holding", "Sigue pulsando")
+        tilts -> tr("歪一歪手机，它们会滚", "Tilt your phone to roll them", "Inclina el teléfono para que rueden")
+        else -> tr("可以串到签子上", "They fit on the stick", "Caben en el palillo")
     }
-    val stick = if (cs.isDark) Dango.Stick.copy(alpha = 0.85f) else Dango.Stick
     val dough = cs.secondaryContainer
     val names = Credits.joinToString(tr("、")) { it.name }
     val actions = Credits.map { credit ->
-        CustomAccessibilityAction(tr("打开 GitHub") + " " + credit.name) {
+        CustomAccessibilityAction(tr("打开 GitHub", "Open GitHub", "Abrir GitHub") + " " + credit.name) {
             onOpen("https://github.com/${credit.login}")
             true
         }
@@ -235,10 +240,10 @@ internal fun CreditsPlayground(state: CreditsState, onOpen: (String) -> Unit, mo
                 },
         ) {
             state.frame
-            drawStick(pile, stick)
+            drawStick(pile, Dango.Stick)
             // 拎着的画在最上面
-            for (ball in pile.balls) if (!ball.held) drawBall(ball, pile, path, brushes.getOrNull(ball.index), dough)
-            for (ball in pile.balls) if (ball.held) drawBall(ball, pile, path, brushes.getOrNull(ball.index), dough)
+            for (ball in pile.balls) if (!ball.held) drawBall(ball, path, layerPaint, state.avatars.getOrNull(ball.index), dough)
+            for (ball in pile.balls) if (ball.held) drawBall(ball, path, layerPaint, state.avatars.getOrNull(ball.index), dough)
         }
         MochiBlurVisibility(
             visible = person != null && served == null,
@@ -248,7 +253,7 @@ internal fun CreditsPlayground(state: CreditsState, onOpen: (String) -> Unit, mo
             val target = person ?: return@MochiBlurVisibility
             MochiIconButton(
                 onClick = { onOpen("https://github.com/${target.login}") },
-                modifier = Modifier.semantics { contentDescription = tr("打开 GitHub") },
+                modifier = Modifier.semantics { contentDescription = tr("打开 GitHub", "Open GitHub", "Abrir GitHub") },
                 size = 44.dp,
             ) {
                 Glyph(DemoIcons.GITHUB, LocalContentColor.current, size = 20)
@@ -257,63 +262,104 @@ internal fun CreditsPlayground(state: CreditsState, onOpen: (String) -> Unit, mo
     }
 }
 
-private val StageHeight = 340.dp
+private val StageHeight = 372.dp
+
+/** 顶部留给文字的高度，麻薯不会飞到字上 */
+private const val HeaderHeight = 76f
 
 /** 头像离麻薯边缘的距离，露出一圈面皮 */
-private const val DoughRim = 3.5f
+private const val DoughRim = 4f
 
 private fun DrawScope.drawStick(pile: MochiPile, color: Color) {
     if (pile.width == 0f) return
     val k = density
-    val path = Path().apply {
-        moveTo(pile.stickX * k, pile.height * k)
+    val stand = Size(MochiPile.StandWidth * k, MochiPile.StandHeight * k)
+    drawRoundRect(
+        color,
+        Offset(pile.stickX * k - stand.width / 2f, pile.floor * k - stand.height),
+        stand,
+        CornerRadius(stand.height / 2f),
+    )
+    val stick = Path().apply {
+        moveTo(pile.stickX * k, (pile.floor - MochiPile.StandHeight / 2f) * k)
         quadraticTo(
             pile.stickX * k,
-            (pile.height + pile.stickTop) / 2f * k,
+            (pile.floor + pile.stickTop) / 2f * k,
             (pile.stickX + pile.sway) * k,
             pile.stickTop * k,
         )
     }
-    drawPath(
-        path,
-        color,
-        style = Stroke(MochiPile.StickWidth * k, cap = StrokeCap.Round),
-    )
+    drawPath(stick, color, style = Stroke(MochiPile.StickWidth * k, cap = StrokeCap.Round))
 }
 
-private fun DrawScope.drawBall(ball: MochiBall, pile: MochiPile, path: Path, avatar: ShaderBrush?, dough: Color) {
+private fun DrawScope.drawBall(ball: MochiBall, path: Path, paint: Paint, avatar: ImageBitmap?, dough: Color) {
     val k = density
-    // 串在签上的跟着签子一起弯
-    val up = ((pile.height - ball.y) / MochiPile.StickHeight).coerceIn(0f, 1f)
-    val bend = if (ball.skewered) pile.sway * up * up else 0f
-    val center = Offset((ball.x + bend) * k, ball.y * k)
+    val center = Offset(ball.x * k, ball.y * k)
     withTransform({ translate(center.x, center.y) }) {
-        path.outline(ball, inset = 0f, scale = k, turn = 0f, origin = 0f)
+        path.outline(ball, inset = 0f, scale = k)
         drawPath(path, dough)
-    }
-    if (avatar == null) return
-    // 在头像自己的坐标里描轮廓，这样头像会跟着转，边缘仍有抗锯齿
-    val scale = ball.radius * 2f * k / AvatarPixels
-    withTransform({
-        translate(center.x, center.y)
-        rotate(ball.tilt * 180f / PI.toFloat(), Offset.Zero)
-        scale(scale, scale, Offset.Zero)
-        translate(-AvatarPixels / 2f, -AvatarPixels / 2f)
-    }) {
-        path.outline(ball, inset = DoughRim, scale = k / scale, turn = -ball.tilt, origin = AvatarPixels / 2f)
-        drawPath(path, avatar)
+        if (avatar == null) return@withTransform
+        path.outline(ball, inset = DoughRim * ball.radius / MochiPile.Radius, scale = k)
+        // 头像跟着麻薯一起压扁、拉长，不是只裁掉边
+        val bounds = path.getBounds()
+        if (bounds.isEmpty) return@withTransform
+        val canvas = drawContext.canvas
+        canvas.saveLayer(bounds.inflate(1f), paint)
+        drawPath(path, dough)
+        withTransform({
+            translate(bounds.center.x, bounds.center.y)
+            scale(bounds.width / 2f, bounds.height / 2f, Offset.Zero)
+            rotate(ball.tilt * 180f / PI.toFloat(), Offset.Zero)
+            // 压扁后的轮廓比椭圆方一点，头像略放大才盖得满角
+            scale(2.26f / avatar.width, 2.26f / avatar.height, Offset.Zero)
+            translate(-avatar.width / 2f, -avatar.height / 2f)
+        }) {
+            drawImage(
+                avatar,
+                srcSize = IntSize(avatar.width, avatar.height),
+                dstSize = IntSize(avatar.width, avatar.height),
+                blendMode = BlendMode.SrcIn,
+                filterQuality = FilterQuality.High,
+            )
+        }
+        canvas.restore()
     }
 }
 
-private const val AvatarPixels = 256f
+private val Directions = Array(MochiBall.Samples) {
+    val angle = 2.0 * PI * it / MochiBall.Samples
+    Offset(cos(angle).toFloat(), sin(angle).toFloat())
+}
 
-/** 采样点之间用中点二次曲线连起来，得到一圈光滑的轮廓。 */
-private fun Path.outline(ball: MochiBall, inset: Float, scale: Float, turn: Float, origin: Float) {
+/**
+ * 采样点先和左右邻居取平均，去掉压平处的硬角，再用中点二次曲线连成一圈。
+ * [inset] 沿轮廓的法线往里收，面皮在哪里都一样厚。
+ */
+private fun Path.outline(ball: MochiBall, inset: Float, scale: Float) {
     rewind()
     val n = MochiBall.Samples
-    fun x(i: Int) = origin + (ball.shape[i % n] - inset) * scale * cos(2f * PI.toFloat() * (i % n) / n + turn)
-    fun y(i: Int) = origin + (ball.shape[i % n] - inset) * scale * sin(2f * PI.toFloat() * (i % n) / n + turn)
-    moveTo((x(n - 1) + x(0)) / 2f, (y(n - 1) + y(0)) / 2f)
-    for (i in 0 until n) quadraticTo(x(i), y(i), (x(i) + x(i + 1)) / 2f, (y(i) + y(i + 1)) / 2f)
+    val shape = ball.shape
+    fun edge(i: Int): Offset {
+        val at = (i + n) % n
+        val even = (shape[(at + n - 1) % n] + shape[(at + 1) % n]) / 4f + shape[at] / 2f
+        return Directions[at] * minOf(even, shape[at])
+    }
+    fun point(i: Int): Offset {
+        val at = edge(i)
+        if (inset == 0f) return at * scale
+        val along = edge(i + 1) - edge(i - 1)
+        val length = along.getDistance()
+        if (length < 0.01f) return Offset.Zero
+        return Offset(at.x - along.y / length * inset, at.y + along.x / length * inset) * scale
+    }
+    var from = point(0)
+    val start = (point(n - 1) + from) / 2f
+    moveTo(start.x, start.y)
+    for (i in 1..n) {
+        val to = point(i)
+        val middle = (from + to) / 2f
+        quadraticTo(from.x, from.y, middle.x, middle.y)
+        from = to
+    }
     close()
 }

@@ -29,7 +29,7 @@ internal class MochiBall(val index: Int) {
     var skewered = false
 
     /** 沿圆周采样的半径，被压住的方向会变平，其余方向鼓出去 */
-    val shape = FloatArray(Samples) { MochiPile.Radius }
+    val shape = FloatArray(Samples)
     internal val shapeSpeed = FloatArray(Samples)
     internal val limit = FloatArray(Samples)
 
@@ -40,18 +40,22 @@ internal class MochiBall(val index: Int) {
     internal var stillTime = 0f
     internal var introduced = false
 
-    val radius: Float get() = MochiPile.Radius * (1f + 0.22f * swell)
+    /** 刚出现时从小长到大，0 到 1 */
+    internal var grow = 0f
+    internal var delay = 0f
+
+    val radius: Float get() = MochiPile.Radius * (0.05f + 0.95f * grow) * (1f + 0.2f * swell)
 
     companion object {
-        const val Samples = 40
+        const val Samples = 64
     }
 }
 
 /**
  * 一堆软麻薯和一根竹签。碰撞按「可以压进去的圆」算，外形再按接触面压平、把体积补到别处，
- * 所以叠在一起会互相挤扁，落地会晃。只管计算，不依赖界面，静止后 [awake] 变为 false。
+ * 所以叠在一起会互相挤扁，落地会晃。活动范围四周留 [Margin]，[top] 以上留给文字。只管计算，不依赖界面，静止后 [awake] 变为 false。
  */
-internal class MochiPile(count: Int) {
+internal class MochiPile(count: Int, private val top: Float = 0f) {
     val balls = List(count) { MochiBall(it) }
 
     /** 竹签上的麻薯，按串上去的先后 */
@@ -71,6 +75,13 @@ internal class MochiPile(count: Int) {
         private set
     private var quiet = 0f
 
+    /** 当前重力，以标准重力为 1：x 向右，y 向下 */
+    private var gravityX = 0f
+    private var gravityY = 1f
+    private var feltX = 0f
+    private var feltY = 1f
+    private var bumpWait = 0f
+
     /** 减弱动态效果：晃动更快停下，串满时不跳 */
     var calm = false
 
@@ -80,7 +91,14 @@ internal class MochiPile(count: Int) {
     var onPop: () -> Unit = {}
 
     val stickX: Float get() = width - StickInset
-    val stickTop: Float get() = height - StickHeight
+    val floor: Float get() = height - Margin
+    val stickTop: Float get() = floor - StickHeight
+
+    /** 竹签在高度 [y] 处的横坐标，算上摆动 */
+    fun stickAt(y: Float): Float {
+        val up = ((floor - y) / StickHeight).coerceIn(0f, 1f)
+        return stickX + sway * up * up
+    }
 
     fun resize(width: Float, height: Float) {
         if (width <= 0f || height <= 0f || (width == this.width && height == this.height)) return
@@ -90,19 +108,41 @@ internal class MochiPile(count: Int) {
         this.width = width
         this.height = height
         if (first) {
-            val room = max(1f, stickX - Radius * 2.4f)
+            val room = stickX - Radius * 1.4f - Margin
             balls.forEachIndexed { i, ball ->
-                ball.x = Radius + room * ((i * 2 % balls.size) + 0.5f) / balls.size
-                ball.y = -Radius - i * Radius * 1.5f
-                ball.tilt = if (i % 2 == 0) 0.5f else -0.5f
+                ball.x = Margin + Radius + (room - Radius) * i / (balls.size - 1).coerceAtLeast(1)
+                ball.y = floor - Radius * (if (i % 2 == 0) 1.2f else 3.1f)
+                ball.tilt = if (i % 2 == 0) 0.4f else -0.4f
+                ball.delay = i * 0.06f
             }
         } else {
             for (ball in balls) {
                 if (ball.skewered) ball.x += dx
-                ball.x = ball.x.coerceIn(Radius, max(Radius, width - Radius))
+                ball.x = ball.x.coerceIn(Margin + Radius, max(Margin + Radius, width - Margin - Radius))
                 ball.y += dy
             }
         }
+        wake()
+    }
+
+    /**
+     * 手机歪了或晃了，[x]、[y] 是传感器读数（以重力加速度为单位）。
+     * 平放时屏幕方向几乎没有分量，沿用上一次的方向轻轻压着；手抖这种小变化不会唤醒已经停下的麻薯。
+     */
+    fun tilt(x: Float, y: Float) {
+        if (!x.isFinite() || !y.isFinite()) return
+        feltX += (x - feltX) * 0.35f
+        feltY += (y - feltY) * 0.35f
+        val felt = distance(feltX, feltY)
+        val now = distance(gravityX, gravityY)
+        val nx = if (felt > 0.15f) feltX / felt else gravityX / now
+        val ny = if (felt > 0.15f) feltY / felt else gravityY / now
+        val strength = (felt * 1.3f).let { if (it > 1.6f) min(it, 2.6f) else it.coerceIn(0.4f, 1f) }
+        val toX = nx * strength
+        val toY = ny * strength
+        if (distance(toX - gravityX, toY - gravityY) < 0.09f) return
+        gravityX = toX
+        gravityY = toY
         wake()
     }
 
@@ -158,7 +198,8 @@ internal class MochiPile(count: Int) {
             left -= h
         }
         val moving = balls.any { ball ->
-            ball.held || distance(ball.vx, ball.vy) > 4f || abs(ball.spin) > 0.05f || ball.shapeSpeed.any { abs(it) > 3f }
+            ball.held || ball.grow < 0.99f || distance(ball.vx, ball.vy) > 4f || abs(ball.spin) > 0.05f ||
+                ball.shapeSpeed.any { abs(it) > 3f }
         } || abs(swaySpeed) > 2f
         quiet = if (moving) 0f else quiet + seconds
         if (quiet > 0.35f) awake = false
@@ -180,17 +221,18 @@ internal class MochiPile(count: Int) {
     private fun detach(ball: MochiBall) {
         skewer -= ball
         ball.skewered = false
-        swaySpeed += (ball.fingerX - stickX).coerceIn(-1f, 1f) * 180f
+        swaySpeed += (ball.x - stickX).coerceIn(-1f, 1f) * 180f
         onPop()
     }
 
     private fun advance(h: Float) {
+        bumpWait -= h
         for (ball in balls) {
+            if (calm) ball.grow = 1f
+            ball.delay -= h
+            if (ball.delay <= 0f) ball.grow += (1f - ball.grow) * (1f - exp(-11f * h))
             val previousY = ball.y
             if (ball.held) hold(ball, h)
-            if (ball.skewered && !ball.held) {
-                ball.vx += ((stickX - ball.x) * 1600f - ball.vx * 60f) * h
-            }
             if (!ball.held) {
                 val drag = exp(-(if (calm) 3f else 0.5f) * h)
                 ball.vx *= drag
@@ -199,24 +241,45 @@ internal class MochiPile(count: Int) {
             ball.x += ball.vx * h
             ball.y += ball.vy * h
             // 重力和接触力在同一拍里抵消，静止时速度才会真的归零
-            if (!ball.held) ball.vy += Gravity * h
+            if (!ball.held) {
+                // 串着的横向由签子扛住
+                ball.vx += if (ball.skewered) {
+                    ((stickAt(ball.y) - ball.x) * 1600f - ball.vx * 60f) * h
+                } else {
+                    Gravity * gravityX * h
+                }
+                ball.vy += Gravity * gravityY * h
+            }
+            // 手机倒过来时，签上的会从签尖滑出去
+            if (ball.skewered && !ball.held && gravityY < 0f && ball.y < stickTop - Radius * 0.4f) detach(ball)
             // 从上面掉下来正好对准签尖，也会串上
+            // 倒着的时候不会往上串
             val crossed = previousY < stickTop && ball.y >= stickTop
             if (crossed && !ball.held && !ball.skewered && abs(ball.x - stickX) < Radius * 0.5f) attach(ball)
             val target = if (ball.held && ball.introduced) 1f else 0f
             ball.swell += (target - ball.swell) * (1f - exp(-12f * h))
-            ball.limit.fill(Float.MAX_VALUE)
         }
-        walls(h)
-        for (i in balls.indices) for (j in i + 1 until balls.size) collide(balls[i], balls[j], h)
         for (ball in balls) {
+            press(ball, 0f, 1f, floorFor(ball) - ball.y, h)
+            press(ball, 0f, -1f, ball.y - top, h)
+            press(ball, 1f, 0f, width - Margin - ball.x, h)
+            press(ball, -1f, 0f, ball.x - Margin, h)
             if (!ball.held && !ball.skewered) avoidStick(ball, h)
+        }
+        for (i in balls.indices) for (j in i + 1 until balls.size) collide(balls[i], balls[j], h)
+        repeat(4) { separate() }
+        // 外形按最终位置算，相邻两颗以同一条线为界，画出来不会互相盖住
+        shapeLimits()
+        for (ball in balls) {
             turn(ball, h)
             deform(ball, h)
         }
-        swaySpeed += (-sway * 420f - swaySpeed * (if (calm) 24f else 5f)) * h
+        swaySpeed += ((gravityX * 7f - sway) * 420f - swaySpeed * (if (calm) 24f else 5f)) * h
         sway += swaySpeed * h
     }
+
+    /** 串在签上的坐在底座上，比地面高一点 */
+    private fun floorFor(ball: MochiBall) = if (ball.skewered) floor - StandHeight else floor
 
     private fun hold(ball: MochiBall, h: Float) {
         ball.stillTime += h
@@ -235,20 +298,13 @@ internal class MochiPile(count: Int) {
                 swaySpeed += pull * 9f * h
             }
         }
-        val ty = ball.fingerY.coerceIn(ball.radius * 0.8f, height - ball.radius * 0.8f)
-        tx = tx.coerceIn(ball.radius * 0.8f, width - ball.radius * 0.8f)
+        val reach = ball.radius * 0.9f
+        val ty = ball.fingerY.coerceIn(top + reach, floorFor(ball) - reach)
+        // 签子右边太窄放不下，拖到那里就停在签子上
+        val right = if (ball.y > stickTop && !ball.skewered) stickX else width - Margin - reach
+        tx = tx.coerceIn(Margin + reach, right)
         ball.vx += ((tx - ball.x) * 1500f - ball.vx * 62f) * h
         ball.vy += ((ty - ball.y) * 1500f - ball.vy * 62f) * h
-    }
-
-    private fun walls(h: Float) {
-        for (ball in balls) {
-            press(ball, 0f, 1f, height - ball.y, h)
-            press(ball, 1f, 0f, width - ball.x, h)
-            press(ball, -1f, 0f, ball.x, h)
-            // 顶上不封口，但甩出去的要能回来
-            if (ball.y < -height && ball.vy < 0f) ball.vy = 0f
-        }
     }
 
     /** 被一面平的东西顶住：([nx], [ny]) 指向那个面，[gap] 是球心到它的距离。 */
@@ -256,7 +312,7 @@ internal class MochiPile(count: Int) {
         val depth = ball.radius - gap
         if (depth <= 0f) return
         val into = ball.vx * nx + ball.vy * ny
-        if (into > BumpSpeed && depth < 6f) onBump()
+        if (into > BumpSpeed && depth < 6f) bump()
         val push = (stiffness(depth) + into * Damping) * h
         ball.vx -= nx * push
         ball.vy -= ny * push
@@ -264,12 +320,6 @@ internal class MochiPile(count: Int) {
             val grip = 1f - exp(-5f * h)
             ball.vx -= (ball.vx - ball.spin * ball.radius * 0.4f) * grip
         }
-        val floor = ball.radius * MinGap
-        if (gap < floor) {
-            ball.x -= nx * (floor - gap)
-            ball.y -= ny * (floor - gap)
-        }
-        flatten(ball, nx, ny, max(gap, floor))
     }
 
     private fun collide(a: MochiBall, b: MochiBall, h: Float) {
@@ -286,7 +336,7 @@ internal class MochiPile(count: Int) {
         val nx = dx / d
         val ny = dy / d
         val closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny
-        if (closing > BumpSpeed && reach - d < 8f) onBump()
+        if (closing > BumpSpeed && reach - d < 8f) bump()
         val push = (stiffness((reach - d) * 0.7f) + closing * Damping * 0.5f) * h
         val aShare = if (a.held) 0f else 1f
         val bShare = if (b.held) 0f else 1f
@@ -294,31 +344,84 @@ internal class MochiPile(count: Int) {
         a.vy -= ny * push * aShare
         b.vx += nx * push * bShare
         b.vy += ny * push * bShare
-        val floor = reach * MinGap
-        val total = aShare + bShare
-        if (d < floor && total > 0f) {
-            val fix = (floor - d) / total
-            a.x -= nx * fix * aShare
-            a.y -= ny * fix * aShare
-            b.x += nx * fix * bShare
-            b.y += ny * fix * bShare
-        }
-        val split = max(d, floor) / reach
-        flatten(a, nx, ny, a.radius * split)
-        flatten(b, -nx, -ny, b.radius * split)
     }
 
-    /** 没串上的不能停在签子上，往两边让开。 */
+    /** 弹力来不及推开的部分直接挪开，猛甩或硬挤时也不会叠进去。 */
+    private fun separate() {
+        for (i in balls.indices) {
+            for (j in i + 1 until balls.size) {
+                val a = balls[i]
+                val b = balls[j]
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                val d = max(distance(dx, dy), 0.01f)
+                val lack = (a.radius + b.radius) * MinGap - d
+                if (lack <= 0f) continue
+                val aShare = if (a.held) 0.1f else 1f
+                val bShare = if (b.held) 0.1f else 1f
+                val fix = lack / (aShare + bShare)
+                val nx = if (d <= 0.01f) 1f else dx / d
+                val ny = dy / d
+                a.x -= nx * fix * aShare
+                a.y -= ny * fix * aShare
+                b.x += nx * fix * bShare
+                b.y += ny * fix * bShare
+            }
+        }
+        for (ball in balls) {
+            val reach = ball.radius * MinGap
+            ball.x = ball.x.coerceIn(Margin + reach, width - Margin - reach)
+            ball.y = ball.y.coerceIn(top + reach, floorFor(ball) - reach)
+        }
+    }
+
+    private fun shapeLimits() {
+        for (ball in balls) {
+            ball.limit.fill(Float.MAX_VALUE)
+            flatten(ball, 0f, 1f, floorFor(ball) - ball.y)
+            flatten(ball, 0f, -1f, ball.y - top)
+            flatten(ball, 1f, 0f, width - Margin - ball.x)
+            flatten(ball, -1f, 0f, ball.x - Margin)
+            val beside = stickX - StandWidth / 2f - Seam - ball.x
+            if (!ball.held && !ball.skewered && ball.y > stickTop && beside > ball.radius * MinGap) flatten(ball, 1f, 0f, beside)
+        }
+        for (i in balls.indices) {
+            for (j in i + 1 until balls.size) {
+                val a = balls[i]
+                val b = balls[j]
+                val d = distance(b.x - a.x, b.y - a.y)
+                val reach = a.radius + b.radius
+                if (d < 0.01f || d > reach * 1.5f) continue
+                val nx = (b.x - a.x) / d
+                val ny = (b.y - a.y) / d
+                val room = max(d - Seam, 0f)
+                flatten(a, nx, ny, room * a.radius / reach)
+                flatten(b, -nx, -ny, room * b.radius / reach)
+            }
+        }
+    }
+
+    /** 没串上的不能停在签子上，往左边让开；在签子正中间松手时是被推开，不是瞬移开。 */
     private fun avoidStick(ball: MochiBall, h: Float) {
         val dx = ball.x - stickX
         // 正对着签尖往下掉的放过去，等着串上
         if (skewer.size < SkewerSize && ball.y < stickTop && ball.vy > 0f && abs(dx) < Radius * 0.5f) return
-        val dy = ball.y - max(ball.y, stickTop)
-        val d = distance(dx, dy)
-        val nx = if (d < 0.01f) -1f else dx / d
-        val ny = if (d < 0.01f) 0f else dy / d
-        // 限制压入深度：在签子正中间松手时是被推开，不是瞬移开
-        press(ball, -nx, -ny, max(d - StickWidth / 2f, ball.radius * MinGap), h)
+        if (ball.y > stickTop) {
+            press(ball, 1f, 0f, max(-dx - StandWidth / 2f - Seam, ball.radius * MinGap), h)
+            return
+        }
+        // 右边放不下一颗，落到那一侧的从签尖上方滚回来
+        if (dx > 0f && gravityY > 0.2f && ball.y > stickTop - ball.radius * 1.6f) ball.vx -= 3200f * h
+        val dy = ball.y - stickTop
+        val d = max(distance(dx, dy), 0.01f)
+        press(ball, -dx / d, -dy / d, max(d - StickWidth / 2f, ball.radius * MinGap), h)
+    }
+
+    /** 一次撞好几颗时只响一下 */
+    private fun bump() {
+        if (bumpWait > 0f) return
+        bumpWait = 0.06f
+        onBump()
     }
 
     private fun turn(ball: MochiBall, h: Float) {
@@ -351,10 +454,10 @@ internal class MochiPile(count: Int) {
             val target = min(full * (1f + stretch * (2f * along * along - 1f)), ball.limit[i])
             val around = (ball.shape[(i + 1) % n] + ball.shape[(i + n - 1) % n]) / 2f - ball.shape[i]
             val damping = if (calm) 70f else 17f
-            ball.shapeSpeed[i] += ((target - ball.shape[i]) * 2400f + around * 5000f - ball.shapeSpeed[i] * damping) * h
+            ball.shapeSpeed[i] += ((target - ball.shape[i]) * 2400f + around * 15000f - ball.shapeSpeed[i] * damping) * h
         }
         for (i in 0 until n) {
-            ball.shape[i] = (ball.shape[i] + ball.shapeSpeed[i] * h).coerceIn(r * 0.45f, r * 1.45f)
+            ball.shape[i] = (ball.shape[i] + ball.shapeSpeed[i] * h).coerceIn(r * 0.3f, r * 1.45f)
             if (ball.shape[i] > ball.limit[i]) {
                 ball.shape[i] = ball.limit[i]
                 ball.shapeSpeed[i] = min(ball.shapeSpeed[i], 0f)
@@ -366,8 +469,16 @@ internal class MochiPile(count: Int) {
         const val Radius = 34f
         const val SkewerSize = 3
         const val StickWidth = 5f
-        const val StickHeight = 214f
-        private const val StickInset = 58f
+        const val StickHeight = 218f
+        const val StandWidth = 26f
+        const val StandHeight = 5f
+
+        /** 离容器边缘的距离 */
+        const val Margin = 10f
+        private const val StickInset = 60f
+
+        /** 相邻两颗之间留的细缝 */
+        private const val Seam = 1.5f
         private const val TouchSlack = 6f
         private const val StillSlop = 9f
         private const val IntroduceSeconds = 0.42f
@@ -375,7 +486,7 @@ internal class MochiPile(count: Int) {
         private const val MaxThrow = 1700f
         private const val BumpSpeed = 420f
         private const val Damping = 10f
-        private const val MinGap = 0.55f
+        private const val MinGap = 0.72f
         private const val SubStep = 1f / 240f
         private val Cos = FloatArray(MochiBall.Samples) { cos(2.0 * PI * it / MochiBall.Samples).toFloat() }
         private val Sin = FloatArray(MochiBall.Samples) { sin(2.0 * PI * it / MochiBall.Samples).toFloat() }
