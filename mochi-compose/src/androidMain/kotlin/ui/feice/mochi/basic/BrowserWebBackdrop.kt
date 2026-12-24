@@ -48,7 +48,6 @@ private const val BandHaloDp = 36f
 private const val DownscaleThresholdNs = 3_500_000L
 private const val UpscaleThresholdNs = 1_800_000L
 private const val SlowFrameSkipThresholdNs = 4_000_000L
-private const val ContinuousDrawWindowMs = 42L
 
 /**
  * 仅向 `WebView` 传入软件 `Canvas`（`isHardwareAccelerated == false`）的 Vulkan 安全实时背景源控制器：
@@ -80,7 +79,6 @@ internal class BrowserWebBackdropController(val backdrop: MochiBackdrop, private
     private var skippedSlowFrame: Boolean = false
     private var captureScale: Float = HighCaptureScale
     private var lastDrawDurationNs: Long = 0L
-    private var lastWebDrawUptimeMs: Long = 0L
 
     private var scrollX: Int = 0
     private var scrollY: Int = 0
@@ -244,14 +242,8 @@ internal class BrowserWebBackdropController(val backdrop: MochiBackdrop, private
     /** 由 `MochiNestedWebView.onDraw` 回调：包含软件光栅重入防护，覆盖 SPA 内部容器滚动与局部重绘 */
     fun onWebViewDrawn(sx: Int, sy: Int) {
         if (isCapturingSoftware || !enabled) return
-        scrollX = sx.coerceAtLeast(0)
-        scrollY = sy.coerceAtLeast(0)
-        val now = SystemClock.uptimeMillis()
-        val deltaMs = now - lastWebDrawUptimeMs
-        lastWebDrawUptimeMs = now
-        if (deltaMs in 1L..ContinuousDrawWindowMs) {
-            markScrollingAndScheduleSettle()
-        }
+        // onDraw 也会由 CSS 动画触发；只有 WebView 的滚动偏移变化才进入运动档。
+        onScrollChanged(sx, sy)
         scheduleFrameCapture()
     }
 
