@@ -107,15 +107,13 @@ fun PlaybackScreen() {
 
 | 分类 | 文档 |
 |---|---|
-| 入门 | [快速开始](docs/zh_CN/guide/getting-started.md)、[应用接入规范](docs/zh_CN/guide/application-integration.md)、[API 稳定性](docs/zh_CN/guide/api-stability.md) |
+| 入门 | [快速开始](docs/zh_CN/guide/getting-started.md)、[应用接入规范](docs/zh_CN/guide/application-integration.md)、[在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md)、[Android 版本支持](docs/zh_CN/guide/compatibility.md) |
 | 设计 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[宽屏与横屏](docs/zh_CN/guide/wide-screens.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
-| 进阶 | [转场与预测性返回](docs/zh_CN/guide/navigation.md)、[手写组件](docs/zh_CN/guide/custom-controls.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
-| 用类型代替字符串路由 | [类型化导航](docs/zh_CN/guide/typed-navigation.md) |
-| 自己管理页面列表 | [类型化页面、嵌套与 Navigation 3](docs/zh_CN/guide/navigation3.md) |
-| Material 3 | [在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md) |
 | 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |
+| 导航 | [转场与预测性返回](docs/zh_CN/guide/navigation.md)、[类型化导航](docs/zh_CN/guide/typed-navigation.md)、[类型化页面、嵌套与 Navigation 3](docs/zh_CN/guide/navigation3.md) |
 | 动效 | [弹簧系统](docs/zh_CN/guide/spring-system.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md) |
-| 扩展 | [新增组件](docs/zh_CN/guide/adding-components.md)、[Android 版本支持](docs/zh_CN/guide/compatibility.md)、[Windows 原生版](docs/zh_CN/guide/windows-native.md) |
+| 自己写组件 | [手写组件](docs/zh_CN/guide/custom-controls.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
+| 维护与贡献 | [API 稳定性](docs/zh_CN/guide/api-stability.md)、[运行示例](docs/zh_CN/guide/running-examples.md)、[新增组件](docs/zh_CN/guide/adding-components.md)、[Windows 原生版](docs/zh_CN/guide/windows-native.md) |
 
 使用编程助手时，可提供项目索引 [llms.txt](llms.txt)。说「草稿模式」可先用线框稿确认页面重心、跳转与取舍，再开始实现。
 
@@ -130,7 +128,7 @@ fun PlaybackScreen() {
 | 10 至 11 | GLSL 模糊毛玻璃 | 种子色生成色板与 GLSL 模糊 |
 | 6 至 9 | 实色表面 | 种子色生成色板，透明度与缩放过渡 |
 
-API 29–32 需要折射与融合时，设置 `MochiGraphics.legacyFullLiquidGlass = true`（默认 `false`）。设置 `MochiGraphics.glslEnabled = false` 可关闭 GLSL。在 Android 13 及以上设置 `MochiGraphics.forceGlsl = true` 可与 AGSL 对照。这些开关都保留原有的 Compose 宿主与无障碍语义树。
+旧系统上怎样开启折射、怎样关闭 GLSL，见[着色器开关](docs/zh_CN/guide/compatibility.md#按子系统划分的降级细节)。
 
 使用 `LocalMochiReduceMotion` 可在局部控制减弱动画。液态玻璃仍处于 Beta 阶段。公开接口的改动规则见 [API 稳定性](docs/zh_CN/guide/api-stability.md)。
 
@@ -144,44 +142,12 @@ API 29–32 需要折射与融合时，设置 `MochiGraphics.legacyFullLiquidGla
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
-### Android 示例
-
-使用 JDK 17+ 与 Android SDK 36 编译 AndroidX 示例目录。运行 JVM 截图测试需要 JDK 21。
-
 ```bash
-./gradlew :example:compileDebugKotlin
+./gradlew :example:installDebug     # Android 示例
+./gradlew :example-desktop:run      # Windows 示例，desktop 目标处于 Alpha 阶段
 ```
 
-按改动范围选择验证命令、核对公开 API 基线时，请参考[贡献指南](CONTRIBUTING.md)。
-
-### Windows 示例
-
-desktop 目标处于 Alpha 阶段，主要用于预览组件和调试，不建议用于正式产品。在 Windows 上使用 JDK 21，从仓库根目录运行示例。
-
-```powershell
-./gradlew :example-desktop:run
-```
-
-<details>
-<summary>窗口操作、打包与桌面接入</summary>
-
-窗口默认 420 × 840 dp，不超过桌面工作区，最小可缩至 320 × 400 dp。拖动标题栏移动窗口，双击可最大化或还原。目录支持鼠标滚轮滚动，也可以按 Tab 切换条目，按 Enter 打开。
-
-桌面应用可通过 [`MochiDesktopWindow`](docs/zh_CN/components/desktop-window.md) 一行接入原生窗口动画、分屏贴靠、红绿灯控制组、窗口级返回与模态遮罩联动，并可搭配 `MochiDesktopTopBar`、`MochiWindowTitleBar` 与 `MochiWindowTooltip` 构建一体式桌面顶栏导航。详见[示例入口](example-desktop/src/main/kotlin/ui/feice/mochi/demo/Main.kt)与[桌面窗口示例页](example-desktop/src/main/kotlin/ui/feice/mochi/demo/pages/DesktopWindowPage.kt)。
-
-Android 与 Windows 共用目录页面和 WebP 图片。Android 使用系统字体，Windows 打包 Noto Sans SC、Noto Serif SC 和 Noto Sans Mono CJK SC 字体子集。Windows 上的壁纸取色回退到默认配色，浏览器页没有内嵌 WebView。
-
-运行以下命令生成免安装目录。
-
-```powershell
-./gradlew :example-desktop:packageDistributionForCurrentOS
-```
-
-分发时完整复制 `example-desktop/build/compose/binaries/main/app/Mochi/` 目录，保留其中的运行时。双击目录里的 `Mochi.exe` 即可启动。
-
-</details>
-
-示例目录也可以编译成不需要 Java 运行时的 Windows 原生程序，见 [Windows 原生版](docs/zh_CN/guide/windows-native.md)。
+环境要求、打包和热重载见[运行示例](docs/zh_CN/guide/running-examples.md)。修改 Mochi 本身请先读[贡献指南](CONTRIBUTING.zh-CN.md)。
 
 ## 社区
 

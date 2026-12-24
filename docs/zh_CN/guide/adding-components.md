@@ -12,7 +12,7 @@
 
 ## 2. 文件布局与 API 约定
 
-共享组件放入 `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/basic/` 或对应领域包（`list/`、`navigation/`、`picker/`、`chart/`），每个组件一组文件，单文件控制在 600 行以内。两个及以上组件共用的内部实现放入子包（如 `basic/menu/`、`basic/parts/`、`effect/glass/engine/`），详见[新文件放哪](../../../CONTRIBUTING.md#where-new-files-go--新文件放哪)。
+共享组件放入 `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/basic/` 或对应领域包（`list/`、`navigation/`、`picker/`、`chart/`），每个组件一组文件，单文件控制在 600 行以内。两个及以上组件共用的内部实现放入子包（如 `basic/menu/`、`basic/parts/`、`effect/glass/engine/`），详见[新文件放哪](../../../CONTRIBUTING.zh-CN.md#新文件放哪)。
 
 平台调用通过 `expect`/`actual` 或接口隔离，在 `androidMain` 和 `desktopMain` 的同名包中分别实现。`ComponentActivity.mochiEnableEdgeToEdge()` 等 Android 专用 API 放在 `androidMain`。文档要说明各端缺少的能力和空实现的行为。例如 desktop 不支持 WebView，调用 [`MochiBrowserSheet`](../components/browser-sheet.md) 不会显示面板。
 
@@ -96,7 +96,7 @@ API 签名约定（与 miuix 保持一致）：
 
 ## 6. 验证与提交
 
-1. 迭代过程中按 [CONTRIBUTING](../../../CONTRIBUTING.md) 的「迭代时的快速验证」表只跑相关检查；以下完整清单在提交前或交给 CI 运行。
+1. 迭代过程中按 [CONTRIBUTING](../../../CONTRIBUTING.zh-CN.md) 的「迭代时的快速验证」表只跑相关检查；以下完整清单在提交前或交给 CI 运行。
 2. 运行代码格式化与构建检查：`./gradlew spotlessApply spotlessCheck :mochi-compose:assembleRelease :example:assembleRelease`。
 3. 公开接口默认只加不改，规则见 [API 稳定性](api-stability.md)。新增公开接口后执行 `./gradlew apiDump`，再运行 `python .github/scripts/check_api_compat.py`，并一并提交 `<module>/api/` 下的签名快照；新增类后执行 `./gradlew updateBaselineProfiles` 更新基线配置；运行 `./gradlew :mochi-compose:verifyRoborazziDebug` 校验单元测试与 Roborazzi 截图基准（有意改变外观时用 `recordRoborazziDebug` 更新基准图并逐张核对）。
 4. 修改融球或液态玻璃着色器时按需补充 `MochiRenderBenchmark` 基准场景，并在用户授权的验证范围内运行设备检查。

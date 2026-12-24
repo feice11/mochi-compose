@@ -107,15 +107,13 @@ For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/get
 
 | Category | Reference |
 |---|---|
-| Start | [Getting started](docs/guide/getting-started.md), [Integration guide](docs/guide/application-integration.md), [API stability](docs/guide/api-stability.md) |
+| Start | [Getting started](docs/guide/getting-started.md), [Integration guide](docs/guide/application-integration.md), [Use Mochi in an existing Material 3 app](docs/guide/material3.md), [Android support](docs/guide/compatibility.md) |
 | Design | [Design philosophy](docs/guide/philosophy.md), [Design principles](docs/guide/design-principles.md), [Layout from content](docs/guide/layout-patterns.md), [Wide screens and landscape](docs/guide/wide-screens.md), [Draft mode](docs/guide/draft-mode.md) |
-| Go further | [Transitions and predictive back](docs/guide/navigation.md), [Custom controls](docs/guide/custom-controls.md), [Lint checks](docs/guide/lint.md) |
-| Typed routes | [Typed navigation](docs/guide/typed-navigation.md) |
-| Your own page list | [Typed pages, nested stacks and Navigation 3](docs/guide/navigation3.md) |
-| Material 3 | [Use Mochi in an existing Material 3 app](docs/guide/material3.md) |
 | Style | [Theme and materials](docs/guide/theme.md), [iOS](docs/guide/ios-theme.md), [Nothing](docs/guide/nothing-theme.md) |
+| Navigation | [Transitions and predictive back](docs/guide/navigation.md), [Typed navigation](docs/guide/typed-navigation.md), [Typed pages, nested stacks and Navigation 3](docs/guide/navigation3.md) |
 | Animate | [Spring system](docs/guide/spring-system.md), [Effects](docs/guide/effects.md), [Content transitions and streaming text](docs/guide/content-transitions.md), [Overscroll](docs/guide/overscroll.md) |
-| Extend | [Adding a component](docs/guide/adding-components.md), [Android support](docs/guide/compatibility.md), [Windows native build](docs/guide/windows-native.md) |
+| Build your own | [Custom controls](docs/guide/custom-controls.md), [Lint checks](docs/guide/lint.md) |
+| Maintain | [API stability](docs/guide/api-stability.md), [Run the example app](docs/guide/running-examples.md), [Adding a component](docs/guide/adding-components.md), [Windows native build](docs/guide/windows-native.md) |
 
 Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draft mode` to agree on the focal point, navigation and omissions in a wireframe before implementation.
 
@@ -130,7 +128,7 @@ Every component works on Android 6 and later. Newer versions show fuller glass a
 | 10–11 | Frosted glass with GLSL blur | Seed palette and GLSL blur |
 | 6–9 | Solid surfaces | Seed palette, fade and scale transitions |
 
-For refraction and fusion on API 29–32, set `MochiGraphics.legacyFullLiquidGlass = true` (default `false`). Set `MochiGraphics.glslEnabled = false` to disable GLSL. On Android 13+, set `MochiGraphics.forceGlsl = true` to compare it with AGSL. These settings leave the Compose host and accessibility tree in place.
+To enable refraction on older versions or turn GLSL off, see [the shader settings](docs/guide/compatibility.md#subsystem-fallback-details).
 
 Use `LocalMochiReduceMotion` to override reduced motion within a subtree. Liquid glass is in beta. See [API stability](docs/guide/api-stability.md) for how public APIs change.
 
@@ -144,44 +142,12 @@ Use `LocalMochiReduceMotion` to override reduced motion within a subtree. Liquid
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
-### Android demo
-
-Compile the AndroidX catalog with JDK 17+ and Android SDK 36. JVM screenshot tests need JDK 21.
-
 ```bash
-./gradlew :example:compileDebugKotlin
+./gradlew :example:installDebug     # Android example
+./gradlew :example-desktop:run      # Windows example, the desktop target is in Alpha
 ```
 
-See [Contributing](CONTRIBUTING.md) for checks by change type and the public API baselines.
-
-### Windows demo
-
-The desktop target is in Alpha. Use it to preview and debug components, not in production apps. From the repository root on Windows, use JDK 21 to run the catalog.
-
-```powershell
-./gradlew :example-desktop:run
-```
-
-<details>
-<summary>Window controls, packaging and desktop apps</summary>
-
-The window opens at up to 420 × 840 dp and fits the desktop work area. Its minimum size is 320 × 400 dp. Drag the title bar to move the window or double-click to maximize and restore it. Use the mouse wheel to scroll the catalog or Tab to move between entries. Press Enter to open the focused entry.
-
-Desktop apps can use [`MochiDesktopWindow`](docs/components/desktop-window.md) for native window animations, Aero Snap, theme-aware traffic lights, window-level back shortcuts, and synchronized modal dimming, paired with `MochiDesktopTopBar`, `MochiWindowTitleBar`, and `MochiWindowTooltip`. See the [desktop entry point](example-desktop/src/main/kotlin/ui/feice/mochi/demo/Main.kt) and [DesktopWindowPage.kt](example-desktop/src/main/kotlin/ui/feice/mochi/demo/pages/DesktopWindowPage.kt).
-
-Android and Windows share the catalog pages and WebP images. Android uses the system fonts. Windows bundles subsets of Noto Sans SC, Noto Serif SC and Noto Sans Mono CJK SC. Windows uses the default palette for wallpaper colors and has no embedded WebView.
-
-To build a portable copy, run the following command.
-
-```powershell
-./gradlew :example-desktop:packageDistributionForCurrentOS
-```
-
-Copy the entire `example-desktop/build/compose/binaries/main/app/Mochi/` directory, including its bundled runtime. Launch `Mochi.exe` inside that directory.
-
-</details>
-
-The catalog also builds as a native Windows app that needs no Java runtime. See [Windows native build](docs/guide/windows-native.md).
+See [Run the example app](docs/guide/running-examples.md) for requirements, packaging and hot reload. To change Mochi itself, start with [Contributing](CONTRIBUTING.md).
 
 ## Community
 

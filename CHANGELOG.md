@@ -18,6 +18,8 @@
   示例关于页的鸣谢改成可以拎、甩、串成团子的软麻薯，歪手机会滚。
 - The demo groups its catalog by purpose, merges small pages, removes redundant captions and lines everything up on one left edge. The selected item in the phone tab bar is translucent glass again.
   示例目录按用途分段，合并零碎页面，删掉多余说明，每页对齐到同一条左边线。手机底栏的选中块恢复半透明玻璃。
+- New guide [Run the example app](docs/guide/running-examples.md). Contributing now has separate English and Chinese pages. The demo shows translated titles for the pages renamed in this release.
+  新增[运行示例](docs/zh_CN/guide/running-examples.md)指南，贡献指南拆成中英两份。示例里改过名的页面补上了英文和西班牙文标题。
 - Fixed nested navigation hosts taking the back gesture while their page was covered or closing.
   修复嵌套的页面容器在所在页被盖住或正在关闭时仍抢走返回手势的问题。
 - Added a docked sidebar for tablets: `MochiSidebarStyle.Docked` keeps the sidebar beside the page. New public API: `MochiSidebarStyle.Docked`, `MochiSidebarDefaults.DockedMaxWidth`, `MochiSidebarDefaults.DockedWidthFraction`. Existing signatures are unchanged. If you use an exhaustive `when` on `MochiSidebarStyle`, add a `Docked` branch. Based on #11 by @xenith198.
@@ -128,8 +130,8 @@ No public API changes. / 公开接口无变化。
   Windows 和 Android 的双行列表改用相同的字体度量。同步更新示例三种语言的键盘、下载和选中文本提示。
 - The demo now hides wallpaper colors on unsupported systems and reports clipboard failures. On Windows, long-pressing a link shows actions for the default browser. Removed a list entry that led to a missing haptics page.
   示例在不支持壁纸取色的系统上隐藏该选项，拷贝失败时显示原因。Windows 长按链接可选择用默认浏览器打开。列表已移除指向不存在的触感页的入口。
-- Added a [resizable Windows demo](README.md#windows-demo). It shares the Android catalog pages, WebP images and font subsets. `:example-desktop:packageDistributionForCurrentOS` packages the app with its runtime.
-  新增[可调整窗口大小的 Windows 示例](README.zh-CN.md#windows-示例)，与 Android 共用目录页面、WebP 图片和字体子集。`:example-desktop:packageDistributionForCurrentOS` 会将应用和运行时打包到同一目录。
+- Added a [resizable Windows demo](docs/guide/running-examples.md#windows). It shares the Android catalog pages, WebP images and font subsets. `:example-desktop:packageDistributionForCurrentOS` packages the app with its runtime.
+  新增[可调整窗口大小的 Windows 示例](docs/zh_CN/guide/running-examples.md#windows)，与 Android 共用目录页面、WebP 图片和字体子集。`:example-desktop:packageDistributionForCurrentOS` 会将应用和运行时打包到同一目录。
 - Slider ticks, sheet handles and menu scrollbars use continuous corners. Hold buttons also accept a sustained press of Enter or Space, and clickable list rows expose a hand cursor and keyboard activation.
   滑块刻度、面板抓手和菜单滚动条使用连续圆角。长按确认按钮支持按住回车或空格，可点击列表行默认提供手形光标与键盘焦点激活。
 - Short notifications leave the rest of a desktop window interactive. Long menus and submenus scroll with the mouse wheel, and discrete mouse-wheel scrolling stops at bounds without rubber-band bounce or extra fling overshoot. Nested layers fade with blurred content. Dialogs and photo previews keep their last velocity after a reversal.
