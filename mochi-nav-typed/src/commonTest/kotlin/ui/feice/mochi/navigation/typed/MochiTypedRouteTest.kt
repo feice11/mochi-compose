@@ -30,6 +30,9 @@ private data class EvolvedKey(val id: Int, val since: Long = 7L)
 @SerialName("bad:name")
 private object ColonKey
 
+@Serializable
+private sealed interface ParentKey
+
 class MochiTypedRouteTest {
     private fun registry(): MochiTypedRegistry = MochiTypedRegistry(
         listOf(
@@ -85,6 +88,13 @@ class MochiTypedRouteTest {
                     MochiTypedRegistration(serializer<HomeKey>(), null) { },
                 ),
             )
+        }
+    }
+
+    @Test
+    fun parentTypeEntryFailsFast() {
+        assertFailsWith<IllegalArgumentException> {
+            MochiTypedRegistry(listOf(MochiTypedRegistration(serializer<ParentKey>(), null) { }))
         }
     }
 

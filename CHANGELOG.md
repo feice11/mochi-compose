@@ -4,6 +4,10 @@
 
 - Added `MochiNavDisplay`, where your app owns the list of open pages and pages can be any type instead of strings. The optional `mochi-navigation3` module adds `MochiNav3Display`, which replaces `NavDisplay` in apps that use Navigation 3. See [the guide](docs/guide/navigation3.md).
   新增 `MochiNavDisplay`：页面列表由应用自己拿着，页面可以用任意类型表示，不再限于字符串。可选模块 `mochi-navigation3` 提供 `MochiNav3Display`，在用 Navigation 3 的应用里替换 `NavDisplay`。见 [指南](docs/zh_CN/guide/navigation3.md)。
+- Added the optional `mochi-nav-typed` module: `@Serializable` classes replace string routes in `MochiNavHost`, and the page stack is saved for you. Use it when your app does not use Navigation 3. See [the guide](docs/guide/typed-navigation.md). By @MovTery in #12.
+  新增可选模块 `mochi-nav-typed`：用 `@Serializable` 类代替 `MochiNavHost` 的字符串路由，页面栈自动保存，适合没用 Navigation 3 的应用。见 [指南](docs/zh_CN/guide/typed-navigation.md)。由 @MovTery 在 #12 贡献。
+- Standard and thick glass no longer mix unbent background colours into its edges. By @xenith198 in #10.
+  修复标准和厚实玻璃的边缘混入未折射背景色的问题。由 @xenith198 在 #10 贡献。
 - Fixed nested navigation hosts taking the back gesture while their page was covered or closing.
   修复嵌套的页面容器在所在页被盖住或正在关闭时仍抢走返回手势的问题。
 - Added a docked sidebar for tablets: `MochiSidebarStyle.Docked` keeps the sidebar beside the page. New public API: `MochiSidebarStyle.Docked`, `MochiSidebarDefaults.DockedMaxWidth`, `MochiSidebarDefaults.DockedWidthFraction`. Existing signatures are unchanged. If you use an exhaustive `when` on `MochiSidebarStyle`, add a `Docked` branch. Based on #11 by @xenith198.
@@ -38,6 +42,7 @@
   - Navigation placement / 导航位置 — `MochiNavigationPlacement`, `MochiNavigationPlacementDefaults`.
   - Adaptive layouts / 自适应布局 — `LocalMochiReflowSpec`, `mochiReflowProgress`, `MochiLazyGridLargeTitleScaffold`.
   - Page lists / 页面列表 — `MochiNavDisplay`, `MochiNav3Display`, `MochiNav3Metadata`.
+  - Typed routes / 类型化路由 — `MochiTypedNavigator`, `MochiTypedNavHost`, `MochiTypedScope`, `rememberMochiTypedNavigator`.
   - Navigation / 导航 — `MochiNavigationHistory`, `rememberMochiNavigationHistory`, `MochiHistoryNavHost`, `MochiNavigator.popToRootImmediately`, `MochiSidebarStyle.Docked`, `MochiSidebarDefaults.DockedMaxWidth`, `MochiSidebarDefaults.DockedWidthFraction`.
     - If a Kotlin `when` expression exhaustively matches `MochiSidebarStyle`, add a `Docked` branch.
       若 Kotlin `when` 已穷举 `MochiSidebarStyle`，升级时请补上 `Docked` 分支。

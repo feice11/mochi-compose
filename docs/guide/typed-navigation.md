@@ -4,6 +4,8 @@
 
 `ui.feice.mochi.navigation.typed` (Maven `io.github.feice11:mochi-nav-typed`) types the routes of [`MochiNavHost`](navigation.md). Each destination is a `@Serializable` key instead of a hand-built string, so a mistyped route is a compile error, arguments travel inside the key, and the whole stack survives rotation and process death. The typed layer is a thin veneer over `MochiNavigator`: all fifteen [`MochiPageTransition`](navigation.md#page-transition-presets-mochipagetransition) presets, the shared toolbar (`navId`/`contentKey`), `mochiNavSource` container morphs and predictive back work unchanged.
 
+Use this module when `MochiNavHost` should own the page stack and save it for you. If your app already uses Navigation 3, needs a ViewModel per page, or owns its page list, see [Use your own page list or Navigation 3](navigation3.md).
+
 <!-- snippet: typed-nav -->
 ```kotlin
 @Serializable
@@ -26,7 +28,7 @@ fun TypedNavScreen() {
 }
 ```
 
-Add the module beside `mochi-compose` (same version), plus the Kotlin serialization plugin for the modules that declare keys:
+This module is not on Maven Central yet. Once released, add it beside `mochi-compose` (same version), plus the Kotlin serialization plugin for the modules that declare keys:
 
 ```kotlin
 // build.gradle.kts (app)
@@ -41,6 +43,7 @@ A key is any `@Serializable` type: an `object` for a static destination, a `data
 - The route stored underneath is `<serialName>:<json>`; treat it as opaque. The JSON encoding honors field defaults.
 - `@SerialName("mail")` keeps the route stable when the class is renamed.
 - When a key type gains a field with a default value, routes saved by older app versions still restore (missing fields fall back to their defaults).
+- A key held in a variable of a shared parent type opens the page of its actual class: with `val key: Screen = DetailKey(42)`, `push(key)` opens `entry<DetailKey>`. Declare the parent as `@Serializable sealed`. Register each concrete class; `entry<Screen>` on a sealed or abstract parent is an error.
 - `serialName` must not contain `:` (encoding fails fast with a clear error).
 
 ## Navigate

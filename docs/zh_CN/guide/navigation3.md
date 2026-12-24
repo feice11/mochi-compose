@@ -6,7 +6,7 @@
 
 已经在用 AndroidX Navigation 3 的应用，把 `NavDisplay` 换成 `MochiNav3Display` 即可。原来的 `NavKey`、返回栈、`entryProvider` 和每页的 ViewModel 都不用改。
 
-用字符串路由的 [`MochiNavHost`](navigation.md) 照常可用，按应用的情况选一种。
+用字符串路由的 [`MochiNavHost`](navigation.md) 照常可用，[`mochi-nav-typed`](typed-navigation.md) 还能给它加上类型并自动保存页面栈。按应用的情况选一种。
 
 ## 用类型表示页面
 

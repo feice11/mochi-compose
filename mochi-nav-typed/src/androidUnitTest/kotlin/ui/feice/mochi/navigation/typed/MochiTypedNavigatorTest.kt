@@ -3,6 +3,10 @@
 
 package ui.feice.mochi.navigation.typed
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -26,6 +30,20 @@ private object TypedHomeKey
 
 @Serializable
 private data class TypedDetailKey(val id: Long)
+
+@Serializable
+private sealed interface TypedScreen
+
+@Serializable
+private data object ScreenHome : TypedScreen
+
+@Serializable
+private data class ScreenDetail(val id: Long) : TypedScreen
+
+private interface PlainScreen
+
+@Serializable
+private class PlainDetail(val id: Long) : PlainScreen
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -77,6 +95,49 @@ class MochiTypedNavigatorTest {
             assertFalse(nav.popTo(0))
         }
         rule.onNodeWithText("home").assertIsDisplayed()
+    }
+
+    @Test
+    fun keysHeldAsParentTypeOpenTheirOwnPage() {
+        lateinit var nav: MochiTypedNavigator
+        val root: TypedScreen = ScreenHome
+        val seen = mutableListOf<PlainDetail>()
+        var label by mutableStateOf("a")
+        rule.setContent {
+            MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                nav = rememberMochiTypedNavigator(root)
+                val current = label
+                MochiTypedNavHost(nav) {
+                    entry<ScreenHome> { Text("home") }
+                    entry<ScreenDetail> { key -> Text("detail ${key.id}") }
+                    entry<PlainDetail> { key ->
+                        SideEffect { seen += key }
+                        Text("plain ${key.id} $current")
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("home").assertIsDisplayed()
+
+        val sealed: TypedScreen = ScreenDetail(3L)
+        rule.runOnIdle { nav.push(sealed) }
+        rule.waitForIdle()
+        rule.onNodeWithText("detail 3").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(listOf(ScreenHome, ScreenDetail(3L)), nav.backStack) }
+
+        val plain: PlainScreen = PlainDetail(4L)
+        rule.runOnIdle { nav.push(plain) }
+        rule.waitForIdle()
+        rule.onNodeWithText("plain 4 a").assertIsDisplayed()
+
+        // 普通类没有 equals：重组时也要拿到同一个实例
+        rule.runOnIdle { label = "b" }
+        rule.waitForIdle()
+        rule.onNodeWithText("plain 4 b").assertIsDisplayed()
+        rule.runOnIdle {
+            assertTrue(seen.size > 1)
+            assertTrue(seen.all { it === seen.first() })
+        }
     }
 
     @Test

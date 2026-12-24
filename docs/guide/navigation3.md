@@ -6,7 +6,7 @@
 
 If your app already uses AndroidX Navigation 3, `MochiNav3Display` takes the place of `NavDisplay`. Your `NavKey` classes, back stack, `entryProvider` and per-page ViewModels stay as they are.
 
-String routes with [`MochiNavHost`](navigation.md) keep working. Use whichever suits the app.
+String routes with [`MochiNavHost`](navigation.md) keep working, and [`mochi-nav-typed`](typed-navigation.md) adds types to them and saves the stack for you. Use whichever suits the app.
 
 ## Pages as types
 

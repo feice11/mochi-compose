@@ -4,6 +4,8 @@
 
 `ui.feice.mochi.navigation.typed`（Maven `io.github.feice11:mochi-nav-typed`）给 [`MochiNavHost`](navigation.md) 的路由加上类型。每个目的地是一个 `@Serializable` 的 key，不再是手拼字符串：写错路由形状直接编译不过，参数装在 key 里，整个返回栈在旋转和进程重建后自动恢复。类型层只是 [`MochiNavigator`](navigation.md) 上的薄封装：15 种 [`MochiPageTransition`](navigation.md) 转场、共享顶栏（`navId`/`contentKey`）、`mochiNavSource` 容器变形与预测返回全部原样工作。
 
+想让 `MochiNavHost` 管页面栈并自动保存，就用这个模块。应用已经在用 Navigation 3、每页需要自己的 ViewModel，或者想自己拿着页面列表，见 [用自己的页面列表或 Navigation 3](navigation3.md)。
+
 <!-- snippet: typed-nav -->
 ```kotlin
 @Serializable
@@ -26,7 +28,7 @@ fun TypedNavScreen() {
 }
 ```
 
-在 `mochi-compose` 旁边加这个模块（同版本号），声明 key 的模块再加 Kotlin 序列化插件：
+这个模块还没发布到 Maven Central。发布后，在 `mochi-compose` 旁边加上它（同版本号），声明 key 的模块再加 Kotlin 序列化插件：
 
 ```kotlin
 // build.gradle.kts（应用模块）
@@ -41,6 +43,7 @@ key 是任意 `@Serializable` 类型：`object` 表示静态页，`data class` �
 - 底层存的路由是 `<serialName>:<json>`，对应用不透明。JSON 编码遵循字段默认值。
 - `@SerialName("mail")` 让类改名后路由保持稳定。
 - key 类型新增带默认值的字段时，旧版本存下的路由仍能恢复（缺的字段按默认值）。
+- 变量声明成共同的父类型也能正常打开：`val key: Screen = DetailKey(42)` 时，`push(key)` 打开 `entry<DetailKey>` 的页面。父类型建议写成 `@Serializable sealed`。每个具体类型都要登记，给 sealed 或抽象父类型写 `entry<Screen>` 会报错。
 - `serialName` 不能包含 `:`（编码时会直接报错）。
 
 ## 导航
