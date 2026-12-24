@@ -44,6 +44,7 @@ mochi-ios/            optional iOS appearance (io.github.feice11:mochi-ios): sys
 mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothing) / 可选 Nothing 外观模块
 mochi-material3/      optional Material 3 migration bridge (io.github.feice11:mochi-material3) / 可选的 Material 3 迁移模块
 mochi-navigation3/    optional Navigation 3 display (io.github.feice11:mochi-navigation3) / 可选的 Navigation 3 显示模块
+mochi-nav-typed/      typed @Serializable routes for MochiNavHost (io.github.feice11:mochi-nav-typed) / MochiNavHost 的类型化路由模块
 mochi-icons/          full Lucide vector set (io.github.feice11:mochi-icons) / 完整 Lucide 矢量图标模块
 mochi-lint/           Android Lint checks shipped inside the mochi-compose AAR (lintPublish) / 随 mochi-compose AAR 发布的 Lint 检查
 example/              Android catalog and shared demo sources / Android 示例与共享源码
@@ -238,9 +239,9 @@ Instrumentation tests target `debug` by default. Passing `-PmochiTestBuildType=r
 
 ## Releasing / 发布
 
-Pushing a `v<version>` tag (such as `v0.3.0`) triggers `.github/workflows/publish.yml`, which runs `apiCheck` and unit/screenshot tests, publishes `mochi-compose`, `mochi-icons`, `mochi-ios`, `mochi-nothing`, `mochi-material3`, and `mochi-navigation3` to Maven Central as `io.github.feice11:<module>:<version>`, and creates a GitHub Release attaching the signed example APK with release notes extracted from that version's section in [CHANGELOG.md](CHANGELOG.md).
+Pushing a `v<version>` tag (such as `v0.3.0`) triggers `.github/workflows/publish.yml`, which runs `apiCheck` and unit/screenshot tests, publishes `mochi-compose`, `mochi-icons`, `mochi-ios`, `mochi-nothing`, `mochi-material3`, `mochi-navigation3`, and `mochi-nav-typed` to Maven Central as `io.github.feice11:<module>:<version>`, and creates a GitHub Release attaching the signed example APK with release notes extracted from that version's section in [CHANGELOG.md](CHANGELOG.md).
 
-推送 `v<版本>` 标签（如 `v0.3.0`）会触发 `.github/workflows/publish.yml`：工作流先执行 `apiCheck` 与单元及截图测试，随后将 `mochi-compose`、`mochi-icons`、`mochi-ios`、`mochi-nothing`、`mochi-material3`、`mochi-navigation3` 发布至 Maven Central（坐标 `io.github.feice11:<模块>:<版本>`），并创建附带签名示例 APK 的同名 GitHub Release，发布说明自动提取自 [CHANGELOG.md](CHANGELOG.md) 对应版本章节。
+推送 `v<版本>` 标签（如 `v0.3.0`）会触发 `.github/workflows/publish.yml`：工作流先执行 `apiCheck` 与单元及截图测试，随后将 `mochi-compose`、`mochi-icons`、`mochi-ios`、`mochi-nothing`、`mochi-material3`、`mochi-navigation3`、`mochi-nav-typed` 发布至 Maven Central（坐标 `io.github.feice11:<模块>:<版本>`），并创建附带签名示例 APK 的同名 GitHub Release，发布说明自动提取自 [CHANGELOG.md](CHANGELOG.md) 对应版本章节。
 
 Before tagging a release, rename `## Unreleased / 未发布` in `CHANGELOG.md` to `## <version> — <date>` (the workflow aborts if `## <version>` is missing) and advance `VERSION_NAME` in `gradle.properties` to the next `-SNAPSHOT`. Maven POM metadata lives in `gradle.properties`; CI requires repository secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` (Sonatype Central Portal user token), `SIGNING_KEY`, and `SIGNING_KEY_PASSWORD`. For local dry runs without GPG signing, run `./gradlew publishToMavenLocal -PVERSION_NAME=0.3.0`.
 

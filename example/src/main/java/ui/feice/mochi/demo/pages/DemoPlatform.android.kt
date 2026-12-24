@@ -9,9 +9,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import ui.feice.mochi.basic.ProvideMochiTextToolbar
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.catalog.CatalogGroup
+import ui.feice.mochi.demo.common.DemoIcons
+import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.tr
 
-internal val platformCatalogEntries: List<CatalogEntry> = emptyList()
+internal val platformCatalogEntries: List<CatalogEntry> = listOf(
+    CatalogEntry(
+        id = "typed-nav",
+        title = "类型化导航",
+        group = CatalogGroup.Navigation,
+        glyph = DemoIcons.TYPED_NAV,
+        tone = Tone.Primary,
+        page = { TypedNavPage(it) },
+    ),
+)
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable

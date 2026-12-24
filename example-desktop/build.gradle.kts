@@ -14,6 +14,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.hot.reload)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 val shared = project(":example").layout.projectDirectory.dir("src/commonMain")
@@ -60,6 +61,7 @@ dependencies {
     implementation(project(":mochi-nothing"))
     implementation(project(":mochi-ios"))
     implementation(project(":mochi-icons"))
+    implementation(project(":mochi-nav-typed"))
     implementation(compose.desktop.currentOs)
     implementation(libs.jna)
     implementation("org.jetbrains.compose.components:components-resources:${libs.versions.composeMultiplatform.get()}")

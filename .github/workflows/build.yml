@@ -40,9 +40,9 @@ jobs:
           version=0.0.0-ci
           ./gradlew --no-daemon -Dmaven.repo.local="$RUNNER_TEMP/m2" -PVERSION_NAME="$version" \
             :mochi-compose:assembleRelease :mochi-compose:compileKotlinDesktop :mochi-compose:publishToMavenLocal \
-            :mochi-ios:publishToMavenLocal :mochi-material3:publishToMavenLocal :mochi-navigation3:publishToMavenLocal :mochi-icons:publishToMavenLocal :mochi-nothing:publishToMavenLocal
+            :mochi-ios:publishToMavenLocal :mochi-material3:publishToMavenLocal :mochi-navigation3:publishToMavenLocal :mochi-nav-typed:publishToMavenLocal :mochi-icons:publishToMavenLocal :mochi-nothing:publishToMavenLocal
           repo="$RUNNER_TEMP/m2/io/github/feice11"
-          for lib in mochi-compose mochi-ios mochi-icons mochi-nothing mochi-material3 mochi-navigation3; do
+          for lib in mochi-compose mochi-ios mochi-icons mochi-nothing mochi-material3 mochi-navigation3 mochi-nav-typed; do
             test -s "$repo/$lib/$version/$lib-$version.module"
             test -s "$repo/$lib-android/$version/$lib-android-$version.aar"
             test -s "$repo/$lib-desktop/$version/$lib-desktop-$version.jar"
@@ -50,7 +50,7 @@ jobs:
 
       # mochi-compose 的截图测试与 src/androidUnitTest/screenshots 里的基准图比对
       - name: Unit and screenshot tests
-        run: ./gradlew --no-daemon :mochi-compose:verifyRoborazziDebug :mochi-ios:testDebugUnitTest :mochi-material3:testDebugUnitTest :mochi-navigation3:testDebugUnitTest :mochi-nothing:testDebugUnitTest :mochi-icons:testDebugUnitTest :mochi-compose:desktopTest :mochi-ios:desktopTest :mochi-material3:desktopTest :mochi-nothing:desktopTest :mochi-icons:desktopTest
+        run: ./gradlew --no-daemon :mochi-compose:verifyRoborazziDebug :mochi-ios:testDebugUnitTest :mochi-material3:testDebugUnitTest :mochi-navigation3:testDebugUnitTest :mochi-nav-typed:verifyRoborazziDebug :mochi-nav-typed:testDebugUnitTest :mochi-nothing:testDebugUnitTest :mochi-icons:testDebugUnitTest :mochi-compose:desktopTest :mochi-ios:desktopTest :mochi-material3:desktopTest :mochi-nothing:desktopTest :mochi-icons:desktopTest :mochi-nav-typed:desktopTest
 
       # 设备测试这里跑不了（要真机或模拟器），至少保证能编译，不然改了内部 API 没人发现
       - name: Compile device tests

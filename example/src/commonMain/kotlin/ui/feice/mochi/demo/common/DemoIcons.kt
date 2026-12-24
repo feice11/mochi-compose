@@ -126,6 +126,7 @@ internal object DemoIcons {
     val NAVBAR = DemoIcon("compass")
     val SHARED_BAR = DemoIcon("git-merge")
     val PUSH = DemoIcon("circle-arrow-right")
+    val TYPED_NAV = DemoIcon("route")
     val TABBAR = DemoIcon("gallery-vertical-end")
     val SHEET = DemoIcon("book-open-text")
     val BROWSER = DemoIcon("globe")

@@ -50,6 +50,7 @@ dependencies {
 | `io.github.feice11:mochi-nothing` | Nothing 外观 |
 | `io.github.feice11:mochi-material3` | 沿用现有 Material 3 主题，逐页迁移 |
 | `io.github.feice11:mochi-navigation3` | 用 Mochi 的转场显示 Navigation 3 的返回栈，尚未发布 |
+| `io.github.feice11:mochi-nav-typed` | 给 `MochiNavHost` 的路由加上类型，页面栈自动保存，尚未发布 |
 
 ## 用法
 
@@ -109,6 +110,7 @@ fun PlaybackScreen() {
 | 入门 | [快速开始](docs/zh_CN/guide/getting-started.md)、[应用接入规范](docs/zh_CN/guide/application-integration.md)、[API 稳定性](docs/zh_CN/guide/api-stability.md) |
 | 设计 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[宽屏与横屏](docs/zh_CN/guide/wide-screens.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
 | 进阶 | [转场与预测性返回](docs/zh_CN/guide/navigation.md)、[手写组件](docs/zh_CN/guide/custom-controls.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
+| 用类型代替字符串路由 | [类型化导航](docs/zh_CN/guide/typed-navigation.md) |
 | 自己管理页面列表 | [类型化页面、嵌套与 Navigation 3](docs/zh_CN/guide/navigation3.md) |
 | Material 3 | [在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md) |
 | 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |

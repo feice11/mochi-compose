@@ -9,6 +9,7 @@ import org.gradle.api.tasks.bundling.Zip
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 /**
