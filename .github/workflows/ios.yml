@@ -37,6 +37,7 @@ jobs:
           - sdk: iphoneos
             configuration: Release
             destination: generic/platform=iOS
+            signing: CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
           - sdk: iphonesimulator
             configuration: Debug
             destination: generic/platform=iOS Simulator
@@ -68,7 +69,7 @@ jobs:
           xcodebuild -project example-ios/app/Mochi.xcodeproj -scheme Mochi -configuration ${{ matrix.configuration }} \
             -sdk ${{ matrix.sdk }} -destination '${{ matrix.destination }}' ARCHS=arm64 \
             -derivedDataPath example-ios/app/build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee xcodebuild.log | grep -E "^(e:|w: .*KLIB)|error:|BUILD|FAILURE|What went wrong|> Task .*(link|compile)" || { tail -80 xcodebuild.log; exit 1; }
+            ${{ matrix.signing }} build | tee xcodebuild.log | grep -E "^(e:|w: .*KLIB)|error:|BUILD|FAILURE|What went wrong|> Task .*(link|compile)" || { tail -80 xcodebuild.log; exit 1; }
 
       - name: Package
         run: |
@@ -93,6 +94,17 @@ jobs:
           wait $light || result=1
           wait $dark || result=1
           exit $result
+
+      # 打开菜单、弹窗和面板，侧滑返回，确认浮层与手势能用
+      - name: Tap through overlays and gestures
+        if: ${{ !cancelled() && matrix.sdk == 'iphonesimulator' }}
+        run: |
+          mkdir -p screenshots/ui
+          udid=$(xcrun simctl list devices -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name']=='Mochi light'][0])")
+          set -o pipefail
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots/ui" xcodebuild test -project example-ios/app/Mochi.xcodeproj -scheme Mochi \
+            -configuration Debug -destination "id=$udid" -derivedDataPath example-ios/app/build \
+            | grep -E "Test Case|error:|\*\* TEST|FAILURE"
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && matrix.sdk == 'iphonesimulator' }}

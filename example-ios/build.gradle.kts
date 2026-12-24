@@ -9,7 +9,7 @@ plugins {
 }
 
 /**
- * iOS 示例。页面取自 `:example` 的 commonMain，字体、图片等 Skia 实现取自 `:example-desktop`，
+ * iOS 示例。页面取自 `:example` 的 commonMain，图片等 Skia 实现取自 `:example-desktop`，
  * 这里只写依赖 iOS 系统接口的部分。Xcode 工程由 app/project.yml 生成。
  */
 val repository = rootProject.layout.projectDirectory
@@ -21,7 +21,6 @@ val syncExampleSources by tasks.registering(Sync::class) {
     from(repository.dir("example-desktop/src/main/kotlin")) {
         include(
             "ui/feice/mochi/demo/common/DemoEffects.desktop.kt",
-            "ui/feice/mochi/demo/DemoFonts.desktop.kt",
             "ui/feice/mochi/demo/DemoLocale.desktop.kt",
             "ui/feice/mochi/demo/DemoPhotos.kt",
             "ui/feice/mochi/demo/pages/vibrancy/PhotoDecoder.desktop.kt",
@@ -55,9 +54,12 @@ val generateVersion by tasks.registering {
     }
 }
 
-// 图标、字体、图片与文案，作为文件夹放进应用包
+// 图标、图片与 Nothing 字体，作为文件夹放进应用包
 val syncAppResources by tasks.registering(Sync::class) {
-    from(repository.dir("example/src/commonMain/composeResources"))
+    from(repository.dir("example/src/commonMain/composeResources")) {
+        // 桌面端打包的 Noto，iOS 用系统字体
+        exclude("files/font/**")
+    }
     from(repository.dir("mochi-icons/src/androidMain/assets"))
     from(repository.dir("mochi-nothing/src/androidMain/assets"))
     from(repository.dir("mochi-nothing/src/androidMain/res")) {

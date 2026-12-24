@@ -56,3 +56,14 @@ targets:
         script: |
           cd "$SRCROOT/../.."
           ./gradlew :example-ios:embedAndSignAppleFrameworkForXcode -Pmochi.apple $MOCHI_GRADLE_ARGS
+    scheme:
+      testTargets: [MochiUITests]
+  MochiUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Mochi

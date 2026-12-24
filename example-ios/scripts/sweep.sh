@@ -30,7 +30,13 @@ shoot() { # 名称 等待秒数 启动参数…
   local pid
   pid=$(limit 60 xcrun simctl launch "$udid" "$bundle" -AppleLanguages '(zh-Hans)' "$@" | sed -n 's/.*: //p')
   sleep "$wait"
-  limit 60 xcrun simctl io "$udid" screenshot "$out/$name.png" > /dev/null 2>&1
+  # 白屏的截图只有几十 KB，说明首帧还没画出来，再等等
+  for _ in 1 2 3 4; do
+    limit 60 xcrun simctl io "$udid" screenshot "$out/$name.png" > /dev/null 2>&1
+    [ "$(stat -f %z "$out/$name.png")" -gt 100000 ] && break
+    sleep 3
+  done
+  [ "$(stat -f %z "$out/$name.png")" -gt 100000 ] || echo "$name" >> "$out/blank.txt"
   if [ -z "$pid" ] || ! kill -0 "$pid" 2> /dev/null; then echo "$name" >> "$out/crashed.txt"; fi
 }
 
@@ -41,6 +47,13 @@ while IFS= read -r route; do
   index=$((index + 1))
 done <<< "$routes"
 
+# 默认外观不开液态玻璃，单独截几页；再看一遍 iOS 外观
+for route in home button toolbar tabbar sidebar segmented theme/Appearance; do
+  shoot "glass-${route//\//-}" 3 -start_route "$route" -appearance.glass true
+  shoot "ios-${route//\//-}" 3 -start_route "$route" -appearance.style Ios -appearance.glass true
+done
+
 cp ~/Library/Logs/DiagnosticReports/Mochi* "$out/" 2> /dev/null || true
 echo "共 $index 页"
+if [ -f "$out/blank.txt" ]; then echo "一直白屏："; cat "$out/blank.txt"; exit 1; fi
 if [ -f "$out/crashed.txt" ]; then echo "闪退："; cat "$out/crashed.txt"; exit 1; fi
