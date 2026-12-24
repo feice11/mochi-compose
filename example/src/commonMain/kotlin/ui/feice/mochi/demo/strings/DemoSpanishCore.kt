@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val spanishStringsCore = mapOf(
     "手写组件" to "Controles personalizados",
@@ -49,10 +49,8 @@ internal val spanishStringsCore = mapOf(
     "开关" to "Interruptor",
     "滑块" to "Control deslizante",
     "步进器" to "Control de incremento",
-    "工具整理" to "Organizar herramientas",
     "分步引导" to "Guía paso a paso",
     "文件传输" to "Transferencia de archivos",
-    "数量与搜索" to "Cantidad y búsqueda",
     "文字输入" to "Entrada de texto",
     "键盘" to "Teclado",
     "编辑菜单" to "Menú de edición",
@@ -99,4 +97,14 @@ internal val spanishStringsCore = mapOf(
     "混合字" to "Texto con vibrancia",
     "语言" to "Idioma",
     "选择界面语言" to "Elegir el idioma de la interfaz",
+    "返回" to "Atrás",
+    "步进器与数量" to "Pasos y cantidades",
+    "可编辑网格" to "Cuadrícula editable",
+    "头像与徽标" to "Avatares e insignias",
+    "轻提示" to "Avisos",
+    "开关与选择" to "Interruptores y selección",
+    "试听各类操作震动" to "Prueba cada vibración",
+    "加载与进度" to "Carga y progreso",
+    "分段与标签" to "Segmentos y pestañas",
+    "图表与仪表" to "Gráficos y medidores",
 )

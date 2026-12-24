@@ -3,7 +3,7 @@
 
 @file:Suppress("ktlint:standard:max-line-length", "ktlint:standard:binary-expression-wrapping")
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val demoStringsPagesB: Map<String, String> = mapOf(
     // pages/BrowserPage.kt
@@ -71,7 +71,6 @@ internal val demoStringsPagesB: Map<String, String> = mapOf(
     "操作" to "Actions",
     "发送一条" to "Send One",
     "重置" to "Reset",
-    "折叠时横滑默认清除整组，也可改成只删最上面一张。" to "When collapsed, swiping clears the whole stack by default. You can make it clear only the top card.",
     "折叠" to "Collapsed",
     "展开" to "Expanded",
     "露边间距" to "Peek Offset",
@@ -128,8 +127,6 @@ internal val demoStringsPagesB: Map<String, String> = mapOf(
     "已恢复消息" to "Message restored",
     "恢复消息" to "Restore Message",
     "弹出位置" to "Anchor Position",
-    "未展开" to "Closed",
-    "可切换纯文字或带图标，也可开启指向锚点的尖角。" to "Switch between text only and icons, or add an arrow pointing to the anchor.",
     "菜单项" to "Menu Items",
     "纯文字" to "Text Only",
     "带图标" to "With Icons",
@@ -144,20 +141,13 @@ internal val demoStringsPagesB: Map<String, String> = mapOf(
     // pages/ListPage.kt
     // pages/LoadingPage.kt
     "波浪进度" to "Wavy Progress",
-    "暂停或到 100% 时，波浪收平为直线与正圆。" to "When paused or at 100%, the wave flattens into a straight line and a perfect circle.",
     "运行" to "Run",
     // pages/MaskPage.kt
-    "内容超出容器时，底部渐渐淡出。遮罩只擦掉这一层自己画出来的内容，" to
-        "When content overflows its container, the bottom fades out. The mask only erases what this layer draws, ",
-    "所以下面是什么颜色、什么图案都没关系。渐隐曲线是平滑的 S 形，看不到渐变开始的那条线。" to
-        "so any color or pattern underneath works. The fade follows a smooth S-curve, so you never see where it starts.",
-    // pages/ShapesPage.kt, pages/ShapesPageParts.kt
     "全部形状" to "All Shapes",
     "搜索形状，中英文都行" to "Search Shapes",
     "换个词试试：可搜英文名（Cookie9Sided）、标签（scallop）或中文（曲奇、幽灵、胶囊）" to
         "Try another word: a name (Cookie9Sided), a tag (scallop) or a Chinese keyword (曲奇).",
     "圆角档位" to "Corner Scale",
-    "点一行复制对应的代码。" to "Tap a row to copy its code.",
     "按住形状变形，点一下弹起。" to "Press and hold the shape to morph it. Tap to make it bounce.",
     "上一个" to "Previous",
     "弹性" to "Spring",
@@ -173,12 +163,9 @@ internal val demoStringsPagesB: Map<String, String> = mapOf(
     "高弹" to "Bouncy",
     "沉稳" to "Smooth",
     "加载指示器" to "Loading Indicators",
-    "第一排自动循环，第二排跟着下方滑块走。" to "The first row loops on its own. The second row follows the slider below.",
     "拖动查看各阶段的形状" to "Drag to see the shape at each stage",
     "选中变形" to "Selection Morph",
-    "按住按钮变形，点一下切换选中形状。" to "Press and hold a button to morph it. Tap to toggle the selected shape.",
     "连接按钮组" to "Connected Button Group",
-    "按住时圆角收紧，选中项展开成胶囊。" to "Corners tighten while pressed, and the selected item expands into a capsule.",
     "胶囊圆角（点一下收紧）" to "Capsule corners (tap to tighten)",
     "小圆角（点一下展开）" to "Small corners (tap to expand)",
     "多边形生成器" to "Polygon Builder",
@@ -199,13 +186,10 @@ internal val demoStringsPagesB: Map<String, String> = mapOf(
     "容器" to "Container",
     // pages/SymbolEffectPage.kt
     "点按触发" to "Tap to Play",
-    "点一下卡片播放一次动画。" to "Tap a card to play its animation once.",
     "播放设置" to "Playback",
-    "调整动画速度和单次触发的重复次数。" to "Adjust the animation speed and how many times each tap repeats it.",
     "速度" to "Speed",
     "重复次数" to "Repeat Count",
     "持续状态" to "Indefinite",
-    "打开开关开始播放，关闭后自然停稳。" to "Turn on a switch to start. Turn it off and the animation settles naturally.",
     "语音录制" to "Voice Recording",
     "呼吸" to "Breathe",
     "云端同步" to "Cloud Sync",
@@ -265,13 +249,11 @@ internal val demoStringsPagesB: Map<String, String> = mapOf(
     "按字" to "By Character",
     "按词" to "By Word",
     "按行" to "By Line",
-    "播放途中可打断或切换。" to "Interrupt or switch during playback.",
     "隐藏" to "Hide",
     "显示" to "Show",
     "重播" to "Replay",
     "换句" to "Next Sentence",
     "图片渐显" to "Image Reveal",
-    "先显示小尺寸模糊缩略图，原图就绪后过渡到清晰。" to "Shows a small blurred thumbnail first, then sharpens once the full image is ready.",
     "下一张" to "Next Image",
     "放大镜" to "Magnifier",
     "按住弹出" to "Hold to Show",

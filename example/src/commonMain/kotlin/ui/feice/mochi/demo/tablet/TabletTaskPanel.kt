@@ -3,7 +3,7 @@
 
 @file:Suppress("ktlint:compose:compositionlocal-allowlist")
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.tablet
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,6 +24,7 @@ import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.pages.HapticPreviewRoute
 import ui.feice.mochi.demo.theme.GlassPresetRoute
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.navigation.LocalMochiTitleBarReservation
 import ui.feice.mochi.theme.LocalContentColor

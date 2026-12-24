@@ -39,6 +39,28 @@ import org.junit.runner.RunWith
 import ui.feice.mochi.R as MochiR
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.demo.catalog.catalogSearchTitle
+import ui.feice.mochi.demo.strings.demoStringsAbout
+import ui.feice.mochi.demo.strings.demoStringsAdditions
+import ui.feice.mochi.demo.strings.demoStringsControls
+import ui.feice.mochi.demo.strings.demoStringsCore
+import ui.feice.mochi.demo.strings.demoStringsEffects
+import ui.feice.mochi.demo.strings.demoStringsInputs
+import ui.feice.mochi.demo.strings.demoStringsLists
+import ui.feice.mochi.demo.strings.demoStringsNavigation
+import ui.feice.mochi.demo.strings.demoStringsPagesA
+import ui.feice.mochi.demo.strings.demoStringsPagesB
+import ui.feice.mochi.demo.strings.demoStringsPagesC
+import ui.feice.mochi.demo.strings.spanishStringsAbout
+import ui.feice.mochi.demo.strings.spanishStringsAdditions
+import ui.feice.mochi.demo.strings.spanishStringsControls
+import ui.feice.mochi.demo.strings.spanishStringsCore
+import ui.feice.mochi.demo.strings.spanishStringsEffects
+import ui.feice.mochi.demo.strings.spanishStringsInputs
+import ui.feice.mochi.demo.strings.spanishStringsLists
+import ui.feice.mochi.demo.strings.spanishStringsNavigation
+import ui.feice.mochi.demo.strings.spanishStringsPagesA
+import ui.feice.mochi.demo.strings.spanishStringsPagesB
+import ui.feice.mochi.demo.strings.spanishStringsPagesC
 
 @RunWith(AndroidJUnit4::class)
 class DemoLocalizationRegression {

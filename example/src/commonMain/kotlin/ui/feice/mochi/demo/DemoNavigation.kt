@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import ui.feice.mochi.basic.LocalMochiSheetPresentation
 import ui.feice.mochi.basic.MochiSheetPresentation
+import ui.feice.mochi.demo.tablet.LocalTabletNavigation
+import ui.feice.mochi.demo.tablet.TabletPanelCloseButton
 import ui.feice.mochi.navigation.MochiBackButton
 
 internal fun catalogRoute(index: Int): String = "home/$index"

@@ -1,13 +1,19 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.tablet
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import ui.feice.mochi.demo.ComponentEntries
+import ui.feice.mochi.demo.DemoDestination
+import ui.feice.mochi.demo.EffectEntries
+import ui.feice.mochi.demo.LocalDemoAppearance
+import ui.feice.mochi.demo.NavigationEntries
 import ui.feice.mochi.demo.catalog.CatalogGrid
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.navigation.MochiNavigationPlacementDefaults
 import ui.feice.mochi.navigation.rememberMochiNavigator
 import ui.feice.mochi.theme.ThemeController

@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val demoStringsInputs = mapOf(
     "周末去哪儿玩" to "Where to Go This Weekend",
@@ -49,7 +49,6 @@ internal val demoStringsInputs = mapOf(
     " 思考强度" to "Thinking effort ",
     "轻" to "Light",
     "超高" to "Very High",
-    "点一下加减一格，按住连续加减。" to "Tap to change one step; hold to repeat.",
     "打印份数" to "Print Copies",
     "同行人数" to "Guests",
     "最多 8 人" to "Up to 8 people",
@@ -57,7 +56,6 @@ internal val demoStringsInputs = mapOf(
     "每次 5 分钟" to "5-minute increments",
     "不可用" to "Unavailable",
     "我的" to "Profile",
-    "点标签或按住左右滑。" to "Tap a tab or hold and drag horizontally.",
     "点右边的放大镜开始搜索" to "Tap the magnifier on the right to search.",
     "搜索歌曲、专辑" to "Search Songs and Albums",
     "布局" to "Layout",
@@ -85,7 +83,6 @@ internal val demoStringsInputs = mapOf(
     "密码（至少 8 位）" to "Password (at least 8 characters)",
     "我的提醒" to "My Reminders",
     "原地更改" to "Inline Editing",
-    "点名字或「重命名」编辑，点别处提交，按返回放弃。" to "Tap a name or Rename to edit, tap outside to save, or go back to cancel.",
     "邮箱里少了 @" to "Email address is missing @",
     "输入框" to "Text Fields",
     "正确密码是 mochi。" to "The correct password is mochi.",
@@ -132,6 +129,4 @@ internal val demoStringsInputs = mapOf(
     "编辑工具栏" to "Editing Toolbar",
     "底部搜索工具栏" to "Bottom Search Toolbar",
     "键盘工具栏" to "Keyboard Toolbar",
-    "森林步道 8 公里" to "Forest Trail, 8 km",
-    "今天 09:41 杭州" to "Today 09:41, Hangzhou",
 )

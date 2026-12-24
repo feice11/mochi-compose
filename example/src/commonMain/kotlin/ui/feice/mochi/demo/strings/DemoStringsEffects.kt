@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val demoStringsEffects = mapOf(
     "拷贝" to "Copy",
@@ -31,10 +31,8 @@ internal val demoStringsEffects = mapOf(
     "删除…" to "Delete…",
     "处理文稿" to "Document actions",
     "长按确认" to "Hold to Confirm",
-    "按住按钮直到填满。" to "Hold the button until it fills.",
     "按住删除" to "Hold to delete",
     "按住删除全部" to "Hold to Delete All",
-    "还没删除" to "Not deleted",
     "删除这条笔记？" to "Delete this note?",
     "「周末采购清单」会从所有设备上删除，删除后无法恢复。" to "Weekend Shopping List will be deleted from all devices. This cannot be undone.",
     "取消了" to "Canceled",
@@ -80,7 +78,6 @@ internal val demoStringsEffects = mapOf(
     "全部分离" to "Detach All",
     "全部包裹" to "Cover All",
     "按压反馈" to "Press Feedback",
-    "放大+发光" to "Grow + Glow",
     "缩小" to "Shrink",
     "橡皮筋" to "Rubber Band",
     "按住通知往任意方向拖。" to "Hold the notification and drag in any direction.",

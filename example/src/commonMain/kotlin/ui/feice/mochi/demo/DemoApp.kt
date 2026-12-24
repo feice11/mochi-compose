@@ -33,6 +33,7 @@ import ui.feice.mochi.demo.pages.StretchyHeaderTitle
 import ui.feice.mochi.demo.pages.blurfx.BlurFxPage
 import ui.feice.mochi.demo.pages.pageTransitionRouteTitle
 import ui.feice.mochi.demo.pages.sharedBarRouteTitle
+import ui.feice.mochi.demo.tablet.TabletDemoApp
 import ui.feice.mochi.demo.theme.GlassPresetPage
 import ui.feice.mochi.demo.theme.GlassPresetRoute
 import ui.feice.mochi.demo.theme.ThemeSection

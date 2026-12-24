@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val spanishStringsAbout = mapOf(
     "对照" to "Comparación",

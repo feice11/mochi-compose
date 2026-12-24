@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val demoStringsCore = mapOf(
     "手写组件" to "Custom controls",
@@ -49,10 +49,8 @@ internal val demoStringsCore = mapOf(
     "开关" to "Switch",
     "滑块" to "Slider",
     "步进器" to "Stepper",
-    "工具整理" to "Organize tools",
     "分步引导" to "Guided actions",
     "文件传输" to "File transfer",
-    "数量与搜索" to "Quantity and search",
     "文字输入" to "Text Input",
     "键盘" to "Keyboard",
     "编辑菜单" to "Edit Menu",
@@ -99,4 +97,14 @@ internal val demoStringsCore = mapOf(
     "混合字" to "Vibrancy Text",
     "语言" to "Language",
     "选择界面语言" to "Choose the display language",
+    "返回" to "Back",
+    "步进器与数量" to "Steppers and Numbers",
+    "可编辑网格" to "Editable Grid",
+    "头像与徽标" to "Avatars and Badges",
+    "轻提示" to "Toasts",
+    "开关与选择" to "Switches and Selection",
+    "试听各类操作震动" to "Try each haptic",
+    "加载与进度" to "Loading and Progress",
+    "分段与标签" to "Segments and Tabs",
+    "图表与仪表" to "Charts and Gauges",
 )

@@ -3,7 +3,7 @@
 
 @file:Suppress("ktlint:standard:max-line-length", "ktlint:standard:binary-expression-wrapping")
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val spanishStringsPagesB: Map<String, String> = mapOf(
     // pages/BrowserPage.kt
@@ -74,7 +74,6 @@ internal val spanishStringsPagesB: Map<String, String> = mapOf(
     "操作" to "Acciones",
     "发送一条" to "Enviar una",
     "重置" to "Restablecer",
-    "折叠时横滑默认清除整组，也可改成只删最上面一张。" to "Contraída, al deslizar se borra todo el grupo. También puedes borrar solo la tarjeta de arriba.",
     "折叠" to "Contraído",
     "展开" to "Desplegado",
     "露边间距" to "Margen visible",
@@ -131,8 +130,6 @@ internal val spanishStringsPagesB: Map<String, String> = mapOf(
     "已恢复消息" to "Mensaje recuperado",
     "恢复消息" to "Recuperar mensaje",
     "弹出位置" to "Posición del ancla",
-    "未展开" to "Cerrado",
-    "可切换纯文字或带图标，也可开启指向锚点的尖角。" to "Elige solo texto o con iconos, o añade una flecha que apunte al ancla.",
     "菜单项" to "Opciones del menú",
     "纯文字" to "Solo texto",
     "带图标" to "Con iconos",
@@ -148,20 +145,13 @@ internal val spanishStringsPagesB: Map<String, String> = mapOf(
     // pages/ListPage.kt
     // pages/LoadingPage.kt
     "波浪进度" to "Progreso ondulado",
-    "暂停或到 100% 时，波浪收平为直线与正圆。" to "En pausa o al 100 %, la onda se aplana en una línea recta y un círculo perfecto.",
     "运行" to "Iniciar",
     // pages/MaskPage.kt
-    "内容超出容器时，底部渐渐淡出。遮罩只擦掉这一层自己画出来的内容，" to
-        "Cuando el contenido no cabe, la parte inferior se desvanece. La máscara solo borra lo que dibuja esta capa, ",
-    "所以下面是什么颜色、什么图案都没关系。渐隐曲线是平滑的 S 形，看不到渐变开始的那条线。" to
-        "así que da igual el color o el motivo que haya debajo. El desvanecido sigue una curva en S suave y no se nota dónde empieza.",
-    // pages/ShapesPage.kt, pages/ShapesPageParts.kt
     "全部形状" to "Todas las formas",
     "搜索形状，中英文都行" to "Buscar formas",
     "换个词试试：可搜英文名（Cookie9Sided）、标签（scallop）或中文（曲奇、幽灵、胶囊）" to
         "Prueba otra palabra: un nombre (Cookie9Sided), una etiqueta (scallop) o una palabra clave (galleta).",
     "圆角档位" to "Escala de esquinas",
-    "点一行复制对应的代码。" to "Toca una fila para copiar su código.",
     "按住形状变形，点一下弹起。" to "Mantén pulsada la forma para transformarla. Tócala para que rebote.",
     "上一个" to "Anterior",
     "弹性" to "Muelle",
@@ -177,12 +167,9 @@ internal val spanishStringsPagesB: Map<String, String> = mapOf(
     "高弹" to "Elástico",
     "沉稳" to "Suave",
     "加载指示器" to "Indicadores de carga",
-    "第一排自动循环，第二排跟着下方滑块走。" to "La primera fila se repite sola. La segunda sigue al control deslizante de abajo.",
     "拖动查看各阶段的形状" to "Arrastra para ver la forma en cada etapa",
     "选中变形" to "Transformación al seleccionar",
-    "按住按钮变形，点一下切换选中形状。" to "Mantén pulsado un botón para transformarlo. Tócalo para cambiar la selección.",
     "连接按钮组" to "Grupo de botones conectados",
-    "按住时圆角收紧，选中项展开成胶囊。" to "Las esquinas se cierran al pulsar y la opción elegida se convierte en cápsula.",
     "胶囊圆角（点一下收紧）" to "Esquinas de cápsula (toca para cerrarlas)",
     "小圆角（点一下展开）" to "Esquinas pequeñas (toca para abrirlas)",
     "多边形生成器" to "Generador de polígonos",
@@ -203,13 +190,10 @@ internal val spanishStringsPagesB: Map<String, String> = mapOf(
     "容器" to "Contenedor",
     // pages/SymbolEffectPage.kt
     "点按触发" to "Tocar para reproducir",
-    "点一下卡片播放一次动画。" to "Toca una tarjeta para reproducir su animación una vez.",
     "播放设置" to "Reproducción",
-    "调整动画速度和单次触发的重复次数。" to "Ajusta la velocidad y cuántas veces se repite cada toque.",
     "速度" to "Velocidad",
     "重复次数" to "Repeticiones",
     "持续状态" to "Continuo",
-    "打开开关开始播放，关闭后自然停稳。" to "Activa un interruptor para empezar. Al desactivarlo, la animación se detiene con suavidad.",
     "语音录制" to "Grabación de voz",
     "呼吸" to "Respirar",
     "云端同步" to "Sincronización en la nube",
@@ -270,13 +254,11 @@ internal val spanishStringsPagesB: Map<String, String> = mapOf(
     "按字" to "Por carácter",
     "按词" to "Por palabra",
     "按行" to "Por línea",
-    "播放途中可打断或切换。" to "Interrumpe o cambia durante la reproducción.",
     "隐藏" to "Ocultar",
     "显示" to "Mostrar",
     "重播" to "Repetir",
     "换句" to "Otra frase",
     "图片渐显" to "Aparición de imagen",
-    "先显示小尺寸模糊缩略图，原图就绪后过渡到清晰。" to "Primero muestra una miniatura desenfocada y se enfoca cuando la imagen completa está lista.",
     "下一张" to "Siguiente imagen",
     "放大镜" to "Lupa",
     "按住弹出" to "Mantener para ver",

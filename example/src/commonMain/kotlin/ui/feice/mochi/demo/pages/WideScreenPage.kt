@@ -26,13 +26,13 @@ import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiTabRow
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.demo.LocalTabletSidebarController
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.rememberReflowPlacement
 import ui.feice.mochi.demo.common.tab
+import ui.feice.mochi.demo.tablet.LocalTabletSidebarController
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.navigation.MochiListDetailScaffold

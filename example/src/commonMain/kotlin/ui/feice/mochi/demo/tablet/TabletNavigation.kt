@@ -3,7 +3,7 @@
 
 @file:Suppress("ktlint:compose:compositionlocal-allowlist")
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.tablet
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
@@ -24,10 +24,15 @@ import ui.feice.mochi.basic.MochiBarGroup
 import ui.feice.mochi.basic.MochiBarGroupDropdownItem
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiSheetState
+import ui.feice.mochi.demo.DemoLanguage
+import ui.feice.mochi.demo.DemoNavigation
 import ui.feice.mochi.demo.catalog.CatalogGroup
 import ui.feice.mochi.demo.catalog.catalog
+import ui.feice.mochi.demo.catalogRoute
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.routeTitle
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.navigation.MochiNavigationHistory
 import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.rememberMochiNavigationHistory

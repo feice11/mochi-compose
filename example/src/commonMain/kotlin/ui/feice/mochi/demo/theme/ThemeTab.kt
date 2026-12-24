@@ -41,7 +41,6 @@ import ui.feice.mochi.demo.DemoLocale
 import ui.feice.mochi.demo.DemoNavigationButtons
 import ui.feice.mochi.demo.DemoStyle
 import ui.feice.mochi.demo.LocalDemoAppearance
-import ui.feice.mochi.demo.LocalTabletSidebarController
 import ui.feice.mochi.demo.NothingMode
 import ui.feice.mochi.demo.SmallestWidthRange
 import ui.feice.mochi.demo.TopBarStyleRow
@@ -61,6 +60,7 @@ import ui.feice.mochi.demo.supportsLegacyLiquidGlass
 import ui.feice.mochi.demo.supportsTabletPreview
 import ui.feice.mochi.demo.supportsWallpaperColors
 import ui.feice.mochi.demo.systemSmallestWidth
+import ui.feice.mochi.demo.tablet.LocalTabletSidebarController
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.demo.withoutWallpaper
 import ui.feice.mochi.effect.content.crossfadeOrChange

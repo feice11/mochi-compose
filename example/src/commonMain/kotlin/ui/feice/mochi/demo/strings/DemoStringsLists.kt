@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val demoStringsLists = mapOf(
     "结果" to "Results",
@@ -69,7 +69,6 @@ internal val demoStringsLists = mapOf(
     "笔记" to "Notes",
     "编辑" to "Edit",
     "昨天" to "Yesterday",
-    "点「编辑」后勾选几项。" to "Tap Edit and select a few items.",
     "全不选" to "Deselect All",
     "全选" to "Select All",
     "删除所选" to "Delete selected",
@@ -126,7 +125,6 @@ internal val demoStringsLists = mapOf(
     "转圈" to "Spinner",
     "正在同步" to "Syncing",
     "按钮里的加载" to "Loading in Buttons",
-    "点「获取」；下载中点中间的方块停止。" to "Tap Get; tap the square to stop a download.",
     "Mochi 相册" to "Mochi Photos",
     "照片与视频" to "Photos & Videos",
     "进度" to "Progress",
@@ -149,7 +147,6 @@ internal val demoStringsLists = mapOf(
     "滚动区域" to "Scrolling Area",
     "横向滚动" to "Horizontal Scrolling",
     "任意容器" to "Any Container",
-    "一段很长的说明" to "A Long Description",
     "渐进模糊" to "Progressive Blur",
     "最近" to "Recent",
     "视频" to "Videos",
@@ -160,7 +157,6 @@ internal val demoStringsLists = mapOf(
     "归档" to "Archive",
     "回收站" to "Trash",
     "把照片拖进相簿" to "Drag Photos into an Album",
-    "把照片拖到相簿附近，连上后松手。" to "Drag a photo near the album, then release when they merge.",
     "无结果" to "No Results",
     "聚焦搜索栏后，拖动内容可以收起键盘。" to "After focusing the search bar, drag the content to dismiss the keyboard.",
     "声音与触感" to "Sound & Haptics",

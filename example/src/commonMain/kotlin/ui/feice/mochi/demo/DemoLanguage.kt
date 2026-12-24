@@ -6,6 +6,8 @@ package ui.feice.mochi.demo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import ui.feice.mochi.demo.strings.englishStrings
+import ui.feice.mochi.demo.strings.spanishStrings
 
 internal enum class DemoLocale(val tag: String, val nativeName: String) {
     English("en", "English"),
@@ -43,18 +45,6 @@ internal object DemoLanguage {
         preferences.edit().putString("language", value.tag).apply()
         locale = value
     }
-}
-
-private val englishStrings by lazy {
-    demoStringsCore + demoStringsControls + demoStringsEffects + demoStringsLists +
-        demoStringsNavigation + demoStringsInputs + demoStringsAbout + demoStringsAdditions +
-        demoStringsPagesA + demoStringsPagesB + demoStringsPagesC
-}
-
-private val spanishStrings by lazy {
-    spanishStringsCore + spanishStringsControls + spanishStringsEffects + spanishStringsLists +
-        spanishStringsNavigation + spanishStringsInputs + spanishStringsAbout + spanishStringsAdditions +
-        spanishStringsPagesA + spanishStringsPagesB + spanishStringsPagesC
 }
 
 internal fun tr(chinese: String): String = when (DemoLanguage.locale) {

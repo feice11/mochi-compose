@@ -1,12 +1,11 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val demoStringsNavigation = mapOf(
     "拖出顶部或底部，或者用力甩到头。" to "Drag past the top or bottom, or fling to the end.",
     "相簿" to "Albums",
-    "横着拖出两端。" to "Drag horizontally past either end.",
     "评审改到明天下午 3 点" to "Review moved to tomorrow at 3 PM",
     "周末去爬山吗？天气不错" to "Hiking this weekend? The weather looks nice.",
     "Mochi 商店" to "Mochi Store",
@@ -34,15 +33,12 @@ internal val demoStringsNavigation = mapOf(
     "最近项目" to "Recents",
     "个人收藏" to "Personal Favorites",
     "旅行" to "Travel",
-    "截屏" to "Screenshots",
     "家人" to "Family",
     "美食" to "Food",
-    "夜景" to "Night Scenes",
     "文稿" to "Documents",
     "滚筒" to "Wheel Picker",
     "水果滚筒" to "Fruit picker",
     "日期和时间" to "Date and Time",
-    "试试滚到 2 月 30 日。" to "Try scrolling to February 30.",
     "时间滚筒" to "Time picker",
     "日期滚筒" to "Date picker",
     "表单里" to "In a Form",
@@ -88,12 +84,8 @@ internal val demoStringsNavigation = mapOf(
     "推入下一页" to "Push Next Page",
     "连续推入三页" to "Push Three Pages",
     "类型化推入" to "Typed Push",
-    "往右滑返回；路由就是序列化后的 key，旋转或重建进程后栈自动恢复。" to
-        "Swipe right to go back. Routes are serialized keys, so the stack restores itself after rotation or process recreation.",
     "推入详情页" to "Push Detail Page",
-    "push 传 from 就从卡片长成整页（IosZoom）。" to "Pass from to push, and the card grows into a full page (IosZoom).",
     "key 数据" to "Key Data",
-    "「路由」行展示底层存的字符串形态；类型化读取只认 key。" to "The Route row shows the stored string form; typed reads only see keys.",
     "路由" to "Route",
     "id" to "ID",
     "再推一页" to "Push One More Page",
@@ -108,7 +100,6 @@ internal val demoStringsNavigation = mapOf(
     "没有笔记" to "No Notes",
     "新建的笔记会出现在这里。" to "New notes will appear here.",
     "加载示例" to "Load Examples",
-    "清空后点「加载示例」恢复。" to "After clearing the list, tap Load Examples to restore it.",
     "清空列表" to "Clear List",
     "晨会纪要" to "Morning Meeting Notes",
     "设计评审" to "Design Review",
@@ -121,7 +112,6 @@ internal val demoStringsNavigation = mapOf(
     "面试题库" to "Interview Questions",
     "家庭账本" to "Household Budget",
     "播客摘录" to "Podcast Notes",
-    "点一段，或按住选中块拖动。" to "Tap a segment or hold and drag the selection.",
     "跟着文字宽" to "Match Text Width",
     "日" to "Day",
     "周" to "Week",
@@ -151,8 +141,6 @@ internal val demoStringsNavigation = mapOf(
     "安全性" to "Security",
     "自动加入" to "Auto-Join",
     "高级设置" to "Advanced Settings",
-    "点安全性或高级设置进入下一页。" to "Tap Security or Advanced Settings to open the next page.",
-    "选择后点完成返回。" to "Choose an option and tap Done to return.",
     "IP 设置" to "IP Settings",
     "手动" to "Manual",
     "关闭面板" to "Close Sheet",

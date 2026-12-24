@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.demo.LocalTabletNavigation
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoChatBubble
 import ui.feice.mochi.demo.common.DemoComposerRow
@@ -47,6 +46,7 @@ import ui.feice.mochi.demo.common.demoReadableWidth
 import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.demoStatusBarTop
 import ui.feice.mochi.demo.rememberDemoNavigation
+import ui.feice.mochi.demo.tablet.LocalTabletNavigation
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.glass.mochiBackdropSource

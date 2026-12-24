@@ -52,7 +52,6 @@ import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiSearchBar
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.DemoLanguage
-import ui.feice.mochi.demo.LocalTabletSidebarController
 import ui.feice.mochi.demo.about.AboutButton
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.CatalogIconShape
@@ -64,6 +63,7 @@ import ui.feice.mochi.demo.common.iconColors
 import ui.feice.mochi.demo.demoStatusBarTop
 import ui.feice.mochi.demo.mochiCascadeEntrance
 import ui.feice.mochi.demo.rememberDemoNavigation
+import ui.feice.mochi.demo.tablet.LocalTabletSidebarController
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.mochiBlur
 import ui.feice.mochi.effect.content.mochiBlurAlpha

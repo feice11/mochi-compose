@@ -3,7 +3,7 @@
 
 @file:Suppress("ktlint:compose:compositionlocal-allowlist")
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.tablet
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -103,12 +103,16 @@ import ui.feice.mochi.basic.MochiTabBarAction
 import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.DemoLanguage
+import ui.feice.mochi.demo.LocalCatalogCascade
+import ui.feice.mochi.demo.LocalDemoAppearance
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.catalog.CatalogGrid
 import ui.feice.mochi.demo.catalog.CatalogSearchRoute
 import ui.feice.mochi.demo.catalog.catalog
 import ui.feice.mochi.demo.catalog.catalogSearchTitle
 import ui.feice.mochi.demo.catalog.catalogShortcuts
+import ui.feice.mochi.demo.catalogRoute
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.CatalogIconShape
 import ui.feice.mochi.demo.common.DemoBackHandler
@@ -117,7 +121,12 @@ import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoReflowSpring
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.iconColors
+import ui.feice.mochi.demo.isDark
+import ui.feice.mochi.demo.mochiCascadeEntrance
+import ui.feice.mochi.demo.rememberEnteringCascadeSession
+import ui.feice.mochi.demo.rememberSwitchCascadeSession
 import ui.feice.mochi.demo.theme.ThemeTab
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.LocalMochiGlassDark

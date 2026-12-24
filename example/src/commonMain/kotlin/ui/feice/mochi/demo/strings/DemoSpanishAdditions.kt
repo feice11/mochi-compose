@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val spanishStringsAdditions = mapOf(
     "毛玻璃" to "Esmerilado",
@@ -20,17 +20,7 @@ internal val spanishStringsAdditions = mapOf(
     "更多" to "Más",
     "折射" to "Refracción",
     "玻璃光学" to "Óptica del vidrio",
-    "iOS 26 菜单（估计）" to "Menú iOS 26 (aprox.)",
-    "iOS 27 玻璃菜单" to "Menú de vidrio iOS 27",
-    "M3E 表现力（快）" to "M3E expresivo (rápido)",
-    "M3E 表现力（默认）" to "M3E expresivo (normal)",
-    "M3E 表现力（慢）" to "M3E expresivo (lento)",
-    "M3 标准" to "M3 estándar",
     "果冻" to "Gelatina",
-    "M3 Emphasized 缓动" to "M3 suavizado enfático",
-    "iOS smooth" to "iOS suave",
-    "iOS snappy" to "iOS ágil",
-    "iOS bouncy" to "iOS con rebote",
     "Tonal" to "Tonal",
     "Expressive" to "Expresivo",
     "Vibrant" to "Vibrante",

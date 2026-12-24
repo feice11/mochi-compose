@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val spanishStringsLists = mapOf(
     "结果" to "Resultados",
@@ -69,7 +69,6 @@ internal val spanishStringsLists = mapOf(
     "笔记" to "Notas",
     "编辑" to "Editar",
     "昨天" to "Ayer",
-    "点「编辑」后勾选几项。" to "Toca «Editar» y elige varios elementos.",
     "全不选" to "Quitar selección",
     "全选" to "Seleccionar todo",
     "删除所选" to "Eliminar selección",
@@ -128,7 +127,6 @@ internal val spanishStringsLists = mapOf(
     "转圈" to "Indicador de actividad",
     "正在同步" to "Sincronizando",
     "按钮里的加载" to "Carga en botones",
-    "点「获取」；下载中点中间的方块停止。" to "Toca «Obtener». Durante la descarga, toca el cuadrado para detenerla.",
     "Mochi 相册" to "Fotos de Mochi",
     "照片与视频" to "Fotos y videos",
     "进度" to "Progreso",
@@ -151,7 +149,6 @@ internal val spanishStringsLists = mapOf(
     "滚动区域" to "Área de desplazamiento",
     "横向滚动" to "Desplazamiento horizontal",
     "任意容器" to "Cualquier contenedor",
-    "一段很长的说明" to "Una descripción extensa",
     "渐进模糊" to "Desenfoque progresivo",
     "最近" to "Recientes",
     "视频" to "Videos",
@@ -162,7 +159,6 @@ internal val spanishStringsLists = mapOf(
     "归档" to "Archivo",
     "回收站" to "Papelera",
     "把照片拖进相簿" to "Arrastrar fotos a un álbum",
-    "把照片拖到相簿附近，连上后松手。" to "Arrastra una foto cerca del álbum y suéltala cuando se unan.",
     "无结果" to "Sin resultados",
     "聚焦搜索栏后，拖动内容可以收起键盘。" to "Toca la barra de búsqueda y arrastra el contenido para ocultar el teclado.",
     "声音与触感" to "Sonido y vibración",

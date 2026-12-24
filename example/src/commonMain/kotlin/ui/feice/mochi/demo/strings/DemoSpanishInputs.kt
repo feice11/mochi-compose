@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val spanishStringsInputs = mapOf(
     "周末去哪儿玩" to "¿Adónde vamos el fin de semana?",
@@ -51,7 +51,6 @@ internal val spanishStringsInputs = mapOf(
     " 思考强度" to "Intensidad ",
     "轻" to "Ligero",
     "超高" to "Muy alto",
-    "点一下加减一格，按住连续加减。" to "Toca para cambiar un paso. Mantén pulsado para repetir.",
     "打印份数" to "Copias para imprimir",
     "同行人数" to "Número de personas",
     "最多 8 人" to "Hasta 8 personas",
@@ -59,7 +58,6 @@ internal val spanishStringsInputs = mapOf(
     "每次 5 分钟" to "Intervalos de 5 minutos",
     "不可用" to "No disponible",
     "我的" to "Perfil",
-    "点标签或按住左右滑。" to "Toca una pestaña o mantén pulsado y desliza hacia los lados.",
     "点右边的放大镜开始搜索" to "Toca la lupa de la derecha para buscar.",
     "搜索歌曲、专辑" to "Buscar canciones y álbumes",
     "布局" to "Diseño",
@@ -87,7 +85,6 @@ internal val spanishStringsInputs = mapOf(
     "密码（至少 8 位）" to "Contraseña (mínimo 8 caracteres)",
     "我的提醒" to "Mis recordatorios",
     "原地更改" to "Edición en línea",
-    "点名字或「重命名」编辑，点别处提交，按返回放弃。" to "Toca el nombre o «Renombrar» para editar. Toca fuera para guardar o vuelve atrás para cancelar.",
     "邮箱里少了 @" to "Falta la @ en el correo",
     "输入框" to "Campos de texto",
     "正确密码是 mochi。" to "La contraseña correcta es mochi.",
@@ -134,6 +131,4 @@ internal val spanishStringsInputs = mapOf(
     "编辑工具栏" to "Barra de edición",
     "底部搜索工具栏" to "Barra de búsqueda inferior",
     "键盘工具栏" to "Barra de herramientas del teclado",
-    "森林步道 8 公里" to "Sendero del bosque, 8 km",
-    "今天 09:41 杭州" to "Hoy a las 09:41, Hangzhou",
 )

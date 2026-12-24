@@ -38,8 +38,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.demo.DemoNavigationButtons
-import ui.feice.mochi.demo.LocalTabletSidebarController
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.tablet.LocalTabletSidebarController
 import ui.feice.mochi.navigation.MochiLazyGridLargeTitleScaffold
 import ui.feice.mochi.theme.LocalMochiContentMaxWidth
 import ui.feice.mochi.theme.MochiDefaults

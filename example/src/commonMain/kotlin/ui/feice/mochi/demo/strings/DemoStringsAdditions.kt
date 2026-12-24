@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val demoStringsAdditions = mapOf(
     "毛玻璃" to "Frosted",
@@ -20,17 +20,7 @@ internal val demoStringsAdditions = mapOf(
     "更多" to "More",
     "折射" to "Refraction",
     "玻璃光学" to "Glass optics",
-    "iOS 26 菜单（估计）" to "iOS 26 menu (approx.)",
-    "iOS 27 玻璃菜单" to "iOS 27 glass menu",
-    "M3E 表现力（快）" to "M3E Expressive (fast)",
-    "M3E 表现力（默认）" to "M3E Expressive (default)",
-    "M3E 表现力（慢）" to "M3E Expressive (slow)",
-    "M3 标准" to "M3 Standard",
     "果冻" to "Jelly",
-    "M3 Emphasized 缓动" to "M3 Emphasized easing",
-    "iOS smooth" to "iOS smooth",
-    "iOS snappy" to "iOS snappy",
-    "iOS bouncy" to "iOS bouncy",
     "Tonal" to "Tonal",
     "Expressive" to "Expressive",
     "Vibrant" to "Vibrant",

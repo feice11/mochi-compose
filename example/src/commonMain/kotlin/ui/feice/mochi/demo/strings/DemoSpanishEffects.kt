@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val spanishStringsEffects = mapOf(
     "拷贝" to "Copiar",
@@ -32,10 +32,8 @@ internal val spanishStringsEffects = mapOf(
     "删除…" to "Eliminar…",
     "处理文稿" to "Documento…",
     "长按确认" to "Mantener pulsado para confirmar",
-    "按住按钮直到填满。" to "Mantén pulsado el botón hasta que se llene.",
     "按住删除" to "Mantén pulsado para eliminar",
     "按住删除全部" to "Mantén pulsado para eliminar todo",
-    "还没删除" to "Aún no se ha eliminado nada",
     "删除这条笔记？" to "¿Eliminar esta nota?",
     "「周末采购清单」会从所有设备上删除，删除后无法恢复。" to
         "«Compras del fin de semana» se eliminará de todos tus dispositivos. No se puede deshacer.",
@@ -82,7 +80,6 @@ internal val spanishStringsEffects = mapOf(
     "全部分离" to "Separar",
     "全部包裹" to "Superponer",
     "按压反馈" to "Efecto al pulsar",
-    "放大+发光" to "Ampliar y brillar",
     "缩小" to "Reducir",
     "橡皮筋" to "Efecto elástico",
     "按住通知往任意方向拖。" to "Mantén pulsada la notificación y arrástrala en cualquier dirección.",

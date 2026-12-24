@@ -1,12 +1,11 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.demo.strings
 
 internal val spanishStringsNavigation = mapOf(
     "拖出顶部或底部，或者用力甩到头。" to "Arrastra más allá del borde superior o inferior, o desliza rápidamente hasta el final.",
     "相簿" to "Álbumes",
-    "横着拖出两端。" to "Arrastra horizontalmente más allá de cualquiera de los extremos.",
     "评审改到明天下午 3 点" to "La revisión se pasó a mañana a las 15:00",
     "周末去爬山吗？天气不错" to "¿Vamos de excursión este fin de semana? Parece que hará buen tiempo.",
     "Mochi 商店" to "Tienda Mochi",
@@ -34,15 +33,12 @@ internal val spanishStringsNavigation = mapOf(
     "最近项目" to "Recientes",
     "个人收藏" to "Favoritos",
     "旅行" to "Viajes",
-    "截屏" to "Capturas de pantalla",
     "家人" to "Familia",
     "美食" to "Comida",
-    "夜景" to "Fotos nocturnas",
     "文稿" to "Documentos",
     "滚筒" to "Selector de rueda",
     "水果滚筒" to "Selector de frutas",
     "日期和时间" to "Fecha y hora",
-    "试试滚到 2 月 30 日。" to "Prueba a girar la rueda hasta el 30 de febrero.",
     "时间滚筒" to "Selector de hora",
     "日期滚筒" to "Selector de fecha",
     "表单里" to "En un formulario",
@@ -88,12 +84,8 @@ internal val spanishStringsNavigation = mapOf(
     "推入下一页" to "Abrir la página siguiente",
     "连续推入三页" to "Abrir tres páginas seguidas",
     "类型化推入" to "Apertura tipada",
-    "往右滑返回；路由就是序列化后的 key，旋转或重建进程后栈自动恢复。" to
-        "Desliza a la derecha para volver. Las rutas son claves serializadas, así que la pila se restaura tras girar el dispositivo o recrear el proceso.",
     "推入详情页" to "Abrir página de detalle",
-    "push 传 from 就从卡片长成整页（IosZoom）。" to "Pasa from al abrir y la tarjeta se convierte en una página completa (IosZoom).",
     "key 数据" to "Datos de la clave",
-    "「路由」行展示底层存的字符串形态；类型化读取只认 key。" to "La fila «Ruta» muestra la forma de cadena almacenada; las lecturas tipadas solo ven claves.",
     "路由" to "Ruta",
     "id" to "ID",
     "再推一页" to "Abrir una página más",
@@ -108,7 +100,6 @@ internal val spanishStringsNavigation = mapOf(
     "没有笔记" to "No hay notas",
     "新建的笔记会出现在这里。" to "Las notas nuevas aparecerán aquí.",
     "加载示例" to "Cargar ejemplos",
-    "清空后点「加载示例」恢复。" to "Después de vaciar la lista, toca «Cargar ejemplos» para restaurarla.",
     "清空列表" to "Vaciar lista",
     "晨会纪要" to "Notas de la reunión matutina",
     "设计评审" to "Revisión de diseño",
@@ -121,7 +112,6 @@ internal val spanishStringsNavigation = mapOf(
     "面试题库" to "Preguntas de entrevista",
     "家庭账本" to "Presupuesto familiar",
     "播客摘录" to "Notas de pódcast",
-    "点一段，或按住选中块拖动。" to "Toca un segmento o mantén pulsada la selección y arrástrala.",
     "跟着文字宽" to "Ajustar al ancho del texto",
     "日" to "Día",
     "周" to "Semana",
@@ -151,8 +141,6 @@ internal val spanishStringsNavigation = mapOf(
     "安全性" to "Seguridad",
     "自动加入" to "Conexión automática",
     "高级设置" to "Ajustes avanzados",
-    "点安全性或高级设置进入下一页。" to "Toca «Seguridad» o «Ajustes avanzados» para abrir la página siguiente.",
-    "选择后点完成返回。" to "Elige una opción y toca «Listo» para volver.",
     "IP 设置" to "Ajustes de IP",
     "手动" to "Manual",
     "关闭面板" to "Cerrar panel",
