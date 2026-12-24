@@ -12,8 +12,10 @@
   修复长选择列表越滑越黏的问题：浮点误差让菜单误以为已经滑到边。回弹途中再次滑动会立刻跟手，两根手指也可以交替滑。
 - Cleaner top bar blur. The tint is now whitened in light mode and darkened in dark mode, text no longer shows a sharp ghost inside the blur, and the bar flickers much less while scrolling. `MochiScrollEdge` has stronger default fills. Pass your own values to keep the old look.
   顶栏模糊更干净：浅色下往白提、深色下往黑压，模糊里不再露出清晰的重影，滚动时的闪烁大幅减轻。`MochiScrollEdge` 默认底色更实，想保留原样可以自己传参数。
-- `MochiSegmentedControl` follows the theme color in the Mochi look. The iOS and Nothing looks are unchanged. Search bars, segmented controls, chips and avatar groups keep an opaque background everywhere, including inside glass sheets.
-  `MochiSegmentedControl` 在 Mochi 外观下跟随主题色，iOS 和 Nothing 外观不变。搜索栏、分段选择、芯片和头像组在任何地方都是不透明底色，包括玻璃面板里。
+- Search bars, segmented controls, chips and avatar groups keep an opaque background everywhere, including inside glass sheets.
+  搜索栏、分段选择、芯片和头像组在任何地方都是不透明底色，包括玻璃面板里。
+- The demo's About page thanks contributors with soft mochi you can pick up, throw and put on a skewer.
+  示例关于页的鸣谢改成可以拎、甩、串成团子的软麻薯。
 - The demo groups its catalog by purpose, merges small pages, removes redundant captions and lines everything up on one left edge. The selected item in the phone tab bar is translucent glass again.
   示例目录按用途分段，合并零碎页面，删掉多余说明，每页对齐到同一条左边线。手机底栏的选中块恢复半透明玻璃。
 - Fixed nested navigation hosts taking the back gesture while their page was covered or closing.

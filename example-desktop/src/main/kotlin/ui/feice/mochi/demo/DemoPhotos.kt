@@ -21,6 +21,12 @@ internal object R {
         const val photo_lorikeet = 8
         const val photo_macarons = 9
         const val photo_strawberries = 10
+        const val credit_kyant0 = 11
+        const val credit_movtery = 12
+        const val credit_xenith = 13
+        const val credit_bear = 14
+        const val credit_nevoit = 15
+        const val credit_nf = 16
     }
 }
 
@@ -36,6 +42,12 @@ private val photoNames = mapOf(
     R.drawable.photo_lorikeet to "photo_lorikeet",
     R.drawable.photo_macarons to "photo_macarons",
     R.drawable.photo_strawberries to "photo_strawberries",
+    R.drawable.credit_kyant0 to "credit_kyant0",
+    R.drawable.credit_movtery to "credit_movtery",
+    R.drawable.credit_xenith to "credit_xenith",
+    R.drawable.credit_bear to "credit_bear",
+    R.drawable.credit_nevoit to "credit_nevoit",
+    R.drawable.credit_nf to "credit_nf",
 )
 
 internal suspend fun demoPhotoBytes(resId: Int) = Res.readBytes("files/drawable-nodpi/${photoNames.getValue(resId)}.webp")

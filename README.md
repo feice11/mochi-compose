@@ -237,10 +237,10 @@ Mochi is maintained by one person in spare time. You can sponsor it on [afdian](
 - [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): backdrop layer capture (`io.github.kyant0:backdrop`)
 - [Nevodev/Cresto](https://github.com/Nevodev/Cresto): overscroll spring and curve adaptation
 - [liquid.refract.im](https://liquid.refract.im/launch/): WebGL liquid glass shader and recipe source (ported with permission)
-- [Bear](https://github.com/mif9499): rolling counter digit transitions
-- [N.F](https://github.com/aliencodingjava): English and Spanish translations of the catalog app
 - [miuix](https://github.com/compose-miuix-ui/miuix): project and API conventions
 - [Lucide](https://lucide.dev) (ISC): icon artwork for `mochi-icons`
+
+Thanks also to [Bear](https://github.com/mif9499), [MovTery](https://github.com/MovTery), [N.F](https://github.com/aliencodingjava) and [Xenith](https://github.com/xenith198) for their contributions and help.
 
 ## License
 

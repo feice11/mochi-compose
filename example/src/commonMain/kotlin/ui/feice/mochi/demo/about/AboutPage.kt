@@ -54,6 +54,7 @@ import ui.feice.mochi.demo.DemoNavigationButtons
 import ui.feice.mochi.demo.catalog.catalogTarget
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
+import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.IconColors
 import ui.feice.mochi.demo.common.Tag
 import ui.feice.mochi.demo.common.Tone
@@ -89,6 +90,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
     val ts = MochiTheme.textStyles
     val actions = rememberDemoActions()
     val browser = rememberMochiBrowserState()
+    val credits = remember { CreditsState() }
     val toast = rememberMochiToastState()
     val haptics = rememberMochiHaptics()
     val scope = rememberCoroutineScope()
@@ -240,42 +242,12 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                         }
                     }
                     demoItem {
-                        MochiListSection(header = tr("鸣谢")) {
-                            LinkRow(
-                                "Kyant0",
-                                null,
-                                DemoIcons.GITHUB,
-                                Tone.Neutral.tile(),
-                                subtitle = tr("提供了圆角算法。"),
-                            ) { open("https://github.com/Kyant0") }
-                            LinkRow(
-                                "Bear",
-                                null,
-                                DemoIcons.GITHUB,
-                                Tone.Neutral.tile(),
-                                subtitle = tr("做了计数器的滚轮动画。"),
-                            ) { open("https://github.com/mif9499") }
-                            LinkRow(
-                                "Nevoit",
-                                null,
-                                DemoIcons.GITHUB,
-                                Tone.Neutral.tile(),
-                                subtitle = tr("参与了越界回弹的实现。"),
-                            ) { open("https://github.com/Nevodev") }
-                            LinkRow(
-                                "Xenith",
-                                null,
-                                DemoIcons.GITHUB,
-                                Tone.Neutral.tile(),
-                                subtitle = tr("参与了页面菜单玻璃和共享顶栏的改进。"),
-                            ) { open("https://github.com/xenith198") }
-                            LinkRow(
-                                "N.F",
-                                null,
-                                DemoIcons.GITHUB,
-                                Tone.Neutral.tile(),
-                                subtitle = tr("把示例翻译成了英文和西班牙文。"),
-                            ) { open("https://github.com/aliencodingjava") }
+                        DemoSection(tr("鸣谢"), container = false, cards = true) {
+                            CreditsPlayground(credits, onOpen = open)
+                        }
+                    }
+                    demoItem {
+                        MochiListSection {
                             MochiListDisclosure(
                                 tr("其他开源项目"),
                                 expanded = more,

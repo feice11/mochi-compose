@@ -23,3 +23,9 @@ The photos used in the catalog app (the context menu album, the scroll effects c
 | `photo_lorikeet.webp` | [Blue, red and green parrot (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Blue,_red_and_green_parrot_(Unsplash).jpg) | Mikhail Vasilyev | CC0 |
 | `photo_kingfisher.webp` | [Kingfisher-2046453.jpg](https://commons.wikimedia.org/wiki/File:Kingfisher-2046453.jpg) | Boris Smokrovic | CC0 |
 | `photo_bumblebee.webp` | [Bee hovering over foxglove (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Bee_hovering_over_foxglove_(Unsplash).jpg) | George Hiles | CC0 |
+
+## 鸣谢头像 / Contributor avatars
+
+`credit_*.webp` 是关于页鸣谢里各位的 GitHub 公开头像，版权归各自所有者，不在上述 CC0 和本仓库的 Apache-2.0 许可范围内，只用来标明鸣谢对象。
+
+`credit_*.webp` are the public GitHub avatars of the people thanked on the About page. They belong to their respective owners, are not covered by the CC0 terms above or this repository's Apache-2.0 license, and are used only to identify the people being thanked.

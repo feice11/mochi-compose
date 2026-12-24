@@ -237,10 +237,10 @@ Mochi 由个人在业余时间维护，可以在 [爱发电](https://afdian.com/
 - [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)：背景图层采集（`io.github.kyant0:backdrop`）
 - [Nevodev/Cresto](https://github.com/Nevodev/Cresto)：越界回弹弹簧与阻尼曲线改编
 - [liquid.refract.im](https://liquid.refract.im/launch/)：WebGL 液态玻璃着色器与参数配方来源（已获授权移植）
-- [Bear](https://github.com/mif9499)：计数器的滚动数字过渡
-- [N.F](https://github.com/aliencodingjava)：示例应用的英文与西班牙文翻译
 - [miuix](https://github.com/compose-miuix-ui/miuix)：工程与 API 规范参考
 - [Lucide](https://lucide.dev)（ISC）：`mochi-icons` 图标集
+
+也感谢 [Bear](https://github.com/mif9499)、[MovTery](https://github.com/MovTery)、[N.F](https://github.com/aliencodingjava) 和 [Xenith](https://github.com/xenith198) 对 Mochi 的贡献与帮助。
 
 ## 许可
 
