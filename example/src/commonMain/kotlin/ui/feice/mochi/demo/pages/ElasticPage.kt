@@ -70,12 +70,12 @@ import ui.feice.mochi.theme.emphasized
 fun ElasticPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPanelsPage(entry, modifier) {
         panel {
-            DemoSection(tr("橡皮筋"), container = false, footer = tr("按住通知往任意方向拖。")) {
+            DemoSection(tr("橡皮筋"), container = false, cards = true, footer = tr("按住通知往任意方向拖。")) {
                 LockScreen()
             }
         }
         panel {
-            DemoSection(tr("果冻"), container = false) {
+            DemoSection(tr("果冻"), container = false, cards = true) {
                 FocusSwitch()
             }
         }

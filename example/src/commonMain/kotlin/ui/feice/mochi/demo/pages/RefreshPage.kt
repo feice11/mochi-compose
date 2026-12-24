@@ -111,7 +111,7 @@ fun RefreshPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         panel {
-            MochiListSection(footer = tr("清空后点「加载示例」恢复。")) {
+            MochiListSection {
                 MochiListRow(tr("清空列表"), onClick = {
                     clearEpoch++
                     items.clear()

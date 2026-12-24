@@ -22,12 +22,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiIconDropdown
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiPopoverButton
 import ui.feice.mochi.basic.MochiTipCard
 import ui.feice.mochi.basic.MochiTipPopover
+import ui.feice.mochi.basic.MochiTooltip
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
@@ -35,16 +38,15 @@ import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.tr
-import ui.feice.mochi.effect.content.MochiBlurText
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.theme.MochiTheme
 
-/** 弹出层：从按钮长出的面板，以及页面里的提示卡和提示气泡 */
+/** 弹出层：从按钮长出的面板，页面里的提示卡、提示气泡，以及长按或悬停出现的工具提示 */
 @Composable
 fun PopoverPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     var info by rememberSaveable { mutableStateOf(false) }
     var plus by rememberSaveable { mutableStateOf(false) }
-    var last by rememberSaveable { mutableStateOf(tr("还没选")) }
     var tipCard by rememberSaveable { mutableStateOf(true) }
     var tipPopover by rememberSaveable { mutableStateOf(false) }
     var starred by rememberSaveable { mutableStateOf(false) }
@@ -76,15 +78,10 @@ fun PopoverPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         expanded = plus,
                         onExpandedChange = { plus = it },
                         items = NewItems,
-                        onItemClick = { last = NewItems[it].label },
+                        onItemClick = {},
                         modifier = Modifier.semantics { contentDescription = tr("新建") },
                     ) { Glyph(DemoIcons.PLUS, cs.onSurface) }
                 }
-                MochiBlurText(
-                    tr("上次选择：$last", "Last selection: $last", "Última selección: $last"),
-                    style = MochiTheme.textStyles.subhead,
-                    color = cs.onSurfaceVariant,
-                )
             }
         }
         panel {
@@ -115,6 +112,28 @@ fun PopoverPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         tipPopover = true
                     }, style = MochiButtonStyle.Text) { Text(tr("重新显示提示")) }
                 }
+            }
+        }
+        panel {
+            DemoSection(
+                tr("工具提示"),
+                container = false,
+                footer = tr(
+                    "长按按钮，或把鼠标停在上面。",
+                    "Long-press a button or hover over it.",
+                    "Mantén pulsado un botón o coloca el cursor encima.",
+                ),
+            ) { TooltipButtons() }
+        }
+    }
+}
+
+@Composable
+private fun TooltipButtons() {
+    MochiButtonGroup {
+        for ((icon, label) in listOf("undo-2" to tr("撤销", "Undo", "Deshacer"), "redo-2" to tr("重做", "Redo", "Rehacer"))) {
+            MochiTooltip(label) {
+                MochiIconButton(onClick = {}) { MochiLucideIcon(icon, contentDescription = label) }
             }
         }
     }

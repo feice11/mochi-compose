@@ -71,7 +71,7 @@ fun GlowPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection(tr("控制中心"), container = false, footer = tr("按住任意一块拖动；点一下切换。")) {
+            DemoSection(tr("控制中心"), container = false, cards = true, footer = tr("按住任意一块拖动；点一下切换。")) {
                 ControlCenter(spec)
             }
         }

@@ -104,7 +104,7 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPanelsPage(entry, modifier) {
         panel {
-            DemoSection(tr("预览", "Preview", "Vista previa"), footer = tr("点标签或按住左右滑。"), padding = 0.dp, animateHeight = true) {
+            DemoSection(tr("预览", "Preview", "Vista previa"), padding = 0.dp, animateHeight = true) {
                 MochiRoomVisibility(layout == TabBarDemoLayout.Search, axis = MochiRoomAxis.Vertical) {
                     MochiBlurText(
                         if (searching) {

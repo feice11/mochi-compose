@@ -389,7 +389,6 @@ fun ShareSheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             panel("favorites") {
                 MochiListSection(
                     header = tr("常用操作"),
-                    footer = tr("在分享面板里调整顺序后，这里会跟着更新。"),
                 ) {
                     if (pinnedIds.isEmpty()) {
                         MochiListRow(title = tr("没有常用操作"), enabled = false)

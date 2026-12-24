@@ -42,7 +42,6 @@ import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.copyFeedback
 import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
-import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiRoomAxis
 import ui.feice.mochi.effect.content.MochiRoomVisibility
@@ -284,18 +283,12 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         onClick = { activeSpot = AnchorSpot.Bottom },
                     )
                 }
-                MochiBlurText(
-                    text = activeSpot?.label?.let { tr("已展开：$it", "Open: $it", "Abierto: $it") } ?: tr("未展开"),
-                    style = MochiTheme.textStyles.footnote,
-                    color = cs.onSurfaceVariant,
-                )
             }
         }
 
         panel(key = "display-options") {
             DemoSettingsSection(
                 title = tr("样式"),
-                footer = tr("可切换纯文字或带图标，也可开启指向锚点的尖角。"),
             ) {
                 Toggles(
                     label = tr("菜单项"),

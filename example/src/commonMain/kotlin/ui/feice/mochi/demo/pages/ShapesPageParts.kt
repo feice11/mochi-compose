@@ -86,7 +86,7 @@ internal fun MorphIndicatorsSection() {
         ts.titleMedium.emphasized().copy(fontFeatureSettings = "tnum")
     }
 
-    DemoSection(tr("加载指示器"), footer = tr("第一排自动循环，第二排跟着下方滑块走。")) {
+    DemoSection(tr("加载指示器")) {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -131,7 +131,7 @@ internal fun InteractiveShapesSection() {
     val ts = MochiTheme.textStyles
     val haptics = rememberMochiHaptics()
 
-    DemoSection(tr("选中变形"), footer = tr("按住按钮变形，点一下切换选中形状。")) {
+    DemoSection(tr("选中变形")) {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -198,7 +198,6 @@ internal fun InteractiveShapesSection() {
     val subheadBold = remember(ts.subhead) { ts.subhead.emphasized() }
     DemoSection(
         tr("连接按钮组"),
-        footer = tr("按住时圆角收紧，选中项展开成胶囊。"),
     ) {
         Row(
             Modifier.fillMaxWidth(),

@@ -268,7 +268,6 @@ private fun ShapesContent(entry: CatalogEntry, bodyWidth: Dp) {
             mochiListSection(
                 key = "corner-scale",
                 header = if (query.isNotBlank()) countTitle(tr("圆角档位"), cornerResults.size) else tr("圆角档位"),
-                footer = tr("点一行复制对应的代码。"),
             ) {
                 rows(cornerResults, key = { it.id }) { corner ->
                     CornerScaleRow(corner, onCopy = onCopy)

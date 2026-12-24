@@ -39,7 +39,7 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 private val ToolIds = listOf(
-    "calendar", "color", "transfer", "chart", "icons", "log-view", "picker", "gauge", "shapes", "browser", "share-sheet",
+    "calendar", "color", "loading", "chart", "icons", "log-view", "picker", "toast", "shapes", "browser", "share-sheet",
 )
 private const val ToolIconSize = 28
 

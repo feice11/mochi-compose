@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiCodeField
@@ -34,6 +35,7 @@ import ui.feice.mochi.basic.MochiInlineTextField
 import ui.feice.mochi.basic.MochiListFormRow
 import ui.feice.mochi.basic.MochiListTextFieldRow
 import ui.feice.mochi.basic.MochiSearchBar
+import ui.feice.mochi.basic.MochiSuggestionField
 import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
@@ -51,6 +53,7 @@ import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiRoomVisibility
 import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 
 /** 文字输入 */
@@ -120,6 +123,9 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 MochiSearchBar(q, { q = it })
             }
         }
+        panel {
+            SuggestionSection()
+        }
     }
 
     MochiDialog(
@@ -154,6 +160,32 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
+/** 边输入边给候选 */
+@Composable
+private fun SuggestionSection() {
+    val drinks = listOf(
+        tr("燕麦拿铁", "Oat latte", "Latte de avena"),
+        tr("冰拿铁", "Iced latte", "Latte helado"),
+        tr("美式咖啡", "Americano", "Café americano"),
+        tr("冰美式", "Iced Americano", "Americano helado"),
+        tr("桂花乌龙", "Osmanthus oolong", "Oolong de osmanto"),
+        tr("柠檬红茶", "Lemon tea", "Té con limón"),
+    )
+    var query by rememberSaveable { mutableStateOf("") }
+    val matches = drinks.filter { it.contains(query.trim(), ignoreCase = true) && it != query }.toImmutableList()
+    DemoSection(tr("输入建议", "Suggestions", "Sugerencias")) {
+        MochiSuggestionField(
+            value = query,
+            onValueChange = { query = it },
+            suggestions = matches,
+            placeholder = tr("搜索饮品", "Find a drink", "Buscar bebida"),
+            onSuggestionSelect = { query = it },
+            onSearch = { matches.firstOrNull()?.let { first -> query = first } },
+            leading = { Glyph(DemoIcons.SEARCH, LocalContentColor.current) },
+        )
+    }
+}
+
 /** 原地更改：文件名、列表标题 */
 @Composable
 private fun InlineEditSection() {
@@ -163,7 +195,7 @@ private fun InlineEditSection() {
     var editing by rememberSaveable { mutableStateOf(false) }
     var title by rememberSaveable { mutableStateOf(tr("我的提醒")) }
     var editingTitle by rememberSaveable { mutableStateOf(false) }
-    DemoSection(tr("原地更改"), footer = tr("点名字或「重命名」编辑，点别处提交，按返回放弃。")) {
+    DemoSection(tr("原地更改")) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AppIcon(DemoIcons.NOTE, Tone.Primary.tile(), 44.dp, corner = 12.dp)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -37,7 +40,10 @@ import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
+import ui.feice.mochi.basic.MochiGauge
+import ui.feice.mochi.basic.MochiLinearGauge
 import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSlider
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.chart.MochiBarArrangement
 import ui.feice.mochi.chart.MochiBarChart
@@ -64,6 +70,38 @@ fun ChartPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         panel("temperature") { TemperatureLineSection() }
         panel("screen-time") { ScreenTimeBarSection() }
         panel("storage") { StorageSectorSection() }
+        panel("gauge") { GaugeSection() }
+    }
+}
+
+/** 圆形仪表和线性仪表 */
+@Composable
+private fun GaugeSection() {
+    val cs = MochiTheme.colorScheme
+    var battery by rememberSaveable { mutableFloatStateOf(72f) }
+    DemoSection(tr("仪表")) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MochiGauge(battery, label = tr("电量 %"), minLabel = "0", maxLabel = "100")
+            MochiGauge(battery * 0.4f + 10f, range = 0f..60f, size = 96.dp, strokeWidth = 8.dp, label = "km/h", color = cs.tertiary)
+        }
+        MochiLinearGauge(
+            battery * 1.28f,
+            range = 0f..128f,
+            label = tr("存储空间"),
+            valueSuffix = " GB",
+            minLabel = "0",
+            maxLabel = "128 GB",
+        )
+        MochiSlider(
+            battery,
+            { battery = it },
+            Modifier.fillMaxWidth().semantics { contentDescription = tr("仪表数值") },
+            valueRange = 0f..100f,
+        )
     }
 }
 
@@ -142,7 +180,6 @@ private fun TemperatureLineSection() {
 
     DemoSection(
         title = tr("气温"),
-        footer = tr("按住折线滑动查看每日温度。"),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -188,7 +225,6 @@ private fun ScreenTimeBarSection() {
 
     DemoSection(
         title = tr("屏幕使用时间"),
-        footer = tr("切换堆叠或并排对比每日时长。"),
     ) {
         MochiSegmentedControl(
             selectedIndex = modeIndex,
@@ -218,7 +254,6 @@ private fun StorageSectorSection() {
 
     DemoSection(
         title = tr("存储空间"),
-        footer = tr("点扇区查看占比，再点一次恢复总览。"),
     ) {
         MochiSectorChart(
             points = StoragePoints,

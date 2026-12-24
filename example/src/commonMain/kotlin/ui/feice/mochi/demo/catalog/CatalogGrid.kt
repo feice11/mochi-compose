@@ -55,6 +55,7 @@ import ui.feice.mochi.basic.MochiBarGroupItem
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiPageMenuHost
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.LocalTabletSidebarController
 import ui.feice.mochi.demo.about.AboutButton
 import ui.feice.mochi.demo.common.AppIcon
@@ -129,6 +130,7 @@ private fun CatalogContents(
     val placement = if (mochiReduceMotion()) null else DemoItemPlacement
     val listPadding = MochiDefaults.PageHorizontalPadding + (availableWidth - LocalMochiContentMaxWidth.current).coerceAtLeast(0.dp) / 2
     val countSubtitle = tr("共 ${entries.size} 个", "${entries.size} items", "${entries.size} elementos")
+    val sections = remember(entries, DemoLanguage.locale) { catalogSections(entries) }
     val listState = rememberLazyListState()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -206,23 +208,25 @@ private fun CatalogContents(
                 ),
             ) {
                 item(key = "catalog-title") { if (!compactHeight) CatalogHeader(title, countSubtitle, largeTitleReveal) }
-                mochiListSection(key = "entries") {
-                    rows(entries, key = { it.id }) { entry ->
-                        val open: () -> Unit = { nav?.push(entry.id) }
-                        MochiListRow(
-                            entry.title,
-                            modifier = Modifier.catalogTarget(onActivate = open),
-                            onClick = open,
-                            leading = {
-                                AppIcon(
-                                    entry.glyph,
-                                    entry.iconColors(),
-                                    MochiListDefaults.LeadingSize,
-                                    corner = MochiListDefaults.LeadingCorner,
-                                )
-                            },
-                            chevron = true,
-                        )
+                for (section in sections) {
+                    mochiListSection(key = section.title, header = section.title) {
+                        rows(section.entries, key = { it.id }) { entry ->
+                            val open: () -> Unit = { nav?.push(entry.id) }
+                            MochiListRow(
+                                entry.title,
+                                modifier = Modifier.catalogTarget(onActivate = open),
+                                onClick = open,
+                                leading = {
+                                    AppIcon(
+                                        entry.glyph,
+                                        entry.iconColors(),
+                                        MochiListDefaults.LeadingSize,
+                                        corner = MochiListDefaults.LeadingCorner,
+                                    )
+                                },
+                                chevron = true,
+                            )
+                        }
                     }
                 }
             }
@@ -277,8 +281,13 @@ private fun CatalogContents(
                         )
                     }
                 }
-                items(entries, key = { it.id }, contentType = { "card" }) {
-                    CatalogCard(it, compactHeight, Modifier.gridPlacement(this, placement))
+                for (section in sections) {
+                    item(key = "section-${section.title}", span = { GridItemSpan(maxLineSpan) }, contentType = "section") {
+                        CatalogSectionTitle(section.title)
+                    }
+                    items(section.entries, key = { it.id }, contentType = { "card" }) {
+                        CatalogCard(it, compactHeight, Modifier.gridPlacement(this, placement))
+                    }
                 }
                 item(key = CatalogBounceFillKey, span = { GridItemSpan(maxLineSpan) }, contentType = CatalogBounceFillKey) {
                     Spacer(
@@ -306,6 +315,17 @@ private fun CatalogContents(
 private fun catalogRevealBlur(visible: Float, blur: Dp = 4.dp): Dp {
     val v = visible.coerceIn(0f, 1f)
     return if (v < 0.02f) 0.dp else blur * (1f - v)
+}
+
+/** 目录里的分段小标题 */
+@Composable
+internal fun CatalogSectionTitle(title: String, modifier: Modifier = Modifier) {
+    Text(
+        title,
+        modifier = modifier.padding(top = 12.dp),
+        style = MochiTheme.textStyles.titleMedium,
+        color = MochiTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

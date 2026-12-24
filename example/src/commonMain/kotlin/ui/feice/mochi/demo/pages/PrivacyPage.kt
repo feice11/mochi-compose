@@ -173,6 +173,7 @@ private fun PrivacyMediaAndNoteSection(
     DemoSection(
         title = tr("照片和备忘", "Photo and note", "Foto y nota"),
         container = false,
+        cards = true,
         footer = tr("点一下显示，再点一下遮住。", "Tap to show, tap again to hide.", "Toca para mostrar y vuelve a tocar para ocultar."),
     ) {
         MochiBlurCrossfade(

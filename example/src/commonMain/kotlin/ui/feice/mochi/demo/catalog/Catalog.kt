@@ -7,7 +7,6 @@ import ui.feice.mochi.demo.SupportsWebPreview
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.pages.AvatarPage
-import ui.feice.mochi.demo.pages.BadgePage
 import ui.feice.mochi.demo.pages.BrowserPage
 import ui.feice.mochi.demo.pages.ButtonPage
 import ui.feice.mochi.demo.pages.CalendarPage
@@ -27,8 +26,6 @@ import ui.feice.mochi.demo.pages.DropdownPage
 import ui.feice.mochi.demo.pages.EditMenuPage
 import ui.feice.mochi.demo.pages.EditableGridPage
 import ui.feice.mochi.demo.pages.ElasticPage
-import ui.feice.mochi.demo.pages.FieldEditingPage
-import ui.feice.mochi.demo.pages.GaugePage
 import ui.feice.mochi.demo.pages.GlowPage
 import ui.feice.mochi.demo.pages.GuideHostPage
 import ui.feice.mochi.demo.pages.IconsPage
@@ -49,7 +46,6 @@ import ui.feice.mochi.demo.pages.PopoverPage
 import ui.feice.mochi.demo.pages.PrivacyCatalogIcon
 import ui.feice.mochi.demo.pages.PrivacyPage
 import ui.feice.mochi.demo.pages.PushPage
-import ui.feice.mochi.demo.pages.RadioButtonPage
 import ui.feice.mochi.demo.pages.RefreshPage
 import ui.feice.mochi.demo.pages.ScrollEffectsPage
 import ui.feice.mochi.demo.pages.SegmentedPage
@@ -63,12 +59,9 @@ import ui.feice.mochi.demo.pages.StepperPage
 import ui.feice.mochi.demo.pages.SwitchPage
 import ui.feice.mochi.demo.pages.SymbolEffectPage
 import ui.feice.mochi.demo.pages.TabBarPage
-import ui.feice.mochi.demo.pages.TabRowPage
 import ui.feice.mochi.demo.pages.TextInputPage
 import ui.feice.mochi.demo.pages.ToastPage
 import ui.feice.mochi.demo.pages.ToolbarPage
-import ui.feice.mochi.demo.pages.TooltipPage
-import ui.feice.mochi.demo.pages.TransferPage
 import ui.feice.mochi.demo.pages.WideScreenPage
 import ui.feice.mochi.demo.pages.blurfx.BlurFxPage
 import ui.feice.mochi.demo.pages.platformCatalogEntries
@@ -103,23 +96,15 @@ val catalog: List<CatalogEntry> = listOf(
     ),
     CatalogEntry(
         id = "segmented",
-        title = "分段选择器",
+        title = "分段与标签",
         group = CatalogGroup.Components,
         glyph = DemoIcons.SEGMENTED,
         tone = Tone.Secondary,
         page = { SegmentedPage(it) },
     ),
     CatalogEntry(
-        id = "radio-button",
-        title = "单选按钮",
-        group = CatalogGroup.Components,
-        glyph = DemoIcons.RADIO_BUTTON,
-        tone = Tone.Secondary,
-        page = { RadioButtonPage(it) },
-    ),
-    CatalogEntry(
         id = "switch",
-        title = "开关",
+        title = "开关与选择",
         group = CatalogGroup.Components,
         glyph = DemoIcons.SWITCH,
         tone = Tone.Secondary,
@@ -135,7 +120,7 @@ val catalog: List<CatalogEntry> = listOf(
     ),
     CatalogEntry(
         id = "stepper",
-        title = "步进器",
+        title = "步进器与数量",
         group = CatalogGroup.Components,
         glyph = DemoIcons.STEPPER,
         tone = Tone.Secondary,
@@ -158,14 +143,6 @@ val catalog: List<CatalogEntry> = listOf(
         page = { TextInputPage(it) },
     ),
     CatalogEntry(
-        id = "field-editing",
-        title = "数量与搜索",
-        group = CatalogGroup.Components,
-        glyph = DemoIcons.SEARCH,
-        tone = Tone.Secondary,
-        page = { FieldEditingPage(it) },
-    ),
-    CatalogEntry(
         id = "composer-bar",
         title = "消息输入栏",
         group = CatalogGroup.Components,
@@ -182,14 +159,6 @@ val catalog: List<CatalogEntry> = listOf(
         page = { KeyboardPage(it) },
     ),
     // —— 组件：菜单与浮层 ——
-    CatalogEntry(
-        id = "tooltip",
-        title = "工具提示",
-        group = CatalogGroup.Components,
-        glyph = DemoIcons.TOOLTIP,
-        tone = Tone.Primary,
-        page = { TooltipPage(it) },
-    ),
     CatalogEntry(
         id = "dropdown",
         title = "选择列表",
@@ -240,7 +209,7 @@ val catalog: List<CatalogEntry> = listOf(
     ),
     CatalogEntry(
         id = "toast",
-        title = "提示",
+        title = "轻提示",
         group = CatalogGroup.Components,
         glyph = DemoIcons.TOAST,
         tone = Tone.Secondary,
@@ -282,30 +251,22 @@ val catalog: List<CatalogEntry> = listOf(
     CatalogEntry(
         id = "toolbar",
         title = "工具栏",
-        group = CatalogGroup.Components,
+        group = CatalogGroup.Navigation,
         glyph = DemoIcons.TOOLBAR,
         tone = Tone.Secondary,
         page = { ToolbarPage(it) },
     ),
     CatalogEntry(
         id = "editable-grid",
-        title = "工具整理",
+        title = "可编辑网格",
         group = CatalogGroup.Components,
         glyph = DemoIcons.GRID,
         tone = Tone.Secondary,
         page = { EditableGridPage(it) },
     ),
     CatalogEntry(
-        id = "transfer",
-        title = "文件传输",
-        group = CatalogGroup.Components,
-        glyph = DemoIcons.FOLDER,
-        tone = Tone.Secondary,
-        page = { TransferPage(it) },
-    ),
-    CatalogEntry(
         id = "loading",
-        title = "加载",
+        title = "加载与进度",
         group = CatalogGroup.Components,
         glyph = DemoIcons.LOADING,
         tone = Tone.Secondary,
@@ -362,32 +323,16 @@ val catalog: List<CatalogEntry> = listOf(
         page = { CardStackPage(it) },
     ),
     CatalogEntry(
-        id = "badge",
-        title = "徽标",
-        group = CatalogGroup.Components,
-        glyph = DemoIcons.BADGE,
-        tone = Tone.Secondary,
-        page = { BadgePage(it) },
-    ),
-    CatalogEntry(
         id = "avatar",
-        title = "头像",
+        title = "头像与徽标",
         group = CatalogGroup.Components,
         glyph = DemoIcons.AVATAR,
         tone = Tone.Secondary,
         page = { AvatarPage(it) },
     ),
     CatalogEntry(
-        id = "gauge",
-        title = "仪表",
-        group = CatalogGroup.Components,
-        glyph = DemoIcons.GAUGE,
-        tone = Tone.Secondary,
-        page = { GaugePage(it) },
-    ),
-    CatalogEntry(
         id = "chart",
-        title = "图表",
+        title = "图表与仪表",
         group = CatalogGroup.Components,
         glyph = DemoIcons.CHART,
         tone = Tone.Secondary,
@@ -404,7 +349,7 @@ val catalog: List<CatalogEntry> = listOf(
     CatalogEntry(
         id = "shapes",
         title = "形状与变形",
-        group = CatalogGroup.Components,
+        group = CatalogGroup.Effects,
         glyph = DemoIcons.SHAPES,
         tone = Tone.Tertiary,
         page = { ShapesPage(it) },
@@ -443,14 +388,6 @@ val catalog: List<CatalogEntry> = listOf(
         page = { ui.feice.mochi.demo.pages.PageTransitionsPage(it) },
     ),
     CatalogEntry(
-        id = "tab-row",
-        title = "页内标签",
-        group = CatalogGroup.Navigation,
-        glyph = DemoIcons.TAB_ROW,
-        tone = Tone.Primary,
-        page = { TabRowPage(it) },
-    ),
-    CatalogEntry(
         id = "tabbar",
         title = "标签栏",
         group = CatalogGroup.Navigation,
@@ -461,7 +398,7 @@ val catalog: List<CatalogEntry> = listOf(
     CatalogEntry(
         id = "sheet",
         title = "底部面板",
-        group = CatalogGroup.Navigation,
+        group = CatalogGroup.Components,
         glyph = DemoIcons.SHEET,
         tone = Tone.Primary,
         page = { SheetPage(it) },

@@ -4,7 +4,7 @@
 
 `ui.feice.mochi.effect.content.MochiMarqueeText` scrolls overflowing single-line titles or file names back and forth inside a bounded slot when truncation would hide key identifiers. Both Android and desktop decide whether to scroll from the measured text width. Overflowing text scrolls to the end and returns to the start once by default. Each end fades only while part of the text remains clipped beyond it. Replacing the text transitions in place with a blur fade.
 
-Give the text a bounded width. Reduced motion uses an ellipsis for overflow. The component inherits the local text style and color and draws no background or glass. See the long file name in the [transfer demo](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TransferPage.kt).
+Give the text a bounded width. Reduced motion uses an ellipsis for overflow. The component inherits the local text style and color and draws no background or glass. See the long file name in the [loading demo](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/LoadingPage.kt).
 
 ```kotlin
 import androidx.compose.foundation.layout.width

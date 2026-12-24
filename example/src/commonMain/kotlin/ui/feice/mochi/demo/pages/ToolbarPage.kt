@@ -4,11 +4,7 @@
 package ui.feice.mochi.demo.pages
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,21 +43,16 @@ import ui.feice.mochi.basic.MochiSearchToolbar
 import ui.feice.mochi.basic.MochiSelectionToolbar
 import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.basic.MochiToolbarScaffold
-import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoPhotoImage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoPhoto
 import ui.feice.mochi.demo.common.rememberDemoPhotos
-import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.theme.emphasized
 
 /** 底部工具栏与键盘工具栏 */
 @Composable
@@ -91,7 +82,6 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             panel {
                 DemoSection(
                     tr("底部工具栏"),
-                    footer = tr("按住左侧的箭头试试。右侧的分享和新建按钮是另一组。"),
                     padding = 0.dp,
                 ) {
                     ToolbarStage("kingfisher") { edge ->
@@ -120,7 +110,6 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             panel {
                 DemoSection(
                     tr("浮动工具栏"),
-                    footer = tr("轻点最右侧的箭头打开菜单，选择一项或点菜单外关闭。"),
                     padding = 0.dp,
                 ) {
                     ToolbarStage("macarons") { _ ->
@@ -148,7 +137,6 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             panel {
                 DemoSection(
                     tr("编辑工具栏"),
-                    footer = tr("轻点「全选」选中三项，再轻点「取消」或「删除」清除选择。"),
                     padding = 0.dp,
                 ) {
                     ToolbarStage("ladybug") { edge ->

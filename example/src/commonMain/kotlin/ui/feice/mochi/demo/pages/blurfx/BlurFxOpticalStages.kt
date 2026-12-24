@@ -78,7 +78,6 @@ internal fun BlurRevealTextSection() {
     }
     DemoSection(
         title = null,
-        footer = tr("播放途中可打断或切换。"),
     ) {
         Box(
             modifier = Modifier
@@ -143,7 +142,6 @@ internal fun ProgressiveImageSection(photos: Map<Int, ImageBitmap>) {
 
     DemoSection(
         title = tr("图片渐显"),
-        footer = tr("先显示小尺寸模糊缩略图，原图就绪后过渡到清晰。"),
     ) {
         MochiProgressiveImage(
             image = if (loading) null else fullBmp,

@@ -5,7 +5,6 @@ package ui.feice.mochi.demo.pages
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,8 +38,6 @@ import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.list.MochiListEditState
-import ui.feice.mochi.list.MochiListSectionFooter
-import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.list.MochiSelectableRow
 import ui.feice.mochi.list.rememberMochiListEditState
 import ui.feice.mochi.theme.MochiDefaults
@@ -72,7 +69,19 @@ fun ListEditPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
     }
     Box(modifier.fillMaxSize()) {
-        DemoPage(entry) {
+        DemoPage(
+            entry,
+            actions = {
+                MochiBarButton(
+                    if (edit.editing) tr("完成") else tr("编辑"),
+                    onClick = {
+                        edit.editing = !edit.editing
+                        if (!edit.editing) edit.clear()
+                    },
+                    enabled = notes.isNotEmpty(),
+                )
+            },
+        ) {
             demoItem {
                 MochiBlurCrossfade(notes.isEmpty()) { empty ->
                     if (empty) {
@@ -87,20 +96,9 @@ fun ListEditPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         )
                     } else {
                         Column {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                MochiListSectionHeader(tr("笔记"), Modifier.weight(1f))
-                                MochiButton(
-                                    {
-                                        edit.editing = !edit.editing
-                                        if (!edit.editing) edit.clear()
-                                    },
-                                    style = MochiButtonStyle.Text,
-                                ) { MochiBlurText(if (edit.editing) tr("完成") else tr("编辑")) }
-                            }
                             MochiListCard {
                                 notes.forEach { n -> MochiSelectableRow(edit, n, n, subtitle = tr("昨天"), onClick = {}) }
                             }
-                            MochiListSectionFooter(tr("点「编辑」后勾选几项。"))
                         }
                     }
                 }

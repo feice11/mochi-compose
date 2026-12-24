@@ -80,7 +80,7 @@ fun VibrancyPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var photo by rememberSaveable { mutableIntStateOf(0) }
     DemoPanelsPage(entry, modifier) {
         panel {
-            DemoSection(tr("对照"), padding = 0.dp, container = false) {
+            DemoSection(tr("对照"), padding = 0.dp, container = false, cards = true) {
                 ComparisonCard(IosVibrancyLevel.entries[level], ComparisonPhotos[photo])
             }
         }

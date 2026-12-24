@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -101,8 +100,8 @@ fun PushPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         panel(key = "source") {
             DemoSection(
                 tr("从卡片展开"),
-                footer = tr("点卡片展开详情，往右滑缩回原位。"),
                 container = false,
+                cards = true,
             ) {
                 SourceCards.forEachIndexed { index, card ->
                     SourceDemoCard(
@@ -152,7 +151,6 @@ fun PushStepPage(depth: Int, modifier: Modifier = Modifier) {
                 demoItem(key = "meta") {
                     MochiListSection(
                         header = tr("详情"),
-                        footer = tr("往右滑可跟手缩回原卡片。"),
                     ) {
                         MochiListRow(
                             tr("地点"),

@@ -4,7 +4,7 @@
 
 `ui.feice.mochi.basic.MochiTaskProgressCard` displays the live status, transfer rate, progress bar, and trailing action for a single background export, upload, or download task. On Android and desktop the card uses a solid grouped surface, and [MochiMarqueeText](marquee-text.md) scrolls a long title once. The app runs the task, calculates the transfer rate and manages actions.
 
-An unknown total shows an indeterminate bar without a percentage. Pass `0f` for a determinate bar at `0%`. The percentage rounds down and only reaches `100%` on completion. See cancel and retry in the [transfer demo](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TransferPage.kt).
+An unknown total shows an indeterminate bar without a percentage. Pass `0f` for a determinate bar at `0%`. The percentage rounds down and only reaches `100%` on completion. See cancel and retry in the [loading demo](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/LoadingPage.kt).
 
 ```kotlin
 import androidx.compose.runtime.Composable

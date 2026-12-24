@@ -97,7 +97,7 @@ fun ColorPickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         panel {
-            DemoSection(tr("预览"), footer = previewFooter) {
+            DemoSection(tr("预览")) {
                 Box(
                     Modifier
                         .fillMaxWidth()

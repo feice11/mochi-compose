@@ -196,23 +196,38 @@ internal fun DemoSection(
     footer: String? = null,
     padding: Dp = 16.dp,
     container: Boolean = true,
+    cards: Boolean = false,
     animateHeight: Boolean = false,
     clip: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxWidth()) {
-        if (title != null) MochiListSectionHeader(title)
+        // 有卡片（或 [cards]：内容自己就是一张张卡片）时标题缩进到卡片内文字的位置；
+        // 没有卡片时标题、内容、说明都贴同一条左边线
+        val inset = container || cards
+        if (title != null) {
+            if (inset) {
+                MochiListSectionHeader(title)
+            } else {
+                Text(
+                    title,
+                    Modifier.padding(bottom = MochiListDefaults.HeaderGap),
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.navTitle,
+                )
+            }
+        }
         if (container) {
             DemoCard(padding = padding, animateHeight = animateHeight, clip = clip, content = content)
         } else {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
         }
-        DemoFooterSlot(footer)
+        DemoFooterSlot(footer, inset = if (inset) MochiListDefaults.TextRowPadding else 0.dp)
     }
 }
 
 @Composable
-internal fun DemoFooterSlot(footer: String?, modifier: Modifier = Modifier) {
+internal fun DemoFooterSlot(footer: String?, modifier: Modifier = Modifier, inset: Dp = MochiListDefaults.TextRowPadding) {
     var everShown by remember { mutableStateOf(footer != null) }
     if (footer != null) everShown = true
     if (!everShown) return
@@ -224,7 +239,7 @@ internal fun DemoFooterSlot(footer: String?, modifier: Modifier = Modifier) {
             style = MochiTheme.textStyles.footnote,
             color = MochiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .padding(horizontal = MochiListDefaults.TextRowPadding)
+                .padding(horizontal = inset)
                 .padding(top = MochiListDefaults.FooterGap),
         )
     }

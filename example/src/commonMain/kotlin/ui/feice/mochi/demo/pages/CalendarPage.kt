@@ -43,12 +43,6 @@ fun CalendarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 MochiCalendar(single, {
                     single = it
                 }, Modifier.fillMaxWidth().semantics { contentDescription = tr("单选日历") })
-                val selected = (single as MochiDateSelection.Single).date?.let(formatDate) ?: tr("无")
-                MochiBlurText(
-                    tr("选中：$selected", "Selected: $selected", "Selección: $selected"),
-                    style = MochiTheme.textStyles.subhead,
-                    color = cs.onSurfaceVariant,
-                )
             }
         }
         panel {

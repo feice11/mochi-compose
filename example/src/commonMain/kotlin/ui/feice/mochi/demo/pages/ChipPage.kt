@@ -3,14 +3,12 @@
 
 package ui.feice.mochi.demo.pages
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,15 +23,11 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.tr
-import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
-import ui.feice.mochi.effect.content.MochiRollText
 import ui.feice.mochi.effect.content.MochiRoomAxis
 import ui.feice.mochi.effect.content.MochiRoomVisibility
 import ui.feice.mochi.icons.MochiIconStyle
 import ui.feice.mochi.icons.MochiLucideIcon
-import ui.feice.mochi.list.MochiListSectionFooter
-import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.theme.MochiTheme
 
 /** 选择芯片：单选、多选、可移除 */
@@ -42,32 +36,23 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     var mailbox by rememberSaveable { mutableIntStateOf(0) }
-    var forward by remember { mutableStateOf(true) }
     var tastes by rememberSaveable { mutableStateOf(setOf(tr("咸"), tr("辣"))) }
     var filters by rememberSaveable { mutableStateOf(AllFilters) }
 
     DemoPanelsPage(entry, modifier) {
         panel {
             // bleed = 页面左右边距：滑动区伸到屏幕边，第一个芯片仍和卡片对齐
-            Column {
-                MochiListSectionHeader(tr("单选"))
+            DemoSection(tr("单选"), container = false) {
                 MochiChipGroup(contentPadding = PaddingValues(0.dp), bleed = 16.dp) {
                     Mailboxes.forEachIndexed { i, (label, icon) ->
                         MochiChip(
                             label,
                             selected = mailbox == i,
-                            onClick = {
-                                forward = i >= mailbox
-                                mailbox = i
-                            },
+                            onClick = { mailbox = i },
                             leadingIcon = { MochiLucideIcon(icon, size = 17.dp, style = MochiIconStyle.Filled) },
                         )
                     }
                 }
-                MochiListSectionFooter(tr("放不下时左右滑动。"))
-            }
-            DemoSection(null, container = false) {
-                MochiRollText(Mailboxes[mailbox].first, style = ts.bodyMedium, color = cs.onSurfaceVariant, forward = forward)
                 MochiCounterText(MailCounts[mailbox].toLong(), style = ts.headlineMedium, format = {
                     tr("$it 封邮件", "$it emails", "Correos: $it")
                 })
@@ -82,15 +67,10 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         }, showCheck = true)
                     }
                 }
-                MochiBlurText(
-                    if (tastes.isEmpty()) tr("还没选口味") else tr("已选：") + Tastes.filter { it in tastes }.joinToString(tr("、")),
-                    style = ts.subhead,
-                    color = cs.onSurfaceVariant,
-                )
             }
         }
         panel {
-            DemoSection(tr("可移除"), container = false, footer = tr("点芯片移除。")) {
+            DemoSection(tr("可移除"), container = false) {
                 MochiChipGroup(wrap = true, contentPadding = PaddingValues(0.dp)) {
                     filters.forEach { f -> key(f) { MochiRemovableChip(f, onRemove = { filters = filters - f }) } }
                 }

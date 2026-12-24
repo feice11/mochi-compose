@@ -75,9 +75,9 @@ fun SheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPage(entry, modifier.mochiSheetBackdrop(active)) {
         demoItem {
             DemoSection(
-                tr("打开方式", "Open", "Abrir"),
+                null,
                 container = false,
-                footer = last ?: if (usesCentered) {
+                footer = if (usesCentered) {
                     tr(
                         "在正文顶部向下甩动，或轻点面板外侧关闭。",
                         "Fling down at the top of the content or tap outside to dismiss.",

@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiTabRow
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
@@ -40,7 +41,7 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPanelsPage(entry, modifier) {
         panel {
-            DemoSection(tr("步数", "Steps", "Pasos"), footer = tr("点一段，或按住选中块拖动。")) {
+            DemoSection(tr("步数", "Steps", "Pasos")) {
                 MochiSegmentedControl(
                     range,
                     { range = it },
@@ -74,10 +75,22 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         panel {
-            DemoSection(tr("跟着文字宽"), container = false) {
+            DemoSection(tr("跟着文字宽")) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     MochiSegmentedControl(view, { view = it }, Views)
                 }
+            }
+        }
+        panel {
+            DemoSection(tr("页内标签")) {
+                var tab by rememberSaveable { mutableIntStateOf(0) }
+                MochiTabRow(persistentListOf(tr("照片"), tr("视频"), tr("文档")), tab, { tab = it })
+                MochiBlurText(
+                    listOf("8.2 GB", "21 GB", "540 MB")[tab],
+                    modifier = Modifier.fillMaxWidth(),
+                    style = ts.headlineMedium,
+                    contentAlignment = Alignment.Center,
+                )
             }
         }
     }

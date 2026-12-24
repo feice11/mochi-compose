@@ -5,7 +5,6 @@ package ui.feice.mochi.demo.pages
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,22 +28,18 @@ import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiTabBarDefaults
-import ui.feice.mochi.basic.MochiTabRow
-import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoPhotoImage
 import ui.feice.mochi.demo.common.DemoPhotoSet
+import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.rememberDemoPhotos
 import ui.feice.mochi.demo.common.tab
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.list.MochiListRow
-import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.navigation.MochiNavigationRail
 import ui.feice.mochi.navigation.MochiNavigationRailDefaults
 import ui.feice.mochi.navigation.MochiNavigationRailIndicator
@@ -176,8 +171,7 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         panel {
-            Column(Modifier.fillMaxWidth()) {
-                MochiListSectionHeader(tr("预设", "Presets", "Preajustes"))
+            DemoSection(tr("预设", "Presets", "Preajustes")) {
                 MochiChipGroup(
                     wrap = true,
                     contentPadding = PaddingValues(0.dp),
@@ -212,18 +206,6 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-fun TabRowPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    var selected by rememberSaveable { mutableIntStateOf(0) }
-    DemoPage(entry, modifier) {
-        demoItem {
-            val titles = persistentListOf(tr("照片"), tr("视频"), tr("文档"))
-            MochiTabRow(titles, selected, { selected = it })
-            StorageSummary(selected, Modifier.fillMaxWidth())
-        }
-    }
-}
-
 private val RailPhotos = DemoPhotoSet
 
 /** 每个目的地一组照片，切换时整组柔焦替换 */
@@ -247,19 +229,6 @@ private fun RailStageContent(index: Int, modifier: Modifier = Modifier) {
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun StorageSummary(index: Int, modifier: Modifier = Modifier) {
-    MochiBlurCrossfade(index, modifier) { page ->
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(listOf("8.2 GB", "21 GB", "540 MB")[page], style = MochiTheme.textStyles.headlineLarge)
-            Text(tr("已用空间"), color = MochiTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

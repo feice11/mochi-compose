@@ -4,7 +4,7 @@
 
 `ui.feice.mochi.basic.MochiTaskProgressCard` 用于展示单个后台导出、上传或下载任务的实时状态、速率、进度条与行尾控制按钮。Android 和桌面端使用实色分组背景，标题过长时用 [MochiMarqueeText](marquee-text.md) 往返一次。任务执行、速率计算和操作状态由应用负责。
 
-总量未知时只显示等待进度条。传入 `0f` 后显示确定进度和 `0%`。百分比向下取整，实际完成才显示 `100%`。[文件传输页](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TransferPage.kt)演示取消和重新发送。
+总量未知时只显示等待进度条。传入 `0f` 后显示确定进度和 `0%`。百分比向下取整，实际完成才显示 `100%`。[加载与进度页](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/LoadingPage.kt)演示取消和重新发送。
 
 ```kotlin
 import androidx.compose.runtime.Composable

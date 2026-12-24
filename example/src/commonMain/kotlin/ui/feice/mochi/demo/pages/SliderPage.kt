@@ -106,7 +106,7 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         panel {
-            DemoSection(tr("音量", "Volume", "Volumen"), container = false) {
+            DemoSection(tr("音量", "Volume", "Volumen")) {
                 val channels = listOf(
                     tr("人声", "Vocals", "Voz"),
                     tr("伴奏", "Backing", "Base"),
@@ -123,7 +123,7 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
             }
-            DemoSection(tr("调整条"), container = false) {
+            DemoSection(tr("调整条")) {
                 val effortStyle = MochiTheme.textStyles.titleLarge.emphasized()
                 val spanish = DemoLanguage.locale == DemoLocale.Spanish
                 val reasoningLabel = tr("推理强度")

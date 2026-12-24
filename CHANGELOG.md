@@ -8,6 +8,14 @@
   新增可选模块 `mochi-nav-typed`：用 `@Serializable` 类代替 `MochiNavHost` 的字符串路由，页面栈自动保存，适合没用 Navigation 3 的应用。见 [指南](docs/zh_CN/guide/typed-navigation.md)。由 @MovTery 在 #12 贡献。
 - Standard and thick glass no longer mix unbent background colours into its edges. By @xenith198 in #10.
   修复标准和厚实玻璃的边缘混入未折射背景色的问题。由 @xenith198 在 #10 贡献。
+- Fixed long dropdown menus becoming sticky while you scroll. A rounding error made the menu act as if it had reached its end. Swiping again while it bounces back also moves the list at once, and a second finger can take over.
+  修复长选择列表越滑越黏的问题：浮点误差让菜单误以为已经滑到边。回弹途中再次滑动会立刻跟手，两根手指也可以交替滑。
+- Cleaner top bar blur. The tint is now whitened in light mode and darkened in dark mode, text no longer shows a sharp ghost inside the blur, and the bar flickers much less while scrolling. `MochiScrollEdge` has stronger default fills. Pass your own values to keep the old look.
+  顶栏模糊更干净：浅色下往白提、深色下往黑压，模糊里不再露出清晰的重影，滚动时的闪烁大幅减轻。`MochiScrollEdge` 默认底色更实，想保留原样可以自己传参数。
+- `MochiSegmentedControl` follows the theme color in the Mochi look. The iOS and Nothing looks are unchanged. Search bars, segmented controls, chips and avatar groups keep an opaque background everywhere, including inside glass sheets.
+  `MochiSegmentedControl` 在 Mochi 外观下跟随主题色，iOS 和 Nothing 外观不变。搜索栏、分段选择、芯片和头像组在任何地方都是不透明底色，包括玻璃面板里。
+- The demo groups its catalog by purpose, merges small pages, removes redundant captions and lines everything up on one left edge. The selected item in the phone tab bar is translucent glass again.
+  示例目录按用途分段，合并零碎页面，删掉多余说明，每页对齐到同一条左边线。手机底栏的选中块恢复半透明玻璃。
 - Fixed nested navigation hosts taking the back gesture while their page was covered or closing.
   修复嵌套的页面容器在所在页被盖住或正在关闭时仍抢走返回手势的问题。
 - Added a docked sidebar for tablets: `MochiSidebarStyle.Docked` keeps the sidebar beside the page. New public API: `MochiSidebarStyle.Docked`, `MochiSidebarDefaults.DockedMaxWidth`, `MochiSidebarDefaults.DockedWidthFraction`. Existing signatures are unchanged. If you use an exhaustive `when` on `MochiSidebarStyle`, add a `Docked` branch. Based on #11 by @xenith198.

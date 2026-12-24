@@ -102,7 +102,7 @@ fun SymbolEffectPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             DemoSection(
                 title = tr("点按触发"),
                 container = false,
-                footer = tr("点一下卡片播放一次动画。"),
+                cards = true,
             ) {
                 DiscreteEffectGrid(options)
             }
@@ -110,7 +110,6 @@ fun SymbolEffectPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         panel(key = "options") {
             DemoSettingsSection(
                 title = tr("播放设置"),
-                footer = tr("调整动画速度和单次触发的重复次数。"),
             ) {
                 Toggles(tr("速度"), SpeedOptions, speedIndex) { speedIndex = it }
                 MochiListRow(
@@ -123,7 +122,6 @@ fun SymbolEffectPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             val cs = MochiTheme.colorScheme
             MochiListSection(
                 header = tr("持续状态"),
-                footer = tr("打开开关开始播放，关闭后自然停稳。"),
             ) {
                 MochiListRow(
                     title = tr("语音录制"),

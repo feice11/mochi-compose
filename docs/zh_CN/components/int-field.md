@@ -8,7 +8,7 @@
 
 仅接收 `0` 至 `9` 和负数开头的 `-`。非负范围请求数字键盘，允许负数时请求 ASCII 键盘。输入法决定实际按键布局，负号可能在符号页。
 
-[数量与搜索示例](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/FieldEditingPage.kt)将 `MochiIntField` 与 [`MochiSuggestionField`](suggestion-field.md) 配合用于选择饮品、修改杯数和计算合计。
+[步进器与数量示例](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/StepperPage.kt)演示输入杯数和超出范围时的提示。
 
 ## 基本用法
 

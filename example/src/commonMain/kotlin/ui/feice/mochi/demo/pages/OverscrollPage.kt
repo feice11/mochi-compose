@@ -27,13 +27,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoIcon
-import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoPhoto
 import ui.feice.mochi.demo.common.DemoPhotoImage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoPhoto
 import ui.feice.mochi.demo.common.demoPreviewHeight
@@ -72,7 +69,7 @@ fun OverscrollPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         panel {
-            DemoSection(tr("相簿"), footer = tr("横着拖出两端。"), padding = 0.dp) {
+            DemoSection(tr("相簿"), padding = 0.dp) {
                 val listState = rememberLazyListState()
                 val effect = rememberMochiOverscrollEffect()
                 val fling = MochiScrollDefaults.flingBehavior()

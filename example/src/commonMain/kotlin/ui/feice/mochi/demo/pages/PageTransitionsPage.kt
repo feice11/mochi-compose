@@ -101,6 +101,7 @@ fun PageTransitionsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             DemoSection(
                 title = tr("从卡片展开", "Expand from card", "Expandir desde tarjeta"),
                 container = false,
+                cards = true,
             ) {
                 val cardLiftSpec = presetDemoSpec(MochiPageTransition.MochiCardLift)
                 val cardLiftSourceKey = "page-transitions.source.mochi-card-lift"

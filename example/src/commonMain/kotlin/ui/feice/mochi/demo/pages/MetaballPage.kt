@@ -69,7 +69,6 @@ fun MetaballPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         panel {
             DemoSection(
                 tr("把照片拖进相簿"),
-                footer = tr("把照片拖到相簿附近，连上后松手。"),
             ) {
                 AlbumStage()
             }

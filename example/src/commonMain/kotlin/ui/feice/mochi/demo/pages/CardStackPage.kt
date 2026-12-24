@@ -188,7 +188,7 @@ fun CardStackPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPanelsPage(entry, modifier) {
         panel {
             Column(Modifier.fillMaxWidth()) {
-                DemoSection(tr("通知中心"), container = false) {
+                DemoSection(tr("通知中心"), container = false, cards = true) {
                     MochiBlurCrossfade(snapshotList.isEmpty(), Modifier.fillMaxWidth()) { empty ->
                         if (empty) {
                             MochiEmptyState(
@@ -255,7 +255,7 @@ fun CardStackPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
 
         panel {
-            DemoSection(tr("操作"), container = false) {
+            DemoSection(null, container = false) {
                 MochiButtonGroup(Modifier.fillMaxWidth()) {
                     MochiButton(
                         onClick = ::pushNotification,
@@ -275,7 +275,6 @@ fun CardStackPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
             DemoSettingsSection(
                 title = tr("设置"),
-                footer = tr("折叠时横滑默认清除整组，也可改成只删最上面一张。"),
             ) {
                 Toggles(
                     label = tr("状态"),

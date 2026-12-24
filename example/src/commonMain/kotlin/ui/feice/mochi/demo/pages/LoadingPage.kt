@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
@@ -39,14 +41,17 @@ import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiDownloadButton
 import ui.feice.mochi.basic.MochiDownloadState
+import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiProgressBar
 import ui.feice.mochi.basic.MochiProgressRing
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSkeleton
+import ui.feice.mochi.basic.MochiTaskProgressCard
 import ui.feice.mochi.basic.MochiWavyProgressBar
 import ui.feice.mochi.basic.MochiWavyProgressRing
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoPhotoImage
 import ui.feice.mochi.demo.common.DemoSection
@@ -55,6 +60,7 @@ import ui.feice.mochi.demo.common.rememberDemoPhotos
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiCounterText
+import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
@@ -101,7 +107,7 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         panel {
-            DemoSection(tr("按钮里的加载"), footer = tr("点「获取」；下载中点中间的方块停止。")) {
+            DemoSection(tr("按钮里的加载")) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     DemoPhotoImage(StoreCover[0], rememberDemoPhotos(StoreCover), Modifier.size(56.dp).clip(MochiRoundedRectangle(14.dp)))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -120,11 +126,11 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         panel {
             DemoSection(
                 title = tr("波浪进度"),
-                footer = tr("暂停或到 100% 时，波浪收平为直线与正圆。"),
             ) {
                 WavyProgressDemo()
             }
         }
+        panel { TransferCard() }
         panel {
             DemoSection(tr("骨架占位")) {
                 var loading by rememberSaveable { mutableStateOf(true) }
@@ -154,6 +160,70 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
                 MochiButton({ round++ }, Modifier.align(Alignment.CenterHorizontally), style = MochiButtonStyle.Tonal) { Text(tr("重新加载")) }
             }
+        }
+    }
+}
+
+private enum class TransferPhase { Connecting, Sending, Cancelled, Complete }
+
+private const val FileSizeMb = 192
+
+/** 传输任务卡片 */
+@Composable
+private fun TransferCard() {
+    var phase by rememberSaveable { mutableStateOf(TransferPhase.Sending) }
+    var sent by rememberSaveable { mutableIntStateOf(72) }
+    LaunchedEffect(phase) {
+        when (phase) {
+            TransferPhase.Connecting -> {
+                delay(1200)
+                if (phase == TransferPhase.Connecting) phase = TransferPhase.Sending
+            }
+
+            TransferPhase.Sending -> {
+                while (phase == TransferPhase.Sending && sent < FileSizeMb) {
+                    delay(500)
+                    if (phase == TransferPhase.Sending) sent = (sent + 2).coerceAtMost(FileSizeMb)
+                }
+                if (sent == FileSizeMb) phase = TransferPhase.Complete
+            }
+
+            TransferPhase.Cancelled, TransferPhase.Complete -> Unit
+        }
+    }
+    val running = phase == TransferPhase.Sending || phase == TransferPhase.Connecting
+    val action = if (running) {
+        tr("取消传输", "Cancel transfer", "Cancelar transferencia")
+    } else {
+        tr("重新发送", "Send again", "Volver a enviar")
+    }
+    MochiTaskProgressCard(
+        title = tr(
+            "城市声音档案_春季录音_傍晚的渡口与最后一班轮船_立体声原始录音.wav",
+            "City sound archive_Spring_Ferry landing at dusk and the last boat_Stereo master.wav",
+            "Archivo sonoro urbano_Primavera_El muelle al anochecer y el último barco_Original estéreo.wav",
+        ),
+        progress = if (phase == TransferPhase.Connecting) null else sent.toFloat() / FileSizeMb,
+        status = when (phase) {
+            TransferPhase.Connecting -> tr("正在连接", "Connecting", "Conectando")
+            TransferPhase.Sending -> tr("正在发送", "Sending", "Enviando")
+            TransferPhase.Cancelled -> tr("已取消", "Cancelled", "Cancelada")
+            TransferPhase.Complete -> tr("已发送", "Sent", "Enviado")
+        },
+        rate = if (phase == TransferPhase.Sending) "4 MB/s" else null,
+    ) {
+        MochiIconButton(
+            onClick = {
+                if (running) {
+                    phase = TransferPhase.Cancelled
+                } else {
+                    sent = 0
+                    phase = TransferPhase.Connecting
+                }
+            },
+            modifier = Modifier.semantics { contentDescription = action },
+        ) {
+            MochiMorphIcon((if (running) DemoIcons.CLOSE else DemoIcons.REFRESH).vector())
         }
     }
 }

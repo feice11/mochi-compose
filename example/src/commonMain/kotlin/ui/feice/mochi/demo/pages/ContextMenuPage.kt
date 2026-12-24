@@ -67,7 +67,6 @@ import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.IconColors
 import ui.feice.mochi.demo.common.rememberDemoList
-import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.copyFeedback
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
 import ui.feice.mochi.demo.rememberDemoActions
@@ -900,6 +899,7 @@ private fun PhotoGridSection(
         title = tr("相册"),
         footer = tr("长按缩略图查看大图。"),
         container = false,
+        cards = true,
     ) {
         if (photos.isEmpty()) {
             MochiListSection {

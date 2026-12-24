@@ -6,7 +6,7 @@
 
 Tap a row or use the up and down arrow keys and Enter (`Enter` / `NumPadEnter`) to pick a suggestion, or press `Escape` to clear focus and dismiss the list. By default, picking a suggestion fills the field. Supplying `onSuggestionSelect` gives the caller control over selection. The IME search action (or pressing Enter with no highlighted item) sends the raw text to `onSearch`. Selecting, searching, pressing `Escape`, losing focus, or disabling the field clears focus and closes the list.
 
-The [quantity and search example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/FieldEditingPage.kt) pairs [`MochiIntField`](int-field.md) with `MochiSuggestionField` to pick a drink, set the quantity and calculate the total.
+The [text input example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TextInputPage.kt) filters a list of drinks as you type.
 
 ## Usage
 

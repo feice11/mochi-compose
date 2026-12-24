@@ -62,7 +62,7 @@ fun PickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         panel {
-            DemoSection(tr("日期和时间"), footer = tr("试试滚到 2 月 30 日。")) {
+            DemoSection(tr("日期和时间")) {
                 MochiTimePicker(
                     time,
                     { time = it },

@@ -142,7 +142,6 @@ fun ScrollEffectsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
             DemoSection(
                 title = null,
-                footer = tr("左右滑动照片。"),
                 padding = 0.dp,
             ) {
                 val rowState = rememberLazyListState()
@@ -346,7 +345,6 @@ fun StretchyHeaderDemoPage(modifier: Modifier = Modifier) {
             item(key = "tracks") {
                 MochiListSection(
                     header = tr("曲目"),
-                    footer = tr("在列表顶部往下拉可放大封面。"),
                     modifier = Modifier
                         .padding(horizontal = inset)
                         .padding(top = MochiListDefaults.SectionSpacing),

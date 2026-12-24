@@ -6,7 +6,7 @@
 
 点击一行或用上下方向键与回车（`Enter` / `NumPadEnter`）选中，按 `Escape` 清除焦点并收起列表；默认将选中文本写入输入框，传入 `onSuggestionSelect` 后由调用方处理选择。输入法搜索键（或无高亮项时按回车）将原文传给 `onSearch`。选择、搜索、按 `Escape`、失焦或禁用都会退出焦点并收起列表。
 
-[数量与搜索示例](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/FieldEditingPage.kt)将 [`MochiIntField`](int-field.md) 与 `MochiSuggestionField` 配合用于选择饮品、修改杯数和计算合计。
+[文字输入示例](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TextInputPage.kt)演示边输入边筛选饮品。
 
 ## 基本用法
 

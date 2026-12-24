@@ -8,7 +8,7 @@ Done, focus loss, disabling, recreation and changes to the external value or ran
 
 The field accepts digits `0` through `9` and an initial `-` for signed ranges. It requests a number keyboard for nonnegative ranges and an ASCII keyboard for signed ranges. The keyboard app controls the layout and may place the minus sign on a symbols page.
 
-The [quantity and search example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/FieldEditingPage.kt) pairs `MochiIntField` with [`MochiSuggestionField`](suggestion-field.md) to pick a drink, set the quantity and calculate the total.
+The [stepper and quantity example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/StepperPage.kt) shows a quantity field and its out-of-range message.
 
 ## Usage
 

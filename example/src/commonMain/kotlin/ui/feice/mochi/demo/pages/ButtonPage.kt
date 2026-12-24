@@ -56,9 +56,8 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var playing by rememberSaveable { mutableStateOf(false) }
     var elapsed by rememberSaveable { mutableLongStateOf(84L) }
     var drafts by rememberSaveable { mutableIntStateOf(3) }
-    var taps by rememberSaveable { mutableIntStateOf(0) }
     val behavior = MochiButtonDefaults.behavior()
-    val tap: () -> Unit = { taps++ }
+    val tap: () -> Unit = {}
 
     LaunchedEffect(playing) {
         while (playing) {
@@ -72,7 +71,6 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             DemoSection(
                 tr("播放控制"),
                 container = false,
-                footer = tr("点中间播放，两侧快退或快进 15 秒。"),
             ) {
                 val displaySmall = MochiTheme.textStyles.displaySmall
                 val timeStyle = remember(displaySmall) {
@@ -151,7 +149,6 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             DemoSection(
                 tr("悬浮按钮"),
                 container = false,
-                footer = tr("点右下角加号新增一条速记。"),
             ) {
                 val cs = MochiTheme.colorScheme
                 val stageBg = MochiDefaults.groupedContainer()
@@ -205,17 +202,6 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             DemoSection(
                 tr("样式"),
                 container = false,
-                footer = if (taps ==
-                    0
-                ) {
-                    tr("按住按钮拖动。")
-                } else if (taps ==
-                    1
-                ) {
-                    tr("点了 1 次", "Tapped once", "Pulsado 1 vez")
-                } else {
-                    tr("点了 $taps 次", "Tapped $taps times", "Pulsado $taps veces")
-                },
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MochiButton(tap, style = MochiButtonStyle.Filled, behavior = behavior) { Text(tr("保存")) }
@@ -236,7 +222,6 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             DemoSection(
                 tr("按钮组"),
                 container = false,
-                footer = tr("按住组里的一个按钮。"),
             ) {
                 val groupBehavior = MochiButtonDefaults.groupBehavior()
                 MochiButtonGroup(spacing = spacing, behavior = groupBehavior) {

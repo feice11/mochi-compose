@@ -104,7 +104,7 @@ private fun TypedNavMenu(entry: CatalogEntry, nav: MochiTypedNavigator) {
         demoItem {
             MochiListSection(
                 header = tr("类型化推入"),
-                footer = tr("往右滑返回；路由就是序列化后的 key，旋转或重建进程后栈自动恢复。"),
+                footer = tr("往右滑返回；长按返回按钮跳回更早的一页。"),
             ) {
                 TypedMenuRow(tr("推入详情页"), value = "DetailKey(1)") { nav.push(TypedDetailKey(1)) }
                 TypedMenuRow(tr("连续推入三页"), value = "DetailKey(1..3)") {
@@ -120,8 +120,8 @@ private fun TypedNavMenu(entry: CatalogEntry, nav: MochiTypedNavigator) {
         demoItem {
             DemoSection(
                 tr("从卡片展开"),
-                footer = tr("push 传 from 就从卡片长成整页（IosZoom）。"),
                 container = false,
+                cards = true,
             ) {
                 TypedSourceCard(onClick = { nav.push(TypedCardKey("coast"), MochiPageTransition.IosZoom, from = TypedSourceKey) })
             }
@@ -152,7 +152,6 @@ private fun TypedNavDetail(nav: MochiTypedNavigator, key: TypedDetailKey) {
         demoItem {
             MochiListSection(
                 header = tr("key 数据"),
-                footer = tr("「路由」行展示底层存的字符串形态；类型化读取只认 key。"),
             ) {
                 MochiListRow(tr("id"), value = key.id.toString())
                 MochiListRow(tr("路由"), value = nav.mochiNavigator.current.substringAfter(':'))

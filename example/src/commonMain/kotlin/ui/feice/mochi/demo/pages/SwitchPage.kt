@@ -6,6 +6,7 @@ package ui.feice.mochi.demo.pages
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiRadioButton
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiTriStateCheckbox
 import ui.feice.mochi.demo.catalog.CatalogEntry
@@ -37,7 +39,7 @@ import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.shape.MochiRoundedRectangle
 
-/** 开关 */
+/** 开关、单选和多选 */
 @Composable
 fun SwitchPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var wifi by rememberSaveable { mutableStateOf(true) }
@@ -52,6 +54,20 @@ fun SwitchPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 SettingRow(DemoIcons.PLANE, tr("飞行模式"), plane, { plane = it })
                 SettingRow(DemoIcons.MOON, tr("勿扰模式"), dnd, { dnd = it })
                 SettingRow(DemoIcons.BELL, tr("不可用"), true, null)
+            }
+        }
+        panel {
+            var bitrateIndex by rememberSaveable { mutableIntStateOf(1) }
+            MochiListSection(Modifier.selectableGroup(), header = tr("音频码率")) {
+                listOf("128 kbps", "256 kbps", "320 kbps").forEachIndexed { index, bitrate ->
+                    MochiListRow(
+                        title = bitrate,
+                        onClick = { bitrateIndex = index },
+                        selected = bitrateIndex == index,
+                        role = Role.RadioButton,
+                        trailing = { MochiRadioButton(bitrateIndex == index, onClick = null) },
+                    )
+                }
             }
         }
         panel {

@@ -358,7 +358,8 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
     ) {
         // 内容只在一处调用，切换外观时保留导航和滚动状态
         val glass = appearance.glassMaterial
-        val materials = remember(appearance.glass, appearance.topBarStyle, glass) { demoMaterials(appearance) }
+        val phone = (appearance.layoutOverride ?: detectedLayout(appearance.widthOverride ?: systemSmallestWidth())) == DemoLayout.Phone
+        val materials = remember(appearance.glass, appearance.topBarStyle, glass, phone) { demoMaterials(appearance, phone) }
         MochiTheme(
             colors = colors,
             textStyles = textStyles,
@@ -369,12 +370,12 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
 }
 
 /** 演示当前的材质 */
-internal fun demoMaterials(appearance: DemoAppearance): MochiMaterials {
+internal fun demoMaterials(appearance: DemoAppearance, phone: Boolean): MochiMaterials {
     val edge = MochiScrollEdge.of(appearance.topBarStyle)
     if (!appearance.glass) return MochiMaterials(scrollEdge = edge)
-    // 顶部没有可供底栏算法采样的上方内容，尤其模拟视口的上方是黑边。
-    // 让栏和按钮沿用应用明暗，保留原有玻璃折射、模糊和按压效果。
     val glass = appearance.glassMaterial
+    if (phone) return mochiGlassMaterials(glass, scrollEdge = edge)
+    // 平板布局的栏在顶部，上方没有可供采样的内容，模拟视口的上方还是黑边，因此栏和按钮沿用应用明暗。
     val controls = glass.copy(adaptive = false)
     return mochiGlassMaterials(glass, scrollEdge = edge).copy(bar = controls, control = controls)
 }

@@ -45,11 +45,13 @@ import androidx.compose.ui.unit.isSpecified
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.MochiBarIconDropdown
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiSearchBar
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.LocalTabletSidebarController
 import ui.feice.mochi.demo.about.AboutButton
 import ui.feice.mochi.demo.common.AppIcon
@@ -118,6 +120,10 @@ internal fun TabletCatalogGrid(
             }
         }
     }
+    val searching = inlineQuery.isNotBlank()
+    val sections = remember(filteredEntries, searching, DemoLanguage.locale) {
+        if (searching) listOf(CatalogSection("", filteredEntries.toImmutableList())) else catalogSections(filteredEntries)
+    }
     val countSubtitle = tr("共 ${filteredEntries.size} 个", "${filteredEntries.size} items", "${filteredEntries.size} elementos")
     val listState = rememberLazyListState()
     val density = LocalDensity.current
@@ -139,8 +145,8 @@ internal fun TabletCatalogGrid(
     } else {
         16.dp
     }
-    val entryRanks = remember(filteredEntries) {
-        filteredEntries.withIndex().associate { (idx, item) -> item.id to idx }
+    val entryRanks = remember(sections) {
+        sections.flatMap { it.entries }.withIndex().associate { (idx, item) -> item.id to idx }
     }
     val gridCols = run {
         val contentWidthDp = (availablePaneWidthDp - gridSidePadding * 2).coerceAtLeast(TabletCatalogMinCellWidth)
@@ -250,26 +256,28 @@ internal fun TabletCatalogGrid(
                         )
                     }
                 }
-                mochiListSection(key = "entries") {
-                    rows(filteredEntries, key = { it.id }) { entry ->
-                        MochiListRow(
-                            entry.title,
-                            modifier = Modifier.mochiCascadeEntrance(
-                                rank = entryRanks[entry.id] ?: 0,
-                                minScale = 0.88f,
-                                stepMillis = 24L,
-                            ),
-                            onClick = { nav.open(entry.id) },
-                            leading = {
-                                AppIcon(
-                                    entry.glyph,
-                                    entry.iconColors(),
-                                    MochiListDefaults.LeadingSize,
-                                    corner = MochiListDefaults.LeadingCorner,
-                                )
-                            },
-                            chevron = true,
-                        )
+                for (section in sections) {
+                    mochiListSection(key = "section-${section.title}", header = section.title.ifEmpty { null }) {
+                        rows(section.entries, key = { it.id }) { entry ->
+                            MochiListRow(
+                                entry.title,
+                                modifier = Modifier.mochiCascadeEntrance(
+                                    rank = entryRanks[entry.id] ?: 0,
+                                    minScale = 0.88f,
+                                    stepMillis = 24L,
+                                ),
+                                onClick = { nav.open(entry.id) },
+                                leading = {
+                                    AppIcon(
+                                        entry.glyph,
+                                        entry.iconColors(),
+                                        MochiListDefaults.LeadingSize,
+                                        corner = MochiListDefaults.LeadingCorner,
+                                    )
+                                },
+                                chevron = true,
+                            )
+                        }
                     }
                 }
             }
@@ -356,34 +364,42 @@ internal fun TabletCatalogGrid(
                         )
                     }
                 }
-                itemsIndexed(filteredEntries, key = { _, it -> it.id }, contentType = { _, _ -> "card" }) { index, entry ->
-                    CatalogCard(
-                        entry,
-                        modifier = Modifier
-                            .gridPlacement(this, placement)
-                            .then(
-                                Modifier.graphicsLayer {
-                                    // Compose `LazyLayoutItemAnimator` 仅记录相对 `contentPadding.start` 的局部偏移；
-                                    // 在此叠加实时 `slideOffsetPx = animatedInsetPx - restingInsetPx`，恰好逐帧抵消
-                                    // `contentPadding.start` 的离散跳变，使全部卡片从原屏幕像素位置零跳变连续飞入目标网格槽位。
-                                    translationX = slideOffsetPx()
-                                    if (restingCardWidthPx > 1f) {
-                                        val p = openProgressPx()
-                                        val curW = closedCardWidthPx + (openCardWidthPx - closedCardWidthPx) * p
-                                        scaleX = curW / restingCardWidthPx
-                                        transformOrigin = TransformOrigin(0f, 0.5f)
-                                    }
-                                },
-                            )
-                            .mochiCascadeEntrance(
-                                rank = index / gridCols,
-                                minScale = 0.84f,
-                                stepMillis = 36L,
-                                extraDelayMillis = (index % gridCols) * 14L,
-                                maxDelayMillis = 280L,
-                            ),
-                        cardHeight = cardHeight,
-                    )
+                for (section in sections) {
+                    if (section.title.isNotEmpty()) {
+                        item(key = "section-${section.title}", span = { GridItemSpan(maxLineSpan) }, contentType = "section") {
+                            CatalogSectionTitle(section.title, Modifier.graphicsLayer { translationX = slideOffsetPx() })
+                        }
+                    }
+                    itemsIndexed(section.entries, key = { _, it -> it.id }, contentType = { _, _ -> "card" }) { column, entry ->
+                        val index = entryRanks[entry.id] ?: column
+                        CatalogCard(
+                            entry,
+                            modifier = Modifier
+                                .gridPlacement(this, placement)
+                                .then(
+                                    Modifier.graphicsLayer {
+                                        // Compose `LazyLayoutItemAnimator` 仅记录相对 `contentPadding.start` 的局部偏移；
+                                        // 在此叠加实时 `slideOffsetPx = animatedInsetPx - restingInsetPx`，恰好逐帧抵消
+                                        // `contentPadding.start` 的离散跳变，使全部卡片从原屏幕像素位置零跳变连续飞入目标网格槽位。
+                                        translationX = slideOffsetPx()
+                                        if (restingCardWidthPx > 1f) {
+                                            val p = openProgressPx()
+                                            val curW = closedCardWidthPx + (openCardWidthPx - closedCardWidthPx) * p
+                                            scaleX = curW / restingCardWidthPx
+                                            transformOrigin = TransformOrigin(0f, 0.5f)
+                                        }
+                                    },
+                                )
+                                .mochiCascadeEntrance(
+                                    rank = index / gridCols,
+                                    minScale = 0.84f,
+                                    stepMillis = 36L,
+                                    extraDelayMillis = (index % gridCols) * 14L,
+                                    maxDelayMillis = 280L,
+                                ),
+                            cardHeight = cardHeight,
+                        )
+                    }
                 }
                 item(key = CatalogBounceFillKey, span = { GridItemSpan(maxLineSpan) }, contentType = CatalogBounceFillKey) {
                     Spacer(
