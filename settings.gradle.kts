@@ -47,6 +47,10 @@ if (System.getProperty("os.name").startsWith("Windows")) {
         ":example-native",
     )
 }
+// iOS 版：加 -Pmochi.apple 才参与构建，其他平台的构建与发布内容不变
+if (providers.gradleProperty("mochi.apple").isPresent) {
+    include(":native-apple:mochi-compose", ":example-ios")
+}
 // 键盘、独立输入法、扫描应用和人声分离转换器：按目录是否存在动态加入，公开仓库和 CI 无对应目录时不编译
 listOf("mochi-keyboard", "mochi-ime", "mochi-scan", "mochi-vocal").filter {
     file("$it/build.gradle.kts").exists()
