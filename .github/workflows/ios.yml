@@ -82,26 +82,20 @@ jobs:
           name: mochi-${{ matrix.sdk }}
           path: out/*.ipa
 
-  screenshots:
-    needs: build
-    if: ${{ !cancelled() }}
-    runs-on: macos-26
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        appearance: [light, dark]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: mochi-iphonesimulator
+      # 两台模拟器同时跑浅色和深色，任一页闪退就失败
       - name: Open every page in the simulator
+        if: matrix.sdk == 'iphonesimulator'
         run: |
-          unzip -q Mochi-iphonesimulator.ipa
-          bash example-ios/scripts/sweep.sh Payload/Mochi.app ${{ matrix.appearance }} screenshots
+          app="$PWD/out/Payload/Mochi.app"
+          bash example-ios/scripts/sweep.sh "$app" light screenshots/light & light=$!
+          bash example-ios/scripts/sweep.sh "$app" dark screenshots/dark & dark=$!
+          result=0
+          wait $light || result=1
+          wait $dark || result=1
+          exit $result
+
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() && matrix.sdk == 'iphonesimulator' }}
         with:
-          name: ios-screenshots-${{ matrix.appearance }}
+          name: ios-screenshots
           path: screenshots

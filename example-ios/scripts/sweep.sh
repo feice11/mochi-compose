@@ -6,11 +6,14 @@ app="$1"; appearance="$2"; out="$3"; bundle=ui.feice.mochi.demo
 mkdir -p "$out"
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 
-udid=$(xcrun simctl list devices available -j | python3 -c "
+# 每种外观用一台新建的模拟器，可以同时运行
+read -r device runtime < <(xcrun simctl list -j | python3 -c "
 import json, sys
-devices = json.load(sys.stdin)['devices']
-phones = [d['udid'] for k in sorted(devices, reverse=True) if 'iOS' in k for d in devices[k] if d['name'].startswith('iPhone') and 'Pro' in d['name'] and 'Max' not in d['name']]
-print(phones[0])")
+info = json.load(sys.stdin)
+runtime = [r for r in info['runtimes'] if r['isAvailable'] and r['name'].startswith('iOS')][-1]
+phones = [d['identifier'] for d in runtime['supportedDeviceTypes'] if d['name'].startswith('iPhone') and d['name'].endswith(' Pro')]
+print(phones[-1], runtime['identifier'])")
+udid=$(xcrun simctl create "Mochi $appearance" "$device" "$runtime") || exit 1
 xcrun simctl boot "$udid"
 limit 300 xcrun simctl bootstatus "$udid" -b > /dev/null || echo "模拟器启动较慢，继续"
 xcrun simctl ui "$udid" appearance "$appearance"
