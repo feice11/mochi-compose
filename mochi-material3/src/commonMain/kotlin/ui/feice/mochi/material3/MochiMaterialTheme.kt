@@ -69,8 +69,8 @@ public fun MochiMaterialTheme(
             tabSelected = scheme.onSecondaryContainer,
         )
     }
-    // 桥外的减弱值（应用设置或系统）：桥内默认强制减弱只针对 Mochi 外观，M3 控件仍按桥外值执行
-    val outerReduce = mochiReduceMotion()
+    // 桥外的减弱值（应用设置或系统），供 M3 控件使用；嵌套桥时沿用外层已捕获的值，不被外层强制值污染
+    val outerReduce = LocalM3OuterReduceMotion.current ?: mochiReduceMotion()
     CompositionLocalProvider(
         LocalMochiControlPalette provides palette,
         LocalM3OuterReduceMotion provides outerReduce,

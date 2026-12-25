@@ -116,7 +116,7 @@ public object M3SwitchDefaults {
      * @param checkedBorder 选中时轨道描边的颜色。
      * @param checkedIcon 选中时拇指内图标的颜色。
      * @param uncheckedThumb 未选中时拇指的颜色。
-     * @param uncheckedTrack 未选中时轨道的颜色。
+     * @param uncheckedTrack 未选中时轨道的颜色。未选中拇指的对比守卫按主题默认轨道色复验，自定义此值时需自行保证与拇指的对比。
      * @param uncheckedBorder 未选中时轨道描边的颜色。
      * @param uncheckedIcon 未选中时拇指内图标的颜色。
      * @param disabledCheckedThumb 禁用且选中时拇指的颜色。
@@ -134,8 +134,8 @@ public object M3SwitchDefaults {
         checkedTrack: Color = MochiTheme.colorScheme.primary,
         checkedBorder: Color = Color.Transparent,
         checkedIcon: Color = MochiTheme.colorScheme.run {
-            // 个别主题里 onPrimaryContainer 与拇指色 onPrimary 接近（图标融进拇指），回退 primary
-            onPrimaryContainer.readableOn(onPrimary) ?: primary
+            // 个别主题里 onPrimaryContainer 与选中拇指色接近（图标融进拇指），回退 primary
+            onPrimaryContainer.readableOn(checkedThumb) ?: primary
         },
         uncheckedThumb: Color = MochiTheme.colorScheme.run {
             val track = surfaceContainerHighest

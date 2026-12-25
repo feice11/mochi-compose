@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import kotlin.math.floor
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.LocalMochiReduceMotion
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.effect.content.MochiBlurTransitions
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -165,7 +167,7 @@ private fun M3CheckboxImpl(
             ToggleableState.On, ToggleableState.Indeterminate -> {
                 val target = if (state == ToggleableState.Indeterminate) 1f else 0f
                 if (from == ToggleableState.Off) {
-                    // 从一半大小描画进入，回弹弹簧允许过冲冲出盒界
+                    // 从一半大小描画进入；对勾顶点只占盒宽一半，回弹过冲也不出盒界
                     motion.scale.snapTo(EnterScale)
                     launch { motion.trim.animateTo(1f, tween(CheckDrawInMillis, easing = M3EmphasizedDecelerateEasing)) }
                     launch { motion.scale.animateTo(1f, MochiMotionTokens.Bounce) }
@@ -228,25 +230,28 @@ private fun M3CheckboxImpl(
             }
     }
 
-    Box(modifier.then(input), contentAlignment = Alignment.Center) {
-        Spacer(
-            Modifier
-                .graphicsLayer {
-                    // 只压扁不放大，盒子任何时刻都不超出原有边界
-                    val s = motion.boxScale.value.coerceAtMost(1f)
-                    scaleX = s
-                    scaleY = s
-                }
-                .size(M3CheckboxDefaults.Size)
-                .drawCheckboxBox(boxColor, borderColor),
-        )
-        // 对勾 / 横线以模糊过渡进出；对勾几何只占盒子中间一半，弹簧过冲也不出盒界
-        MochiBlurVisibility(visible = state != ToggleableState.Off, transition = MochiBlurTransitions.Subtle) {
+    // 内嵌的 Mochi 效果（对勾模糊过渡、按压反馈等）与组件本体读同一个减弱值
+    CompositionLocalProvider(LocalMochiReduceMotion provides reduce) {
+        Box(modifier.then(input), contentAlignment = Alignment.Center) {
             Spacer(
                 Modifier
+                    .graphicsLayer {
+                        // 只压扁不放大，盒子任何时刻都不超出原有边界
+                        val s = motion.boxScale.value.coerceAtMost(1f)
+                        scaleX = s
+                        scaleY = s
+                    }
                     .size(M3CheckboxDefaults.Size)
-                    .drawCheckMark(motion.trim, motion.scale, motion.gravitation, checkColor),
+                    .drawCheckboxBox(boxColor, borderColor),
             )
+            // 对勾 / 横线以模糊过渡进出；对勾几何只占盒子中间一半，弹簧过冲也不出盒界
+            MochiBlurVisibility(visible = state != ToggleableState.Off, transition = MochiBlurTransitions.Subtle) {
+                Spacer(
+                    Modifier
+                        .size(M3CheckboxDefaults.Size)
+                        .drawCheckMark(motion.trim, motion.scale, motion.gravitation, checkColor),
+                )
+            }
         }
     }
 }

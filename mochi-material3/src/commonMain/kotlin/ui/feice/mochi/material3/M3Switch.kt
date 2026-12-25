@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -58,6 +59,7 @@ import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.LocalMochiReduceMotion
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.effect.content.MochiBlurTransitions
@@ -267,106 +269,118 @@ public fun M3Switch(
         }
     }
 
-    Box(modifier.then(input), contentAlignment = Alignment.Center) {
-        val trackCache = remember { G2OutlineCache() }
-        val borderCache = remember { G2OutlineCache() }
-        val thumbCache = remember { G2OutlineCache() }
-        Box(
-            Modifier
-                .size(M3SwitchDefaults.TrackWidth, M3SwitchDefaults.TrackHeight)
-                .then(if (interactive) Modifier.mochiFocusRing(MochiCapsule, inset = (-2).dp) else Modifier)
-                .drawBehind {
-                    // 轨道与描边不参与运动模糊，边缘始终清晰
-                    val p = position.value.coerceIn(0f, 1f)
-                    val trackColor = if (enabled) lerp(colors.uncheckedTrack, colors.checkedTrack, p) else colors.track(false, checked)
-                    val borderColor = if (enabled) colors.uncheckedBorder else colors.border(false, checked)
-                    val borderAlpha = if (enabled) 1f - p else 1f
-                    drawOutline(trackCache.capsule(size.width, size.height), trackColor)
-                    if (borderAlpha > 0f && borderColor.alpha > 0f) {
-                        // 描边收进轨道边界：内缩半个线宽后沿线居中描画，外缘与轨道对齐
-                        translate(geom.outline / 2f, geom.outline / 2f) {
-                            drawOutline(
-                                borderCache.capsule(size.width - geom.outline, size.height - geom.outline),
-                                borderColor,
-                                alpha = borderAlpha * borderColor.alpha,
-                                style = Stroke(geom.outline),
-                            )
-                        }
-                    }
-                },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            // 仅拇指与跟随它的状态层参与横向运动模糊；状态层超出轨道 4dp，overflow 再让出模糊半径
-            Spacer(
+    // 内嵌的 Mochi 效果（图标模糊过渡、按压反馈等）与组件本体读同一个减弱值
+    CompositionLocalProvider(LocalMochiReduceMotion provides reduce) {
+        Box(modifier.then(input), contentAlignment = Alignment.Center) {
+            val trackCache = remember { G2OutlineCache() }
+            val borderCache = remember { G2OutlineCache() }
+            val thumbCache = remember { G2OutlineCache() }
+            Box(
                 Modifier
-                    .fillMaxSize()
-                    .mochiAxisBlur(overflow = StateLayerOverflow + ThumbBlurMax, radiusX = blurRadiusX, radiusY = { 0.dp })
+                    .size(M3SwitchDefaults.TrackWidth, M3SwitchDefaults.TrackHeight)
+                    .then(if (interactive) Modifier.mochiFocusRing(MochiCapsule, inset = (-2).dp) else Modifier)
                     .drawBehind {
+                        // 轨道与描边不参与运动模糊，边缘始终清晰
                         val p = position.value.coerceIn(0f, 1f)
-                        // 基准形变夹取在 0..1：行程中只做水平拉长的体育场形；弹簧过冲另作到位时的竖向回弹
-                        val m = morph.value
-                        val clampedM = m.coerceIn(0f, 1f)
-                        val overshoot = (m - clampedM).coerceIn(-MaxOvershoot, MaxOvershoot)
-                        val k = press.value.coerceIn(0f, 1f)
-                        // 颜色随拇指位置逐帧插值；禁用时不走动画，直接取禁用配色
-                        val thumbColor = if (enabled) lerp(colors.uncheckedThumb, colors.checkedThumb, p) else colors.thumb(false, checked)
-                        val cx = if (rtl) {
-                            size.width - lerp(geom.thumbCenterStart, geom.thumbCenterEnd, p)
-                        } else {
-                            lerp(geom.thumbCenterStart, geom.thumbCenterEnd, p)
-                        }
-                        val cy = size.height / 2f
-                        if (k > 0f) {
-                            // 按压状态层：40dp 圆，圆心始终对准拇指中心，取拇指同色
-                            drawCircle(thumbColor, radius = geom.stateLayer / 2f, center = Offset(cx, cy), alpha = k * StateLayerAlpha)
-                        }
-                        // 拇指形变：0 → 未选中圆，0.6 → 32×22 胶囊，1 → 选中圆；按压向 28dp 圆过渡
-                        // 图标只在选中侧显示，不影响未选中拇指大小（M3 会撑到 24dp，这里按无图标行为处理）
-                        val base = geom.uncheckedThumb
-                        val w0: Float
-                        val h0: Float
-                        if (clampedM <= M3ThumbMorphWaypoint) {
-                            val t = clampedM / M3ThumbMorphWaypoint
-                            w0 = lerp(base, geom.stadiumWidth, t)
-                            h0 = lerp(base, geom.stadiumHeight, t)
-                        } else {
-                            val t = (clampedM - M3ThumbMorphWaypoint) / (1f - M3ThumbMorphWaypoint)
-                            w0 = lerp(geom.stadiumWidth, geom.checkedThumb, t)
-                            h0 = lerp(geom.stadiumHeight, geom.checkedThumb, t)
-                        }
-                        // 过冲只在到位时出现：宽收、高伸的竖向回弹（反向过冲对称压扁）
-                        val w = lerp(w0, geom.pressedThumb, k) * (1f - overshoot * OvershootShrink)
-                        val h = lerp(h0, geom.pressedThumb, k) * (1f + overshoot * OvershootStretch)
-                        translate(cx - w / 2f, (size.height - h) / 2f) {
-                            drawOutline(thumbCache.capsule(w, h), thumbColor)
+                        val trackColor = if (enabled) lerp(colors.uncheckedTrack, colors.checkedTrack, p) else colors.track(false, checked)
+                        val borderColor = if (enabled) colors.uncheckedBorder else colors.border(false, checked)
+                        val borderAlpha = if (enabled) 1f - p else 1f
+                        drawOutline(trackCache.capsule(size.width, size.height), trackColor)
+                        if (borderAlpha > 0f && borderColor.alpha > 0f) {
+                            // 描边收进轨道边界：内缩半个线宽后沿线居中描画，外缘与轨道对齐
+                            translate(geom.outline / 2f, geom.outline / 2f) {
+                                drawOutline(
+                                    borderCache.capsule(size.width - geom.outline, size.height - geom.outline),
+                                    borderColor,
+                                    alpha = borderAlpha * borderColor.alpha,
+                                    style = Stroke(geom.outline),
+                                )
+                            }
                         }
                     },
-            )
-            if (thumbContent != null) {
-                Box(
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                // 仅拇指与跟随它的状态层参与横向运动模糊；状态层超出轨道 4dp，overflow 再让出模糊半径
+                Spacer(
                     Modifier
-                        .graphicsLayer {
+                        .fillMaxSize()
+                        .mochiAxisBlur(overflow = StateLayerOverflow + ThumbBlurMax, radiusX = blurRadiusX, radiusY = { 0.dp })
+                        .drawBehind {
                             val p = position.value.coerceIn(0f, 1f)
+                            // 基准形变夹取在 0..1：行程与到位全程只做横向拉伸；弹簧过冲不转成竖向形变，
+                            // 转成到位时的纯宽度脉冲（高度不动，宽恒不小于高，绝不竖向翻转）
+                            val clampedM = morph.value.coerceIn(0f, 1f)
+                            val overshoot = (morph.value - clampedM).coerceIn(-MaxOvershoot, MaxOvershoot)
+                            val k = press.value.coerceIn(0f, 1f)
+                            // 颜色随拇指位置逐帧插值；禁用时不走动画，直接取禁用配色
+                            val thumbColor = if (enabled) {
+                                lerp(colors.uncheckedThumb, colors.checkedThumb, p)
+                            } else {
+                                colors.thumb(false, checked)
+                            }
                             val cx = if (rtl) {
-                                geom.trackWidth - lerp(geom.thumbCenterStart, geom.thumbCenterEnd, p)
+                                size.width - lerp(geom.thumbCenterStart, geom.thumbCenterEnd, p)
                             } else {
                                 lerp(geom.thumbCenterStart, geom.thumbCenterEnd, p)
                             }
-                            // CenterStart 在 RTL 下把盒子排在轨道右缘，偏移要减去这个起点
-                            val origin = if (rtl) geom.trackWidth - geom.thumbBox else 0f
-                            translationX = cx - geom.thumbBox / 2f - origin
-                            val iconColor = if (enabled) {
-                                lerp(colors.uncheckedIcon, colors.checkedIcon, p)
-                            } else {
-                                colors.icon(false, checked)
+                            val cy = size.height / 2f
+                            if (k > 0f) {
+                                // 按压状态层：40dp 圆，圆心始终对准拇指中心，取拇指同色
+                                drawCircle(
+                                    thumbColor,
+                                    radius = geom.stateLayer / 2f,
+                                    center = Offset(cx, cy),
+                                    alpha = k * StateLayerAlpha,
+                                )
                             }
-                            colorFilter = ColorFilter.tint(iconColor)
+                            // 拇指形变：0 → 未选中圆，0.6 → 32×22 胶囊，1 → 选中圆；按压向 28dp 圆过渡
+                            // 图标只在选中侧显示，不影响未选中拇指大小（M3 会撑到 24dp，这里按无图标行为处理）
+                            val base = geom.uncheckedThumb
+                            val w0: Float
+                            val h0: Float
+                            if (clampedM <= M3ThumbMorphWaypoint) {
+                                val t = clampedM / M3ThumbMorphWaypoint
+                                w0 = lerp(base, geom.stadiumWidth, t)
+                                h0 = lerp(base, geom.stadiumHeight, t)
+                            } else {
+                                val t = (clampedM - M3ThumbMorphWaypoint) / (1f - M3ThumbMorphWaypoint)
+                                w0 = lerp(geom.stadiumWidth, geom.checkedThumb, t)
+                                h0 = lerp(geom.stadiumHeight, geom.checkedThumb, t)
+                            }
+                            // 到位脉冲：行程中过冲恒为 0，接近终点振荡时宽度短暂多出约一成，高度不变
+                            val w = lerp(w0, geom.pressedThumb, k) * (1f + abs(overshoot) * ArrivalStretch)
+                            val h = lerp(h0, geom.pressedThumb, k)
+                            translate(cx - w / 2f, (size.height - h) / 2f) {
+                                drawOutline(thumbCache.capsule(w, h), thumbColor)
+                            }
+                        },
+                )
+                if (thumbContent != null) {
+                    Box(
+                        Modifier
+                            .graphicsLayer {
+                                val p = position.value.coerceIn(0f, 1f)
+                                val cx = if (rtl) {
+                                    geom.trackWidth - lerp(geom.thumbCenterStart, geom.thumbCenterEnd, p)
+                                } else {
+                                    lerp(geom.thumbCenterStart, geom.thumbCenterEnd, p)
+                                }
+                                // CenterStart 在 RTL 下把盒子排在轨道右缘，偏移要减去这个起点
+                                val origin = if (rtl) geom.trackWidth - geom.thumbBox else 0f
+                                translationX = cx - geom.thumbBox / 2f - origin
+                                val iconColor = if (enabled) {
+                                    lerp(colors.uncheckedIcon, colors.checkedIcon, p)
+                                } else {
+                                    colors.icon(false, checked)
+                                }
+                                colorFilter = ColorFilter.tint(iconColor)
+                            }
+                            .size(M3SwitchDefaults.CheckedThumbSize),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MochiBlurVisibility(visible = checked, transition = MochiBlurTransitions.Subtle) {
+                            thumbContent()
                         }
-                        .size(M3SwitchDefaults.CheckedThumbSize),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MochiBlurVisibility(visible = checked, transition = MochiBlurTransitions.Subtle) {
-                        thumbContent()
                     }
                 }
             }
@@ -554,11 +568,8 @@ private const val BlurSpeedTauUp = 0.022f
 /** 拇指速度平滑的时间常数：变慢时衰减更快，停下立即清晰。 */
 private const val BlurSpeedTauDown = 0.010f
 
-/** 到位过冲的竖向拉伸强度：过冲峰值约 0.06 时高度多出约 15%。 */
-private const val OvershootStretch = 2.4f
-
-/** 到位过冲的横向收窄强度，与 [OvershootStretch] 搭配让体积大致守恒。 */
-private const val OvershootShrink = 2f
+/** 到位宽度脉冲强度：弹簧过冲峰值约 0.063 时，宽度多出约一成。 */
+private const val ArrivalStretch = 1.6f
 
 /** 过冲的最大取值，防御极端弹簧参数把拇指拉成负尺寸。 */
-private const val MaxOvershoot = 0.15f
+private const val MaxOvershoot = 0.12f

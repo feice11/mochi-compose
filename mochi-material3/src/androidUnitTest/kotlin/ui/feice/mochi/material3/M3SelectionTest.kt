@@ -11,10 +11,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -40,6 +43,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import ui.feice.mochi.anim.LocalMochiReduceMotion
+import ui.feice.mochi.material3.parts.m3ReduceMotion
 
 /** M3 选择控件的交互与无障碍状态。xhdpi：拇指行程 40px，明显大于触摸阈值（16px），拖动手势可被识别。 */
 @RunWith(RobolectricTestRunner::class)
@@ -401,5 +405,102 @@ class M3SelectionTest {
             }
         }
         rule.onNodeWithTag("switch").assertIsEnabled()
+    }
+
+    @Test
+    fun switchTogglesViaRealTouchClick() {
+        val checked = mutableStateOf(false)
+        rule.setContent {
+            MaterialTheme {
+                MochiMaterialTheme {
+                    M3Switch(checked.value, { checked.value = it }, Modifier.testTag("switch"))
+                }
+            }
+        }
+        rule.onNodeWithTag("switch").performTouchInput { click(center) }
+        rule.runOnIdle { assertEquals(true, checked.value) }
+        rule.onNodeWithTag("switch").assertIsOn()
+    }
+
+    @Test
+    fun reduceMotionFollowsBridgeOuterValue() {
+        val readings = mutableListOf<Boolean>()
+        rule.setContent {
+            CompositionLocalProvider(LocalMochiReduceMotion provides false) {
+                MaterialTheme {
+                    MochiMaterialTheme {
+                        // 桥内默认强制减弱：M3 控件应读到桥外的 false，而不是强制值 true
+                        readings += m3ReduceMotion()
+                    }
+                }
+            }
+        }
+        rule.runOnIdle { assertEquals(listOf(false), readings) }
+    }
+
+    @Test
+    fun nestedBridgeKeepsOutermostReduceValue() {
+        val readings = mutableListOf<Boolean>()
+        rule.setContent {
+            CompositionLocalProvider(LocalMochiReduceMotion provides false) {
+                MaterialTheme {
+                    MochiMaterialTheme {
+                        MochiMaterialTheme {
+                            // 桥套桥：内层桥沿用外层捕获的桥外值
+                            readings += m3ReduceMotion()
+                        }
+                    }
+                }
+            }
+        }
+        rule.runOnIdle { assertEquals(listOf(false), readings) }
+    }
+
+    @Test
+    fun reduceMotionTruePropagatesFromOuterProvider() {
+        val readings = mutableListOf<Boolean>()
+        rule.setContent {
+            CompositionLocalProvider(LocalMochiReduceMotion provides true) {
+                MaterialTheme {
+                    MochiMaterialTheme {
+                        readings += m3ReduceMotion()
+                    }
+                }
+            }
+        }
+        rule.runOnIdle { assertEquals(listOf(true), readings) }
+    }
+
+    @Test
+    fun uncheckedThumbFallsBackWhenOutlineBlendsIntoTrack() {
+        var thumb = Color.Unspecified
+        rule.setContent {
+            MaterialTheme(
+                colorScheme = lightColorScheme(
+                    outline = Color(0xFFE6E0E9),
+                    surfaceContainerHighest = Color(0xFFE6E0E9),
+                ),
+            ) {
+                MochiMaterialTheme {
+                    thumb = M3SwitchDefaults.colors().uncheckedThumb
+                }
+            }
+        }
+        // outline 与轨道同色（对比 1.0）：守卫回退浅色主题的 onSurfaceVariant
+        rule.runOnIdle { assertEquals(Color(0xFF49454F), thumb) }
+    }
+
+    @Test
+    fun uncheckedIconFallsBackToOnSurfaceWhenThumbContrastIsLow() {
+        var icon = Color.Unspecified
+        rule.setContent {
+            MaterialTheme(colorScheme = lightColorScheme()) {
+                MochiMaterialTheme {
+                    // 自定义低对比拇指（与浅色轨道同色）：图标回退 onSurface
+                    icon = M3SwitchDefaults.colors(uncheckedThumb = Color(0xFFE6E0E9)).uncheckedIcon
+                }
+            }
+        }
+        rule.runOnIdle { assertEquals(Color(0xFF1D1B20), icon) }
     }
 }
