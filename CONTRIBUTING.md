@@ -44,6 +44,7 @@ mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothi
 mochi-material3/      optional Material 3 migration bridge (io.github.feice11:mochi-material3)
 mochi-navigation3/    optional Navigation 3 display (io.github.feice11:mochi-navigation3)
 mochi-nav-typed/      typed @Serializable routes for MochiNavHost (io.github.feice11:mochi-nav-typed)
+mochi-markdown/       optional Markdown rendering with the Mochi theme (io.github.feice11:mochi-markdown)
 mochi-icons/          full Lucide vector set (io.github.feice11:mochi-icons)
 mochi-lint/           Android Lint checks shipped inside the mochi-compose AAR (lintPublish)
 example/              Android catalog and shared demo sources
@@ -186,8 +187,8 @@ Check only what the change can affect; every push runs the full suite in CI (`.g
 - Build release artifacts:
   `./gradlew :mochi-compose:assembleRelease :example:assembleRelease`
 - Run unit and JVM screenshot tests (requires JDK 21):
-  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-material3:verifyRoborazziDebug :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest`
-  Robolectric and Roborazzi render core components in light and dark mode on the JVM and compare against baselines in `<module>/src/androidUnitTest/screenshots/` (used by `mochi-compose` and `mochi-material3`) without an emulator. After an intentional visual change, run `./gradlew :mochi-compose:recordRoborazziDebug` (or `:mochi-material3:recordRoborazziDebug` for the M3 controls), inspect every changed PNG diff, and commit the updated baselines.
+  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-material3:verifyRoborazziDebug :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest :mochi-markdown:verifyRoborazziDebug :mochi-markdown:desktopTest`
+  Robolectric and Roborazzi render core components in light and dark mode on the JVM and compare against baselines in `<module>/src/androidUnitTest/screenshots/` (used by `mochi-compose`, `mochi-material3` and `mochi-markdown`) without an emulator. After an intentional visual change, run `./gradlew :mochi-compose:recordRoborazziDebug` (`:mochi-material3:recordRoborazziDebug` for the M3 controls, `:mochi-markdown:recordRoborazziDebug` for Markdown), inspect every changed PNG diff, and commit the updated baselines.
 - Compile instrumentation tests (also run in CI):
   `./gradlew :mochi-compose:compileDebugAndroidTestKotlinAndroid :example:compileDebugAndroidTestKotlin`
 - Manual verification in the catalog app: check light and dark themes, scaled-up system font sizes, and system animations disabled in Developer Options.
@@ -199,7 +200,7 @@ Instrumentation tests target `debug` by default. Passing `-PmochiTestBuildType=r
 
 ## Releasing
 
-Pushing a `v<version>` tag (such as `v0.3.0`) triggers `.github/workflows/publish.yml`, which runs `apiCheck` and unit/screenshot tests, publishes `mochi-compose`, `mochi-icons`, `mochi-ios`, `mochi-nothing`, `mochi-material3`, `mochi-navigation3`, and `mochi-nav-typed` to Maven Central as `io.github.feice11:<module>:<version>`, and creates a GitHub Release attaching the signed example APK with release notes extracted from that version's section in [CHANGELOG.md](CHANGELOG.md).
+Pushing a `v<version>` tag (such as `v0.3.0`) triggers `.github/workflows/publish.yml`, which runs `apiCheck` and unit/screenshot tests, publishes `mochi-compose`, `mochi-icons`, `mochi-ios`, `mochi-nothing`, `mochi-material3`, `mochi-navigation3`, `mochi-nav-typed`, and `mochi-markdown` to Maven Central as `io.github.feice11:<module>:<version>`, and creates a GitHub Release attaching the signed example APK with release notes extracted from that version's section in [CHANGELOG.md](CHANGELOG.md).
 
 Before tagging a release, rename `## Unreleased / 未发布` in `CHANGELOG.md` to `## <version> — <date>` (the workflow aborts if `## <version>` is missing) and advance `VERSION_NAME` in `gradle.properties` to the next `-SNAPSHOT`. Maven POM metadata lives in `gradle.properties`; CI requires repository secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` (Sonatype Central Portal user token), `SIGNING_KEY`, and `SIGNING_KEY_PASSWORD`. For local dry runs without GPG signing, run `./gradlew publishToMavenLocal -PVERSION_NAME=0.3.0`.
 

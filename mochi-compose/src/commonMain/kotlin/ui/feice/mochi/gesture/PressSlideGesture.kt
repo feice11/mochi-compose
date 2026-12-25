@@ -126,8 +126,10 @@ internal fun Modifier.mochiButtonGesture(
         }
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            down.consume()
             val wasOpen = cb.isExpanded()
+            // Android 的 awaitFirstDown 不分左右键。长按菜单的右键打开、菜单打开后的右键收起都由 SecondaryClick.kt 处理
+            if ((wasOpen || trigger == MochiTrigger.LongPress) && currentEvent.isSecondaryClickDown()) return@awaitEachGesture
+            down.consume()
             val slop = viewConfiguration.touchSlop
             controller.touchOnScreen = topLeftOnScreen() + down.position
             var pressActive = true

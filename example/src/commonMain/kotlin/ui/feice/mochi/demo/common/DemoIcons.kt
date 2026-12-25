@@ -93,6 +93,7 @@ internal object DemoIcons {
     val SEGMENTED = DemoIcon("arrow-left-right")
     val SWITCH = DemoIcon("toggle-right")
     val M3_SELECTION = DemoIcon("list-checks")
+    val MARKDOWN = DemoIcon("scroll-text")
     val SLIDER = DemoIcon("sliders-horizontal")
     val STEPPER = DemoIcon("circle-plus")
     val TEXT_INPUT = DemoIcon("a-large-small")

@@ -11,7 +11,6 @@ import ui.feice.mochi.basic.ProvideMochiTextToolbar
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.catalog.CatalogGroup
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.tr
 
 internal val platformCatalogEntries: List<CatalogEntry> = listOf(
@@ -20,15 +19,20 @@ internal val platformCatalogEntries: List<CatalogEntry> = listOf(
         title = "M3 选择控件",
         group = CatalogGroup.Components,
         glyph = DemoIcons.M3_SELECTION,
-        tone = Tone.Secondary,
         page = { M3SelectionPage(it) },
+    ),
+    CatalogEntry(
+        id = "markdown",
+        title = "富文本",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.MARKDOWN,
+        page = { MarkdownPage(it) },
     ),
     CatalogEntry(
         id = "typed-nav",
         title = "类型化导航",
         group = CatalogGroup.Navigation,
         glyph = DemoIcons.TYPED_NAV,
-        tone = Tone.Primary,
         page = { TypedNavPage(it) },
     ),
 )

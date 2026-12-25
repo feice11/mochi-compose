@@ -91,10 +91,11 @@ public object M3SwitchDefaults {
     /** 选中时的拇指直径。 */
     public val CheckedThumbSize: Dp = 24.dp
 
-    /** 按住时的拇指直径。 */
+    /** 选中时按住的拇指直径。未选中时轨道有描边，按住的拇指再小两个描边宽度。 */
     public val PressedThumbSize: Dp = 28.dp
 
-    /** 按压状态层的直径，圆形，圆心始终对准拇指中心。 */
+    /** 旧的圆形按压层的直径。按住时改为手指处发亮，这个值不再使用。 */
+    @Deprecated("按住时改为手指处发亮，不再绘制圆形按压层")
     public val StateLayerSize: Dp = 40.dp
 
     /** 轨道描边宽度，仅未选中时可见。 */

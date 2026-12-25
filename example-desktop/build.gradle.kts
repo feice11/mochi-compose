@@ -63,6 +63,7 @@ dependencies {
     implementation(project(":mochi-icons"))
     implementation(project(":mochi-material3"))
     implementation(project(":mochi-nav-typed"))
+    implementation(project(":mochi-markdown"))
     implementation(compose.desktop.currentOs)
     implementation(libs.jna)
     implementation("org.jetbrains.compose.components:components-resources:${libs.versions.composeMultiplatform.get()}")

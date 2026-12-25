@@ -340,7 +340,7 @@ MochiListCard(showDividers = !reorder.isDragging) {
 ### 字母索引条与菜单选择行
 
 - **字母索引（`MochiIndexBar`）**：通讯录右侧的一列字母。点击或滑动时调用 `onSelect`，由应用滚动列表。把它贴在屏幕右边缘，并给列表右侧留出 `MochiIndexBarDefaults.Width`。
-- **下拉选择行（`MochiListPickerRow`）**：从几个选项里选一个，见[表单里的选择](picker.md#表单里)。需要输入文字时用 `MochiListTextFieldRow`，见[文字输入](textfield.md)。
+- **下拉选择行（`MochiListPickerRow`）**：从几个选项里选一个，见[表单里的选择](picker.md#表单里)。需要输入文字时用 `MochiListTextFieldRow`，见[文字输入](textfield.md)。点一下弹窗再改的，用[弹窗输入行](#弹窗输入行)。
 
 ```kotlin
 import androidx.compose.ui.Alignment
@@ -364,6 +364,33 @@ MochiListPickerRow(
     onSelect = { repeatIndex = it },
 )
 ```
+
+### 弹窗输入行
+
+`MochiListInputRow` 平时只显示当前值，点一下弹出输入框来改，适合端口、设备名称这类偶尔才改一次的设置。文字和数字都用它：
+
+<!-- snippet: list-input -->
+```kotlin
+var port by rememberSaveable { mutableIntStateOf(7890) }
+
+MochiListSection {
+    MochiListInputRow(
+        title = "端口",
+        value = port.toString(),
+        onConfirm = { port = it.toInt() },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        inputFilter = { it.filter(Char::isDigit) },
+        validate = { if (it.toIntOrNull() in 1..65535) null else "请输入 1 到 65535" },
+    )
+}
+```
+
+- **什么时候生效**：按「完成」或键盘上的完成键才调用 `onConfirm`。取消、点外面和返回都会放弃这次输入。
+- **限制输入**：`inputFilter` 去掉不要的字符，`validate` 返回错误说明。有错误时不能按「完成」。
+- **草稿**：旋转屏幕后还在。弹窗打开时 `value` 变了，也不会覆盖正在输入的内容。
+- **长内容**：行尾放不下时省略，标题仍然看得见。需要带单位或显示「未设置」时，传入 `valueText`。
+
+一直在行里直接输入的表单用 `MochiListTextFieldRow`，见[文字输入](textfield.md)。
 
 ## 参数与默认值
 
@@ -453,6 +480,24 @@ MochiListPickerRow(
 | `supportingText` | `String?` | `null` | 滑块下方的说明文字（最多三行） |
 | `onValueChangeFinished` | `(() -> Unit)?` | `null` | 松手结束拖动时的回调 |
 | `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 滑块触感配置 |
+
+### MochiListInputRow
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `title` | `String` | 必填 | 行的标题，也是弹窗的标题 |
+| `value` | `String` | 必填 | 当前值，打开弹窗时填进输入框并全选 |
+| `onConfirm` | `(String) -> Unit` | 必填 | 确认后调用，参数是新的文字 |
+| `modifier` | `Modifier` | `Modifier` | 修饰符 |
+| `enabled` | `Boolean` | `true` | 是否可以点击 |
+| `valueText` | `String` | `value` | 行尾显示的文字，例如带单位的值 |
+| `placeholder` | `String` | `""` | 输入框为空时显示的提示 |
+| `keyboardOptions` | `KeyboardOptions` | `KeyboardOptions.Default` | 键盘类型等设置，回车键固定为「完成」 |
+| `inputFilter` | `(String) -> String` | `{ it }` | 每次输入后先经过它，返回要保留的文字 |
+| `validate` | `(String) -> String?` | `{ null }` | 返回错误说明，没有问题时返回 `null` |
+| `leading` | `(@Composable () -> Unit)?` | `null` | 行首图标 |
+| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | 行首图标样式 |
+| `colors` | `MochiListColors` | `MochiListDefaults.colors()` | 行配色 |
 
 ### MochiListDefaults
 

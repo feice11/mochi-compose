@@ -75,6 +75,7 @@ import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.mochiBlur
 import ui.feice.mochi.effect.glass.GlassMotionWhile
+import ui.feice.mochi.gesture.keepOnSecondaryClick
 import ui.feice.mochi.shape.G2RectClipShape
 import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.shape.drawG2RoundRect
@@ -1002,7 +1003,7 @@ private fun EditMenuPageRow(
             }
             .then(
                 if (isActivePage) {
-                    Modifier.pointerInput(pageIdx, cells.size, state.rtl) {
+                    Modifier.keepOnSecondaryClick().pointerInput(pageIdx, cells.size, state.rtl) {
                         val verticalSlop = 28.dp.toPx()
                         val horizontalSlop = 24.dp.toPx()
                         fun hitCell(pos: Offset): Int {

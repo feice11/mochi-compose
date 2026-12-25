@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/context-menu.md)
 
-长按（桌面端为右键）卡片、图片或消息时，显示预览和相关操作。点击按钮打开的菜单用[下拉菜单](dropdown.md)，选中文字后的横向操作条用[编辑菜单](edit-menu.md)。
+长按卡片、图片或消息，或者用鼠标右键点击它们时，显示预览和相关操作。点击按钮打开的菜单用[下拉菜单](dropdown.md)，选中文字后的横向操作条用[编辑菜单](edit-menu.md)。
 
 有两种用法：
 
@@ -14,7 +14,10 @@
 使用前需要知道：
 
 - 长按期间内容会略微缩小，普通点击和滚动不受影响。
-- 打开后手指不用离开屏幕，滑到某一项再松手就会选中。
+- 鼠标右键按下就打开，不用等长按，内容也不会先缩小。桌面端和 Android 外接鼠标都可以用；有些 Android 设备把右键当作返回键，这时右键不会打开菜单。
+- 打开菜单的那次右键不会传给内容，内容自己的点击和右键菜单都不会触发。菜单互相嵌套时，只打开最里面的一个。
+- 菜单打开后，在空白处点左键或右键都会关闭。在另一个内容上点右键也是先关闭，再点一次才打开那里的菜单。
+- 长按打开后手指不用离开屏幕，滑到某一项再松手就会选中。
 - `enabled` 为 `false` 或 `items` 为空时不能打开菜单，内容自己的点击仍然有效。
 - 预览照片时，先给说明文字留出位置，再用 `ContentScale.Fit` 显示图片。窗口较矮时，固定高度的图片可能把说明挤出去。
 
@@ -167,10 +170,10 @@ MochiContextMenu(
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `items` | `List<MochiItem>` | 必填 | 菜单项列表（建议使用 `persistentListOf(...)`）；与[下拉菜单 `MochiDropdown`](dropdown.md)共用 `MochiItem`，列表为空时不拦截长按手势 |
+| `items` | `List<MochiItem>` | 必填 | 菜单项列表（建议使用 `persistentListOf(...)`）；与[下拉菜单 `MochiDropdown`](dropdown.md)共用 `MochiItem`，列表为空时不拦截长按和右键 |
 | `onItemClick` | `(Int) -> Unit` | `{}` | 一级菜单项选中回调，在该项自身的 `MochiItem.onClick` 之后执行；每项都自带 `onClick` 时可省略 |
 | `modifier` | `Modifier` | `Modifier` | 作用于包裹容器的修饰符 |
-| `enabled` | `Boolean` | `true` | 是否启用长按触发与无障碍长按动作；菜单展开期间变为 `false` 时自动收起菜单 |
+| `enabled` | `Boolean` | `true` | 是否启用长按、右键触发与无障碍长按动作；菜单展开期间变为 `false` 时自动收起菜单 |
 | `shape` | `Shape` | `MochiTheme.shapes.extraLarge` | 来源内容在原位与浮层中的外形轮廓 |
 | `cornerRadius` | `Dp` | `28.dp` | 来源卡片圆角半径，用于计算投影及富预览形变起点圆角，应与 `shape` 一致 |
 | `colors` | `MochiDropdownColors` | `MochiDropdownDefaults.dropdownColors()` | 菜单面板、滑动高亮、按压发光、危险项与阴影配色 |

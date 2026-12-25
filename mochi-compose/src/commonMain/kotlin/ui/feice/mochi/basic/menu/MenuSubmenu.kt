@@ -80,6 +80,7 @@ import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.gesture.MochiController
+import ui.feice.mochi.gesture.keepOnSecondaryClick
 import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.lerp
@@ -655,7 +656,7 @@ internal fun SubmenuSurface(
                         .menuWheelScroll(acceptsInput && !hasCustomPanel, controller, scroller)
                         .then(
                             if (acceptsInput) {
-                                Modifier.pointerInput(controller, scroller, hasCustomPanel, overlayOrigin) {
+                                Modifier.keepOnSecondaryClick().pointerInput(controller, scroller, hasCustomPanel, overlayOrigin) {
                                     awaitEachGesture {
                                         val down = awaitFirstDown(requireUnconsumed = false)
                                         val origin2 = currentTarget.topLeft + overlayOrigin

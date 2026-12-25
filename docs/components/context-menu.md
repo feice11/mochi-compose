@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/context-menu.md)
 
-Long-press (or right-click on desktop) a card, photo or message to show a preview and related actions. For a menu opened by a button, use a [dropdown](dropdown.md). For the horizontal bar shown after selecting text, use the [edit menu](edit-menu.md).
+Long-press or right-click a card, photo or message to show a preview and related actions. For a menu opened by a button, use a [dropdown](dropdown.md). For the horizontal bar shown after selecting text, use the [edit menu](edit-menu.md).
 
 There are two ways to use it:
 
@@ -14,7 +14,10 @@ This page also covers `MochiReactionBar`, a row of reactions that can sit above 
 Good to know:
 
 - The content shrinks slightly while being pressed. Ordinary taps and scrolling are not affected.
-- After the menu opens, slide to an item without lifting your finger and release to choose it.
+- A right-click opens the menu as soon as the button goes down, with no wait and no shrinking. It works on desktop and with a mouse connected to an Android device. Some Android devices treat the right button as Back, and there it does not open the menu.
+- The right-click that opens the menu is not passed on, so the content's own click and right-click menu do not run. When menus are nested, only the innermost one opens.
+- While the menu is open, a left or right click outside closes it. Right-clicking other content also closes it first; click again to open that menu.
+- After a long press opens the menu, slide to an item without lifting your finger and release to choose it.
 - With `enabled = false` or empty `items` the menu can't open. The content's own click still works.
 - When previewing a photo, reserve space for the caption first, then show the image with `ContentScale.Fit`. In a short window, an image with a fixed height can push the caption out.
 
@@ -167,10 +170,10 @@ MochiContextMenu(
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `items` | `List<MochiItem>` | Required | Menu items (pass `persistentListOf(...)`); shares `MochiItem` with [`MochiDropdown`](dropdown.md) and ignores long-press gestures when empty |
+| `items` | `List<MochiItem>` | Required | Menu items (pass `persistentListOf(...)`); shares `MochiItem` with [`MochiDropdown`](dropdown.md) and ignores long presses and right-clicks when empty |
 | `onItemClick` | `(Int) -> Unit` | `{}` | First-level selection callback invoked after `MochiItem.onClick`; optional when every item defines `onClick` |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the content wrapper |
-| `enabled` | `Boolean` | `true` | Controls the long-press gesture and accessibility long-click action; setting `false` while open dismisses the active menu |
+| `enabled` | `Boolean` | `true` | Controls the long-press gesture, right-click, and accessibility long-click action; setting `false` while open dismisses the active menu |
 | `shape` | `Shape` | `MochiTheme.shapes.extraLarge` | Outline shape of the source content in place and in the overlay |
 | `cornerRadius` | `Dp` | `28.dp` | Source card corner radius used for shadow and rich-preview starting curvature; match `shape` |
 | `colors` | `MochiDropdownColors` | `MochiDropdownDefaults.dropdownColors()` | Colors for the menu panel, sliding highlight, press glow, destructive items, and shadow |

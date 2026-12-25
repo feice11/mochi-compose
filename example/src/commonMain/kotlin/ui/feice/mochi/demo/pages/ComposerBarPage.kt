@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -39,7 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -51,9 +49,11 @@ import androidx.compose.ui.unit.dp
 import java.io.Serializable
 import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiComposerBar
-import ui.feice.mochi.basic.MochiComposerBarDefaults
 import ui.feice.mochi.basic.MochiComposerIconButton
 import ui.feice.mochi.basic.MochiComposerReplyBanner
+import ui.feice.mochi.basic.MochiMessageBubble
+import ui.feice.mochi.basic.MochiMessageBubbleDefaults
+import ui.feice.mochi.basic.MochiMessageRow
 import ui.feice.mochi.basic.MochiRemovableChip
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiToastHost
@@ -74,6 +74,9 @@ import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.elastic.mochiPressDeform
+import ui.feice.mochi.effect.mask.MochiFadeEdges
+import ui.feice.mochi.effect.mask.MochiFadeMaskDefaults
+import ui.feice.mochi.effect.mask.mochiFadeMask
 import ui.feice.mochi.effect.overscroll.mochiContainedScroll
 import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
 import ui.feice.mochi.list.MochiListRow
@@ -273,9 +276,12 @@ fun ComposerBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                                 top = 14.dp,
                                 bottom = (composerHeightDp + 12.dp).coerceAtLeast(72.dp),
                             ),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier
                                 .fillMaxSize()
+                                .mochiFadeMask(
+                                    edges = MochiFadeEdges(top = MochiFadeMaskDefaults.Extent),
+                                    amount = { if (chatListState.canScrollBackward) 1f else 0f },
+                                )
                                 .mochiContainedScroll(chatOverscroll),
                         ) {
                             items(messages, key = { it.id }) { msg ->
@@ -287,6 +293,10 @@ fun ComposerBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         }
                     }
                 }
+            }
+
+            panel("bubbles") {
+                DemoSection(tr("聊天气泡", "Message bubbles", "Burbujas de mensaje"), container = false) { MessageBubbleDemo() }
             }
 
             panel("settings") {
@@ -323,79 +333,75 @@ fun ComposerBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 @Composable
 private fun ChatBubbleItem(message: ComposerChatMessage, onQuote: () -> Unit) {
     val cs = MochiTheme.colorScheme
-    val bubbleShape = remember { MochiRoundedRectangle(18.dp) }
     val quoteShape = remember { MochiRoundedRectangle(10.dp) }
-    val bg = if (message.outgoing) cs.primary else MochiDefaults.groupedContainer()
-    val fg = if (message.outgoing) cs.onPrimary else cs.onSurface
-    val subFg = if (message.outgoing) cs.onPrimary.copy(alpha = 0.78f) else cs.onSurfaceVariant
+    val colors = MochiMessageBubbleDefaults.colors(message.outgoing)
+    val fg = colors.content
+    val subFg = fg.copy(alpha = 0.72f)
 
-    Box(
-        Modifier.fillMaxWidth(),
-        contentAlignment = if (message.outgoing) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Column(
-            Modifier
-                .widthIn(max = 276.dp)
+    MochiMessageRow(message.outgoing) {
+        MochiMessageBubble(
+            outgoing = message.outgoing,
+            modifier = Modifier
                 .mochiPressDeform()
-                .background(bg, bubbleShape)
                 .clickable(
                     remember { MutableInteractionSource() },
                     indication = null,
                     role = Role.Button,
                     onClick = onQuote,
-                )
-                .padding(horizontal = 13.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+                ),
+            colors = colors,
         ) {
-            if (!message.outgoing) {
-                Text(
-                    message.sender,
-                    style = MochiTheme.textStyles.labelSmall.emphasized(),
-                    color = cs.primary,
-                    maxLines = 1,
-                )
-            }
-            if (message.replySender != null && message.replySnippet != null) {
-                Row(
-                    Modifier
-                        .height(IntrinsicSize.Min)
-                        .background(
-                            if (message.outgoing) Color.White.copy(alpha = 0.16f) else MochiDefaults.fill(),
-                            quoteShape,
-                        )
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Spacer(Modifier.width(2.5.dp).fillMaxHeight().background(fg, MochiCapsule))
-                    Column {
-                        Text(message.replySender, style = MochiTheme.textStyles.labelSmall.emphasized(), color = fg, maxLines = 1)
-                        Text(
-                            message.replySnippet,
-                            style = MochiTheme.textStyles.labelSmall,
-                            color = subFg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (!message.outgoing) {
+                    Text(
+                        message.sender,
+                        style = MochiTheme.textStyles.labelSmall.emphasized(),
+                        color = cs.primary,
+                        maxLines = 1,
+                    )
                 }
-            }
-            if (message.attachments.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (att in message.attachments) {
-                        Box(
-                            Modifier
-                                .background(
-                                    if (message.outgoing) Color.White.copy(alpha = 0.2f) else MochiDefaults.fill(),
-                                    MochiCapsule,
-                                )
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                        ) {
-                            Text(att, style = MochiTheme.textStyles.labelSmall, color = fg, maxLines = 1)
+                if (message.replySender != null && message.replySnippet != null) {
+                    Row(
+                        Modifier
+                            .height(IntrinsicSize.Min)
+                            .background(
+                                if (message.outgoing) fg.copy(alpha = 0.12f) else MochiDefaults.fill(),
+                                quoteShape,
+                            )
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Spacer(Modifier.width(2.5.dp).fillMaxHeight().background(fg, MochiCapsule))
+                        Column {
+                            Text(message.replySender, style = MochiTheme.textStyles.labelSmall.emphasized(), color = fg, maxLines = 1)
+                            Text(
+                                message.replySnippet,
+                                style = MochiTheme.textStyles.labelSmall,
+                                color = subFg,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
+                if (message.attachments.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (att in message.attachments) {
+                            Box(
+                                Modifier
+                                    .background(
+                                        if (message.outgoing) fg.copy(alpha = 0.12f) else MochiDefaults.fill(),
+                                        MochiCapsule,
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                            ) {
+                                Text(att, style = MochiTheme.textStyles.labelSmall, color = fg, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+                Text(message.text)
             }
-            Text(message.text, style = MochiTheme.textStyles.subhead, color = fg)
         }
     }
 }

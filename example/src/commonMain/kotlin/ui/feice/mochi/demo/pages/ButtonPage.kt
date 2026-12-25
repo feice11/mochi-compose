@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
@@ -30,6 +31,9 @@ import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiFloatingActionButton
 import ui.feice.mochi.basic.MochiHeroIconButton
 import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.basic.MochiItem
+import ui.feice.mochi.basic.MochiLabeledIconButton
+import ui.feice.mochi.basic.MochiLabeledIconDropdown
 import ui.feice.mochi.basic.MochiToolbarScaffold
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
@@ -220,6 +224,40 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         panel {
             DemoSection(
+                tr("带文字的图标按钮", "Labeled icon buttons", "Botones de icono con texto"),
+                container = false,
+            ) {
+                PhotoActions()
+            }
+        }
+        panel {
+            DemoSection(
+                tr("加载中", "Loading", "Cargando"),
+                container = false,
+            ) {
+                LoadingButtonDemo()
+            }
+        }
+        panel {
+            DemoSection(
+                tr("危险操作", "Destructive actions", "Acciones destructivas"),
+                container = false,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MochiButton(tap, colors = MochiButtonDefaults.destructiveColors(), behavior = behavior) {
+                        Text(tr("删除照片", "Delete photo", "Eliminar foto"))
+                    }
+                    MochiButton(
+                        tap,
+                        style = MochiButtonStyle.Tonal,
+                        colors = MochiButtonDefaults.destructiveColors(MochiButtonStyle.Tonal),
+                        behavior = behavior,
+                    ) { Text(tr("退出登录", "Sign out", "Cerrar sesión")) }
+                }
+            }
+        }
+        panel {
+            DemoSection(
                 tr("按钮组"),
                 container = false,
             ) {
@@ -248,5 +286,44 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PhotoActions() {
+    var favorite by rememberSaveable { mutableStateOf(false) }
+    var moreOpen by remember { mutableStateOf(false) }
+    val copyLink = tr("拷贝链接", "Copy link", "Copiar enlace")
+    val delete = tr("删除", "Delete", "Eliminar")
+    val items = remember(copyLink, delete) {
+        persistentListOf(
+            MochiItem(copyLink, icon = { Glyph(DemoIcons.LINK, it) }),
+            MochiItem(delete, destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
+        )
+    }
+    Row(Modifier.fillMaxWidth()) {
+        MochiLabeledIconButton(
+            onClick = {},
+            label = tr("分享", "Share", "Compartir"),
+            modifier = Modifier.weight(1f),
+        ) { Glyph(DemoIcons.SHARE, LocalContentColor.current) }
+        MochiLabeledIconButton(
+            onClick = { favorite = !favorite },
+            label = if (favorite) tr("取消收藏", "Unfavorite", "Quitar favorito") else tr("收藏", "Favorite", "Favorito"),
+            modifier = Modifier.weight(1f),
+        ) { Glyph(DemoIcons.HEART, LocalContentColor.current, filled = favorite) }
+        MochiLabeledIconButton(
+            onClick = {},
+            label = tr("下载原图", "Download original", "Descargar original"),
+            modifier = Modifier.weight(1f),
+        ) { MochiLucideIcon("download", size = MochiButtonDefaults.IconGlyphMedium) }
+        MochiLabeledIconDropdown(
+            expanded = moreOpen,
+            onExpandedChange = { moreOpen = it },
+            items = items,
+            onItemClick = {},
+            label = tr("更多", "More", "Más"),
+            modifier = Modifier.weight(1f),
+        ) { MochiLucideIcon("ellipsis", size = MochiButtonDefaults.IconGlyphMedium) }
     }
 }

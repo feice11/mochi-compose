@@ -18,6 +18,7 @@ materialKolor = "4.1.1"
 collectionsImmutable = "0.5.2"
 kotlinxSerialization = "1.11.0"
 jna = "5.14.0"
+jetbrainsMarkdown = "0.7.18"
 commonsCompress = "1.27.1"
 mlkitTranslate = "17.0.3"
 mlkitBarcode = "17.3.0"
@@ -85,6 +86,7 @@ lint-tests = { group = "com.android.tools.lint", name = "lint-tests", version.re
 kotlinx-collections-immutable = { group = "org.jetbrains.kotlinx", name = "kotlinx-collections-immutable", version.ref = "collectionsImmutable" }
 kotlinx-serialization-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+jetbrains-markdown = { group = "org.jetbrains", name = "markdown", version.ref = "jetbrainsMarkdown" }
 jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 
 [plugins]

@@ -26,6 +26,7 @@ include(":mochi-material3")
 include(":mochi-navigation3")
 include(":mochi-icons")
 include(":mochi-nav-typed")
+include(":mochi-markdown")
 include(":mochi-lint")
 // Windows 原生版只能在 Windows 上构建（要用 clang-cl 编 Skia 桥接、用 windres 编图标），其他系统不加载
 if (System.getProperty("os.name").startsWith("Windows")) {

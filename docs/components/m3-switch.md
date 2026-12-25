@@ -6,7 +6,7 @@
 - `M3Checkbox`: a Material 3 checkbox for picking any number of options from a set.
 - `M3TriStateCheckbox`: a "select all" for a group that can show a partial selection.
 
-These components live in the `mochi-material3` module, package `ui.feice.mochi.material3`. They draw Material 3 geometry (52×32 track, pressed state layer, G2-cornered box), call no Material 3 widgets themselves, and read colors from the matching roles of `MochiTheme.colorScheme`. Use them when you want the Material 3 look and motion; otherwise use the [`MochiSwitch`](switch.md) family.
+These components live in the `mochi-material3` module, package `ui.feice.mochi.material3`. They draw Material 3 geometry (52×32 track, thumb that changes size, G2-cornered box), call no Material 3 widgets themselves, and read colors from the matching roles of `MochiTheme.colorScheme`. Use them when you want the Material 3 look and motion; otherwise use the [`MochiSwitch`](switch.md) family.
 
 ## Basic usage
 
@@ -27,9 +27,10 @@ The icon overload takes `thumbContent` as the trailing slot (typically a check o
 ## Interaction and colors
 
 - **Tap and drag**: tap to toggle directly, or hold the thumb and drag horizontally — the thumb tracks the finger, and on release it settles to the side you crossed the midpoint toward or flung at, eased by a Mochi spring, with a light haptic tick when crossing the midpoint. Vertical drags are handed back to the scrolling container.
-- **Position and morph**: position uses a Mochi interaction spring that inherits velocity when reversed mid-flight, while the thumb performs the "unchecked circle → 32×22 capsule → checked circle" morph: it stays horizontal the whole way, and the landing bounce comes from the spring overshoot converted into a width-only pulse (height never inverts). It also picks up horizontal motion blur at speed. Pressing (including the whole drag) grows the thumb to 28dp with the M3 press duration; releasing shrinks it back. With system animations off, everything snaps into place.
-- **Pressed state layer**: while pressed, a 40dp circular state layer stays centered on the thumb center (through drags and animations), tinted with the thumb color at about 0.12 alpha.
-- **Colors follow the position**: track, thumb and icon colors interpolate frame by frame between the two sides as the thumb moves. The unchecked track carries a 2dp `outline` border that fades out toward the checked side. Colors follow the M3 roles; the unchecked thumb defaults to `outline` and automatically falls back to `onSurfaceVariant` in themes where it would blend into the track; the checked and unchecked icons likewise fall back to `primary` and `onSurface` when they would blend into the thumb. Disabled colors follow the M3 alpha rules.
+- **Slide**: when toggled, the thumb speeds up, carries the track slightly past the end, and both spring back softly together. While moving fast it stretches slightly along the way with a touch of blur, and it is a perfect circle once it stops. Reversing mid-flight continues from the current speed. With system animations off, it moves straight to the end.
+- **Drag past an end**: the whole switch is pulled along and stretched, with more resistance the further you go, and it springs back on release. The track, thumb and icon deform together, so the gap around the thumb stays even. Leave about 8dp of free space beside it and avoid narrow containers that clip.
+- **Press**: the thumb grows, and the same highlight as other Mochi controls lights up under the finger and follows it, never reaching outside the track.
+- **Colors follow the position**: track, thumb and icon switch to the colors of the other side while the thumb crosses the middle. The unchecked track carries a 2dp `outline` border that fades out toward the checked side. Colors follow the M3 roles; the unchecked thumb defaults to `outline` and automatically falls back to `onSurfaceVariant` in themes where it would blend into the track; the checked and unchecked icons likewise fall back to `primary` and `onSurface` when they would blend into the thumb. Disabled colors follow the M3 alpha rules.
 - **Disabled**: the whole control switches to the M3 disabled (gray) palette and stops responding.
 - In a `MochiListRow`'s `trailing` slot, pass `null` for `onCheckedChange` and let the row handle clicks.
 
@@ -52,8 +53,8 @@ The icon overload takes `thumbContent` as the trailing slot (typically a check o
 | `TrackWidth` / `TrackHeight` | `52.dp` / `32.dp` | Track size |
 | `UncheckedThumbSize` | `16.dp` | Unchecked thumb diameter |
 | `CheckedThumbSize` | `24.dp` | Checked thumb diameter |
-| `PressedThumbSize` | `28.dp` | Thumb diameter while pressed |
-| `StateLayerSize` | `40.dp` | Diameter of the pressed state layer, a circle centered on the thumb center |
+| `PressedThumbSize` | `28.dp` | Thumb diameter while pressed and checked; `24.dp` when unchecked |
+| `StateLayerSize` | `40.dp` | Deprecated; the circular press layer is no longer drawn |
 | `TrackOutlineWidth` | `2.dp` | Unchecked track outline width |
 | `IconSize` | `16.dp` | Icon size inside the thumb |
 | `TouchHeight` | `44.dp` | Minimum touch height for a standalone switch |

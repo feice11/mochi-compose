@@ -120,7 +120,7 @@ import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoReflowSpring
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.iconColors
+import ui.feice.mochi.demo.common.catalogIconColors
 import ui.feice.mochi.demo.isDark
 import ui.feice.mochi.demo.mochiCascadeEntrance
 import ui.feice.mochi.demo.rememberEnteringCascadeSession
@@ -1114,7 +1114,7 @@ private fun ExpandedSidebarBody(
                                 maxDelayMillis = 240L,
                             ),
                             leading = {
-                                AppIcon(entry.glyph, entry.iconColors(), 24.dp, shape = CatalogIconShape)
+                                AppIcon(entry.glyph, catalogIconColors(), 24.dp, shape = CatalogIconShape)
                             },
                             colors = sidebarColors,
                         )
