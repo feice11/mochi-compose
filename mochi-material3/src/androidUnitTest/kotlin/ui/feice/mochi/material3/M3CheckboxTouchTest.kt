@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.material3
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
@@ -25,10 +24,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** 真实触摸点击复现：排查 M3Checkbox 点不到。 */
+/** 用真实触摸点击勾选框：可交互时自己切换，仅展示时把点击交给所在的行。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "xhdpi")
-class M3CheckboxTouchRepro {
+class M3CheckboxTouchTest {
 
     @get:Rule val rule = createComposeRule()
 
