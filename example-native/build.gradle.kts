@@ -25,7 +25,7 @@ val nativeImports =
 val syncExampleSources by tasks.registering(Sync::class) {
     from(repository.dir("example/src/commonMain/kotlin")) {
         // 原生版没有移植 mochi-material3 和 mochi-markdown，对应的演示页不编入
-        exclude("ui/feice/mochi/demo/pages/M3SelectionPage.kt", "ui/feice/mochi/demo/pages/MarkdownPage.kt")
+        exclude("ui/feice/mochi/demo/pages/M3ControlsPage.kt", "ui/feice/mochi/demo/pages/MarkdownPage.kt")
     }
     from(desktopSources.dir("kotlin")) {
         exclude(

@@ -10,8 +10,12 @@
   用 IntelliJ IDEA 或 Android Studio 导入仓库后，公共代码里的 Compose 不再标红。发布的依赖不变。由 @MovTery 反馈。
 - Rewrote the API comments shown in the IDE and the opening of each component page. They now say what a component is for, when to choose it and what each parameter does.
   重写在 IDE 里看到的接口注释和每个组件文档的开头，说明组件做什么、什么时候用、每个参数有什么作用。
-- Added `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` to `mochi-material3`, for apps that want Material 3 sizes and shapes with Mochi motion. See [the docs](docs/components/m3-switch.md). By @MovTery.
-  `mochi-material3` 新增 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，适合想要 Material 3 尺寸和外形、又想要 Mochi 动效的应用。见 [文档](docs/zh_CN/components/m3-switch.md)。由 @MovTery 贡献。
+- Added `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` to `mochi-material3`, for apps that want Material 3 sizes and shapes with Mochi motion. See [the docs](docs/components/m3-controls.md). By @MovTery.
+  `mochi-material3` 新增 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，适合想要 Material 3 尺寸和外形、又想要 Mochi 动效的应用。见 [文档](docs/zh_CN/components/m3-controls.md)。由 @MovTery 贡献。
+- Added `M3Slider` and `M3RangeSlider` to `mochi-material3`: the M3 Expressive slider (16dp track, 4×44dp handle, stop indicators, value bubble) with Mochi springs and overshoot stretch. The M3 docs page is now [the M3 controls page](docs/components/m3-controls.md). By @MovTery.
+  `mochi-material3` 新增 `M3Slider` 和 `M3RangeSlider`：M3 Expressive 滑块（16dp 轨道、4×44dp 手柄、停点与值气泡），带 Mochi 弹簧与越界软弹。M3 文档页更名为 [M3 控件页](docs/zh_CN/components/m3-controls.md)。由 @MovTery 贡献。
+- `M3Checkbox` now lights up a two-layer halo around the box while pressed, with a faint hover fill on desktop.
+  `M3Checkbox` 按住时盒子周围亮起双层光晕，桌面端悬停时有淡淡的衬底。
 - The press highlight fades out smoothly, without faint rings on dark surfaces. This covers list rows, switches, segmented controls and anything using `mochiPressGlow` on Android 13+ and desktop.
   按压高光现在平滑淡出，暗色表面上不再有一圈圈淡淡的台阶。列表行、开关、分段选择和使用 `mochiPressGlow` 的内容都已修复，适用于 Android 13 及以上和桌面。
 - Right-click now opens long-press menus on desktop, and with a mouse on Android. While a menu is open, right-clicking outside closes it. This covers `MochiContextMenu`, `MochiEditMenu` and long-press dropdowns.

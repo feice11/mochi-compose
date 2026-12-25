@@ -117,6 +117,6 @@ internal val demoStringsControls = mapOf(
     "泥好" to "Hell",
     "打下一个字母" to "Next",
     "重来" to "Restart",
-    "M3 选择控件" to "M3 Selection Controls",
+    "M3 控件" to "M3 Controls",
     "富文本" to "Rich text",
 )
