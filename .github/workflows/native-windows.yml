@@ -53,7 +53,7 @@ jobs:
           path: |
             native-win/.cache
             native-win/skiko/build/native-dist
-          key: native-win-${{ hashFiles('native-win/scripts/*.py') }}
+          key: native-win-${{ hashFiles('native-win/scripts/*.py', 'native-win/skiko/src/cpp/**') }}
 
       - name: Cache Kotlin/Native toolchain
         uses: actions/cache@v4

@@ -16,6 +16,8 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
+from cmp_patches import apply_patches
+
 CMP_CORE_TAG = "v1.12.2"
 # After bumping the tag, update the checksum from the new archive.
 CMP_CORE_SHA256 = "dc5e99a96869cc1561e72543aa1877593cc96c74ab196f10d64d910691fdc215"
@@ -162,6 +164,7 @@ def main() -> None:
     check_disk_space("start")
     cache_root = ensure_upstream_cache()
     sync_modules(cache_root)
+    apply_patches(NATIVE_WIN_DIR)
 
 
 if __name__ == "__main__":

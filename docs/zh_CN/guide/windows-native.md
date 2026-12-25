@@ -40,6 +40,17 @@ Windows 原生版用 Kotlin/Native 把 Mochi 和示例目录编译成 `.exe`，�
 
 公共页面和组件在原模块里修改。`build/` 下的文件每次同步都会重新生成。
 
+## 鼠标和滚轮
+
+横向内容和分页（`LazyRow`、`HorizontalPager`、`horizontalScroll`、`MochiCarousel`）可以这样滚动，不需要写额外代码：
+
+- 按住左键左右拖动，松手后会继续滑一段或停到整页。
+- 触控板左右滑，或拨动鼠标的横向滚轮。
+- 按住 `Shift` 转普通滚轮。
+- 指针下面没有能上下滚的内容时，直接转普通滚轮。
+
+分页内容滚一格翻一页。输入框里拖动仍然是选字。
+
 ## 自检
 
 给 `MochiNative.exe` 传入下面的参数，程序会打开窗口、打印结果后退出。
@@ -51,10 +62,11 @@ Windows 原生版用 Kotlin/Native 把 Mochi 和示例目录编译成 `.exe`，�
 | `--verify-ime=<目录>` | 输入法组字与上屏 |
 | `--verify-pointer` | 改变窗口大小后的点击位置，运行时不要动鼠标 |
 | `--verify-scroll=<目录>` | 每帧耗时与漏帧 |
+| `--verify-motion=<目录>` | 移动和缩放时的文字、共享元素转场耗时、横向拖动和滚轮；运行时把鼠标留在窗口里不要动 |
 | `--verify-pages=<目录>` | 打开每个页面并保存截图 |
 
 ## 已知限制
 
 - 读屏软件还读不到窗口内容。
 - `mochi-material3` 只包含 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，其余部分用来搭配 Google 的 Material 3 库，那个库没有 Windows 原生版。
-- 每页首次滚动时，显卡驱动编译着色器可能造成 40～140 毫秒停顿。
+- 某个效果第一次出现时，显卡驱动编译着色器可能造成几十毫秒停顿。编译结果存在 `%LOCALAPPDATA%\<程序名>\ShaderCache`，下次启动直接使用；这个文件夹可以随时删除。
