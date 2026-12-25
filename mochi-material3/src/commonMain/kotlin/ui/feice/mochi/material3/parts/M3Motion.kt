@@ -21,7 +21,7 @@ import ui.feice.mochi.shape.MochiContinuity
 
 // M3 运动令牌：时长取 m3-sys-motion duration，缓动取 m3-sys-motion easing。
 // 弹簧取 M3 Expressive 弹簧令牌；颜色过渡用 Mochi 的 Settle 档位弹簧（组件规范）。
-// 开关的位移与拇指形变不在此列：分别用 Mochi 的 Control 与 Bounce 档位弹簧（MochiMotionTokens）。
+// 开关的位移不在此列：用 Mochi 的 Control 档位弹簧（MochiMotionTokens），拇指形变直接取位移进度。
 
 /** 桥外的减弱动态值（应用设置或系统）。MochiMaterialTheme 默认在桥内强制减弱时，M3 控件按这里的值执行。 */
 internal val LocalM3OuterReduceMotion: ProvidableCompositionLocal<Boolean?> = compositionLocalOf { null }
