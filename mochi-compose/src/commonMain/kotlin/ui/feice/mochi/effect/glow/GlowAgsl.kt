@@ -31,3 +31,23 @@ float4 glowOver(float4 fill, float2 fc, float d) {
     return float4(fill.rgb * fill.a, fill.a);
 }
 """
+
+/**
+ * 普通形状上的柔光，曲线和抖动与 [GLOW_AGSL] 相同，输出预乘颜色，用相加混合画上去。
+ * 光很淡，整片只跨十几级亮度，不抖动会看出一圈圈台阶。颜色和透明度一起抖，否则抖高的那一半会被透明度截掉。
+ */
+internal const val GLOW_SHAPE_AGSL = """
+uniform float2 uTouch;
+uniform float uGlowR;
+uniform float uAmount;
+layout(color) uniform half4 uGlowColor;
+
+half4 main(float2 fc) {
+    float r = length(fc - uTouch) / uGlowR;
+    float body = exp(-r * r * r * 1.6) * 0.85 * uAmount;
+    if (body < 0.0002) return half4(0.0);
+    float n = (fract(52.9829189 * fract(dot(fc, float2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+    float a = clamp(body + n, 0.0, 1.0);
+    return half4(half3(uGlowColor.rgb) * half(a), half(a));
+}
+"""

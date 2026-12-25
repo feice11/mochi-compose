@@ -6,7 +6,7 @@
 - `M3Checkbox`：Material 3 风格的勾选框，从一组选项里选多个。
 - `M3TriStateCheckbox`：一组选项的「全选」，可以表示只选了一部分。
 
-这组组件在 `mochi-material3` 模块里，包名 `ui.feice.mochi.material3`。它们按 Material 3 的几何绘制（52×32 轨道、按压状态层、G2 圆角盒），组件本身不调用 Material 3 的控件，配色读自 `MochiTheme.colorScheme` 的同名角色。需要 Material 3 的外观与动效时使用；不需要 M3 形变时用 [`MochiSwitch`](switch.md) 家族。
+这组组件在 `mochi-material3` 模块里，包名 `ui.feice.mochi.material3`。它们按 Material 3 的几何绘制（52×32 轨道、会变大小的拇指、G2 圆角盒），组件本身不调用 Material 3 的控件，配色读自 `MochiTheme.colorScheme` 的同名角色。需要 Material 3 的外观与动效时使用；不需要 M3 形变时用 [`MochiSwitch`](switch.md) 家族。
 
 ## 基本用法
 
@@ -27,9 +27,9 @@ M3Switch(
 ## 交互与配色细节
 
 - **点击与拖动**：点击后直接切换；按住拇指可以横向拖动，拇指逐帧跟手，松手时按越过中点或甩动方向用 Mochi 弹簧结算到一侧，拖动越过中点有轻震提示。纵向拖动会交还给外层滚动容器。
-- **位移与形变**：位移用 Mochi 交互弹簧，中途反向继承当前速度；拇指同时做「未选中圆 → 32×22 胶囊 → 选中圆」的形变：全程只横向拉伸，到位的回弹由弹簧过冲转成纯宽度脉冲（高度不变，绝不竖向翻转）；快速位移时带横向运动模糊。按住（含拖动全程）拇指加宽到 28dp，松手缩回，按压加宽时长保持 M3 时长。系统关闭动画时全部直接到位。
-- **按压状态层**：按住时出现直径 40dp 的圆形状态层，圆心始终对准拇指中心（含拖动与动画过程），颜色取拇指同色、透明度约 0.12。
-- **颜色随位置插值**：轨道、拇指与图标颜色随拇指实时位置在两侧配色之间逐帧插值；未选中时轨道带 2dp `outline` 描边，滑向选中侧时描边淡出。配色取自 M3 同名角色；未选中拇指默认取 `outline`，个别主题里它与轨道色对比不足（拇指融进轨道）时自动改用 `onSurfaceVariant`；选中与未选中图标对比不足时分别改用 `primary` 与 `onSurface`。禁用色按 M3 透明度规则推导。
+- **滑动**：切换时拇指加速滑过去，冲过终点约 1.7dp 再弹回。滑得快时沿运动方向略微拉长并带一点模糊，停下后是正圆。中途反向会接着当前速度走。系统关闭动画时直接到位。
+- **按住**：拇指变大，手指处亮起与其他 Mochi 控件相同的高光，跟着手指移动，不会照到轨道外面。
+- **颜色随位置插值**：轨道、拇指与图标的颜色在滑过中段时换成另一侧的配色；未选中时轨道带 2dp `outline` 描边，滑向选中侧时描边淡出。配色取自 M3 同名角色；未选中拇指默认取 `outline`，个别主题里它与轨道色对比不足（拇指融进轨道）时自动改用 `onSurfaceVariant`；选中与未选中图标对比不足时分别改用 `primary` 与 `onSurface`。禁用色按 M3 透明度规则推导。
 - **禁用**：整体换成 M3 禁用配色（灰阶），不再响应交互。
 - 放在 `MochiListRow` 的 `trailing` 里时，`onCheckedChange` 传 `null`，点击交给整行处理。
 
@@ -52,8 +52,8 @@ M3Switch(
 | `TrackWidth` / `TrackHeight` | `52.dp` / `32.dp` | 轨道尺寸 |
 | `UncheckedThumbSize` | `16.dp` | 未选中拇指直径 |
 | `CheckedThumbSize` | `24.dp` | 选中拇指直径 |
-| `PressedThumbSize` | `28.dp` | 按住时的拇指直径 |
-| `StateLayerSize` | `40.dp` | 按压状态层的直径，圆形，圆心对准拇指中心 |
+| `PressedThumbSize` | `28.dp` | 选中时按住的拇指直径，未选中时为 `24.dp` |
+| `StateLayerSize` | `40.dp` | 已废弃，不再绘制圆形按压层 |
 | `TrackOutlineWidth` | `2.dp` | 未选中轨道描边宽度 |
 | `IconSize` | `16.dp` | 拇指内图标边长 |
 | `TouchHeight` | `44.dp` | 独立开关的最小触控高度 |

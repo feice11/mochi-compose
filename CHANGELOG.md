@@ -12,6 +12,8 @@
   重写在 IDE 里看到的接口注释和每个组件文档的开头，说明组件做什么、什么时候用、每个参数有什么作用。
 - Added `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` to `mochi-material3`, for apps that want Material 3 sizes and shapes with Mochi motion. See [the docs](docs/components/m3-switch.md). By @MovTery.
   `mochi-material3` 新增 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，适合想要 Material 3 尺寸和外形、又想要 Mochi 动效的应用。见 [文档](docs/zh_CN/components/m3-switch.md)。由 @MovTery 贡献。
+- The press highlight fades out smoothly, without faint rings on dark surfaces. This covers list rows, switches, segmented controls and anything using `mochiPressGlow` on Android 13+ and desktop.
+  按压高光现在平滑淡出，暗色表面上不再有一圈圈淡淡的台阶。列表行、开关、分段选择和使用 `mochiPressGlow` 的内容都已修复，适用于 Android 13 及以上和桌面。
 - Right-click now opens long-press menus on desktop, and with a mouse on Android. While a menu is open, right-clicking outside closes it. This covers `MochiContextMenu`, `MochiEditMenu` and long-press dropdowns.
   用鼠标右键可以打开长按菜单，桌面和接了鼠标的安卓设备都支持；菜单打开后在外面点右键会收起。`MochiContextMenu`、`MochiEditMenu` 和长按触发的下拉菜单都已支持。
 - `MochiTabRow` accepts a `PagerState`: the underline and label colours follow your finger, and tapping a label turns the page.

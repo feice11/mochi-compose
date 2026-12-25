@@ -140,7 +140,7 @@ class M3SelectionScreenshotTest {
                 }
             }
         }
-        // 按住不放：拇指加宽，圆形状态层对准拇指中心
+        // 按住不放：拇指变大，手指处发亮
         rule.onNodeWithTag("switch").performTouchInput { down(center) }
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("src/androidUnitTest/screenshots/m3-switch-pressed-light.png", Options)

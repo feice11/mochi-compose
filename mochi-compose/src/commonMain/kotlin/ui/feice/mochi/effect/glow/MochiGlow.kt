@@ -50,6 +50,10 @@ import ui.feice.mochi.effect.elastic.MochiFollowSpring
 import ui.feice.mochi.gesture.awaitMochiPress
 import ui.feice.mochi.gesture.isInScrollContainer
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.MochiRuntimeShader
+import ui.feice.mochi.utils.RuntimeBrush
+import ui.feice.mochi.utils.canDrawRuntimeShader
+import ui.feice.mochi.utils.usesDirectGl
 
 /*
  * 按压高光（iOS 26 交互式玻璃的「按哪亮哪」）：
@@ -399,6 +403,11 @@ private const val BrushCacheSlots = 16
 internal fun DrawScope.drawGlowBody(outline: Outline, color: Color, alpha: Float, center: Offset, radius: Float) {
     val a = (alpha * GlowPlusWeight).coerceIn(0f, 1f)
     if (a <= 1e-4f) return
+    if (!usesDirectGl && canDrawRuntimeShader()) {
+        val brush = glowShapeShader.get()!!.prepare(color, a, center, radius)
+        drawOutline(outline, brush, blendMode = BlendMode.Plus)
+        return
+    }
     val brush = glowBodyCache.get()!!.prepare(color, center, radius)
     drawOutline(outline, brush, alpha = a, blendMode = BlendMode.Plus)
 }
@@ -416,6 +425,24 @@ private val BodyWeights = FloatArray(BodyStopCount) { i ->
         val r = i * 0.16f
         (0.85f * exp(-r * r * r * 1.6f)).coerceIn(0f, 1f)
     }
+}
+
+/** 带抖动的柔光着色器，同一线程上的所有控件共用。 */
+private class GlowShapeShader {
+    private val shader = MochiRuntimeShader(GLOW_SHAPE_AGSL)
+    private val brush = RuntimeBrush(shader)
+
+    fun prepare(color: Color, amount: Float, center: Offset, radius: Float): ShaderBrush {
+        shader.setFloatUniform("uTouch", center.x, center.y)
+        shader.setFloatUniform("uGlowR", radius.coerceAtLeast(0.01f))
+        shader.setFloatUniform("uAmount", amount)
+        shader.setColorUniform("uGlowColor", color.copy(alpha = 1f).toArgb())
+        return brush.brush
+    }
+}
+
+private val glowShapeShader = object : ThreadLocal<GlowShapeShader>() {
+    override fun initialValue(): GlowShapeShader = GlowShapeShader()
 }
 
 /** 按颜色缓存单位圆渐变，按压时仅更新画刷的缩放和平移。 */
