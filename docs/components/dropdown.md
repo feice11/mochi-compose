@@ -8,7 +8,7 @@ Shows a list of actions or options when a button is tapped. You can also press t
 - `MochiIconDropdown`: a round icon button. The menu opens from the button itself by default, good for "More" and "Add".
 - For menu buttons in a top bar, use `MochiBarIconDropdown` or `MochiBarGroupDropdownItem`; see [top bar buttons](button.md#bar-buttons).
 
-For a menu opened by long-pressing content, use a [context menu](context-menu.md). For custom content, use a [popover](popover.md).
+For a menu opened by long-pressing or right-clicking content, use a [context menu](context-menu.md). For custom content, use a [popover](popover.md).
 
 ## Usage
 
@@ -103,7 +103,7 @@ MochiIconDropdown(
 | `buttonMinWidth` | `Dp` | `0.dp` | Minimum button width |
 | `buttonMinHeight` | `Dp` | `MochiDropdownDefaults.ButtonMinHeight` | Minimum button height |
 | `buttonCornerRadius` | `Dp` | `MochiDropdownDefaults.ButtonCornerRadius` | Button corner radius, a capsule by default; pass a matching radius when placed next to rounded-rectangle controls such as keyboard keys |
-| `onClick` | `(() -> Unit)?` | `null` | Tap action used with `MochiTrigger.LongPress`: a tap runs `onClick`, while a long-press opens the menu |
+| `onClick` | `(() -> Unit)?` | `null` | Tap action used with `MochiTrigger.LongPress`: a tap runs `onClick`, while a long press or right-click opens the menu |
 | `buttonContent` | `@Composable RowScope.() -> Unit` | Required | Button content slot with `LocalContentColor` set to `colors.buttonContentColor` |
 
 ### MochiIconDropdown
@@ -137,7 +137,7 @@ MochiIconDropdown(
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `openMode` | `MochiOpenMode` | `MochiOpenMode.Detach` | `Detach` (panel rests `Gap` outside the button) or `Cover` (panel expands over the button's position) |
-| `trigger` | `MochiTrigger` | `MochiTrigger.Press` | `Press` (opens on touch down) or `LongPress` (opens on long-press; tapping also opens when `onClick` is `null`) |
+| `trigger` | `MochiTrigger` | `MochiTrigger.Press` | `Press` (opens on touch down) or `LongPress` (opens on long press or right-click; tapping also opens when `onClick` is `null`) |
 | `pressStyle` | `MochiPressStyle` | `MochiPressStyle.Grow` | `Grow` (scales to `1.06×` with a radial press glow) or `Shrink` (scales to `0.94×`) |
 | `itemLayout` | `MochiItemLayout` | `MochiItemLayout.Material` | `Material` (leading icon, trailing check, filled selection pill) or `Ios` (leading check column, trailing icon, no selection fill; liquid glass menus always use leading check and icon columns) |
 | `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Haptic feedback profile: `IosLike`, `Rich`, or `Off` |
@@ -212,7 +212,8 @@ When `MochiItem.submenu` is non-null, the row displays a trailing `›` chevron 
 
 - **Long menus**: the menu avoids screen edges and the keyboard, and opens upward when there isn't room below. With many options it scrolls and only creates the visible ones.
 - **Press and slide**: a long menu scrolls automatically when your finger reaches its top or bottom edge. When it opens, the selected option is scrolled into view.
-- **Different actions for tap and long press**: pass `onClick` and set `behavior = MochiDropdownDefaults.behavior(trigger = MochiTrigger.LongPress)`. A tap runs the action and a long press opens the menu.
+- **Different actions for tap and long press**: pass `onClick` and set `behavior = MochiDropdownDefaults.behavior(trigger = MochiTrigger.LongPress)`. A tap runs the action and a long press opens the menu. Pressing the right mouse button also opens it, without running `onClick`.
+- **Closing**: a left or right click outside the menu closes it. With a submenu open, it goes back one level first.
 
 ## Liquid Glass
 

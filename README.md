@@ -45,6 +45,7 @@ You need `minSdk` 23 or higher, `compileSdk` 36 and Kotlin 2.3. Add the modules 
 | `io.github.feice11:mochi-material3` | Keeping an existing Material 3 theme while you migrate |
 | `io.github.feice11:mochi-navigation3` | Showing a Navigation 3 back stack with Mochi transitions |
 | `io.github.feice11:mochi-nav-typed` | Typed `@Serializable` routes for `MochiNavHost`, saved for you |
+| `io.github.feice11:mochi-markdown` | Markdown changelogs, agreements and READMEs with the Mochi theme |
 
 ## Usage
 
@@ -86,15 +87,15 @@ For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/get
 | Category | Reference |
 |---|---|
 | Navigation | [Titles and search](docs/components/navbar.md), [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md), [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md), [Desktop window](docs/components/desktop-window.md), [List and detail](docs/components/list-detail.md), [Guided actions](docs/components/guide-host.md), [Toolbars](docs/components/toolbar.md) |
-| Lists | [Groups, editing and index](docs/components/list.md), [Editable grids](docs/components/editable-grid.md), [Refresh and progress](docs/components/refresh.md), [Task progress](docs/components/task-progress-card.md), [Marquee text](docs/components/marquee-text.md), [Scroll effects](docs/components/scroll-effects.md) |
-| Actions | [Buttons and groups](docs/components/button.md), [Chips](docs/components/chip.md), [Segmented control](docs/components/segmented.md), [Switches and tri-state checkboxes](docs/components/switch.md), [Radio button](docs/components/radio-button.md), [M3 switch and checkbox](docs/components/m3-switch.md) |
+| Lists | [Groups, editing and index](docs/components/list.md), [Load more](docs/components/load-more.md), [Editable grids](docs/components/editable-grid.md), [Refresh and progress](docs/components/refresh.md), [Task progress](docs/components/task-progress-card.md), [Marquee text](docs/components/marquee-text.md), [Scroll effects](docs/components/scroll-effects.md) |
+| Actions | [Buttons and groups](docs/components/button.md), [Loading button](docs/components/loading-button.md), [Chips](docs/components/chip.md), [Segmented control](docs/components/segmented.md), [Switches and tri-state checkboxes](docs/components/switch.md), [Radio button](docs/components/radio-button.md), [M3 switch and checkbox](docs/components/m3-switch.md) |
 | Values | [Horizontal and vertical sliders](docs/components/slider.md), [Intensity slider](docs/components/intensity-slider.md), [Stepper](docs/components/stepper.md) |
-| Input | [Text field](docs/components/textfield.md), [Integer field](docs/components/int-field.md), [Suggestion field](docs/components/suggestion-field.md), [Composer and attachments](docs/components/composer-bar.md), [Edit menu](docs/components/edit-menu.md) |
+| Input | [Text field](docs/components/textfield.md), [Integer field](docs/components/int-field.md), [Suggestion field](docs/components/suggestion-field.md), [Composer and attachments](docs/components/composer-bar.md), [Message bubble](docs/components/message-bubble.md), [Edit menu](docs/components/edit-menu.md) |
 | Menus | [Dropdown](docs/components/dropdown.md), [Context menu and preview](docs/components/context-menu.md), [Popovers and radial menus](docs/components/popover.md) |
 | Feedback | [Dialogs](docs/components/dialog.md), [Toast queues, undo and banners](docs/components/toast.md), [Tooltip](docs/components/tooltip.md), [Notification stack](docs/components/card-stack.md) |
 | Sheets | [Bottom sheets and lazy lists](docs/components/sheet.md), [Sharing](docs/components/share-sheet.md), [Browser](docs/components/browser-sheet.md) |
-| Pickers | [Wheels, date and time](docs/components/picker.md), [Calendar](docs/components/calendar.md), [Color](docs/components/color-picker.md), [Selection cards](docs/components/select-frame.md) |
-| Display | [Carousel](docs/components/pager.md), [Lightbox and lens](docs/components/spotlight.md), [Badges, avatars and gauges](docs/components/badge.md), [Log view](docs/components/log-view.md), [Charts](docs/components/chart.md) |
+| Pickers | [Wheels, date and time](docs/components/picker.md), [Date range](docs/components/date-range-field.md), [Calendar](docs/components/calendar.md), [Color](docs/components/color-picker.md), [Selection cards](docs/components/select-frame.md) |
+| Display | [Carousel](docs/components/pager.md), [Lightbox and lens](docs/components/spotlight.md), [Badges, avatars and gauges](docs/components/badge.md), [Log view](docs/components/log-view.md), [Stat](docs/components/stat.md), [Expandable text](docs/components/expandable-text.md), [Markdown](docs/components/markdown.md), [Charts](docs/components/chart.md) |
 | Graphics | [Icons](docs/components/icons.md), [Symbol effects](docs/components/symbol-effects.md), [Privacy masking](docs/components/privacy.md), [Shapes and morphing](docs/components/shapes.md), [Surface and dividers](docs/components/surface.md) |
 
 ## Guides

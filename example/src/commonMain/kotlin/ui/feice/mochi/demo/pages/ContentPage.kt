@@ -300,6 +300,9 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
+        panel(key = "expandable") {
+            DemoSection(tr("可展开的长文字", "Expandable text", "Texto desplegable"), container = false) { ExpandableTextDemo() }
+        }
         panel(key = "fly-in") {
             DemoSection(tr("流式文字")) {
                 val script = listOf(

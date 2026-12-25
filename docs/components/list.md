@@ -340,7 +340,7 @@ Long-press and drag. Other rows make room, and `onMove(from, to)` is called on r
 ### Alphabet index bar and picker rows
 
 - **Letter index (`MochiIndexBar`)**: the column of letters beside a contact list. Tapping or sliding calls `onSelect`, and the app scrolls the list. Place it at the right edge and leave `MochiIndexBarDefaults.Width` free on the right of the list.
-- **Picker row (`MochiListPickerRow`)**: choose one of a few options; see [pickers in forms](picker.md#in-forms). To enter text, use `MochiListTextFieldRow`; see [text fields](textfield.md).
+- **Picker row (`MochiListPickerRow`)**: choose one of a few options; see [pickers in forms](picker.md#in-forms). To enter text, use `MochiListTextFieldRow`; see [text fields](textfield.md). To edit a value in a dialog, use an [input row](#input-rows).
 
 ```kotlin
 import androidx.compose.ui.Alignment
@@ -364,6 +364,33 @@ MochiListPickerRow(
     onSelect = { repeatIndex = it },
 )
 ```
+
+### Input rows
+
+`MochiListInputRow` shows the current value and opens a dialog to change it. Use it for settings people rarely edit, such as a port or a device name. It handles both text and numbers:
+
+<!-- snippet: list-input -->
+```kotlin
+var port by rememberSaveable { mutableIntStateOf(7890) }
+
+MochiListSection {
+    MochiListInputRow(
+        title = "Port",
+        value = port.toString(),
+        onConfirm = { port = it.toInt() },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        inputFilter = { it.filter(Char::isDigit) },
+        validate = { if (it.toIntOrNull() in 1..65535) null else "Enter 1 to 65535" },
+    )
+}
+```
+
+- **When it applies**: `onConfirm` runs only after Done in the dialog or on the keyboard. Cancel, an outside tap and Back all drop the input.
+- **Limiting input**: `inputFilter` removes unwanted characters and `validate` returns an error message. Done is disabled while there is an error.
+- **Draft**: it survives rotation. A new `value` arriving while the dialog is open does not replace what is being typed.
+- **Long values**: the value is truncated at the end of the row and the title stays visible. Pass `valueText` to add a unit or show "Not set".
+
+For forms that are typed directly in the row, use `MochiListTextFieldRow`; see [text fields](textfield.md).
 
 ## Parameters and defaults
 
@@ -453,6 +480,24 @@ MochiListPickerRow(
 | `supportingText` | `String?` | `null` | Footnote caption below the slider (up to three lines) |
 | `onValueChangeFinished` | `(() -> Unit)?` | `null` | Callback invoked when the drag gesture finishes |
 | `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Slider haptic profile |
+
+### MochiListInputRow
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | Required | Row title, also the dialog title |
+| `value` | `String` | Required | Current value, filled in and selected when the dialog opens |
+| `onConfirm` | `(String) -> Unit` | Required | Called with the new text after confirming |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the row |
+| `enabled` | `Boolean` | `true` | Whether the row can be tapped |
+| `valueText` | `String` | `value` | Text at the end of the row, such as the value with a unit |
+| `placeholder` | `String` | `""` | Hint shown while the field is empty |
+| `keyboardOptions` | `KeyboardOptions` | `KeyboardOptions.Default` | Keyboard type and related settings; the action key is always Done |
+| `inputFilter` | `(String) -> String` | `{ it }` | Runs on every change and returns the text to keep |
+| `validate` | `(String) -> String?` | `{ null }` | Returns an error message, or `null` when the input is valid |
+| `leading` | `(@Composable () -> Unit)?` | `null` | Leading icon |
+| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | Leading icon style |
+| `colors` | `MochiListColors` | `MochiListDefaults.colors()` | Row color palette |
 
 ### MochiListDefaults
 

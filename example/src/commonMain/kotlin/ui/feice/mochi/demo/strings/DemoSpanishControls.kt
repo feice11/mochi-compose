@@ -118,4 +118,5 @@ internal val spanishStringsControls = mapOf(
     "打下一个字母" to "Siguiente",
     "重来" to "Reiniciar",
     "M3 选择控件" to "Controles de selección M3",
+    "富文本" to "Texto enriquecido",
 )

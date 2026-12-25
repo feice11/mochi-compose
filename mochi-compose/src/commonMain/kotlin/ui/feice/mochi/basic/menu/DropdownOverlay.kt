@@ -119,7 +119,10 @@ import ui.feice.mochi.effect.metaball.proximityFuse
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.gesture.MochiCallbacks
 import ui.feice.mochi.gesture.MochiController
+import ui.feice.mochi.gesture.dismissOnSecondaryClick
+import ui.feice.mochi.gesture.keepOnSecondaryClick
 import ui.feice.mochi.gesture.mochiButtonGesture
+import ui.feice.mochi.gesture.secondaryClickAsBlank
 import ui.feice.mochi.shape.G2RectClipShape
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
@@ -360,6 +363,7 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
         Modifier
             .fillMaxSize()
             .menuPointerInput(interactive, submenus) { detectTapGestures { closeTopLevel() } }
+            .then(if (interactive) Modifier.dismissOnSecondaryClick(closeTopLevel) else Modifier)
             .then(
                 if (interactive) {
                     Modifier.semantics {
@@ -1115,6 +1119,7 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
                     Modifier
                         .offset { button.topLeft.round() }
                         .size(button.width.toDp(), button.height.toDp())
+                        .secondaryClickAsBlank()
                         .then(
                             if (rootActive) {
                                 Modifier.mochiButtonGesture(trigger, controller, { button.topLeft + o }, callbacks)
@@ -1219,6 +1224,7 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
                             },
                         )
                         .menuWheelScroll(rootActive && !hasContent, controller, scroller)
+                        .then(if (rootActive) Modifier.keepOnSecondaryClick() else Modifier)
                         .menuPointerInput(rootActive, controller, scroller, hasContent, o) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
@@ -1699,6 +1705,7 @@ private fun AccessoryLayer(
                 scaleY = s
                 alpha = smoothstep(0.05f, 0.45f, v)
                 transformOrigin = TransformOrigin(if (align == MochiAlign.End) 0.9f else 0.1f, if (below[0]) 0f else 1f)
-            },
+            }
+            .keepOnSecondaryClick(),
     ) { accessory() }
 }

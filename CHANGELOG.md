@@ -12,8 +12,24 @@
   重写在 IDE 里看到的接口注释和每个组件文档的开头，说明组件做什么、什么时候用、每个参数有什么作用。
 - Added `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` to `mochi-material3`, for apps that want Material 3 sizes and shapes with Mochi motion. See [the docs](docs/components/m3-switch.md). By @MovTery.
   `mochi-material3` 新增 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，适合想要 Material 3 尺寸和外形、又想要 Mochi 动效的应用。见 [文档](docs/zh_CN/components/m3-switch.md)。由 @MovTery 贡献。
-- Existing public APIs are unchanged.
-  已有的公开接口无变化。
+- Right-click now opens long-press menus on desktop, and with a mouse on Android. While a menu is open, right-clicking outside closes it. This covers `MochiContextMenu`, `MochiEditMenu` and long-press dropdowns.
+  用鼠标右键可以打开长按菜单，桌面和接了鼠标的安卓设备都支持；菜单打开后在外面点右键会收起。`MochiContextMenu`、`MochiEditMenu` 和长按触发的下拉菜单都已支持。
+- `MochiTabRow` accepts a `PagerState`: the underline and label colours follow your finger, and tapping a label turns the page.
+  **Behaviour change:** when the selection changes, the underline now slides to the new label instead of appearing there, and a scrollable row always centres the selected label. No code changes are needed.
+  `MochiTabRow` 可以直接接收 `PagerState`，左右翻页时下划线和文字颜色跟着手指走，点标签会翻到对应的页。
+  **行为变化：**切换标签时下划线会滑到新标签，不再原地出现；可滚动的标签行始终把选中的标签放在中间。不需要改代码。
+- Added the optional `mochi-markdown` module. `MochiMarkdown` renders tables, task lists and code blocks with your theme, and `LazyListScope.mochiMarkdown` loads long documents piece by piece. See [the docs](docs/components/markdown.md).
+  新增可选模块 `mochi-markdown`。`MochiMarkdown` 按主题显示 Markdown，支持表格、任务列表和代码块；长文用 `LazyListScope.mochiMarkdown` 逐段加载。见 [文档](docs/zh_CN/components/markdown.md)。
+- Added buttons: `MochiLoadingButton` keeps its size while work is in progress, `MochiLabeledIconButton` and `MochiLabeledIconDropdown` put a caption under a round icon button, and `MochiButtonDefaults.destructiveColors()` gives destructive actions their colours.
+  新增按钮：`MochiLoadingButton` 加载时保持原来的大小，`MochiLabeledIconButton` 和 `MochiLabeledIconDropdown` 在圆形图标按钮下方带一行文字，`MochiButtonDefaults.destructiveColors()` 提供危险操作的配色。
+- Added `MochiListInputRow`, a settings row that edits its value in a dialog, and `MochiLoadMore` with `MochiLoadMoreEffect` for lists that load the next page as you reach the end.
+  新增 `MochiListInputRow`，点一下在弹窗里改值的设置行；新增 `MochiLoadMore` 和 `MochiLoadMoreEffect`，滑到列表末尾时加载下一页。
+- Added `MochiStat` and `MochiStatRow` for readouts, `MochiExpandableText` for long text that folds, `MochiMessageRow` and `MochiMessageBubble` for chats, and `MochiDateRangeField` for picking a start and an end date.
+  新增显示读数的 `MochiStat` 和 `MochiStatRow`、可展开收起的长文字 `MochiExpandableText`、聊天用的 `MochiMessageRow` 和 `MochiMessageBubble`，以及选择起止日期的 `MochiDateRangeField`。
+- `MochiDialog` has a new overload whose `onDismiss` tells you whether a button, a tap outside or Back closed it.
+  `MochiDialog` 新增一个重载，`onDismiss` 会告诉你是按了按钮、点了外面还是按了返回关掉的。
+- Existing public API signatures are unchanged.
+  已有公开接口的签名无变化。
 
 ## 0.7.0 — 2026-12-24
 

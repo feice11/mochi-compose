@@ -24,6 +24,14 @@ internal val platformCatalogEntries: List<CatalogEntry> = listOf(
         page = { M3SelectionPage(it) },
     ),
     CatalogEntry(
+        id = "markdown",
+        title = "富文本",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.MARKDOWN,
+        tone = Tone.Secondary,
+        page = { MarkdownPage(it) },
+    ),
+    CatalogEntry(
         id = "typed-nav",
         title = "类型化导航",
         group = CatalogGroup.Navigation,

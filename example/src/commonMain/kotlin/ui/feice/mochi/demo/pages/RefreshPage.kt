@@ -118,6 +118,9 @@ fun RefreshPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }, destructive = true)
             }
         }
+        panel {
+            DemoSection(tr("加载更多", "Load more", "Cargar más"), container = false) { LoadMoreDemo() }
+        }
     }
 }
 

@@ -5,7 +5,7 @@
 显示在文字或内容上方的一排横向操作，例如剪切、复制和粘贴。
 
 - 让应用里选中文字后的菜单使用 Mochi 样式：在根部加上 `ProvideMochiTextToolbar`。
-- 长按任意内容时显示：`Modifier.mochiEditMenu` 或 `MochiEditMenuBox`。
+- 长按任意内容或用鼠标右键点击时显示：`Modifier.mochiEditMenu` 或 `MochiEditMenuBox`。
 - 由自己控制显示和位置：`MochiEditMenu`。
 
 操作较多或需要预览时，用[上下文菜单](context-menu.md)。
@@ -36,9 +36,9 @@ ProvideMochiTextToolbar {
 - 输入框和可选择的文字都会生效，不需要分别设置。
 - **不阻挡选区把手拖拽**：文本工具栏模式下胶囊外侧区域不拦截触摸（`dismissOnOutsideTap = false`），菜单展开期间用户可直接拖动底层的选区水滴把手、点按其他文本位置移动光标或滚动页面，胶囊位置与可用动作随选区实时更新。
 
-## 元素长按与受控弹出
+## 长按、右键与受控弹出
 
-对聊天气泡、注释卡片等非输入元素挂载 `Modifier.mochiEditMenu`（或包裹 `MochiEditMenuBox`），长按后在该元素的窗口边界处弹出横向编辑菜单；也可直接传入窗口坐标矩形受控调用 `MochiEditMenu`：
+对聊天气泡、注释卡片等非输入元素挂载 `Modifier.mochiEditMenu`（或包裹 `MochiEditMenuBox`），长按或用鼠标右键点击后，在该元素的窗口边界处弹出横向编辑菜单；也可直接传入窗口坐标矩形受控调用 `MochiEditMenu`：
 
 ```kotlin
 import androidx.compose.foundation.background
@@ -68,12 +68,15 @@ Box(
         .background(MochiTheme.colorScheme.primary, MochiRoundedRectangle(18.dp))
         .padding(horizontal = 14.dp, vertical = 10.dp),
 ) {
-    Text("长按这条消息打开横向菜单", color = MochiTheme.colorScheme.onPrimary)
+    Text("长按或右键点击这条消息", color = MochiTheme.colorScheme.onPrimary)
 }
 ```
 
 ### 交互与排版机制
 
+- **鼠标右键**：按下就打开，不用等长按，也不会触发内容自己的点击。菜单互相嵌套时，只打开最里面的一个。
+- **文字自己的菜单**：桌面端在输入框或可选择的文字上点右键，打开的仍是文字自己的菜单，其余位置才打开编辑菜单。
+- **关闭**：在菜单外点左键或右键都会关闭。菜单开着时，在别的内容上点右键也是先关闭，再点一次才打开那里的菜单。
 - **位置**：默认显示在内容上方，空间不够时移到下方，并避开状态栏和键盘。
 - **操作较多**：一行放不下时分成多页，两端出现翻页箭头。
 - **滑动选择**：可以点击，也可以按住滑到某一项再松手。
@@ -91,7 +94,7 @@ Box(
 | `items` | `ImmutableList<MochiEditMenuItem>` | 必填 | 横向操作项列表（使用 `persistentListOf(...)` 构建） |
 | `modifier` | `Modifier` | `Modifier` | 作用于浮层内胶囊本体的修饰符 |
 | `arrow` | `Boolean` | `false` | 是否在朝向锚点的一侧融合绘制指向锚点中心的气泡小尖角（纯色与液态玻璃模式均支持） |
-| `dismissOnOutsideTap` | `Boolean` | `true` | 点击胶囊外部空白处是否拦截手势并关闭菜单；文本选区工具栏传 `false` |
+| `dismissOnOutsideTap` | `Boolean` | `true` | 点击胶囊外部空白处（鼠标左键或右键）是否拦截手势并关闭菜单；文本选区工具栏传 `false` |
 | `dismissOnBack` | `Boolean` | `true` | 按系统返回键时是否拦截并关闭菜单 |
 | `colors` | `MochiEditMenuColors` | `MochiEditMenuDefaults.colors()` | 纯色底板、文字、破坏性强调色、按压高亮、分隔线与阴影配色 |
 
@@ -101,8 +104,8 @@ Box(
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `items` | `ImmutableList<MochiEditMenuItem>` | 必填 | 长按弹出的横向操作项列表；为空时禁用长按手势 |
-| `enabled` | `Boolean` | `true` | 是否启用长按呼出；变为 `false` 时自动收起已打开的菜单 |
+| `items` | `ImmutableList<MochiEditMenuItem>` | 必填 | 长按或右键点击后弹出的横向操作项列表；为空时两种方式都不打开 |
+| `enabled` | `Boolean` | `true` | 是否启用长按和右键打开；变为 `false` 时自动收起已打开的菜单 |
 | `arrow` | `Boolean` | `false` | 是否绘制指向锚点的气泡小尖角 |
 | `colors` | `MochiEditMenuColors` | `MochiEditMenuDefaults.colors()` | 编辑菜单配色 |
 
