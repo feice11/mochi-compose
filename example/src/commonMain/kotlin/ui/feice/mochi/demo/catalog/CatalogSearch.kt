@@ -34,8 +34,7 @@ import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.common.catalogIconColors
 import ui.feice.mochi.demo.rememberDemoNavigation
 import ui.feice.mochi.demo.searchAliases
 import ui.feice.mochi.demo.supportsWallpaperColors
@@ -106,7 +105,6 @@ private class SearchDestination(
     val title: String,
     groupKey: String,
     val icon: DemoIcon,
-    val tone: Tone,
     titleAliases: List<String>,
     sectionKeys: List<String>,
     aliases: String,
@@ -148,7 +146,6 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
                 entry.title,
                 entry.group.originalTitle,
                 entry.glyph,
-                entry.tone,
                 searchAliases(entry.originalTitle),
                 sectionKeys[entry.id].orEmpty(),
                 synonyms[entry.id].orEmpty(),
@@ -162,7 +159,6 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
                 section.title,
                 "主题",
                 DemoIcons.PALETTE,
-                Tone.Primary,
                 searchAliases(section.originalTitle),
                 sectionKeys[section.name].orEmpty() + if (section == ThemeSection.Colors && (style == null || style == DemoStyle.Mochi)) {
                     listOf("Tonal", "Expressive", "Vibrant", "Neutral")
@@ -179,7 +175,6 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
             tr("玻璃样式"),
             "主题",
             DemoIcons.PALETTE,
-            Tone.Primary,
             searchAliases("玻璃样式"),
             listOf("液态玻璃", "标准", "毛玻璃", "厚实"),
             "glass optics liquid glass tint frosted vidrio cristal tinte 玻璃 染色",
@@ -196,7 +191,6 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
                 tr(label),
                 "首页",
                 icon,
-                Tone.Primary,
                 searchAliases(label) + searchAliases(keyword),
                 listOf("布局"),
                 "catalog layout view mode diseño vista disposición mostrar cambiar 布局 视图 切换",
@@ -209,7 +203,6 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
             tr("关于"),
             "关于",
             DemoIcons.GROUP,
-            Tone.Secondary,
             searchAliases("关于"),
             listOf("开发者", "文档与社区", "鸣谢", "其他开源项目", "加入交流群"),
             "feice11 telegram docs documentation website community credits license contributors créditos licencia 社区 许可 贡献者",
@@ -318,7 +311,7 @@ internal fun CatalogSearchPage(onCatalogView: (Boolean) -> Unit) {
                             leading = {
                                 AppIcon(
                                     item.icon,
-                                    item.tone.tile(),
+                                    catalogIconColors(),
                                     MochiListDefaults.LeadingSize,
                                     corner = MochiListDefaults.LeadingCorner,
                                 )
