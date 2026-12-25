@@ -56,5 +56,5 @@ Pass one of these arguments to `MochiNative.exe`. Each opens a window, prints th
 ## Known limits
 
 - Screen readers cannot read the window yet.
-- `mochi-material3` is not included.
+- From `mochi-material3`, only `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` are included. The rest works alongside Google's Material 3 library, which has no native Windows build.
 - The first scroll on a page can stall for 40 to 140 ms while the graphics driver compiles shaders.

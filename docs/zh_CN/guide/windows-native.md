@@ -56,5 +56,5 @@ Windows 原生版用 Kotlin/Native 把 Mochi 和示例目录编译成 `.exe`，�
 ## 已知限制
 
 - 读屏软件还读不到窗口内容。
-- 不包含 `mochi-material3`。
+- `mochi-material3` 只包含 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，其余部分用来搭配 Google 的 Material 3 库，那个库没有 Windows 原生版。
 - 每页首次滚动时，显卡驱动编译着色器可能造成 40～140 毫秒停顿。

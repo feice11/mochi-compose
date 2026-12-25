@@ -31,19 +31,39 @@ val jvmOnlyDesktopSources = listOf(
     "ui/feice/mochi/shape/FocusModality.desktop.kt",
 )
 
-val libraryModules = listOf("mochi-compose", "mochi-icons", "mochi-nothing", "mochi-ios", "mochi-nav-typed")
+val libraryModules = listOf(
+    "mochi-compose",
+    "mochi-icons",
+    "mochi-nothing",
+    "mochi-ios",
+    "mochi-nav-typed",
+    "mochi-markdown",
+    "mochi-navigation3",
+)
 
 fun Sync.mirror(sourceSet: String, target: String) {
     libraryModules.forEach { from(repository.dir("$it/src/$sourceSet/kotlin")) }
     include("**/*.kt")
     into(layout.buildDirectory.dir("library/$target"))
     filteringCharset = "UTF-8"
-    // 接在 package 同一行，行号与原文件保持一致。
-    filter { line: String -> if (line.startsWith("package ")) line + nativeImports else line }
+    // 接在 package 同一行，行号与原文件保持一致。文件自己导入过的留空行，否则重名报错。
+    filter { line: String ->
+        when {
+            line.startsWith("package ") -> line + nativeImports
+            line == "import kotlin.concurrent.Volatile" -> ""
+            else -> line
+        }
+    }
     inputs.property("nativeImports", nativeImports)
 }
 
-val syncLibraryCommon by tasks.registering(Sync::class) { mirror("commonMain", "common") }
+val syncLibraryCommon by tasks.registering(Sync::class) {
+    // 开关和勾选框是 Mochi 自己画的，不依赖 Material 3 库；模块里其余文件依赖，原生版没有那个库
+    from(repository.dir("mochi-material3/src/commonMain/kotlin")) {
+        exclude("ui/feice/mochi/material3/Material*.kt", "ui/feice/mochi/material3/MochiMaterialTheme.kt")
+    }
+    mirror("commonMain", "common")
+}
 val syncLibrarySkia by tasks.registering(Sync::class) {
     mirror("desktopMain", "skia")
     exclude(jvmOnlyDesktopSources)
@@ -108,6 +128,8 @@ kotlin {
                 // mochi-nav-typed：inline reified 的 push/entry 在调用方模块编译，serializer() 需在类路径
                 api(libs.kotlinx.serialization.core)
                 implementation(libs.kotlinx.serialization.json)
+                api(libs.androidx.navigation3.runtime)
+                implementation(libs.jetbrains.markdown)
                 implementation(libs.androidx.graphics.shapes)
                 implementation("androidx.collection:collection:1.5.0")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
