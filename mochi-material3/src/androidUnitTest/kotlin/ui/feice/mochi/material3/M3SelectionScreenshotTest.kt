@@ -146,4 +146,30 @@ class M3SelectionScreenshotTest {
         rule.onRoot().captureRoboImage("src/androidUnitTest/screenshots/m3-switch-pressed-light.png", Options)
         rule.onNodeWithTag("switch").performTouchInput { up() }
     }
+
+    @Test
+    fun checkboxPressed() {
+        rule.setContent {
+            // 复选框的光晕在减弱动态下不出现：这张基准开着动态录
+            CompositionLocalProvider(LocalMochiReduceMotion provides false) {
+                MaterialTheme(colorScheme = lightColorScheme()) {
+                    MochiMaterialTheme {
+                        Box(Modifier.background(MochiTheme.colorScheme.surface).padding(16.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                M3Checkbox(checked = true, onCheckedChange = {}, modifier = Modifier.testTag("enabled"))
+                                M3Checkbox(checked = true, onCheckedChange = {}, enabled = false, modifier = Modifier.testTag("disabled"))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // 两根手指分别按住：启用的那只亮起光晕，禁用的那只按下去没有反应
+        rule.onNodeWithTag("enabled").performTouchInput { down(0, center) }
+        rule.onNodeWithTag("disabled").performTouchInput { down(1, center) }
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("src/androidUnitTest/screenshots/m3-checkbox-pressed-light.png", Options)
+        rule.onNodeWithTag("enabled").performTouchInput { up(pointerId = 0) }
+        rule.onNodeWithTag("disabled").performTouchInput { up(pointerId = 1) }
+    }
 }

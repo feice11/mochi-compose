@@ -55,9 +55,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -80,6 +77,9 @@ import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.utils.MochiHapticProfile
 import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.rememberMochiHaptics
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.sign
 
 /**
  * Material 3 风格的开关，用来打开或关闭一项设置并立即生效。需要 Material 3 的外观与动效时使用；

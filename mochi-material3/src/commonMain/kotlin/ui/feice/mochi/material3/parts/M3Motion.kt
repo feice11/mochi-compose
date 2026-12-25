@@ -12,12 +12,20 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.effect.glow.MochiGlowDefaults
+import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.shape.MochiContinuity
+import ui.feice.mochi.theme.MochiTheme
 
 // M3 运动令牌：时长取 m3-sys-motion duration，缓动取 m3-sys-motion easing。
 // 弹簧取 M3 Expressive 弹簧令牌；颜色过渡用 Mochi 的 Settle 档位弹簧（组件规范）。
@@ -63,4 +71,25 @@ internal class G2OutlineCache {
 
     /** 短边一半为半径的胶囊（开关轨道与拇指）。 */
     fun capsule(width: Float, height: Float): Outline = get(width, height, minOf(width, height) / 2f)
+}
+
+/** 白色高光打底的外观：深色 0.32 / 浅色 0.5，比 mochi 默认令牌亮一档——最强区被不透明的控件本体盖住。 */
+@Composable
+internal fun m3GlowWhiteSpec(): MochiGlowSpec =
+    MochiGlowDefaults.spec(Color.White.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.32f else 0.5f))
+
+/** 光晕半径相对基准半径的放大系数：体积光衰减前快后慢，基准边缘只剩约 17%，放大后衰减区落在基准内。 */
+internal const val M3GlowRadiusFactor: Float = 1.25f
+
+/** 配色晕染层的最大亮度。 */
+internal const val M3GlowTintAlpha: Float = 0.65f
+
+/** 光晕裁剪形状：以控件中心为圆心、半径取尺寸长边的圆，体积光衰减到零时才到边，视觉上不被裁切。 */
+internal val M3HaloShape: Shape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val r = size.maxDimension
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        return Outline.Rounded(RoundRect(cx - r, cy - r, cx + r, cy + r, CornerRadius(r)))
+    }
 }

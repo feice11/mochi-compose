@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -17,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -32,30 +36,43 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
-import kotlin.math.floor
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.LocalMochiReduceMotion
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.effect.content.MochiBlurTransitions
 import ui.feice.mochi.effect.content.MochiBlurVisibility
+import ui.feice.mochi.effect.glow.MochiGlowDefaults
+import ui.feice.mochi.effect.glow.mochiGlow
+import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.mochiPressIndication
+import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.material3.parts.G2OutlineCache
 import ui.feice.mochi.material3.parts.M3ColorSpring
 import ui.feice.mochi.material3.parts.M3EmphasizedAccelerateEasing
 import ui.feice.mochi.material3.parts.M3EmphasizedDecelerateEasing
+import ui.feice.mochi.material3.parts.M3GlowRadiusFactor
+import ui.feice.mochi.material3.parts.M3GlowTintAlpha
+import ui.feice.mochi.material3.parts.M3HaloShape
 import ui.feice.mochi.material3.parts.M3StandardEasing
+import ui.feice.mochi.material3.parts.m3GlowWhiteSpec
 import ui.feice.mochi.material3.parts.m3ReduceMotion
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.mochiFocusRing
+import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.rememberMochiHaptics
+import kotlin.math.floor
 
 /**
  * Material 3 风格的勾选框，用来从一组选项里选任意多个，或确认「不再提示」这类附加选项。
@@ -64,6 +81,7 @@ import ui.feice.mochi.utils.rememberMochiHaptics
  *
  * 勾选状态由调用方保存。点击时调用 [onCheckedChange]，把新值写回 [checked] 后盒子才会填上颜色。
  * 切换时框体先压扁再回弹（不超出原尺寸），对勾从一半大小描画进入、以回弹弹簧到位；取消时先轻微回顶再加速缩出。
+ * 按住时盒子周围亮起白色打底、描边配色晕染的双层光晕。
  * 旁边有文字时让整行可点：外层处理点击，这里的 [onCheckedChange] 传 `null`。
  *
  * ```kotlin
@@ -214,7 +232,30 @@ private fun M3CheckboxImpl(
         rememberUpdatedState(checkTarget)
     }
 
+    // 白色打底 + 描边配色晕染的双层光晕，光心在盒子中心；白色层由按压手势驱动，配色层镜像它的按压状态
+    val density = LocalDensity.current
+    var glowBoxSize by remember { mutableStateOf(IntSize.Zero) }
+    val glowCenter = { glowBoxSize.toSize().center }
+    val whiteGlow = rememberMochiGlowState(m3GlowWhiteSpec(), glowCenter)
+    val tintGlow = rememberMochiGlowState(MochiGlowDefaults.spec(borderColor.copy(alpha = M3GlowTintAlpha)), glowCenter)
+    val glowRadius = M3CheckboxDefaults.TouchSize / 2 * M3GlowRadiusFactor
+    val glowRadiusPx = with(density) { glowRadius.toPx() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val hoverColor = MochiTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    LaunchedEffect(whiteGlow) {
+        snapshotFlow { whiteGlow.held }.collect { held ->
+            if (held) {
+                launch { tintGlow.press(radius = glowRadiusPx) }
+            } else {
+                tintGlow.markReleased()
+                launch { tintGlow.release() }
+            }
+        }
+    }
+
     val interactive = onClick != null
+    // 光晕与悬停衬底只在启用时挂，禁用的勾选框按下不该发亮；减弱动态时退回不带动画的按压指示
+    val glow = interactive && enabled && !reduce
     val input = if (!interactive) {
         Modifier.semantics {
             role = Role.Checkbox
@@ -230,11 +271,27 @@ private fun M3CheckboxImpl(
                 enabled = enabled,
                 role = Role.Checkbox,
                 interactionSource = interactionSource,
-                indication = mochiPressIndication(MochiCapsule),
+                indication = if (glow) null else mochiPressIndication(MochiCapsule),
             ) {
                 currentHaptics.confirm()
                 currentOnClick?.invoke()
             }
+            .then(
+                if (!glow) {
+                    Modifier
+                } else {
+                    // 悬停衬底在下，双层光晕晕染出触控区不被裁切
+                    Modifier
+                        .onSizeChanged { glowBoxSize = it }
+                        .drawWithCache {
+                            onDrawBehind {
+                                if (hovered && !whiteGlow.held) drawCircle(hoverColor, radius = size.minDimension / 2f)
+                            }
+                        }
+                        .mochiPressGlow(whiteGlow, M3HaloShape, radius = glowRadius)
+                        .mochiGlow(tintGlow, M3HaloShape)
+                },
+            )
     }
 
     // 内嵌的 Mochi 效果（对勾模糊过渡、按压反馈等）与组件本体读同一个减弱值
