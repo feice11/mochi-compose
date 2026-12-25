@@ -40,7 +40,7 @@ internal const val GLOW_SHAPE_AGSL = """
 uniform float2 uTouch;
 uniform float uGlowR;
 uniform float uAmount;
-layout(color) uniform half4 uGlowColor;
+uniform float3 uGlowRgb;
 
 half4 main(float2 fc) {
     float r = length(fc - uTouch) / uGlowR;
@@ -48,6 +48,6 @@ half4 main(float2 fc) {
     if (body < 0.0002) return half4(0.0);
     float n = (fract(52.9829189 * fract(dot(fc, float2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
     float a = clamp(body + n, 0.0, 1.0);
-    return half4(half3(uGlowColor.rgb) * half(a), half(a));
+    return half4(half3(uGlowRgb * a), half(a));
 }
 """

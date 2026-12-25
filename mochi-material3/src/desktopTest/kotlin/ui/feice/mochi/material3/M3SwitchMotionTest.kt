@@ -46,7 +46,7 @@ class M3SwitchMotionTest {
         val steps = (listOf(start) + centers).zipWithNext { a, b -> b - a }
         assertTrue(steps[1] < steps.max() * 0.75f, "应先慢后快：$steps")
         val past = (centers.max() - end) / Scale
-        assertTrue(past in 1f..2.8f, "应冲过终点约一成行程再回来，实际 $past dp")
+        assertTrue(past in 1.6f..3.5f, "应冲过终点约一成行程再回来，实际 $past dp")
         assertTrue(centers.takeLast(20).all { abs(it - end) < 1f }, "停下后不能再晃")
     }
 
@@ -59,6 +59,41 @@ class M3SwitchMotionTest {
         assertTrue(widest in 1.08f..1.5f, "拉长应看得见但不夸张：$widest")
         assertTrue(thumbs.maxOf { it.height } <= 24 * Scale + 2, "竖向不能鼓起来")
         assertEquals(1f, thumbs.last().let { it.width / it.height.toFloat() }, 0.03f, "停下后是正圆")
+    }
+
+    @Test
+    fun trackIsCarriedPastTheEndAndComesBack() = withScene { frame ->
+        repeat(5) { frame() }
+        val rest = frame().track()
+        checked = true
+        val tracks = List(90) { frame().track() }
+        val pulled = (tracks.maxOf { it.last } - rest.last) / Scale
+        assertTrue(pulled in 1f..3f, "球冲过头时轨道应被带出去一点，实际 $pulled dp")
+        assertEquals(rest, tracks.last(), "弹回后轨道要回到原位")
+    }
+
+    @Test
+    fun draggingPastTheEndPullsTheWholeSwitch() = withScene { frame, scene ->
+        checked = true
+        repeat(60) { frame() }
+        val rest = frame().track()
+        var time = 0L
+        fun send(type: PointerEventType, x: Float) =
+            scene.sendPointerEvent(type, Offset(x, 100f), timeMillis = time, type = PointerType.Touch).also { time += 16 }
+        send(PointerEventType.Press, 180f)
+        for (step in 1..20) {
+            send(PointerEventType.Move, 180f + step * 10f)
+            frame()
+        }
+        val pulled = frame().track()
+        val lead = (pulled.last - rest.last) / Scale
+        val trail = (pulled.first - rest.first) / Scale
+        assertTrue(lead in 4f..12f, "拖出去时轨道应明显跟着走，实际 $lead dp")
+        assertTrue(trail in 1f..lead - 1f, "整体挪过去的同时还要拉长，后端移动 $trail dp")
+        send(PointerEventType.Release, 380f)
+        repeat(120) { frame() }
+        assertEquals(rest, frame().track(), "松手后要弹回原位")
+        assertTrue(checked, "往外拖不应切换")
     }
 
     @Test
@@ -87,6 +122,12 @@ class M3SwitchMotionTest {
         val right = (0 until width).last { red(it, row) }
         val middle = (left + right) / 2
         return Thumb(left, right, (0 until height).count { red(middle, it) })
+    }
+
+    /** 轨道在中线上占的横向范围，背景是白色。 */
+    private fun PixelMap.track(): IntRange {
+        fun inside(x: Int) = this[x, height / 2].let { it.green < 0.7f }
+        return (0 until width).first(::inside)..(0 until width).last(::inside)
     }
 
     private fun withScene(block: (frame: () -> PixelMap) -> Unit) = withScene { frame, _ -> block(frame) }

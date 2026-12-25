@@ -30,7 +30,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -56,7 +59,7 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.LocalMochiReduceMotion
 import ui.feice.mochi.anim.MochiMotionTokens
@@ -65,7 +68,9 @@ import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.effect.content.MochiBlurTransitions
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.mochiAxisBlur
+import ui.feice.mochi.effect.elastic.MochiFollowSpring
 import ui.feice.mochi.effect.elastic.jellyCrossScale
+import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.material3.parts.G2OutlineCache
@@ -81,7 +86,8 @@ import ui.feice.mochi.utils.rememberMochiHaptics
  * 不需要 M3 几何与形变时用 [MochiSwitch]。提交后才生效的多选用 [M3Checkbox]。
  *
  * 开关状态由调用方保存。点击或按住拇指横向拖动都会调用 [onCheckedChange]，把新值写回 [checked] 后开关才停在新位置。
- * 拖动时拇指实时跟手，松手按越过中点或甩动方向结算到一侧。切换时拇指加速滑过去，略微冲过终点再弹回。
+ * 拖动时拇指实时跟手，松手按越过中点或甩动方向结算到一侧。切换时拇指加速滑过去，冲过终点时把轨道也往外带一点，再一起弹回。
+ * 拖到头继续往外拖时，整个开关也跟着被拉过去，越远越拉不动。
  * 按住期间拇指变大，手指处发亮。
  * 系统关闭动画时，位移、形变与按压直接到位。
  *
@@ -163,21 +169,21 @@ public fun M3Switch(
 
     // 运动模糊速度源：绘制位置的帧间速度（拖动 / 点击 / 甩动一致生效，拇指停住即归零）
     val thumbSpeedPx = remember { mutableFloatStateOf(0f) }
+    // 整个开关的软弹拉伸：被拇指带出去时拉长，回来后再软软晃一下才停
+    val jelly = remember { mutableFloatStateOf(0f) }
     // 几何（像素）常数：52×32 轨道，拇指中心在 16 / 36 两处
     val geom = remember(density) { SwitchGeometry(density) }
     LaunchedEffect(reduce, geom) {
-        if (reduce) {
-            thumbSpeedPx.floatValue = 0f
-            return@LaunchedEffect
-        }
-        // 只在拇指活动（弹簧运行或手指按住）时挂帧循环，静止时零常驻帧回调
-        snapshotFlow { position.isRunning || held }.collectLatest { active ->
-            if (!active) {
-                thumbSpeedPx.floatValue = 0f
-                return@collectLatest
-            }
+        thumbSpeedPx.floatValue = 0f
+        jelly.floatValue = 0f
+        if (reduce) return@LaunchedEffect
+        val wobble = MochiFollowSpring(JellyResponse, JellyDamping)
+        // 只在拇指活动或余晃没停时逐帧计算，静止时没有帧回调
+        while (true) {
+            snapshotFlow { position.isRunning || held }.first { it }
             var lastP = position.value
             var lastT = withFrameNanos { it }
+            wobble.snapTo(Offset(jelly.floatValue, 0f))
             while (true) {
                 val now = withFrameNanos { it }
                 val p = position.value
@@ -189,7 +195,13 @@ public fun M3Switch(
                 thumbSpeedPx.floatValue = prev + (inst - prev) * (1f - exp(-dt / tau))
                 lastP = p
                 lastT = now
+                val target = geom.stretchFor(p)
+                jelly.floatValue = wobble.step(Offset(target, 0f), dt).x
+                val settled = target == 0f && abs(jelly.floatValue) < 5e-4f && abs(wobble.velocity.x) < 5e-3f
+                if (settled && !position.isRunning && !held) break
             }
+            thumbSpeedPx.floatValue = 0f
+            jelly.floatValue = 0f
         }
     }
 
@@ -269,6 +281,15 @@ public fun M3Switch(
             Box(
                 Modifier
                     .size(M3SwitchDefaults.TrackWidth, M3SwitchDefaults.TrackHeight)
+                    // 轨道、拇指和高光是同一块软的东西，一起移动和拉长，边距始终同心
+                    .graphicsLayer {
+                        val rect = geom.track(position.value, jelly.floatValue, rtl)
+                        transformOrigin = TransformOrigin(0f, 0f)
+                        translationX = rect.left
+                        translationY = rect.top
+                        scaleX = rect.width / geom.trackWidth
+                        scaleY = rect.height / geom.trackHeight
+                    }
                     .then(if (interactive) Modifier.mochiFocusRing(MochiCapsule, inset = (-2).dp) else Modifier)
                     .drawBehind {
                         // 轨道与描边不参与运动模糊，边缘始终清晰
@@ -421,7 +442,8 @@ private fun Modifier.m3ThumbDrag(
                 if (dragged) {
                     // 消耗事件后 toggleable 自动放弃本次点击；拇指逐事件跟手
                     change.consume()
-                    val target = (dragBase + dx / geom.travel).coerceIn(0f, 1f)
+                    val raw = dragBase + dx / geom.travel
+                    val target = if (reduce()) raw.coerceIn(0f, 1f) else geom.dragProgress(raw)
                     dragTarget = target
                     // 手势作用域不能调用挂起函数，跟手位移投递给弹簧队列
                     scope.launch { position.snapTo(target) }
@@ -439,7 +461,9 @@ private fun Modifier.m3ThumbDrag(
             released && !canceled -> {
                 // 甩动初速限幅，高速甩动不会一帧瞬移到位
                 val velocityPx = tracker.calculateVelocity().x * dirSign
-                val velocity = (velocityPx / geom.travel).coerceIn(-FlingMaxVelocity, FlingMaxVelocity)
+                val speed = (velocityPx / geom.travel).coerceIn(-FlingMaxVelocity, FlingMaxVelocity)
+                // 已经拖出两端时拇指本来就比手指慢，松手的速度同样要打折
+                val velocity = if (dragTarget in 0f..1f) speed else speed * PulledVelocityScale
                 val target = when {
                     velocityPx > geom.flingVelocity -> true
                     velocityPx < -geom.flingVelocity -> false
@@ -485,6 +509,13 @@ private fun Modifier.m3ThumbDrag(
 /** 按密度换算一次的像素几何（52×32 轨道，拇指中心在 16 / 36 两处）。 */
 private class SwitchGeometry(density: Density) {
     val trackWidth: Float = with(density) { 52.dp.toPx() }
+    val trackHeight: Float = with(density) { 32.dp.toPx() }
+
+    /** 拇指和轨道最多被带出多远。 */
+    private val maxPull: Float = with(density) { 14.dp.toPx() }
+
+    /** 拇指越界后先贴近轨道边缘的距离，之后轨道才完全跟上。 */
+    private val pullSlack: Float = with(density) { 0.3.dp.toPx() }
     val outline: Float = with(density) { 2.dp.toPx() }
     val uncheckedThumb: Float = with(density) { 16.dp.toPx() }
     val checkedThumb: Float = with(density) { 24.dp.toPx() }
@@ -502,10 +533,40 @@ private class SwitchGeometry(density: Density) {
     /** 松手速度超过它时按甩动方向而不是位置结算。 */
     val flingVelocity: Float = with(density) { FlingVelocityThreshold.toPx() }
 
-    /** 进度对应的拇指中心。回弹时进度会略微超出 0..1，拇指跟着冲过终点，但不越出轨道。 */
+    /** 拇指越过终点的距离，带方向（向右为正）。没有越界时为 0。 */
+    private fun overshoot(progress: Float, rtl: Boolean): Float {
+        val over = ((progress - progress.coerceIn(0f, 1f)) * travel).coerceIn(-maxPull, maxPull)
+        return if (rtl) -over else over
+    }
+
+    /** 轨道被带出的距离。越界的拇指先吃掉一点空隙，再逐渐把轨道带走，起步不会顿一下。 */
+    private fun pull(over: Float): Float = over * abs(over) / (abs(over) + pullSlack)
+
+    /** 越界时轨道应拉长的比例，不论往哪边都为正。 */
+    fun stretchFor(progress: Float): Float = abs(pull(overshoot(progress, false))) * PullStretch / trackWidth
+
+    /** 轨道当前的位置和大小。拇指所在的那一头跟着拇指走，另一头被 [jelly] 软软地拖着；拉长时变矮，压短时变高。 */
+    fun track(progress: Float, jelly: Float, rtl: Boolean): Rect {
+        val p = progress.coerceIn(0f, 1f)
+        val anchor = trackWidth * if (rtl) 1f - p else p
+        val scaleX = 1f + jelly
+        val left = pull(overshoot(progress, rtl)) + anchor * (1f - scaleX)
+        val height = trackHeight / (1f + jelly * JellyCross)
+        val top = (trackHeight - height) / 2f
+        return Rect(left, top, left + trackWidth * scaleX, top + height)
+    }
+
+    /** 拇指中心在轨道自身坐标里的位置，轨道的移动和拉伸由外层统一施加。 */
     fun thumbCenter(progress: Float, rtl: Boolean): Float {
-        val center = lerp(thumbCenterStart, thumbCenterEnd, progress.coerceIn(-MaxOvershoot, 1f + MaxOvershoot))
-        return if (rtl) trackWidth - center else center
+        val center = lerp(thumbCenterStart, thumbCenterEnd, progress.coerceIn(0f, 1f))
+        val over = overshoot(progress, rtl)
+        return (if (rtl) trackWidth - center else center) + over - pull(over)
+    }
+
+    /** 手指拖到的进度换成拇指的进度：两端以内跟手，拖出去后越远越拉不动。 */
+    fun dragProgress(raw: Float): Float {
+        val inside = raw.coerceIn(0f, 1f)
+        return inside + rubberBand((raw - inside) * travel, trackWidth, maxPull) / travel
     }
 }
 
@@ -517,12 +578,19 @@ private fun colorProgress(position: Float): Float {
 
 private const val ColorChangeStart = 0.22f
 
-/** 拇指滑动：约一成的过冲后弹回，拖动松手时带着甩动速度出发。 */
+/** 拇指滑动：冲过终点一成多后弹回，拖动松手时带着甩动速度出发。 */
 private val SlideSpring: SpringSpec<Float> =
-    spring(dampingRatio = 0.6f, stiffness = MochiMotions.stiffnessFor(0.36f), visibilityThreshold = 0.0005f)
+    spring(dampingRatio = 0.52f, stiffness = MochiMotions.stiffnessFor(0.36f), visibilityThreshold = 0.0005f)
 
-/** 冲过终点最多占行程的多少，用力甩动时也不会撞出轨道。 */
-private const val MaxOvershoot = 0.14f
+/** 轨道被带出的距离里有多少变成拉长，其余是整体移动。 */
+private const val PullStretch = 0.7f
+
+/** 整个开关软弹拉伸的快慢（秒）和阻尼，阻尼低所以停下前会多晃一下。 */
+private const val JellyResponse = 0.32f
+private const val JellyDamping = 0.38f
+
+/** 横向拉长时高度收缩的程度，看起来体积不变。 */
+private const val JellyCross = 0.8f
 
 /** 滑得最快时拇指拉长的比例。 */
 private const val ThumbStretch = 0.14f
@@ -531,7 +599,10 @@ private const val ThumbStretch = 0.14f
 private val FlingVelocityThreshold: Dp = 300.dp
 
 /** 松手交给弹簧的最大初速（每秒进度），超出按瞬移处理。 */
-private const val FlingMaxVelocity = 25f
+private const val FlingMaxVelocity = 12f
+
+/** 拖出两端后松手，保留多少手指速度。 */
+private const val PulledVelocityScale = 0.3f
 
 /** 拖动乐观结算后等待回调写回的帧数，超时未写回视为否决。 */
 private const val PendingWriteBackFrames = 8

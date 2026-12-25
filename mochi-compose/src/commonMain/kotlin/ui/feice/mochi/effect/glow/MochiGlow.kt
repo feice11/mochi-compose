@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
@@ -436,7 +437,8 @@ private class GlowShapeShader {
         shader.setFloatUniform("uTouch", center.x, center.y)
         shader.setFloatUniform("uGlowR", radius.coerceAtLeast(0.01f))
         shader.setFloatUniform("uAmount", amount)
-        shader.setColorUniform("uGlowColor", color.copy(alpha = 1f).toArgb())
+        val rgb = color.convert(ColorSpaces.Srgb)
+        shader.setFloatUniform("uGlowRgb", rgb.red, rgb.green, rgb.blue)
         return brush.brush
     }
 }
