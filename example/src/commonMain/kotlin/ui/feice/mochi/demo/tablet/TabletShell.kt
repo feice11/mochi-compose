@@ -79,15 +79,13 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sign
-import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -180,9 +178,10 @@ internal val LocalTabletSidebarController = staticCompositionLocalOf<TabletSideb
 
 internal data class SidebarCategory(val tabIndex: Int, val title: String, val icon: DemoIcon, val count: Int?)
 
-// 侧栏从标签栏胶囊展开。保持水滴与托盘的弹簧时钟独立于主区位移。
-private const val SidebarMorphOpenSeconds = 0.60f
-private const val SidebarMorphCloseSeconds = 0.56f
+// 侧栏从标签栏胶囊展开的时长，结束时曲线离终点不到半个像素。
+private const val SidebarMorphOpenSeconds = 0.50f
+private const val SidebarMorphCloseSeconds = 0.50f
+private const val SidebarMorphResponse = 0.29f
 private const val SidebarMorphBlendDp = 54f
 private const val MaxDropletGapDp = 8f
 private const val MaxFrameStepNanos = 20_000_000L
@@ -513,13 +512,13 @@ internal fun TabletDemoShell(
 
             val onSelectCategory: (Int) -> Unit = { selectDestination(catalogRoute(it)) }
 
-            val isMorphActive by remember(shift) {
+            // 只看侧栏自己的动画。正文归位略晚，等它的话中间几帧标签栏和变形层都不画文字，会闪一下空白
+            val isMorphActive by remember {
                 derivedStateOf {
                     isOpen ||
                         isAnimating ||
                         closeFrom != null ||
-                        morphProgress > 0.0005f ||
-                        shift.value > 0.0005f
+                        morphProgress > 0.0005f
                 }
             }
 
@@ -692,11 +691,12 @@ internal fun TabletDemoShell(
                         right = srcLeft + capsuleWidthPx,
                         bottom = capsuleTopPx + capsuleHeightPx,
                     )
+                    // 落在整像素上，停下时文字才清楚
                     val dstRect = Rect(
-                        left = floatInsetPx,
-                        top = dstTop,
-                        right = floatInsetPx + sidebarWPx,
-                        bottom = dstBottom,
+                        left = floatInsetPx.roundToInt().toFloat(),
+                        top = dstTop.roundToInt().toFloat(),
+                        right = (floatInsetPx + sidebarWPx).roundToInt().toFloat(),
+                        bottom = dstBottom.roundToInt().toFloat(),
                     )
                     val dstRadiusPx = with(density) { FloatingSidebarCorner.toPx() }
                     val minEdgePx = with(density) { 2.dp.toPx() }
@@ -1173,13 +1173,12 @@ private fun TabletSplitPaneBox(restingInsetPx: Float, slideOffsetPx: () -> Float
 
 private const val PlatterInControl = 0.41f
 private const val DropletShare = 0.25f
+private const val DropletSink = 2.2f
 private const val CornersDelay = 0.075f
 private const val CornersReachPerWidth = 0.48f
 private const val BlendRampSeconds = 0.065f
 private const val RimDepthDp = 8f
-private const val MaxDipDistanceDp = 85f
 
-private val SidebarEaseIn = CubicBezierEasing(0.42f, 0f, 1f, 1f)
 private val SidebarEaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 private val SidebarEaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 
@@ -1196,22 +1195,14 @@ private class SidebarMorphFrame(
 
 private class SidebarOpening(val platter: Rect, val radius: Float, val droplet: Rect, val progress: Float)
 
-private fun sidebarDampedSpring(stiffness: Float, ratio: Float, t: Float): Float {
+/**
+ * 外框、水滴和圆角共用的进度，与正文横移的 [DemoReflowSpring] 一样是临界阻尼，只略快一点，免得到位前一直压着正文标题。
+ * 不冲过终点：侧栏紧挨窗口边缘，冲过去会被边缘挡住，左边停了右边还在动。
+ */
+private fun sidebarSettle(t: Float): Float {
     if (t <= 0f) return 0f
-    val w = sqrt(stiffness)
-    val zw = ratio * w
-    val wd = w * sqrt(1f - ratio * ratio)
-    return 1f - exp(-zw * t) * (cos(wd * t) + zw / wd * sin(wd * t))
-}
-
-private fun sidebarOpenSpring(t: Float): Float = sidebarDampedSpring(185f, 0.77f, t)
-private fun sidebarCornersLeft(t: Float): Float = 1f - sidebarDampedSpring(210f, 0.76f, t)
-private fun sidebarDropletSpring(t: Float): Float = sidebarDampedSpring(140f, 0.82f, t)
-
-private fun sidebarRiseAndFall(t: Float, peak: Float, sharpness: Float): Float {
-    if (t <= 0f) return 0f
-    val x = t / peak
-    return x.pow(sharpness) * exp(sharpness * (1f - x))
+    val x = 2f * PI.toFloat() / SidebarMorphResponse * t
+    return 1f - (1f + x) * exp(-x)
 }
 
 private fun sidebarBeyondRound(anchor: Rect): Size = Size(max(0f, anchor.width - anchor.height), max(0f, anchor.height - anchor.width))
@@ -1288,27 +1279,25 @@ private fun sidebarOpening(
     viewportW: Float,
     viewportH: Float,
 ): SidebarOpening {
-    val progress = sidebarOpenSpring(t)
+    val progress = sidebarSettle(t)
     val cw = card.width.coerceAtLeast(1f)
     val scale = lerp(PlatterInControl * min(anchor.width, anchor.height) / cw, 1f, progress)
     val height = lerp(card.width, card.height, progress)
-    val toCard = card.center.y - anchor.center.y
-    val distance = min(MaxDipDistanceDp, abs(toCard) / density.coerceAtLeast(1e-3f))
-    val dip = sign(toCard) * (min(1f, distance / 30f) * 16f + 0.09f * distance) * density * sidebarRiseAndFall(t, 0.135f, 3.1f)
     val beyond = sidebarBeyondRound(anchor)
     val left = (1f - progress).coerceIn(0f, 1f)
-    val center = Offset(lerp(anchor.center.x, card.center.x, progress), lerp(anchor.center.y, card.center.y, progress) + dip)
+    val center = Offset(lerp(anchor.center.x, card.center.x, progress), lerp(anchor.center.y, card.center.y, progress))
     val rawPlatter =
         sidebarRectAt(center, max(1f, card.width * scale + beyond.width * left), max(1f, height * scale + beyond.height * left))
     val platter = clampPlatterToViewport(rawPlatter, minEdgePx, viewportW, viewportH)
-    val corners = cardRadius + card.width * CornersReachPerWidth * sidebarCornersLeft(max(0f, t - CornersDelay))
+    val corners = cardRadius + card.width * CornersReachPerWidth * (1f - sidebarSettle(t - CornersDelay))
     val platterRadius = max(0f, min(height * 0.5f, corners) * scale)
     val settled = progress.coerceIn(0f, 1f)
-    val dropletMove = lerp(settled, SidebarEaseInOut.transform(settled), 0.30f)
+    // 水滴横向对准外框、比它更早收小，融在一起的轮廓才左右匀称。两者错开时会顶在一角鼓出个尖
+    val dropletMove = 1f - (1f - settled).pow(DropletSink)
     val extent = lerp(1f, DropletShare, dropletMove)
     val target = sunkDropletCenter(anchor, card, density)
     val rawDroplet = sidebarRectAt(
-        Offset(lerp(anchor.center.x, target.x, dropletMove), lerp(anchor.center.y, target.y, dropletMove)),
+        Offset(platter.center.x, lerp(anchor.center.y, target.y, dropletMove)),
         max(1f, anchor.width * extent),
         max(1f, anchor.height * extent),
     )
@@ -1395,32 +1384,26 @@ private fun sidebarMorphClose(
         max(1f, anchor.width * DropletShare),
         max(1f, anchor.height * DropletShare),
     )
-    val settleStart = SidebarMorphCloseSeconds - 0.11f
-    val ringing = 1f - SidebarEaseIn.transform(((t - settleStart) / 0.11f).coerceIn(0f, 1f))
-    val progress = 1f + (sidebarDropletSpring(t) - 1f) * ringing
-    val toCard = from.center.y - anchor.center.y
-    val away = sign(toCard)
-    val dist = min(MaxDipDistanceDp, abs(toCard) / density.coerceAtLeast(1e-3f))
-    val dip = min(0.18f * dist, 15f) * density * sidebarRiseAndFall(t, 0.085f, 2.4f)
-    val lift = min(0.20f * dist, 14f) * density * sidebarRiseAndFall(t, 0.19f, 4.5f)
+    val progress = sidebarSettle(t)
     val maxFrom = max(from.width, from.height).coerceAtLeast(1f)
     val scale = lerp(1f, PlatterInControl * min(anchor.width, anchor.height) / maxFrom, progress)
     val beyond = sidebarBeyondRound(anchor)
     val pc = progress.coerceIn(0f, 1f)
     val rawPlatter = sidebarRectAt(
-        Offset(lerp(from.center.x, anchor.center.x, progress), lerp(from.center.y, anchor.center.y, progress) + away * dip * ringing),
+        Offset(lerp(from.center.x, anchor.center.x, progress), lerp(from.center.y, anchor.center.y, progress)),
         max(1f, from.width * scale + beyond.width * pc),
         max(1f, lerp(from.height, from.width, progress) * scale + beyond.height * pc),
     )
     val platter = clampPlatterToViewport(rawPlatter, minEdgePx, viewportW, viewportH)
     val radius = max(0f, lerp(fromRadius, from.width * 0.5f, progress) * scale)
+    val emerge = pc.pow(DropletSink)
     val rawDroplet = sidebarRectAt(
         Offset(
-            lerp(fromDroplet.center.x, anchor.center.x, progress),
-            lerp(fromDroplet.center.y, anchor.center.y, progress) - away * lift * ringing,
+            platter.center.x,
+            lerp(fromDroplet.center.y, anchor.center.y, emerge),
         ),
-        max(1f, lerp(fromDroplet.width, anchor.width, progress)),
-        max(1f, lerp(fromDroplet.height, anchor.height, progress)),
+        max(1f, lerp(fromDroplet.width, anchor.width, emerge)),
+        max(1f, lerp(fromDroplet.height, anchor.height, emerge)),
     )
     val droplet = clampDropletMaxGap(rawDroplet, platter, radius, MaxDropletGapDp * density)
     val absorbed = SidebarEaseInOut.transform(((t / SidebarMorphCloseSeconds - 0.6f) / 0.3f).coerceIn(0f, 1f))
@@ -1438,17 +1421,14 @@ private fun sidebarMorphClose(
 
 private fun sidebarMorphReopenProgress(closeFrom: Float, value: Float): Float {
     val t = (1f - value / closeFrom.coerceAtLeast(1e-3f)).coerceIn(0f, 1f) * SidebarMorphCloseSeconds
-    val settleStart = SidebarMorphCloseSeconds - 0.11f
-    val ringing = 1f - SidebarEaseIn.transform(((t - settleStart) / 0.11f).coerceIn(0f, 1f))
-    val opened = if (closeFrom >= 0.9995f) 1f else sidebarOpenSpring(closeFrom * SidebarMorphOpenSeconds).coerceIn(0f, 1f)
-    val closing = 1f + (sidebarDropletSpring(t) - 1f) * ringing
-    val settled = (1f - closing).coerceIn(0f, 1f) * opened
+    val opened = if (closeFrom >= 0.9995f) 1f else sidebarSettle(closeFrom * SidebarMorphOpenSeconds).coerceIn(0f, 1f)
+    val settled = (1f - sidebarSettle(t)) * opened
     var lo = 0f
-    var hi = 0.28f
-    if (sidebarOpenSpring(hi) < settled) return hi / SidebarMorphOpenSeconds
+    var hi = SidebarMorphOpenSeconds
+    if (sidebarSettle(hi) < settled) return hi / SidebarMorphOpenSeconds
     repeat(20) {
         val mid = (lo + hi) * 0.5f
-        if (sidebarOpenSpring(mid) < settled) lo = mid else hi = mid
+        if (sidebarSettle(mid) < settled) lo = mid else hi = mid
     }
     return (hi / SidebarMorphOpenSeconds).coerceIn(0f, 1f)
 }

@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -166,7 +165,7 @@ internal fun SidebarTravelLayer(
                     translate(r.left, r.top) {
                         drawOutline(
                             MochiCapsule.createOutline(r.size, layoutDirection, this),
-                            lerp(style.tabPill, style.rowPill, q),
+                            mixPill(style.tabPill, style.rowPill, q),
                             alpha = stay(row),
                         )
                     }
@@ -233,6 +232,14 @@ internal fun SidebarTravelLayer(
 private fun smoothstep(e0: Float, e1: Float, x: Float): Float {
     val t = ((x - e0) / (e1 - e0)).coerceIn(0f, 1f)
     return t * t * (3f - 2f * t)
+}
+
+/** 不透明色和半透明色之间按最终看到的深浅过渡。直接插值颜色和透明度，中途会先变深再变浅。 */
+private fun mixPill(a: Color, b: Color, t: Float): Color {
+    val alpha = mix(a.alpha, b.alpha, t)
+    if (alpha <= 0f) return Color.Transparent
+    fun channel(x: Float, y: Float) = (mix(x * a.alpha, y * b.alpha, t) / alpha).coerceIn(0f, 1f)
+    return Color(channel(a.red, b.red), channel(a.green, b.green), channel(a.blue, b.blue), alpha)
 }
 
 private fun mix(a: Float, b: Float, t: Float): Float = a + (b - a) * t
