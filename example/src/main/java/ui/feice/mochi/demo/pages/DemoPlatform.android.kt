@@ -16,6 +16,14 @@ import ui.feice.mochi.demo.tr
 
 internal val platformCatalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry(
+        id = "m3-selection",
+        title = "M3 选择控件",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.M3_SELECTION,
+        tone = Tone.Secondary,
+        page = { M3SelectionPage(it) },
+    ),
+    CatalogEntry(
         id = "typed-nav",
         title = "类型化导航",
         group = CatalogGroup.Navigation,

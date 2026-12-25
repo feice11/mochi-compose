@@ -23,13 +23,18 @@ val nativeImports =
     "; import ui.feice.mochi.nativecompat.*; import kotlin.jvm.*; import kotlin.concurrent.Volatile; import kotlinx.coroutines.IO"
 
 val syncExampleSources by tasks.registering(Sync::class) {
-    from(repository.dir("example/src/commonMain/kotlin"))
+    from(repository.dir("example/src/commonMain/kotlin")) {
+        // 原生版没有 mochi-material3 移植，M3 组件演示页不编入
+        exclude("ui/feice/mochi/demo/pages/M3SelectionPage.kt")
+    }
     from(desktopSources.dir("kotlin")) {
         exclude(
             "ui/feice/mochi/demo/Main.kt",
             "ui/feice/mochi/demo/DemoActions.desktop.kt",
             "ui/feice/mochi/demo/DemoSettings.desktop.kt",
             "ui/feice/mochi/demo/catalog/FocusOriginListener.kt",
+            // 平台目录项含 M3 演示入口，原生版改用同名原生实现
+            "ui/feice/mochi/demo/pages/DemoPlatform.desktop.kt",
         )
     }
     include("**/*.kt")

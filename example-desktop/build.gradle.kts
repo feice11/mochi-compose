@@ -61,6 +61,7 @@ dependencies {
     implementation(project(":mochi-nothing"))
     implementation(project(":mochi-ios"))
     implementation(project(":mochi-icons"))
+    implementation(project(":mochi-material3"))
     implementation(project(":mochi-nav-typed"))
     implementation(compose.desktop.currentOs)
     implementation(libs.jna)
