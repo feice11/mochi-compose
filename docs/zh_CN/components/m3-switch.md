@@ -22,7 +22,7 @@ M3Switch(
 )
 ```
 
-带图标的重载把 `thumbContent` 放在尾随插槽（通常是选中侧的打勾，边长 `M3SwitchDefaults.IconSize`）。图标只在选中侧显示，随选中以模糊过渡进出；拇指大小与无图标时一致（未选中 16dp、选中 24dp）。
+带图标的重载把 `thumbContent` 放在尾随插槽（通常是选中侧的打勾，边长 `M3SwitchDefaults.IconSize`）。图标只在选中侧显示（Material 3 的 `Switch` 关闭时也能放图标），随选中以模糊过渡进出；拇指大小与无图标时一致（未选中 16dp、选中 24dp）。
 
 ## 交互与配色细节
 

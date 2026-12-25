@@ -85,7 +85,7 @@ fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
 | `DropdownMenuItem` | [`MochiItem`](../components/dropdown.md) | `text` 改为 `label: String`，`leadingIcon` 改为 `icon`。传 `items` 和按索引回调的 `onItemClick`。 |
 | `nonInteractiveScrollbar` | `Modifier.mochiScrollIndicator` | `LazyListState`、`LazyGridState` 或 `ScrollState` 传 `interactive = false`。通用 `ScrollableState` 重载传 `spec = MochiScrollIndicatorSpec(draggable = false)`。 |
 | `Switch`, `Checkbox` | [`MochiSwitch`, `MochiCheckbox`](../components/switch.md) | `checked`, `onCheckedChange`, `enabled` |
-| `Switch`, `Checkbox` | [`M3Switch`, `M3Checkbox`](../components/m3-switch.md) | `checked`、`onCheckedChange`、`enabled` 相同；`M3Switch` 另有 `hapticProfile` 与 `thumbContent` 图标重载。M3 原生几何与动效（52×32 轨道、可按住拖动切换的拇指弹簧形变、对勾描画）。 |
+| `Switch`, `Checkbox` | [`M3Switch`, `M3Checkbox`](../components/m3-switch.md) | `checked`、`onCheckedChange`、`enabled` 相同；`M3Switch` 另有 `hapticProfile` 与 `thumbContent` 图标重载。M3 原生几何与动效（52×32 轨道、可按住拖动切换的拇指弹簧形变、对勾描画）。与 Material 3 的 `Switch` 不同，`thumbContent` 只在打开时显示。 |
 | `TriStateCheckbox` | [`MochiTriStateCheckbox`](../components/switch.md) | 传入 `ToggleableState` 与 `onClick`，部分选中显示短横线。 |
 | `TriStateCheckbox` | [`M3TriStateCheckbox`](../components/m3-switch.md) | 传入 `ToggleableState` 与 `onClick`，部分选中显示居中横线。 |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |

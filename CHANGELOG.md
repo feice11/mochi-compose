@@ -10,8 +10,10 @@
   用 IntelliJ IDEA 或 Android Studio 导入仓库后，公共代码里的 Compose 不再标红。发布的依赖不变。由 @MovTery 反馈。
 - Rewrote the API comments shown in the IDE and the opening of each component page. They now say what a component is for, when to choose it and what each parameter does.
   重写在 IDE 里看到的接口注释和每个组件文档的开头，说明组件做什么、什么时候用、每个参数有什么作用。
-- No public API changes.
-  公开接口无变化。
+- Added `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` to `mochi-material3`, for apps that want Material 3 sizes and shapes with Mochi motion. See [the docs](docs/components/m3-switch.md). By @MovTery.
+  `mochi-material3` 新增 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，适合想要 Material 3 尺寸和外形、又想要 Mochi 动效的应用。见 [文档](docs/zh_CN/components/m3-switch.md)。由 @MovTery 贡献。
+- Existing public APIs are unchanged.
+  已有的公开接口无变化。
 
 ## 0.7.0 — 2026-12-24
 

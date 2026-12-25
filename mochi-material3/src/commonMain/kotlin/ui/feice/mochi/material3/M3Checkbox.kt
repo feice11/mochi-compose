@@ -174,6 +174,13 @@ private fun M3CheckboxImpl(
                     motion.gravitation.snapTo(target)
                 } else {
                     launch { motion.gravitation.animateTo(target, MochiMotionTokens.Bounce) }
+                    // 上一次的描画和放大可能还没播完就被这次切换取消，从当前进度继续补完，否则标记会停在半截
+                    if (motion.trim.value < 1f) {
+                        launch { motion.trim.animateTo(1f, tween(CheckDrawInMillis, easing = M3EmphasizedDecelerateEasing)) }
+                    }
+                    if (motion.scale.value != 1f) {
+                        launch { motion.scale.animateTo(1f, MochiMotionTokens.Bounce) }
+                    }
                 }
             }
         }

@@ -22,7 +22,7 @@ M3Switch(
 )
 ```
 
-The icon overload takes `thumbContent` as the trailing slot (typically a check on the selected side, sized `M3SwitchDefaults.IconSize`). The icon only shows on the checked side and blurs in and out with the selection; thumb sizes match the iconless variant (16dp unchecked, 24dp checked).
+The icon overload takes `thumbContent` as the trailing slot (typically a check on the selected side, sized `M3SwitchDefaults.IconSize`). The icon only shows on the checked side, unlike Material 3's `Switch`, which can also show one while unchecked. It blurs in and out with the selection; thumb sizes match the iconless variant (16dp unchecked, 24dp checked).
 
 ## Interaction and colors
 

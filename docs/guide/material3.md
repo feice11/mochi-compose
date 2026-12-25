@@ -85,7 +85,7 @@ Both functions copy colors by role and preserve app overrides. If omitted, `dark
 | `DropdownMenuItem` | [`MochiItem`](../components/dropdown.md) | Map `text` to `label: String` and `leadingIcon` to `icon`. Supply `items` and handle the index in `onItemClick`. |
 | `nonInteractiveScrollbar` | `Modifier.mochiScrollIndicator` | Use `interactive = false` with `LazyListState`, `LazyGridState` or `ScrollState`. For the general `ScrollableState` overload, pass `spec = MochiScrollIndicatorSpec(draggable = false)`. |
 | `Switch`, `Checkbox` | [`MochiSwitch`, `MochiCheckbox`](../components/switch.md) | `checked`, `onCheckedChange`, `enabled` |
-| `Switch`, `Checkbox` | [`M3Switch`, `M3Checkbox`](../components/m3-switch.md) | Same `checked`, `onCheckedChange`, `enabled`; `M3Switch` adds `hapticProfile` and a `thumbContent` icon overload. Native M3 geometry and motion (52×32 track, drag-to-toggle thumb with spring morph, checkmark drawing). |
+| `Switch`, `Checkbox` | [`M3Switch`, `M3Checkbox`](../components/m3-switch.md) | Same `checked`, `onCheckedChange`, `enabled`; `M3Switch` adds `hapticProfile` and a `thumbContent` icon overload. Native M3 geometry and motion (52×32 track, drag-to-toggle thumb with spring morph, checkmark drawing). Unlike Material 3's `Switch`, `thumbContent` only shows while checked. |
 | `TriStateCheckbox` | [`MochiTriStateCheckbox`](../components/switch.md) | Pass `ToggleableState` and `onClick`. A dash marks a mixed selection. |
 | `TriStateCheckbox` | [`M3TriStateCheckbox`](../components/m3-switch.md) | Pass `ToggleableState` and `onClick`. A centered horizontal line marks a mixed selection. |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
