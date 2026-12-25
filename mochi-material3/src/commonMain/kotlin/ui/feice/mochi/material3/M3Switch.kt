@@ -83,7 +83,6 @@ import ui.feice.mochi.utils.rememberMochiHaptics
  *
  * 开关状态由调用方保存。点击或按住拇指横向拖动都会调用 [onCheckedChange]，把新值写回 [checked] 后开关才停在新位置。
  * 拖动时拇指实时跟手，松手按越过中点或甩动方向结算到一侧。按住期间拇指加宽，并以对准拇指中心的圆形状态层反馈。
- * 拇指形变跟随实际位移，走到哪就形变到哪；甩动到位时弹簧过冲转成物理回弹，拇指冲出一点再收回（不越出轨道）。
  * 系统关闭动画时，位移、形变与按压直接到位。
  *
  * ```kotlin
@@ -152,6 +151,8 @@ public fun M3Switch(
     val interactionSource = remember { MutableInteractionSource() }
     // 位移：Mochi 交互弹簧，中途反向从当前速度衔接；拖动时改用 snapTo 跟手
     val position = remember { MochiSpringState(if (checked) 1f else 0f) }
+    // 拇指形变：圆 → 胶囊 → 圆，回弹明显的 Mochi 弹簧，允许过冲压扁
+    val morph = remember { MochiSpringState(if (checked) 1f else 0f) }
     // 按压：拇指向 28dp 圆过渡，同时点亮状态层
     val press = remember { Animatable(0f) }
     // 手指按住（含拖动全程）；键盘按住由 interactionSource 提供
@@ -201,6 +202,10 @@ public fun M3Switch(
             // 拖动松手的结算动画已带甩动速度出发，目标一致时不再重新驱动
             position.animateTo(target, MochiMotionTokens.Control)
         }
+    }
+    LaunchedEffect(checked, reduce) {
+        val target = if (checked) 1f else 0f
+        if (reduce) morph.snapTo(target) else morph.animateTo(target, MochiMotionTokens.Bounce)
     }
     LaunchedEffect(pressed, checked, reduce) {
         // MDC：按下与松手回到选中侧用 standard，松手回到未选中侧用 emphasized
@@ -302,7 +307,10 @@ public fun M3Switch(
                         .mochiAxisBlur(overflow = StateLayerOverflow + ThumbBlurMax, radiusX = blurRadiusX, radiusY = { 0.dp })
                         .drawBehind {
                             val p = position.value.coerceIn(0f, 1f)
-                            // 形变直接取位移进度：拇指实际走到哪就形变到哪，拖动到位后松手不再重放形变
+                            // 基准形变夹取在 0..1：行程与到位全程只做横向拉伸；弹簧过冲不转成竖向形变，
+                            // 转成到位时的纯宽度脉冲（高度不动，宽恒不小于高，绝不竖向翻转）
+                            val clampedM = morph.value.coerceIn(0f, 1f)
+                            val overshoot = (morph.value - clampedM).coerceIn(-MaxOvershoot, MaxOvershoot)
                             val k = press.value.coerceIn(0f, 1f)
                             // 颜色随拇指位置逐帧插值；禁用时不走动画，直接取禁用配色
                             val thumbColor = if (enabled) {
@@ -310,26 +318,12 @@ public fun M3Switch(
                             } else {
                                 colors.thumb(false, checked)
                             }
-                            val cy = size.height / 2f
-                            // 拇指形变：0 → 未选中圆，0.6 → 32×22 胶囊，1 → 选中圆；按压向 28dp 圆过渡
-                            // 图标只在选中侧显示，不影响未选中拇指大小（M3 会撑到 24dp，这里按无图标行为处理）
-                            val base = geom.uncheckedThumb
-                            val w0: Float
-                            val h0: Float
-                            if (p <= M3ThumbMorphWaypoint) {
-                                val t = p / M3ThumbMorphWaypoint
-                                w0 = lerp(base, geom.stadiumWidth, t)
-                                h0 = lerp(base, geom.stadiumHeight, t)
+                            val cx = if (rtl) {
+                                size.width - lerp(geom.thumbCenterStart, geom.thumbCenterEnd, p)
                             } else {
-                                val t = (p - M3ThumbMorphWaypoint) / (1f - M3ThumbMorphWaypoint)
-                                w0 = lerp(geom.stadiumWidth, geom.checkedThumb, t)
-                                h0 = lerp(geom.stadiumHeight, geom.checkedThumb, t)
+                                lerp(geom.thumbCenterStart, geom.thumbCenterEnd, p)
                             }
-                            val w = lerp(w0, geom.pressedThumb, k)
-                            val h = lerp(h0, geom.pressedThumb, k)
-                            // 中心取未夹取的位移：弹簧过冲转成到位时的物理回弹，再夹进轨道内壁，冲出不越轨
-                            val raw = lerp(geom.thumbCenterStart, geom.thumbCenterEnd, position.value)
-                            val cx = (if (rtl) size.width - raw else raw).coerceIn(w / 2f, size.width - w / 2f)
+                            val cy = size.height / 2f
                             if (k > 0f) {
                                 // 按压状态层：40dp 圆，圆心始终对准拇指中心，取拇指同色
                                 drawCircle(
@@ -339,6 +333,23 @@ public fun M3Switch(
                                     alpha = k * StateLayerAlpha,
                                 )
                             }
+                            // 拇指形变：0 → 未选中圆，0.6 → 32×22 胶囊，1 → 选中圆；按压向 28dp 圆过渡
+                            // 图标只在选中侧显示，不影响未选中拇指大小（M3 会撑到 24dp，这里按无图标行为处理）
+                            val base = geom.uncheckedThumb
+                            val w0: Float
+                            val h0: Float
+                            if (clampedM <= M3ThumbMorphWaypoint) {
+                                val t = clampedM / M3ThumbMorphWaypoint
+                                w0 = lerp(base, geom.stadiumWidth, t)
+                                h0 = lerp(base, geom.stadiumHeight, t)
+                            } else {
+                                val t = (clampedM - M3ThumbMorphWaypoint) / (1f - M3ThumbMorphWaypoint)
+                                w0 = lerp(geom.stadiumWidth, geom.checkedThumb, t)
+                                h0 = lerp(geom.stadiumHeight, geom.checkedThumb, t)
+                            }
+                            // 到位脉冲：行程中过冲恒为 0，接近终点振荡时宽度短暂多出约一成，高度不变
+                            val w = lerp(w0, geom.pressedThumb, k) * (1f + abs(overshoot) * ArrivalStretch)
+                            val h = lerp(h0, geom.pressedThumb, k)
                             translate(cx - w / 2f, (size.height - h) / 2f) {
                                 drawOutline(thumbCache.capsule(w, h), thumbColor)
                             }
@@ -349,10 +360,11 @@ public fun M3Switch(
                         Modifier
                             .graphicsLayer {
                                 val p = position.value.coerceIn(0f, 1f)
-                                // 与拇指同一未夹取位移：过冲时图标不脱离拇指；24dp 图标与选中侧圆同宽，同一内壁
-                                val raw = lerp(geom.thumbCenterStart, geom.thumbCenterEnd, position.value)
-                                val cx = (if (rtl) geom.trackWidth - raw else raw)
-                                    .coerceIn(geom.thumbBox / 2f, geom.trackWidth - geom.thumbBox / 2f)
+                                val cx = if (rtl) {
+                                    geom.trackWidth - lerp(geom.thumbCenterStart, geom.thumbCenterEnd, p)
+                                } else {
+                                    lerp(geom.thumbCenterStart, geom.thumbCenterEnd, p)
+                                }
                                 // CenterStart 在 RTL 下把盒子排在轨道右缘，偏移要减去这个起点
                                 val origin = if (rtl) geom.trackWidth - geom.thumbBox else 0f
                                 translationX = cx - geom.thumbBox / 2f - origin
@@ -457,16 +469,6 @@ private fun Modifier.m3ThumbDrag(
             }
         } finally {
             onHeldChange(false)
-            // 手势被外部取消（如拖动中禁用、回调被置空）：已拖动未结算，弹回当前状态一侧
-            if (dragged && !released && !canceled) {
-                scope.launch {
-                    if (reduce()) {
-                        position.snapTo(if (checked()) 1f else 0f)
-                    } else {
-                        position.animateTo(if (checked()) 1f else 0f, MochiMotionTokens.Control)
-                    }
-                }
-            }
         }
         when {
             released && !canceled -> {
@@ -565,3 +567,9 @@ private const val BlurSpeedTauUp = 0.022f
 
 /** 拇指速度平滑的时间常数：变慢时衰减更快，停下立即清晰。 */
 private const val BlurSpeedTauDown = 0.010f
+
+/** 到位宽度脉冲强度：弹簧过冲峰值约 0.063 时，宽度多出约一成。 */
+private const val ArrivalStretch = 1.6f
+
+/** 过冲的最大取值，防御极端弹簧参数把拇指拉成负尺寸。 */
+private const val MaxOvershoot = 0.12f
