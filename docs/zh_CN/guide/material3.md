@@ -168,7 +168,7 @@ fun SyncSetting(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
 
 可点击的 [`MochiListRow` 和 `MochiListButton`](../components/list.md) 保留 Mochi 布局，用 Compose 的 `Modifier.clickable` 处理点击，按宿主的 `LocalIndication` 显示按压反馈，不再叠加 Mochi 的整行高亮。
 
-默认在整个 `MochiMaterialTheme` 内容范围内提供 `LocalMochiReduceMotion = true` 和 `MochiShadows.None`。减弱动效只影响读取该值的 Mochi 组件，不改变 Material 3 的动画或范围外的控件。`M3Switch`、`M3Checkbox`、`M3TriStateCheckbox` 不受该强制值影响，按桥外的减弱设置（应用显式提供或系统动画开关）执行。
+默认在整个 `MochiMaterialTheme` 内容范围内提供 `LocalMochiReduceMotion = true` 和 `MochiShadows.None`。减弱动效只影响读取该值的 Mochi 组件，不改变 Material 3 的动画或范围外的控件。`M3Switch`、`M3Checkbox`、`M3TriStateCheckbox` 不受该强制值影响，按桥外的减弱设置（应用显式提供或系统动画开关）执行；嵌套桥时按最外层桥的桥外值执行，桥与 M3 控件之间再包 `LocalMochiReduceMotion` 的 provider 对 M3 控件无效。
 
 要让示例中的开关使用 Mochi 交互和阴影，改用 `MochiMaterialTheme(useMochiControls = true)`。此时保留上层的 `LocalMochiReduceMotion`，包括上层已设置的 `true`。值为 `null` 时跟随系统。
 

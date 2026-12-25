@@ -168,7 +168,7 @@ With `useMochiControls = false`, the following controls delegate to Material 3 b
 
 Clickable [`MochiListRow` and `MochiListButton`](../components/list.md) keep their Mochi layout. Compose’s `Modifier.clickable` handles taps and uses the host’s `LocalIndication` for press feedback. Mochi skips its own row highlight.
 
-By default, `MochiMaterialTheme` provides `LocalMochiReduceMotion = true` and `MochiShadows.None` throughout its content. Reduced motion affects only Mochi components that read this value. Material 3 animations and controls outside the scope are unaffected. `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` ignore the forced value and follow the reduce-motion setting outside the bridge (explicitly provided by the app or the system animator setting).
+By default, `MochiMaterialTheme` provides `LocalMochiReduceMotion = true` and `MochiShadows.None` throughout its content. Reduced motion affects only Mochi components that read this value. Material 3 animations and controls outside the scope are unaffected. `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` ignore the forced value and follow the reduce-motion setting outside the bridge (explicitly provided by the app or the system animator setting). Nested bridges use the outermost bridge's captured value; a `LocalMochiReduceMotion` provider between the bridge and an M3 control has no effect on M3 controls.
 
 To use Mochi interactions and shadows for the switch above, change the wrapper to `MochiMaterialTheme(useMochiControls = true)`. This preserves the parent’s `LocalMochiReduceMotion`, including an explicit `true`. A value of `null` follows the system setting.
 
