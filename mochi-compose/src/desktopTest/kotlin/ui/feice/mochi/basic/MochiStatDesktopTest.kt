@@ -48,7 +48,7 @@ class MochiStatDesktopTest {
     fun unitSitsOnTheBaselineOfTheValue() {
         StatScene(300, content = { MochiStat("1", "", unit = "E", valueStyle = red) }).use { scene ->
             val pixels = scene.settle()
-            assertEquals(pixels.bottom(::isRed).toFloat(), pixels.bottom(::isGray).toFloat(), 1f)
+            assertEquals(pixels.bottom(::isRed).toFloat(), pixels.bottom(::isGray).toFloat(), BaselineTolerance)
             assertTrue("单位应在数值右侧", pixels.left(::isGray) > pixels.right(::isRed))
         }
     }
@@ -66,7 +66,7 @@ class MochiStatDesktopTest {
             val first = pixels.bottom(::isRed, 0 until 150)
             val second = pixels.bottom(::isRed, 150 until 300)
             assertTrue("两个数值都应画出来", first > 0 && second > 0)
-            assertEquals(first.toFloat(), second.toFloat(), 1f)
+            assertEquals(first.toFloat(), second.toFloat(), BaselineTolerance)
         }
     }
 
@@ -311,5 +311,10 @@ class MochiStatDesktopTest {
         fun rows(): Int = stats().map { it.positionInWindow.y }.distinct().size
 
         override fun close() = scene.close()
+    }
+
+    private companion object {
+        /** 基线和字形各自取整，不同字体下最多差两个像素；没有对齐时会差十个像素左右。 */
+        const val BaselineTolerance = 2f
     }
 }

@@ -139,7 +139,8 @@ class MochiListInputRowDesktopTest {
 
     @Test
     fun longValuesLeaveRoomForTheTitle() {
-        title = "服务器地址"
+        // 用拉丁字母，没有中文字体的系统上宽度也可靠
+        title = "Server address"
         value = "a-very-long-host-name.internal.example.com"
         withScene {
             val titleBounds = bounds(title)
