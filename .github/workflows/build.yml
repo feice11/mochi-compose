@@ -60,7 +60,7 @@ jobs:
 
       # mochi-compose 的截图测试与 src/androidUnitTest/screenshots 里的基准图比对
       - name: Unit and screenshot tests
-        run: ./gradlew --no-daemon :mochi-compose:verifyRoborazziDebug :mochi-ios:testDebugUnitTest :mochi-material3:testDebugUnitTest :mochi-navigation3:testDebugUnitTest :mochi-nav-typed:verifyRoborazziDebug :mochi-nav-typed:testDebugUnitTest :mochi-nothing:testDebugUnitTest :mochi-icons:testDebugUnitTest :mochi-compose:desktopTest :mochi-ios:desktopTest :mochi-material3:desktopTest :mochi-nothing:desktopTest :mochi-icons:desktopTest :mochi-nav-typed:desktopTest
+        run: ./gradlew --no-daemon :mochi-compose:verifyRoborazziDebug :mochi-ios:testDebugUnitTest :mochi-material3:verifyRoborazziDebug :mochi-material3:testDebugUnitTest :mochi-navigation3:testDebugUnitTest :mochi-nav-typed:verifyRoborazziDebug :mochi-nav-typed:testDebugUnitTest :mochi-nothing:testDebugUnitTest :mochi-icons:testDebugUnitTest :mochi-compose:desktopTest :mochi-ios:desktopTest :mochi-material3:desktopTest :mochi-nothing:desktopTest :mochi-icons:desktopTest :mochi-nav-typed:desktopTest
 
       # 设备测试这里跑不了（要真机或模拟器），至少保证能编译，不然改了内部 API 没人发现
       - name: Compile device tests

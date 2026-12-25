@@ -186,8 +186,8 @@ Check only what the change can affect; every push runs the full suite in CI (`.g
 - Build release artifacts:
   `./gradlew :mochi-compose:assembleRelease :example:assembleRelease`
 - Run unit and JVM screenshot tests (requires JDK 21):
-  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest`
-  Robolectric and Roborazzi render core components in light and dark mode on the JVM and compare against baselines in `mochi-compose/src/androidUnitTest/screenshots/` without an emulator. After an intentional visual change, run `./gradlew :mochi-compose:recordRoborazziDebug`, inspect every changed PNG diff, and commit the updated baselines.
+  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-material3:verifyRoborazziDebug :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest`
+  Robolectric and Roborazzi render core components in light and dark mode on the JVM and compare against baselines in `<module>/src/androidUnitTest/screenshots/` (used by `mochi-compose` and `mochi-material3`) without an emulator. After an intentional visual change, run `./gradlew :mochi-compose:recordRoborazziDebug` (or `:mochi-material3:recordRoborazziDebug` for the M3 controls), inspect every changed PNG diff, and commit the updated baselines.
 - Compile instrumentation tests (also run in CI):
   `./gradlew :mochi-compose:compileDebugAndroidTestKotlinAndroid :example:compileDebugAndroidTestKotlin`
 - Manual verification in the catalog app: check light and dark themes, scaled-up system font sizes, and system animations disabled in Developer Options.

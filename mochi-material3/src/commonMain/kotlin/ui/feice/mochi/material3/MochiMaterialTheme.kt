@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import ui.feice.mochi.anim.LocalMochiReduceMotion
+import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.material3.parts.LocalM3OuterReduceMotion
 import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiControlPalette
@@ -67,8 +69,11 @@ public fun MochiMaterialTheme(
             tabSelected = scheme.onSecondaryContainer,
         )
     }
+    // 桥外的减弱值（应用设置或系统）：桥内默认强制减弱只针对 Mochi 外观，M3 控件仍按桥外值执行
+    val outerReduce = mochiReduceMotion()
     CompositionLocalProvider(
         LocalMochiControlPalette provides palette,
+        LocalM3OuterReduceMotion provides outerReduce,
         LocalMochiReduceMotion provides if (useMochiControls) LocalMochiReduceMotion.current else true,
     ) {
         MochiHostTheme(

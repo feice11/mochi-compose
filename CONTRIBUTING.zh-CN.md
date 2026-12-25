@@ -186,8 +186,8 @@ KDoc 是使用者在编辑器里看到的说明，写给正在调用这个接口
 - 构建发布产物：
   `./gradlew :mochi-compose:assembleRelease :example:assembleRelease`
 - 运行单元测试与 JVM 截图测试（需 JDK 21）：
-  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest`
-  主要组件的浅色与深色状态通过 Robolectric + Roborazzi 在 JVM 上直接渲染，并与 `mochi-compose/src/androidUnitTest/screenshots/` 中的基准图比对，无需启动模拟器。有意调整外观后，运行 `./gradlew :mochi-compose:recordRoborazziDebug` 重录基准图，逐张核对图像差异后再提交。
+  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-material3:verifyRoborazziDebug :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest`
+  主要组件的浅色与深色状态通过 Robolectric + Roborazzi 在 JVM 上直接渲染，并与 `<模块>/src/androidUnitTest/screenshots/` 中的基准图比对（`mochi-compose` 与 `mochi-material3` 均如此），无需启动模拟器。有意调整外观后，运行 `./gradlew :mochi-compose:recordRoborazziDebug`（M3 控件用 `:mochi-material3:recordRoborazziDebug`）重录基准图，逐张核对图像差异后再提交。
 - 编译设备端测试（CI 同步执行）：
   `./gradlew :mochi-compose:compileDebugAndroidTestKotlinAndroid :example:compileDebugAndroidTestKotlin`
 - 在示例应用中手动验证时，覆盖浅色与深色模式、系统大字号，以及「开发者选项」关闭动画的场景。

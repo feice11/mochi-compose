@@ -60,7 +60,7 @@ jobs:
         run: >
           ./gradlew --no-daemon -PVERSION_NAME="$VERSION" apiCheck
           :mochi-compose:compileKotlinDesktop :mochi-compose:verifyRoborazziDebug
-          :mochi-ios:testDebugUnitTest :mochi-material3:testDebugUnitTest :mochi-navigation3:testDebugUnitTest :mochi-nav-typed:verifyRoborazziDebug :mochi-nav-typed:testDebugUnitTest :mochi-nothing:testDebugUnitTest :mochi-icons:testDebugUnitTest :mochi-compose:desktopTest :mochi-ios:desktopTest :mochi-material3:desktopTest :mochi-nothing:desktopTest :mochi-icons:desktopTest :mochi-nav-typed:desktopTest
+          :mochi-ios:testDebugUnitTest :mochi-material3:verifyRoborazziDebug :mochi-material3:testDebugUnitTest :mochi-navigation3:testDebugUnitTest :mochi-nav-typed:verifyRoborazziDebug :mochi-nav-typed:testDebugUnitTest :mochi-nothing:testDebugUnitTest :mochi-icons:testDebugUnitTest :mochi-compose:desktopTest :mochi-ios:desktopTest :mochi-material3:desktopTest :mochi-nothing:desktopTest :mochi-icons:desktopTest :mochi-nav-typed:desktopTest
 
       # mochi-compose 的发布任务同时上传根模块、Android AAR 和 desktop JAR
       - name: Publish to Maven Central
