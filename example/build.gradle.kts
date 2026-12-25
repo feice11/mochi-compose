@@ -20,7 +20,7 @@ tasks.named("preBuild") { dependsOn(syncAndroidSharedRes) }
 
 android {
     namespace = "ui.feice.mochi.demo"
-    compileSdk = 36
+    compileSdk = 37
     // Performance comparisons run instrumentation against the actual release app.
     testBuildType = providers.gradleProperty("mochiTestBuildType").orElse("debug").get()
 
