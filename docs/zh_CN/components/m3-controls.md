@@ -7,6 +7,8 @@
 - `M3TriStateCheckbox`：一组选项的「全选」，可以表示只选了一部分。
 - `M3Slider`：Material 3 风格的滑块，在连续或离散的区间里取一个值。
 - `M3RangeSlider`：Material 3 风格的范围滑块，用两个手柄圈出一段范围。
+- `M3TextField`：Material 3 风格的填充式输入框，编辑单行或多行文字。
+- `M3OutlinedTextField`：Material 3 风格的描边式输入框。
 
 这组组件在 `mochi-material3` 模块里，包名 `ui.feice.mochi.material3`。它们按 Material 3 的几何绘制（52×32 开关轨道、会变大小的拇指、G2 圆角盒、16dp 滑块轨道配 4×44dp 手柄），组件本身不调用 Material 3 的控件，配色读自 `MochiTheme.colorScheme` 的同名角色。需要 Material 3 的外观与动效时使用；不需要 M3 形变时用 [`MochiSwitch`](switch.md) 家族或 [`MochiSlider`](slider.md)。
 
@@ -215,3 +217,116 @@ M3RangeSlider(
 | `ValueIndicatorHorizontalPadding` / `ValueIndicatorVerticalPadding` | `8.dp` / `4.dp` | 值气泡文字的内边距 |
 
 `colors()` 里的停点与所在轨道形成对比：激活段上取未激活轨道色，未激活段上取激活轨道色；禁用色按 M3 的透明度规则叠在表面色上。
+
+## M3TextField
+
+Material 3 的填充式输入框：56dp 容器铺 `surfaceContainerHighest` 底色，上沿两个 4dp G2 连续圆角，底部一条 1dp 指示线。聚焦时指示线变 2dp，并从按下的触点向两侧生长展开（键盘聚焦时从中间生长）——AndroidView 的 `TextInputLayout` 在这里不做动画，这条生长是 Mochi 加的触点。标签在聚焦或有内容时按官方的 167ms 浮到容器上方（缩放到 0.75），占位文字在标签收起的前提下按官方节奏淡入（100ms，延迟 67ms，与标签浮动并行）并带一点轻模糊。说明文案行以模糊显隐进出，文字互换在槽位里用 `MochiBlurText`（见下面的示例）。`isError` 首次变为 `true` 时输入框抖动一次并轻震（`shakeTrigger` 可换成别的触发值）。系统关闭动画时浮动与生长都直接到位。每个重载都有 `value/onValueChange` 与 `TextFieldState` 两版，状态版自带选区与编辑历史。
+
+<!-- snippet: m3-text-field -->
+```kotlin
+var name by rememberSaveable { mutableStateOf("") }
+
+M3TextField(
+    value = name,
+    onValueChange = { name = it },
+    label = { Text("姓名") },
+    supportingText = { Text("与证件上一致") },
+)
+```
+
+密码框不需要专门组件：`trailingIcon` 放一只眼睛切换 `PasswordVisualTransformation` 即可。眼睛图标切换用 `MochiMorphIcon`；变换切换时已输入的文字自动模糊过渡，光标不受影响：
+
+<!-- snippet: m3-text-field-password -->
+```kotlin
+var password by rememberSaveable { mutableStateOf("") }
+var revealed by rememberSaveable { mutableStateOf(false) }
+
+M3TextField(
+    value = password,
+    onValueChange = { password = it },
+    label = { Text("密码") },
+    visualTransformation = if (revealed) VisualTransformation.None else PasswordVisualTransformation(),
+    trailingIcon = {
+        Box(
+            Modifier.size(44.dp).clickable(role = Role.Button) { revealed = !revealed },
+            contentAlignment = Alignment.Center,
+        ) {
+            MochiMorphIcon(if (revealed) eyeOffIcon else eyeIcon)
+        }
+    },
+)
+```
+
+字数计数器放在说明行右端，用 `MochiCounterText`：
+
+<!-- snippet: m3-text-field-counter -->
+```kotlin
+var bio by rememberSaveable { mutableStateOf("") }
+
+M3TextField(
+    value = bio,
+    onValueChange = { if (it.length <= 40) bio = it },
+    label = { Text("简介") },
+    supportingText = {
+        Row(Modifier.fillMaxWidth()) {
+            Text("公开可见")
+            Spacer(Modifier.weight(1f))
+            MochiCounterText(bio.length.toLong(), format = { "$it / 40" })
+        }
+    },
+)
+```
+
+### M3TextField 参数
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `value` | `String` | 必填 | 当前文字 |
+| `onValueChange` | `(String) -> Unit` | 必填 | 文字变化回调 |
+| `modifier` | `Modifier` | `Modifier` | 修饰符 |
+| `enabled` | `Boolean` | `true` | 为 `false` 时使用 M3 禁用配色且不响应交互 |
+| `readOnly` | `Boolean` | `false` | 为 `true` 时可聚焦、可选中，不可编辑 |
+| `textStyle` | `TextStyle` | `MochiTheme.textStyles.bodyLarge` | 输入文字样式，标签与占位沿用 |
+| `label` | `@Composable (() -> Unit)?` | `null` | 标签槽位，聚焦或有内容时收起 |
+| `placeholder` | `@Composable (() -> Unit)?` | `null` | 占位槽位，标签收起且内容为空时显示 |
+| `leadingIcon` | `@Composable (() -> Unit)?` | `null` | 首部图标槽位 |
+| `trailingIcon` | `@Composable (() -> Unit)?` | `null` | 尾部图标槽位，出错时按错误色着色 |
+| `prefix` | `@Composable (() -> Unit)?` | `null` | 输入文字前的前缀槽位 |
+| `suffix` | `@Composable (() -> Unit)?` | `null` | 输入文字后的后缀槽位 |
+| `supportingText` | `@Composable (() -> Unit)?` | `null` | 容器下方的说明文案槽位，出错时按错误色着色 |
+| `isError` | `Boolean` | `false` | 是否处于错误状态；首次变为 `true` 时抖动并轻震 |
+| `visualTransformation` | `VisualTransformation` | `VisualTransformation.None` | 文字的视觉变换，例如密码 |
+| `keyboardOptions` | `KeyboardOptions` | `KeyboardOptions.Default` | 键盘选项 |
+| `keyboardActions` | `KeyboardActions` | `KeyboardActions.Default` | 键盘动作 |
+| `singleLine` | `Boolean` | `false` | 是否单行 |
+| `maxLines` | `Int` | 单行时为 `1` | 最多行数 |
+| `minLines` | `Int` | `1` | 最少行数 |
+| `interactionSource` | `MutableInteractionSource` | 新实例 | 交互源 |
+| `shape` | `Shape` | `M3TextFieldDefaults.Shape` | 容器形状，默认上沿 G2 圆角、下沿直角 |
+| `colors` | `M3TextFieldColors` | `M3TextFieldDefaults.colors()` | 各状态配色 |
+| `shakeTrigger` | `Any?` | `isError` | 这个值变化时输入框抖动一次；变成 `null` 或 `false` 不抖 |
+
+状态版重载把 `value`/`onValueChange`/`visualTransformation`/`keyboardActions`/`singleLine`/`maxLines`/`minLines` 换成 `state: TextFieldState`、`inputTransformation: InputTransformation?`、`outputTransformation: OutputTransformation?`、`onKeyboardAction: KeyboardActionHandler?` 与 `lineLimits: TextFieldLineLimits`，其余参数一致。
+
+## M3OutlinedTextField
+
+Material 3 的描边式输入框：容器透明，四周 4dp G2 连续圆角的 1dp 描边，聚焦时描边变 2dp 并染成 `primary`。标签收起时骑在上沿描边上，描边自动让出缺口。标签浮动、错误抖动、说明行模糊显隐与 `M3TextField` 一致；描边只做整条加粗变色，不做方向性出场；标签缺口随浮动模糊开合，不秒切。
+
+<!-- snippet: m3-outlined-text-field -->
+```kotlin
+var email by rememberSaveable { mutableStateOf("") }
+
+M3OutlinedTextField(
+    value = email,
+    onValueChange = { email = it },
+    label = { Text("邮箱") },
+    isError = email.isNotEmpty() && "@" !in email,
+    supportingText = { Text("不会分享给任何人") },
+)
+```
+
+参数与 `M3TextField` 相同，默认值换成 `M3OutlinedTextFieldDefaults.Shape` 与 `M3OutlinedTextFieldDefaults.colors()`（描边未聚焦取 `outline`，禁用取 12% `onSurface`）。
+
+### M3TextFieldDefaults 与 M3OutlinedTextFieldDefaults
+
+两个对象分别提供 filled 与 outlined 的默认形状和 `colors()`。尺寸令牌（`ContainerMinHeight` 56dp、`IconSize` 24dp、`LabelCollapsedScale` 0.75、`UnfocusedOutlineWidth` 1dp、`FocusedOutlineWidth` 2dp、官方动效时长等）集中在 `M3TextFieldDefaults`。配色默认取自 `MochiTheme.colorScheme` 的同名 M3 角色，禁用色按 M3 透明度规则合成。

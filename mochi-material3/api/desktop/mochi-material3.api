@@ -49,6 +49,13 @@ public final class ui/feice/mochi/material3/M3CheckboxKt {
 	public static final fun M3TriStateCheckbox (Landroidx/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/material3/M3CheckboxColors;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/material3/M3OutlinedTextFieldDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/material3/M3OutlinedTextFieldDefaults;
+	public final fun colors-0hiis_0 (JJJJJJJJJJLandroidx/compose/foundation/text/selection/TextSelectionColors;JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;IIIIIII)Lui/feice/mochi/material3/M3TextFieldColors;
+	public final fun getShape ()Landroidx/compose/ui/graphics/Shape;
+}
+
 public final class ui/feice/mochi/material3/M3RangeSliderKt {
 	public static final fun M3RangeSlider (Lkotlin/ranges/ClosedFloatingPointRange;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/ClosedFloatingPointRange;ILkotlin/jvm/functions/Function0;Lui/feice/mochi/material3/M3SliderColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;II)V
 	public static final fun M3RangeSlider (Lui/feice/mochi/material3/M3RangeSliderState;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function0;Lui/feice/mochi/material3/M3SliderColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;II)V
@@ -193,6 +200,139 @@ public final class ui/feice/mochi/material3/M3SwitchDefaults {
 public final class ui/feice/mochi/material3/M3SwitchKt {
 	public static final fun M3Switch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/material3/M3SwitchColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;II)V
 	public static final fun M3Switch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/material3/M3SwitchColors;Lui/feice/mochi/utils/MochiHapticProfile;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/material3/M3TextFieldColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJJJJLandroidx/compose/foundation/text/selection/TextSelectionColors;JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component10-0d7_KjU ()J
+	public final fun component11 ()Landroidx/compose/foundation/text/selection/TextSelectionColors;
+	public final fun component12-0d7_KjU ()J
+	public final fun component13-0d7_KjU ()J
+	public final fun component14-0d7_KjU ()J
+	public final fun component15-0d7_KjU ()J
+	public final fun component16-0d7_KjU ()J
+	public final fun component17-0d7_KjU ()J
+	public final fun component18-0d7_KjU ()J
+	public final fun component19-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component20-0d7_KjU ()J
+	public final fun component21-0d7_KjU ()J
+	public final fun component22-0d7_KjU ()J
+	public final fun component23-0d7_KjU ()J
+	public final fun component24-0d7_KjU ()J
+	public final fun component25-0d7_KjU ()J
+	public final fun component26-0d7_KjU ()J
+	public final fun component27-0d7_KjU ()J
+	public final fun component28-0d7_KjU ()J
+	public final fun component29-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component30-0d7_KjU ()J
+	public final fun component31-0d7_KjU ()J
+	public final fun component32-0d7_KjU ()J
+	public final fun component33-0d7_KjU ()J
+	public final fun component34-0d7_KjU ()J
+	public final fun component35-0d7_KjU ()J
+	public final fun component36-0d7_KjU ()J
+	public final fun component37-0d7_KjU ()J
+	public final fun component38-0d7_KjU ()J
+	public final fun component39-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component40-0d7_KjU ()J
+	public final fun component41-0d7_KjU ()J
+	public final fun component42-0d7_KjU ()J
+	public final fun component43-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-0d7_KjU ()J
+	public final fun component8-0d7_KjU ()J
+	public final fun component9-0d7_KjU ()J
+	public final fun copy-ejIjP34 (JJJJJJJJJJLandroidx/compose/foundation/text/selection/TextSelectionColors;JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ)Lui/feice/mochi/material3/M3TextFieldColors;
+	public static synthetic fun copy-ejIjP34$default (Lui/feice/mochi/material3/M3TextFieldColors;JJJJJJJJJJLandroidx/compose/foundation/text/selection/TextSelectionColors;JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJIILjava/lang/Object;)Lui/feice/mochi/material3/M3TextFieldColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCursor-0d7_KjU ()J
+	public final fun getDisabledContainer-0d7_KjU ()J
+	public final fun getDisabledIndicator-0d7_KjU ()J
+	public final fun getDisabledLabel-0d7_KjU ()J
+	public final fun getDisabledLeadingIcon-0d7_KjU ()J
+	public final fun getDisabledPlaceholder-0d7_KjU ()J
+	public final fun getDisabledPrefix-0d7_KjU ()J
+	public final fun getDisabledSuffix-0d7_KjU ()J
+	public final fun getDisabledSupporting-0d7_KjU ()J
+	public final fun getDisabledText-0d7_KjU ()J
+	public final fun getDisabledTrailingIcon-0d7_KjU ()J
+	public final fun getErrorContainer-0d7_KjU ()J
+	public final fun getErrorCursor-0d7_KjU ()J
+	public final fun getErrorIndicator-0d7_KjU ()J
+	public final fun getErrorLabel-0d7_KjU ()J
+	public final fun getErrorLeadingIcon-0d7_KjU ()J
+	public final fun getErrorPlaceholder-0d7_KjU ()J
+	public final fun getErrorPrefix-0d7_KjU ()J
+	public final fun getErrorSuffix-0d7_KjU ()J
+	public final fun getErrorSupporting-0d7_KjU ()J
+	public final fun getErrorText-0d7_KjU ()J
+	public final fun getErrorTrailingIcon-0d7_KjU ()J
+	public final fun getFocusedContainer-0d7_KjU ()J
+	public final fun getFocusedIndicator-0d7_KjU ()J
+	public final fun getFocusedLabel-0d7_KjU ()J
+	public final fun getFocusedLeadingIcon-0d7_KjU ()J
+	public final fun getFocusedPlaceholder-0d7_KjU ()J
+	public final fun getFocusedPrefix-0d7_KjU ()J
+	public final fun getFocusedSuffix-0d7_KjU ()J
+	public final fun getFocusedSupporting-0d7_KjU ()J
+	public final fun getFocusedText-0d7_KjU ()J
+	public final fun getFocusedTrailingIcon-0d7_KjU ()J
+	public final fun getTextSelectionColors ()Landroidx/compose/foundation/text/selection/TextSelectionColors;
+	public final fun getUnfocusedContainer-0d7_KjU ()J
+	public final fun getUnfocusedIndicator-0d7_KjU ()J
+	public final fun getUnfocusedLabel-0d7_KjU ()J
+	public final fun getUnfocusedLeadingIcon-0d7_KjU ()J
+	public final fun getUnfocusedPlaceholder-0d7_KjU ()J
+	public final fun getUnfocusedPrefix-0d7_KjU ()J
+	public final fun getUnfocusedSuffix-0d7_KjU ()J
+	public final fun getUnfocusedSupporting-0d7_KjU ()J
+	public final fun getUnfocusedText-0d7_KjU ()J
+	public final fun getUnfocusedTrailingIcon-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/material3/M3TextFieldDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/material3/M3TextFieldDefaults;
+	public static final field IndicatorAnimationDurationMillis I
+	public static final field LabelAnimationDurationMillis I
+	public static final field LabelCollapsedScale F
+	public static final field PlaceholderFadeDurationMillis I
+	public static final field PlaceholderFadeInDelayMillis I
+	public static final field TransformationPulseMillis I
+	public final fun colors-0hiis_0 (JJJJJJJJJJLandroidx/compose/foundation/text/selection/TextSelectionColors;JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;IIIIIII)Lui/feice/mochi/material3/M3TextFieldColors;
+	public final fun getAffixGap-D9Ej5fM ()F
+	public final fun getContainerMinHeight-D9Ej5fM ()F
+	public final fun getContentPadding-D9Ej5fM ()F
+	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getCutoutPadding-D9Ej5fM ()F
+	public final fun getFocusedOutlineWidth-D9Ej5fM ()F
+	public final fun getIconSize-D9Ej5fM ()F
+	public final fun getIconTextGap-D9Ej5fM ()F
+	public final fun getLabelCollapsedTopPadding-D9Ej5fM ()F
+	public final fun getMinWidth-D9Ej5fM ()F
+	public final fun getShape ()Landroidx/compose/ui/graphics/Shape;
+	public final fun getSupportingHorizontalPadding-D9Ej5fM ()F
+	public final fun getSupportingTopPadding-D9Ej5fM ()F
+	public final fun getTextBottomPaddingWithLabel-D9Ej5fM ()F
+	public final fun getTextTopPaddingWithLabel-D9Ej5fM ()F
+	public final fun getTextVerticalPadding-D9Ej5fM ()F
+	public final fun getTrailingEndPadding-D9Ej5fM ()F
+	public final fun getUnfocusedOutlineWidth-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/material3/M3TextFieldKt {
+	public static final fun M3OutlinedTextField (Landroidx/compose/foundation/text/input/TextFieldState;Landroidx/compose/ui/Modifier;ZZLandroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLandroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/foundation/text/input/OutputTransformation;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/input/KeyboardActionHandler;Landroidx/compose/foundation/text/input/TextFieldLineLimits;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Shape;Lui/feice/mochi/material3/M3TextFieldColors;Ljava/lang/Object;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun M3OutlinedTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZZLandroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLandroidx/compose/ui/text/input/VisualTransformation;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;ZIILandroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Shape;Lui/feice/mochi/material3/M3TextFieldColors;Ljava/lang/Object;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun M3TextField (Landroidx/compose/foundation/text/input/TextFieldState;Landroidx/compose/ui/Modifier;ZZLandroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLandroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/foundation/text/input/OutputTransformation;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/input/KeyboardActionHandler;Landroidx/compose/foundation/text/input/TextFieldLineLimits;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Shape;Lui/feice/mochi/material3/M3TextFieldColors;Ljava/lang/Object;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun M3TextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZZLandroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLandroidx/compose/ui/text/input/VisualTransformation;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;ZIILandroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Shape;Lui/feice/mochi/material3/M3TextFieldColors;Ljava/lang/Object;Landroidx/compose/runtime/Composer;IIII)V
 }
 
 public final class ui/feice/mochi/material3/MochiMaterialThemeKt {

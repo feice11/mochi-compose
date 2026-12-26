@@ -32,6 +32,8 @@ internal object DemoIcons {
     val USER = DemoIcon("user")
     val PIN = DemoIcon("pin")
     val LOCK = DemoIcon("lock")
+    val EYE = DemoIcon("eye")
+    val EYE_OFF = DemoIcon("eye-off")
     val NOTE = DemoIcon("file-text")
     val FOLDER = DemoIcon("folder")
     val MOON = DemoIcon("moon")
