@@ -190,9 +190,9 @@ public class M3RangeSliderState(
     public val steps: Int,
 ) {
     init {
-        require(valueRange.endInclusive > valueRange.start) { "valueRange 不能为空区间" }
-        require(steps >= 0) { "steps 不能为负数" }
-        require(activeStart <= activeEnd) { "activeStart 不能大于 activeEnd" }
+        require(valueRange.endInclusive > valueRange.start) { "valueRange must not be empty" }
+        require(steps >= 0) { "steps must not be negative" }
+        require(activeStart <= activeEnd) { "activeStart must not exceed activeEnd" }
     }
 
     private val startState = mutableFloatStateOf(activeStart.coerceIn(valueRange))
@@ -258,11 +258,11 @@ private fun M3RangeSliderImpl(
 ) {
     // 取值重载的端点直接来自调用方：先收进区间再排好序。进度换算回值会有浮点误差，
     // 起点手柄贴住终点手柄时可能差一个最小刻度，不能因此抛异常
-    require(activeStart.isFinite() && activeEnd.isFinite()) { "范围的两个端点必须是有限数" }
+    require(activeStart.isFinite() && activeEnd.isFinite()) { "both range endpoints must be finite" }
     require(valueRange.start.isFinite() && valueRange.endInclusive.isFinite() && valueRange.endInclusive > valueRange.start) {
-        "valueRange 必须是两端有限的非空区间"
+        "valueRange must be a finite, non-empty range"
     }
-    require(steps >= 0) { "steps 不能为负数" }
+    require(steps >= 0) { "steps must not be negative" }
     val span = valueRange.endInclusive - valueRange.start
     val startValue = minOf(activeStart, activeEnd).coerceIn(valueRange)
     val endValue = maxOf(activeStart, activeEnd).coerceIn(valueRange)

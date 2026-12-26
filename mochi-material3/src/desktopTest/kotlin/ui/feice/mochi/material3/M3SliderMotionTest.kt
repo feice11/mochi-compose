@@ -46,16 +46,16 @@ class M3SliderMotionTest {
     fun pressNarrowsTheHandle() = withScene { frame, scene ->
         repeat(5) { frame() }
         val rest = frame().handle()
-        assertTrue(abs(rest.width - 4 * Scale.toInt()) <= 2, "手柄静置时宽 4dp，实际 ${rest.width / Scale} dp")
+        assertTrue(abs(rest.width - 4 * Scale.toInt()) <= 2, "resting handle should be 4dp wide, was ${rest.width / Scale} dp")
         var time = 0L
         fun send(type: PointerEventType, x: Float) =
             scene.sendPointerEvent(type, Offset(x, RowY.toFloat()), timeMillis = time, type = PointerType.Touch).also { time += 16 }
         send(PointerEventType.Press, TrackLeft + TrackWidth / 2f)
         val pressed = List(40) { frame().handle() }.last()
-        assertTrue(pressed.width <= 3 * Scale.toInt(), "按住时收窄到 2dp，实际 ${pressed.width / Scale} dp")
+        assertTrue(pressed.width <= 3 * Scale.toInt(), "handle should narrow to 2dp while pressed, was ${pressed.width / Scale} dp")
         send(PointerEventType.Release, TrackLeft + TrackWidth / 2f)
         repeat(40) { frame() }
-        assertTrue(abs(frame().handle().width - 4 * Scale.toInt()) <= 2, "松开后回到 4dp")
+        assertTrue(abs(frame().handle().width - 4 * Scale.toInt()) <= 2, "handle should return to 4dp after release")
     }
 
     @Test
@@ -74,7 +74,12 @@ class M3SliderMotionTest {
         send(PointerEventType.Move, RowY - 60f * Scale)
         val widths = List(40) { frame().handle().width }
         send(PointerEventType.Release, RowY - 60f * Scale)
-        assertTrue(widths.all { abs(it - 4 * Scale.toInt()) <= 2 }, "滚动经过时手柄不该收窄，实际最窄 ${widths.min() / Scale} dp")
+        assertTrue(
+            widths.all {
+                abs(it - 4 * Scale.toInt()) <= 2
+            },
+            "handle must not narrow while values scroll by, narrowest ${widths.min() / Scale} dp",
+        )
     }
 
     @Test
@@ -90,8 +95,8 @@ class M3SliderMotionTest {
         val centers = List(90) { frame().handle().center }
         val target = tapX
         val past = (centers.max() - target) / Scale
-        assertTrue(past in 0.5f..12f, "跳到触点应带一点过冲，实际 $past dp")
-        assertTrue(centers.takeLast(20).all { abs(it - target) < 2f }, "停下后不能再晃")
+        assertTrue(past in 0.5f..12f, "snapping to the touch point should overshoot slightly, was $past dp")
+        assertTrue(centers.takeLast(20).all { abs(it - target) < 2f }, "must not wobble after settling")
         assertEquals(0.8f, value, 0.02f)
     }
 
@@ -108,8 +113,8 @@ class M3SliderMotionTest {
         val handles = List(90) { frame().handle() }
         val widest = handles.maxOf { it.width }
         // 拉长与运动模糊共用同一速度源，红色域在飞行中应明显变宽
-        assertTrue(widest > rest.width + Scale.toInt(), "快速滑动时应拉长，最宽 ${widest / Scale} dp")
-        assertTrue(abs(handles.last().width - 4 * Scale.toInt()) <= 2, "停下后回到 4dp")
+        assertTrue(widest > rest.width + Scale.toInt(), "handle should stretch during fast drags, widest ${widest / Scale} dp")
+        assertTrue(abs(handles.last().width - 4 * Scale.toInt()) <= 2, "handle should return to 4dp after settling")
     }
 
     @Test
@@ -129,15 +134,15 @@ class M3SliderMotionTest {
         // 拉右端时整条轨道被带走并拉长，左缘跟着往右移（左缘远离手柄，不受运动模糊干扰）
         val trail = (pulled.first - rest.first) / Scale
         // 实测带出约 3dp；下限留出抗锯齿余量，不带轨道的变异值为 0
-        assertTrue(trail in 2f..12f, "拖出右端时整条轨道应跟着走，左缘移动 $trail dp")
+        assertTrue(trail in 2f..12f, "dragging past the end should pull the whole track, left edge moved $trail dp")
         send(PointerEventType.Release, TrackLeft + TrackWidth / 2f + 800f)
         repeat(120) { frame() }
         val settled = frame().track()
-        assertEquals(rest.first, settled.first, "松手后左缘要弹回原位")
+        assertEquals(rest.first, settled.first, "left edge must snap back after release")
         // 手柄停在右端点上，轨道让出手柄半宽（2dp）与一侧间隙（6dp），不再有越界位移
         assertTrue(
             abs(settled.last - (rest.last - 8 * Scale.toInt())) <= 3,
-            "松手后轨道应停在端点间隙处，实际右缘 ${settled.last}",
+            "track should settle at the end gap after release, right edge ${settled.last}",
         )
         assertEquals(1f, value, 0.001f)
     }
@@ -159,7 +164,12 @@ class M3SliderMotionTest {
         send(PointerEventType.Release, startX + 120f)
         val centers = List(60) { frame().handle().center }
         // 拖动中位置由用户的手决定，松手就停在原地：不弹簧滑向别处，也不过冲
-        assertTrue(centers.all { abs(it - expected) <= Scale }, "松手后应停在手指留下的位置 $expected，实际 ${centers.min()}..${centers.max()}")
+        assertTrue(
+            centers.all {
+                abs(it - expected) <= Scale
+            },
+            "should stay where the finger left ($expected), was ${centers.min()}..${centers.max()}",
+        )
         assertEquals((expected - TrackLeft) / TrackWidth, value, 0.01f)
     }
 
@@ -179,10 +189,10 @@ class M3SliderMotionTest {
         // 手指把柄带到约 0.655：不在刻度上。按住期间手柄一直跟在手指处，不吸附到 0.75
         val fingerX = startX + 80f - TouchSlop
         val held = List(20) { frame().handle().center }
-        assertTrue(held.all { abs(it - fingerX) <= Scale }, "拖动中手柄应跟在手指处 $fingerX，实际 ${held.min()}..${held.max()}")
+        assertTrue(held.all { abs(it - fingerX) <= Scale }, "handle should follow the finger at $fingerX, was ${held.min()}..${held.max()}")
         send(PointerEventType.Release, startX + 80f)
         repeat(60) { frame() }
-        assertEquals(TrackLeft + TrackWidth * 0.75f, frame().handle().center, Scale, "松手后吸附到 0.75 刻度")
+        assertEquals(TrackLeft + TrackWidth * 0.75f, frame().handle().center, Scale, "should snap to the 0.75 tick after release")
         assertEquals(0.75f, value, 0.001f)
     }
 
@@ -207,9 +217,12 @@ class M3SliderMotionTest {
             movingWidths += pixels.redRun(movingCx - 24f, movingCx + 24f)
         }
         send(PointerEventType.Release, endX + 150f)
-        assertTrue(staticWidths.all { it <= 4 * Scale + 1 }, "没被拖的手柄不该模糊，宽度 $staticWidths")
+        assertTrue(staticWidths.all { it <= 4 * Scale + 1 }, "the idle handle must not blur, widths $staticWidths")
         // 速度是平滑升上去的，起步第一帧还看不出来；之后被拖的手柄明显比静止的那只宽
-        assertTrue(movingWidths.drop(1).min() > staticWidths.max() + 8, "被拖的手柄应带运动模糊，静止 ${staticWidths.max()} 移动 $movingWidths")
+        assertTrue(
+            movingWidths.drop(1).min() > staticWidths.max() + 8,
+            "the dragged handle should show motion blur, static ${staticWidths.max()} moving $movingWidths",
+        )
     }
 
     @Test
@@ -228,7 +241,7 @@ class M3SliderMotionTest {
         send(PointerEventType.Release, TrackLeft + TrackWidth * 0.6f - 20f)
         repeat(90) { frame() }
         val settled = frame().handle().center
-        assertEquals(TrackLeft + TrackWidth / 2f, settled, 2f * Scale, "应停在 0.5 刻度上")
+        assertEquals(TrackLeft + TrackWidth / 2f, settled, 2f * Scale, "should settle on the 0.5 tick")
         assertEquals(0.5f, value, 0.001f)
     }
 
@@ -241,10 +254,13 @@ class M3SliderMotionTest {
         val frames = List(30) { frame().redRight() }
         val farthest = frames.max()
         // 撞上终点手柄的那一帧还带着运动模糊拖尾，最多超出一个模糊半径（3dp）
-        assertTrue(farthest <= endRight + 3 * Scale, "过冲的起点手柄不应飞过终点手柄，最远到 ${(farthest - endRight) / Scale} dp 之外")
+        assertTrue(
+            farthest <= endRight + 3 * Scale,
+            "overshooting start handle must not fly past the end handle, farthest ${(farthest - endRight) / Scale} dp beyond",
+        )
         // 贴住之后没有位移，不该继续拖着模糊尾巴
         val pinned = frames.drop(12).max()
-        assertTrue(pinned <= endRight, "被挡住的手柄不该有模糊拖尾，最右到 ${(pinned - endRight) / Scale} dp 之外")
+        assertTrue(pinned <= endRight, "the pinned handle must not leave a blur trail, rightmost ${(pinned - endRight) / Scale} dp beyond")
         repeat(90) { frame() }
         assertEquals(0.98f, current().start, 0.001f)
     }
@@ -272,8 +288,8 @@ class M3SliderMotionTest {
         send(PointerEventType.Release, endX - 160f)
         repeat(120) { frame() }
         val range = current()
-        assertTrue(range.endInclusive < 1f, "拖动应照常生效，实际范围 $range")
-        assertTrue(range.start <= range.endInclusive, "范围不能颠倒：$range")
+        assertTrue(range.endInclusive < 1f, "drag should keep working, range $range")
+        assertTrue(range.start <= range.endInclusive, "range must not invert: $range")
     }
 
     private class Handle(val left: Int, val right: Int) {

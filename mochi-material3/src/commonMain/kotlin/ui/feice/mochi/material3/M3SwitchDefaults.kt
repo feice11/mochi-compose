@@ -95,7 +95,7 @@ public object M3SwitchDefaults {
     public val PressedThumbSize: Dp = 28.dp
 
     /** 旧的圆形按压层的直径。按住时改为手指处发亮，这个值不再使用。 */
-    @Deprecated("按住时改为手指处发亮，不再绘制圆形按压层")
+    @Deprecated("The press glow at the finger replaced the circular state layer; it is no longer drawn")
     public val StateLayerSize: Dp = 40.dp
 
     /** 轨道描边宽度，仅未选中时可见。 */
