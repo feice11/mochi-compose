@@ -40,9 +40,12 @@ import platform.opengl32.GL_VERSION
 import platform.opengl32.glClear
 import platform.opengl32.glFinish
 import platform.opengl32.glGetString
+import platform.windows.AC_SRC_ALPHA
+import platform.windows.AC_SRC_OVER
 import platform.windows.BITMAPINFO
 import platform.windows.BITMAPINFOHEADER
 import platform.windows.BI_RGB
+import platform.windows.BLENDFUNCTION
 import platform.windows.BitBlt
 import platform.windows.ChoosePixelFormat
 import platform.windows.CreateCompatibleDC
@@ -64,11 +67,15 @@ import platform.windows.PFD_MAIN_PLANE
 import platform.windows.PFD_SUPPORT_OPENGL
 import platform.windows.PFD_TYPE_RGBA
 import platform.windows.PIXELFORMATDESCRIPTOR
+import platform.windows.POINT
 import platform.windows.ReleaseDC
+import platform.windows.SIZE
 import platform.windows.SRCCOPY
 import platform.windows.SelectObject
 import platform.windows.SetPixelFormat
 import platform.windows.SwapBuffers
+import platform.windows.ULW_ALPHA
+import platform.windows.UpdateLayeredWindow
 import platform.windows.WS_POPUP
 
 /** 原生宿主可用的渲染后端；GPU 优先，失败时自动退回 CPU 光栅。 */
@@ -111,9 +118,13 @@ private const val CLEAR_COLOR = 0xFFFFFFFF.toInt()
  * CPU 光栅后端：Skia 直接画进 Win32 DIB section（零拷贝），再 `BitBlt` 到窗口。
  * 作为 OpenGL 驱动缺失（远程桌面、虚拟机 GDI Generic）时的兜底。
  */
-internal class SoftwareDibBackend(private val hwnd: HWND) : Win32RenderBackend {
+internal class SoftwareDibBackend(
+    private val hwnd: HWND,
+    /** 逐像素透明的分层窗口：底色清成全透明，用 `UpdateLayeredWindow` 按预乘 alpha 交给 DWM 合成。 */
+    private val transparent: Boolean = false,
+) : Win32RenderBackend {
     override val kind = Win32RendererKind.Software
-    override val description = "Skia CPU raster → GDI DIB section"
+    override val description = if (transparent) "Skia CPU raster → layered window" else "Skia CPU raster → GDI DIB section"
 
     private var memDc: HDC? = null
     private var dibBitmap: HBITMAP? = null
@@ -154,7 +165,8 @@ internal class SoftwareDibBackend(private val hwnd: HWND) : Win32RenderBackend {
                     imageInfo = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.PREMUL),
                     pixelsPtr = bits.rawValue,
                     rowBytes = width * 4,
-                    surfaceProps = SurfaceProps(pixelGeometry = PixelGeometry.RGB_H),
+                    // 透明底上子像素抗锯齿会出彩边，改用灰度抗锯齿。
+                    surfaceProps = SurfaceProps(pixelGeometry = if (transparent) PixelGeometry.UNKNOWN else PixelGeometry.RGB_H),
                 )
                 return surface
             }
@@ -165,15 +177,44 @@ internal class SoftwareDibBackend(private val hwnd: HWND) : Win32RenderBackend {
 
     override fun renderFrame(width: Int, height: Int, draw: (Canvas) -> Unit): Boolean {
         val target = ensureSurface(width, height) ?: return true
-        target.canvas.clear(CLEAR_COLOR)
+        target.canvas.clear(if (transparent) 0 else CLEAR_COLOR)
         draw(target.canvas)
         target.flushAndSubmit()
         present(null)
         return true
     }
 
+    private fun presentLayered(src: HDC) {
+        val screenDc = GetDC(null) ?: return
+        try {
+            memScoped {
+                val size = alloc<SIZE>().apply {
+                    cx = surfaceWidth
+                    cy = surfaceHeight
+                }
+                val origin = alloc<POINT>().apply {
+                    x = 0
+                    y = 0
+                }
+                val blend = alloc<BLENDFUNCTION>().apply {
+                    BlendOp = AC_SRC_OVER.toUByte()
+                    BlendFlags = 0u
+                    SourceConstantAlpha = 255u
+                    AlphaFormat = AC_SRC_ALPHA.toUByte()
+                }
+                UpdateLayeredWindow(hwnd, screenDc, null, size.ptr, src, origin.ptr, 0u, blend.ptr, ULW_ALPHA.toUInt())
+            }
+        } finally {
+            ReleaseDC(null, screenDc)
+        }
+    }
+
     override fun present(hdc: HDC?) {
         val src = memDc ?: return
+        if (transparent) {
+            presentLayered(src)
+            return
+        }
         if (hdc != null) {
             BitBlt(hdc, 0, 0, surfaceWidth, surfaceHeight, src, 0, 0, SRCCOPY.toUInt())
             return
@@ -215,6 +256,10 @@ internal class SoftwareDibBackend(private val hwnd: HWND) : Win32RenderBackend {
 
     override fun dispose() = release()
 }
+
+/** 透明窗口用的分层 CPU 后端。 */
+@Suppress("FunctionName")
+internal fun LayeredDibBackend(hwnd: HWND): Win32RenderBackend = SoftwareDibBackend(hwnd, transparent = true)
 
 private const val GR_GL_RGBA8 = 0x8058
 
