@@ -5,7 +5,6 @@ package ui.feice.mochi.basic
 
 import android.content.Intent
 import android.os.Looper
-import android.os.SystemClock
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
@@ -31,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
 import ui.feice.mochi.effect.glass.GlassScroll
 import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.SolidColorBackdrop
@@ -47,9 +47,8 @@ class MochiBrowserSheetTest {
     @Test
     fun webViewRedrawDoesNotStartGlassScrollWithoutOffsetChange() {
         withWebBackdrop { controller ->
-            val mainLooper = shadowOf(Looper.getMainLooper())
             repeat(10) {
-                mainLooper.idleFor(Duration.ofMillis(16))
+                ShadowSystemClock.advanceBy(Duration.ofMillis(16))
                 controller.onWebViewDrawn(0, 0)
                 assertFalse("连续网页重绘不应开启玻璃滚动档", GlassScroll.active)
             }
@@ -62,21 +61,21 @@ class MochiBrowserSheetTest {
     @Test
     fun webViewRedrawDoesNotProlongGlassScrollAfterScrollingStops() {
         withWebBackdrop { controller ->
-            val mainLooper = shadowOf(Looper.getMainLooper())
             controller.onScrollChanged(0, 12)
             assertTrue(GlassScroll.active)
 
-            val startedAt = SystemClock.uptimeMillis()
-            do {
-                mainLooper.idleFor(Duration.ofMillis(16))
+            val frame = Duration.ofMillis(16)
+            repeat((GlassScroll.SettleMs / frame.toMillis()).toInt() + 1) {
+                ShadowSystemClock.advanceBy(frame)
                 controller.onWebViewDrawn(0, 12)
-                val elapsedMs = SystemClock.uptimeMillis() - startedAt
-                assertEquals("停滚后 ${elapsedMs}ms 的玻璃滚动状态", elapsedMs < GlassScroll.SettleMs, GlassScroll.active)
-            } while (elapsedMs < GlassScroll.SettleMs)
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse("停滚后连续网页重绘不应延长玻璃滚动档", GlassScroll.active)
         }
     }
 
     private fun withWebBackdrop(block: (BrowserWebBackdropController) -> Unit) {
+        assertFalse("初始状态应未滚动", GlassScroll.active)
         val controller = BrowserWebBackdropController(
             MochiBackdrop(SolidColorBackdrop { Color.White }),
             Color.White,
