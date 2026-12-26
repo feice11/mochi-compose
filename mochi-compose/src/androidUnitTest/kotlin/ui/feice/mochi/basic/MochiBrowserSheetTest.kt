@@ -5,6 +5,7 @@ package ui.feice.mochi.basic
 
 import android.content.Intent
 import android.os.Looper
+import android.os.SystemClock
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
@@ -65,13 +66,13 @@ class MochiBrowserSheetTest {
             controller.onScrollChanged(0, 12)
             assertTrue(GlassScroll.active)
 
-            val frameMs = 16L
-            repeat((GlassScroll.SettleMs / frameMs).toInt() + 1) { frame ->
-                mainLooper.idleFor(Duration.ofMillis(frameMs))
+            val startedAt = SystemClock.uptimeMillis()
+            do {
+                mainLooper.idleFor(Duration.ofMillis(16))
                 controller.onWebViewDrawn(0, 12)
-                val elapsedMs = (frame + 1) * frameMs
+                val elapsedMs = SystemClock.uptimeMillis() - startedAt
                 assertEquals("停滚后 ${elapsedMs}ms 的玻璃滚动状态", elapsedMs < GlassScroll.SettleMs, GlassScroll.active)
-            }
+            } while (elapsedMs < GlassScroll.SettleMs)
         }
     }
 
