@@ -389,6 +389,21 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                         )
                                     }
                                 }
+                                if (appearance != null) {
+                                    MochiListRow(
+                                        tr("列表每行分开", "Separate list rows", "Separar filas de listas"),
+                                        subtitle = tr(
+                                            "每一行单独成块，行更高，图标更大",
+                                            "Each row is its own block, with taller rows and larger icons",
+                                            "Cada fila es un bloque, con filas más altas e iconos más grandes",
+                                        ),
+                                        trailing = {
+                                            MochiSwitch(appearance.segmentedLists, { on ->
+                                                reveal.crossfadeOrChange { appearance.segmentedLists = on }
+                                            })
+                                        },
+                                    )
+                                }
                                 MochiListRow(
                                     tr("纯黑背景", "Pure black background", "Fondo negro puro"),
                                     subtitle = tr(

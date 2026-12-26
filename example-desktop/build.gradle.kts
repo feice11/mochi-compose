@@ -356,3 +356,8 @@ tasks.matching { it.name == "packageAppImage" || it.name == "createDistributable
         }
     }
 }
+
+tasks.withType<Test>().configureEach {
+    // 测试读写自己的设置目录，不碰使用者平时的示例设置
+    systemProperty("mochi.demo.settingsDir", temporaryDir.resolve("settings").absolutePath)
+}

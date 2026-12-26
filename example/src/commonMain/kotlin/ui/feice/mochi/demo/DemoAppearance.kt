@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.onEach
 import ui.feice.mochi.effect.content.MochiThemeRevealState
 import ui.feice.mochi.ios.iosColorScheme
 import ui.feice.mochi.ios.iosControlPalette
+import ui.feice.mochi.list.LocalMochiSegmentedLists
 import ui.feice.mochi.list.MochiListPickerRow
 import ui.feice.mochi.navigation.MochiNavigationPlacement
 import ui.feice.mochi.nothing.nothingColorScheme
@@ -156,6 +157,9 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
 
     /** 栏和控件的玻璃；选择列表、警告框用库默认的厚实玻璃（见 mochiGlassMaterials） */
     val glassMaterial: MochiGlass get() = if (frosted) FrostedBarGlass else MochiGlassDefaults.Regular
+
+    /** 列表每行单独成块，与配色互不影响 */
+    var segmentedLists by mutableStateOf(prefs.getBoolean("segmentedLists", false))
     var predictiveBack by mutableStateOf(prefs.getBoolean("predictiveBack", true))
 
     var topBarStyle by mutableStateOf(
@@ -241,6 +245,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         controller.paletteStyle,
         controller.contrastLevel,
         controller.tonalSurfaces,
+        segmentedLists,
     )
 
     private var dirty = false
@@ -276,6 +281,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
             .putString("mochiPalette", controller.paletteStyle.name)
             .putLong("mochiContrastBits", controller.contrastLevel.toBits())
             .putBoolean("tonalSurfaces", controller.tonalSurfaces)
+            .putBoolean("segmentedLists", segmentedLists)
         val explicitPureBlack = pureBlackOverride
         if (explicitPureBlack != null) {
             editor.putBoolean("pureBlackDark", explicitPureBlack)
@@ -362,6 +368,7 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
         LocalDemoAppearance provides appearance,
         LocalMochiControlPalette provides controlPalette,
         LocalMochiTonalSurfaces provides appearance.tonalSurfaces(),
+        LocalMochiSegmentedLists provides appearance.segmentedLists,
     ) {
         // 内容只在一处调用，切换外观时保留导航和滚动状态
         val glass = appearance.glassMaterial

@@ -31,6 +31,28 @@ A list is made of cards and rows, for settings, entries and forms:
 
 For loading placeholders, see [loading and progress](refresh.md). For battery and capacity, see [gauges](badge.md).
 
+## Separate rows
+
+By default a group of rows is one card with hairline dividers. To make each row its own block, provide `LocalMochiSegmentedLists`:
+
+```kotlin
+CompositionLocalProvider(LocalMochiSegmentedLists provides true) {
+    MochiListSection(header = "Connections") {
+        MochiListRow("Wi-Fi", value = "Connected", onClick = { openWifi() })
+        MochiListRow("Bluetooth", trailing = { MochiSwitch(bluetooth, { bluetooth = it }) })
+    }
+}
+```
+
+Wrap the whole app to apply it everywhere, or a single list to change only that one. The lazy `mochiListSection` supports it too. When it is on:
+
+- Rows are `2dp` apart with no dividers. The group has `20dp` outer corners and `4dp` corners between rows.
+- Rows with a single line of text are `56dp` tall; rows with an icon or supporting text are `72dp`.
+- Leading icons sit in a `40dp` circle, and `MochiListIconTile` becomes round as well.
+- Without a `subtitle`, `value` moves below the title. The trailing `›` is hidden.
+
+It is independent of [tinted surfaces](../guide/theme.md#tinted-surfaces); turn on either or both.
+
 ## Basic usage and lazy sections
 
 ### Basic usage

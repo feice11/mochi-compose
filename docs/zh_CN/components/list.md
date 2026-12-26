@@ -31,6 +31,28 @@ MochiListSection(header = "网络") {
 
 加载中的占位见[加载进度](refresh.md)，电量和容量见[仪表](badge.md)。
 
+## 每行分开
+
+默认情况下，一组行是一整张卡片，中间用细线分隔。想要每一行单独成块时，提供 `LocalMochiSegmentedLists`：
+
+```kotlin
+CompositionLocalProvider(LocalMochiSegmentedLists provides true) {
+    MochiListSection(header = "连接") {
+        MochiListRow("无线局域网", value = "已连接", onClick = { openWifi() })
+        MochiListRow("蓝牙", trailing = { MochiSwitch(bluetooth, { bluetooth = it }) })
+    }
+}
+```
+
+包住整个应用就全部生效，只包住一个列表就只改这一个。长列表用的 `mochiListSection` 同样支持。打开后：
+
+- 行与行之间留 `2dp` 的缝，不画分隔线。整组外角 `20dp`，相邻处 `4dp`。
+- 只有一行文字时行高 `56dp`，有图标或说明时 `72dp`。
+- 行首图标放进 `40dp` 的圆形底色，`MochiListIconTile` 也换成圆形。
+- 没有 `subtitle` 时，`value` 显示在标题下方。行尾不显示 `›`。
+
+它和[带色表面](../guide/theme.md#带色表面)互不影响，可以分别打开。
+
 ## 基本用法与懒加载分组
 
 ### 基本用法

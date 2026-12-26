@@ -107,8 +107,7 @@ public object MochiDefaults {
     /** 菜单、对话框、底栏、顶栏按钮等浮在内容上的表面。 */
     @Composable
     @ReadOnlyComposable
-    internal fun floatingContainer(): Color =
-        MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else brightContainer() }
+    internal fun floatingContainer(): Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else brightContainer() }
 
     /** 分组标题的颜色。打开 [LocalMochiTonalSurfaces] 时，浅色模式用主题色；应用自己指定的 [color] 不受影响。 */
     @Composable

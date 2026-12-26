@@ -26,8 +26,14 @@ internal fun ListText(text: String, color: Color, style: TextStyle, modifier: Mo
 }
 
 @Composable
-internal fun ListBlurText(text: String, color: Color, style: TextStyle, modifier: Modifier = Modifier) {
-    MochiBlurCrossfade(text, modifier, contentAlignment = Alignment.CenterEnd) {
+internal fun ListBlurText(
+    text: String,
+    color: Color,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    alignment: Alignment = Alignment.CenterEnd,
+) {
+    MochiBlurCrossfade(text, modifier, contentAlignment = alignment) {
         ListText(it, color = color, style = style)
     }
 }

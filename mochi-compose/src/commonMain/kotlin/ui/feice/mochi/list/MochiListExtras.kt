@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +34,7 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -83,16 +85,23 @@ public fun MochiListIconTile(
     cornerRadius: Dp = size * 0.2237f,
     content: @Composable () -> Unit,
 ) {
-    val shape = remember(cornerRadius) { MochiRoundedRectangle(cornerRadius) }
+    // 每行单独成块的列表里，默认尺寸的图标换成更大的圆形
+    val round = LocalMochiSegmentedLists.current && size == MochiListDefaults.LeadingSize
+    val shape = remember(cornerRadius, round) { if (round) CircleShape else MochiRoundedRectangle(cornerRadius) }
     Box(
         modifier = modifier
-            .size(size)
+            .size(if (round) ListSegments.LeadingSize else size)
             .background(containerColor, shape),
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            if (round) Box(Modifier.scale(RoundTileContentScale)) { content() } else content()
+        }
     }
 }
+
+/** 图标底色由 28dp 换成 40dp 圆形时，里面的图标按同样比例放大。 */
+private const val RoundTileContentScale = 40f / 28f
 
 /**
  * 点击后在下方展开更多行的列表行，适合收起不常用的选项。放在 [MochiListSection] 或 [MochiListCard] 里。

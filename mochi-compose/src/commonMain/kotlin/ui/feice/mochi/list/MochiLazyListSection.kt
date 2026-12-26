@@ -229,7 +229,9 @@ private fun SectionSegment(
             DisposableEffect(it) { onDispose { it.release() } }
         }
     }
-    val cardModifier = if (last) Modifier else Modifier.coverItemSpacing(spacing)
+    // 每行单独成块时，段与段之间留出细缝
+    val gap = if (LocalMochiSegmentedLists.current) ListSegments.Gap else 0.dp
+    val cardModifier = if (last) Modifier else Modifier.coverItemSpacing(spacing, gap)
     if (header == null && footer == null) {
         ListCardImpl(
             // 不是末行：报告的高度少一段项间距，画出来的部分正好盖住和下一行之间那段间距，两行连成一张卡片
@@ -264,13 +266,15 @@ private fun SectionSegment(
     }
 }
 
-private fun Modifier.coverItemSpacing(spacing: Dp): Modifier = layout { measurable, constraints ->
+private fun Modifier.coverItemSpacing(spacing: Dp, gap: Dp): Modifier = layout { measurable, constraints ->
     val p = measurable.measure(constraints)
     val spacingPx = spacing.roundToPx().coerceAtLeast(0)
     val cut = spacingPx.coerceAtMost(p.height)
     // 当子项（如左滑删除收起）高度小于列表项间距时，向下贴齐下一段的顶边，避免卡片在收起后半段从中间撕裂露底
     val shiftDown = (spacingPx - p.height).coerceAtLeast(0)
-    layout(p.width, p.height - cut) { p.place(0, shiftDown) }
+    // 行收起到比缝还矮时，缝跟着变窄
+    val gapPx = gap.roundToPx().coerceAtMost(p.height)
+    layout(p.width, p.height - cut + gapPx) { p.place(0, shiftDown) }
 }
 
 /** 懒加载分组里相邻两段互相找到对方：段间分隔线要跟着下一段第一行的按下或收起一起淡出 */

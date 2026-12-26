@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
@@ -78,6 +79,7 @@ import ui.feice.mochi.effect.content.MochiRoomAxis
 import ui.feice.mochi.effect.content.MochiRoomVisibility
 import ui.feice.mochi.effect.content.mochiAnimateHeight
 import ui.feice.mochi.effect.mask.mochiScrollFadeMask
+import ui.feice.mochi.list.LocalMochiSegmentedLists
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSectionHeader
@@ -313,13 +315,15 @@ internal fun AppIcon(
     corner: Dp = size * 0.3f,
     shape: Shape? = null,
 ) {
-    val resolvedShape = shape ?: remember(corner) { MochiRoundedRectangle(corner) }
+    // 列表每行分开时，行首图标跟着换成更大的圆形
+    val round = LocalMochiSegmentedLists.current && size == MochiListDefaults.LeadingSize && corner == MochiListDefaults.LeadingCorner
+    val resolvedShape = shape ?: remember(corner, round) { if (round) CircleShape else MochiRoundedRectangle(corner) }
     Box(
         modifier
-            .size(size)
+            .size(if (round) 40.dp else size)
             .background(colors.container, resolvedShape),
         contentAlignment = Alignment.Center,
-    ) { Glyph(glyph, colors.content, size = (size.value * 0.6f).toInt(), filled = true) }
+    ) { Glyph(glyph, colors.content, size = if (round) 22 else (size.value * 0.6f).toInt(), filled = true) }
 }
 
 @Composable

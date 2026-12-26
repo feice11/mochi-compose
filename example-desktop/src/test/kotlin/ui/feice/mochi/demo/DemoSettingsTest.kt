@@ -26,6 +26,7 @@ class DemoSettingsTest {
         first.controller.colorSchemeMode = ColorSchemeMode.Dark
         first.controller.contrastLevel = 0.25
         first.controller.tonalSurfaces = true
+        first.segmentedLists = true
         first.finishOnboarding()
         first.markDirty()
         first.persist()
@@ -34,6 +35,7 @@ class DemoSettingsTest {
         val restored = DemoAppearance(saved)
         assertEquals(first.snapshot(), restored.snapshot())
         assertTrue(restored.controller.tonalSurfaces)
+        assertTrue(restored.segmentedLists)
         assertFalse(restored.onboarding)
     }
 

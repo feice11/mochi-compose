@@ -3707,6 +3707,10 @@ public final class ui/feice/mochi/effect/symbol/MochiVariableColorSymbolKt {
 	public static final fun MochiVariableColorSymbol-1R6IqNo (Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/String;Landroidx/compose/ui/Modifier;JFFLjava/lang/Object;ZLui/feice/mochi/effect/symbol/MochiVariableColorStyle;Lui/feice/mochi/effect/symbol/MochiSymbolEffectOptions;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/list/ListSegmentsKt {
+	public static final fun getLocalMochiSegmentedLists ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class ui/feice/mochi/list/MochiAnimatedLazyItemsKt {
 	public static final fun withMochiItemAnimation (Landroidx/compose/foundation/lazy/LazyListScope;)Landroidx/compose/foundation/lazy/LazyListScope;
 }
