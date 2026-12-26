@@ -5,7 +5,7 @@
 <p align="center">面向 Jetpack Compose 的 Android 组件库</p>
 
 <p align="center">
-  <a href="README.md">English</a> &nbsp; <a href="https://mosky.cc/mochi/">文档站</a> &nbsp; <a href="#安装">安装</a> &nbsp; <a href="#组件">组件</a> &nbsp; <a href="#指南">指南</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
+  <a href="README.md">English</a> &nbsp; <a href="https://feice11.github.io/mochi-compose/">在线试用</a> &nbsp; <a href="https://mosky.cc/mochi/">文档站</a> &nbsp; <a href="#安装">安装</a> &nbsp; <a href="#组件">组件</a> &nbsp; <a href="#指南">指南</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@ Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供
 
 Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform 的 desktop 目标处于 Alpha 阶段，接口和行为可能在任何版本中变更。Maven Central 产物包含 desktop 变体。
 
-**先看看效果。** 下载[示例 APK](https://github.com/feice11/mochi-compose/releases/latest) 装到手机上，里面有每个组件的演示。Windows 版也在同一个页面下载。
+**先看看效果。** [在浏览器里试用](https://feice11.github.io/mochi-compose/)每个组件，不用安装。想看触感和真机流畅度，下载[示例 APK](https://github.com/feice11/mochi-compose/releases/latest) 装到手机上。Windows 版也在同一个页面下载。
 
 | 你想做什么 | 从这里开始 |
 |---|---|

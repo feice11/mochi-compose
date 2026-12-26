@@ -8,8 +8,8 @@
   `MochiMorphGlassSurface` 在没开玻璃时，两块形状也会融在一起并共用一层阴影，和开玻璃时一致。之前第二块是分开的，也没有阴影。
 - Native Windows build: small text no longer jitters while it moves or scales, and page transitions that zoom drop far fewer frames. Horizontal rows and pagers can be dragged with the mouse and scrolled with the wheel, and compiled shaders are kept between runs. See [Windows native build](docs/guide/windows-native.md).
   Windows 原生版：小字在移动和缩放时不再抖动，带缩放的页面转场掉帧明显减少。横向内容和分页可以用鼠标拖动、用滚轮滚动，编译好的着色器会留到下次启动使用。见 [Windows 原生版](docs/zh_CN/guide/windows-native.md)。
-- Added a web version of the catalog that runs in the browser, for trying components from a link. The web modules are not published to Maven Central. See [Web version](docs/guide/web.md).
-  新增网页版示例，在浏览器里打开链接就能试用组件。网页模块不发布到 Maven Central。见 [网页版](docs/zh_CN/guide/web.md)。
+- Added a web version of the catalog that runs in the browser, for trying components [from a link](https://feice11.github.io/mochi-compose/). The web modules are not published to Maven Central. See [Web version](docs/guide/web.md).
+  新增网页版示例，在浏览器里[打开链接](https://feice11.github.io/mochi-compose/)就能试用组件。网页模块不发布到 Maven Central。见 [网页版](docs/zh_CN/guide/web.md)。
 - Fixed a second, full-size background showing around a card that you press while its page is still closing back into it.
   修复页面刚缩回卡片、动画还没收尾时按住卡片，卡片四周露出一圈原尺寸底色的问题。
 - IntelliJ IDEA and Android Studio can now resolve Compose in the shared code after you import the repository. Published dependencies are unchanged. Reported by @MovTery.

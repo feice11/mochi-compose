@@ -29,7 +29,7 @@ private val startupResources = listOf(
     "files/font/noto_mono.otf",
     "files/drawable-nodpi/avatar_feice.webp",
     "font/nothing_inter.ttf",
-    "font/nothing_dot.otf",
+    "font/doto.ttf",
 )
 
 /**

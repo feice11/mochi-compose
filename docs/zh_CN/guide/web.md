@@ -4,6 +4,8 @@
 
 网页版把 Mochi 和示例目录编译成 WebAssembly，打开网址就能试用每个组件，不用安装。它目前处于 Alpha 阶段，只用来展示和体验，网页模块不发布到 Maven Central。
 
+**在线试用：[feice11.github.io/mochi-compose](https://feice11.github.io/mochi-compose/)**
+
 ## 打开指定页面
 
 在网址后面加参数，可以直接打开某一页，适合分享给别人或嵌进文档。
@@ -16,7 +18,7 @@
 嵌进别的网页时用 `iframe`：
 
 ```html
-<iframe src="https://example.com/mochi/?page=slider" width="390" height="720" title="Mochi 滑块"></iframe>
+<iframe src="https://feice11.github.io/mochi-compose/?page=slider" width="390" height="720" title="Mochi 滑块"></iframe>
 ```
 
 ## 浏览器要求
@@ -51,7 +53,7 @@ python -m http.server 8000 --directory example-web/build/dist/wasmJs/productionE
 python3 web/scripts/build_skiko_web.py
 ```
 
-GitHub 上的 Web 工作流已经包含这一步。跳过它也能构建，只是文字会抖。
+GitHub 上的 Web 工作流已经包含这一步，`main` 有相关改动时会自动更新在线网址。跳过它也能构建，只是文字会抖。
 
 ## 源码结构
 
@@ -67,4 +69,5 @@ GitHub 上的 Web 工作流已经包含这一步。跳过它也能构建，只�
 
 - 网页画布读不到系统字体，示例自带的字体收录了简体中文常用字。生僻字、阿拉伯文和表情符号可能显示成空白。
 - 某个效果第一次出现时，浏览器编译着色器可能造成短暂停顿。
+- Nothing 外观的点阵文字用开源字体 Doto，字形和安卓版略有不同。
 - 没有内置浏览器和网页预览，链接在新标签页打开。

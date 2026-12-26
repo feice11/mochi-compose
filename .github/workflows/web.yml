@@ -1,6 +1,6 @@
 name: Web
 
-# 网页版示例，只在相关目录变动时跑
+# 网页版示例，只在相关目录变动时跑。main 上构建成功后更新 GitHub Pages
 on:
   push:
     branches: ["**"]
@@ -67,3 +67,22 @@ jobs:
         with:
           name: mochi-web
           path: example-web/build/dist/wasmJs/productionExecutable
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: example-web/build/dist/wasmJs/productionExecutable
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

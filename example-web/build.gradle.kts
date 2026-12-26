@@ -66,11 +66,8 @@ val generateVersion by tasks.registering {
 val syncWebResources by tasks.registering(Sync::class) {
     from(repository.dir("example/src/commonMain/composeResources"))
     from(repository.dir("mochi-icons/src/androidMain/assets"))
-    from(repository.dir("mochi-nothing/src/androidMain/assets"))
-    from(repository.dir("mochi-nothing/src/androidMain/res")) {
-        include("font/**")
-        exclude("font/nothing_inter.ttf")
-    }
+    // Nothing 系统里的字体没有再分发授权，不随网页公开。点阵字体换成 resources 里的 Doto
+    from(repository.dir("mochi-nothing/src/androidMain/assets")) { include("licenses/**") }
     from(repository.dir("example-native/resources"))
     from(layout.projectDirectory.dir("resources"))
     into(layout.buildDirectory.dir("app/mochi-resources"))

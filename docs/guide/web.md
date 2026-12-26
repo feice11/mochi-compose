@@ -4,6 +4,8 @@
 
 The web version compiles Mochi and the example catalog to WebAssembly, so anyone can try each component from a link without installing anything. It is Alpha and meant for demos. The web modules are not published to Maven Central.
 
+**Try it: [feice11.github.io/mochi-compose](https://feice11.github.io/mochi-compose/)**
+
 ## Open a specific page
 
 Add parameters to the address to open a page directly, for sharing or embedding in documentation.
@@ -16,7 +18,7 @@ Add parameters to the address to open a page directly, for sharing or embedding 
 Use an `iframe` to embed it in another page:
 
 ```html
-<iframe src="https://example.com/mochi/?page=slider" width="390" height="720" title="Mochi slider"></iframe>
+<iframe src="https://feice11.github.io/mochi-compose/?page=slider" width="390" height="720" title="Mochi slider"></iframe>
 ```
 
 ## Browser requirements
@@ -51,7 +53,7 @@ The published Skia runtime snaps small text to whole pixels, so text jitters dur
 python3 web/scripts/build_skiko_web.py
 ```
 
-The Web workflow on GitHub already includes this step. The site also builds without it, but text will jitter.
+The Web workflow on GitHub already includes this step, and publishes the site after each change to `main`. The site also builds without it, but text will jitter.
 
 ## Source layout
 
@@ -67,4 +69,5 @@ Edit shared pages and components in their original modules.
 
 - A browser canvas cannot read system fonts. The bundled font covers everyday Simplified Chinese. Rare characters, Arabic and emoji may appear blank.
 - The first time an effect appears, it can stall briefly while the browser compiles shaders.
+- The Nothing appearance uses the open-source Doto font for dot-matrix text, so its glyphs differ slightly from Android.
 - There is no built-in browser or web preview. Links open in a new tab.

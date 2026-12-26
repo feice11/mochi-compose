@@ -5,7 +5,7 @@
 <p align="center">Android UI components for Jetpack Compose</p>
 
 <p align="center">
-  <a href="README.zh-CN.md">简体中文</a> &nbsp; <a href="https://mosky.cc/en/mochi/">Docs</a> &nbsp; <a href="#installation">Installation</a> &nbsp; <a href="#components">Components</a> &nbsp; <a href="#guides">Guides</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">Demo APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
+  <a href="README.zh-CN.md">简体中文</a> &nbsp; <a href="https://feice11.github.io/mochi-compose/?lang=en">Live demo</a> &nbsp; <a href="https://mosky.cc/en/mochi/">Docs</a> &nbsp; <a href="#installation">Installation</a> &nbsp; <a href="#components">Components</a> &nbsp; <a href="#guides">Guides</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">Demo APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@ Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-s
 
 Mochi targets Jetpack Compose (AndroidX) first. The Compose Multiplatform desktop target is in Alpha. Its API and behavior may change in any release. The Maven Central artifacts include the desktop variant.
 
-**See it first.** Install the [demo APK](https://github.com/feice11/mochi-compose/releases/latest), which shows every component. The Windows version is on the same page.
+**See it first.** [Try every component in your browser](https://feice11.github.io/mochi-compose/?lang=en), with nothing to install. For haptics and real device performance, install the [demo APK](https://github.com/feice11/mochi-compose/releases/latest). The Windows version is on the same page.
 
 | I want to… | Start here |
 |---|---|
