@@ -9,6 +9,7 @@
 | Android | JDK 17 或更高、Android SDK 36 | `./gradlew :example:installDebug` |
 | Windows | JDK 21 | `./gradlew :example-desktop:run` |
 | Windows 原生 | 见 [Windows 原生版](windows-native.md) | `./gradlew :example-native:packageNativeZip` |
+| 网页 | 见 [网页版](web.md) | `./gradlew -Pmochi.web :example-web:wasmJsBrowserDistribution` |
 
 ## Android
 

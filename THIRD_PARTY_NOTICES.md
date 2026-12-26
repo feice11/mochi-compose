@@ -150,6 +150,10 @@ The Windows native package replaces the `mochi-nothing` copy of Inter with a Lat
 
 Windows 原生包把 `mochi-nothing` 里的 Inter 换成只含拉丁字符的子集，由 `example-native/tools/subset_nothing_inter.py` 生成。组件库本身仍是完整字体。
 
+The web demo uses the same subsets and adds `example-web/resources/font/noto_sans_common.ttf`, the remaining characters of GB 2312 from Noto Sans SC, for text that visitors type.
+
+网页示例使用同一批子集，另附 `example-web/resources/font/noto_sans_common.ttf`，收录 Noto Sans SC 里其余的 GB 2312 汉字，用来显示访客输入的内容。
+
 To refresh these subsets after a translation change, use fontTools 4.63.0 with the two variable fonts from Google Fonts and the regular CJK mono font linked above. The script copies the OS/2 typographic metrics into the horizontal header and sets USE_TYPO_METRICS so Android and DirectWrite read the same ascent and descent.
 
 翻译增添生僻字后，用 fontTools 4.63.0 和上方链接中的三份原始字体重新生成子集。脚本将 OS/2 排印度量写入 hhea 表并设置 USE_TYPO_METRICS，让 Android 和 DirectWrite 读取相同的上升与下降距离。
