@@ -26,6 +26,24 @@ M3Switch(
 
 The icon overload takes `thumbContent` as the trailing slot (typically a check on the selected side, sized `M3SwitchDefaults.IconSize`). The icon only shows on the checked side, unlike Material 3's `Switch`, which can also show one while unchecked. It blurs in and out with the selection; thumb sizes match the iconless variant (16dp unchecked, 24dp checked).
 
+## Switch everything at once
+
+Pages already written with `MochiSwitch` and `MochiSlider` need no renaming. Provide `M3ControlStyle` around them and every switch and slider inside takes the Material 3 look:
+
+```kotlin
+CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
+    SettingsPage()
+}
+```
+
+- Wrap the whole app to replace them everywhere, or one page to change only that page. Provide `null` around any part that should keep the Mochi look.
+- It covers `MochiSwitch`, `MochiSlider`, `MochiVerticalSlider`, `MochiStepSlider` and slider rows in lists. `MochiIntensitySlider` has a look of its own and is not replaced.
+- Filling from the middle (`origin`), snap points (`detents`) and the track and thumb colors you pass still apply. `gel` only affects the Mochi look and is ignored.
+- Replaced sliders show no value bubble and stay `44dp` tall, so list rows keep their height.
+- Buttons, lists and colors are unaffected. Combine it freely with [tinted surfaces](../guide/theme.md#tinted-surfaces) and [separate rows](list.md#separate-rows).
+
+To use a look of your own, implement `MochiControlStyle` and provide it the same way.
+
 ## Interaction and colors
 
 - **Tap and drag**: tap to toggle directly, or hold the thumb and drag horizontally — the thumb tracks the finger, and on release it settles to the side you crossed the midpoint toward or flung at, eased by a Mochi spring, with a light haptic tick when crossing the midpoint. Vertical drags are handed back to the scrolling container.

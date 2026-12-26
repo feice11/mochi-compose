@@ -27,6 +27,7 @@ class DemoSettingsTest {
         first.controller.contrastLevel = 0.25
         first.controller.tonalSurfaces = true
         first.segmentedLists = true
+        first.materialControls = true
         first.finishOnboarding()
         first.markDirty()
         first.persist()
@@ -36,6 +37,7 @@ class DemoSettingsTest {
         assertEquals(first.snapshot(), restored.snapshot())
         assertTrue(restored.controller.tonalSurfaces)
         assertTrue(restored.segmentedLists)
+        assertTrue(restored.materialControls)
         assertFalse(restored.onboarding)
     }
 

@@ -95,7 +95,7 @@ public fun MochiListIconTile(
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
-            if (round) Box(Modifier.scale(RoundTileContentScale)) { content() } else content()
+            Box(if (round) Modifier.scale(RoundTileContentScale) else Modifier) { content() }
         }
     }
 }

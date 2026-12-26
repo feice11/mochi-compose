@@ -22,11 +22,13 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.onEach
+import ui.feice.mochi.basic.LocalMochiControlStyle
 import ui.feice.mochi.effect.content.MochiThemeRevealState
 import ui.feice.mochi.ios.iosColorScheme
 import ui.feice.mochi.ios.iosControlPalette
 import ui.feice.mochi.list.LocalMochiSegmentedLists
 import ui.feice.mochi.list.MochiListPickerRow
+import ui.feice.mochi.material3.M3ControlStyle
 import ui.feice.mochi.navigation.MochiNavigationPlacement
 import ui.feice.mochi.nothing.nothingColorScheme
 import ui.feice.mochi.nothing.nothingControlPalette
@@ -160,6 +162,9 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
 
     /** 列表每行单独成块，与配色互不影响 */
     var segmentedLists by mutableStateOf(prefs.getBoolean("segmentedLists", false))
+
+    /** 开关和滑块使用 Material 3 样式 */
+    var materialControls by mutableStateOf(prefs.getBoolean("materialControls", false))
     var predictiveBack by mutableStateOf(prefs.getBoolean("predictiveBack", true))
 
     var topBarStyle by mutableStateOf(
@@ -246,6 +251,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         controller.contrastLevel,
         controller.tonalSurfaces,
         segmentedLists,
+        materialControls,
     )
 
     private var dirty = false
@@ -282,6 +288,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
             .putLong("mochiContrastBits", controller.contrastLevel.toBits())
             .putBoolean("tonalSurfaces", controller.tonalSurfaces)
             .putBoolean("segmentedLists", segmentedLists)
+            .putBoolean("materialControls", materialControls)
         val explicitPureBlack = pureBlackOverride
         if (explicitPureBlack != null) {
             editor.putBoolean("pureBlackDark", explicitPureBlack)
@@ -369,6 +376,7 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
         LocalMochiControlPalette provides controlPalette,
         LocalMochiTonalSurfaces provides appearance.tonalSurfaces(),
         LocalMochiSegmentedLists provides appearance.segmentedLists,
+        LocalMochiControlStyle provides if (appearance.materialControls) M3ControlStyle else null,
     ) {
         // 内容只在一处调用，切换外观时保留导航和滚动状态
         val glass = appearance.glassMaterial

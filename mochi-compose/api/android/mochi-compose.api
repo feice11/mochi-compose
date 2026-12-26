@@ -647,6 +647,15 @@ public final class ui/feice/mochi/basic/MochiContextMenuKt {
 	public static final fun MochiContextMenu-ddyGp-g (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/graphics/Shape;FLui/feice/mochi/basic/MochiDropdownColors;Lui/feice/mochi/basic/MochiDropdownBehavior;Lui/feice/mochi/basic/MochiDropdownPhysics;Lui/feice/mochi/anim/MochiMotion;FZFLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 }
 
+public abstract interface class ui/feice/mochi/basic/MochiControlStyle {
+	public abstract fun Slider (FLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/ClosedFloatingPointRange;ILjava/lang/Float;Ljava/util/List;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/basic/MochiSliderColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;II)V
+	public abstract fun Switch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSwitchColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class ui/feice/mochi/basic/MochiControlStyleKt {
+	public static final fun getLocalMochiControlStyle ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class ui/feice/mochi/basic/MochiDialogAction {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Lui/feice/mochi/basic/MochiDialogActionRole;ZZLkotlin/jvm/functions/Function0;)V

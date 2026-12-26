@@ -43,6 +43,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerType
@@ -75,6 +76,7 @@ import ui.feice.mochi.anim.LocalMochiReduceMotion
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.MochiSpringState
+import ui.feice.mochi.basic.MochiSliderDefaults
 import ui.feice.mochi.effect.content.mochiAxisBlur
 import ui.feice.mochi.effect.elastic.MochiFollowSpring
 import ui.feice.mochi.effect.elastic.jellyCrossScale
@@ -218,7 +220,7 @@ public fun rememberM3SliderState(value: Float = 0f, valueRange: ClosedFloatingPo
     ) { M3SliderState(value, valueRange, steps) }
 
 @Composable
-private fun M3SliderImpl(
+internal fun M3SliderImpl(
     value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -228,6 +230,9 @@ private fun M3SliderImpl(
     onValueChangeFinished: (() -> Unit)? = null,
     colors: M3SliderColors = M3SliderDefaults.colors(),
     hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
+    origin: Float? = null,
+    detents: List<Float> = emptyList(),
+    showValueIndicator: Boolean = true,
 ) {
     // 取值重载的值直接来自调用方：越界的收进区间再用；NaN、空区间没法收，只能报错
     require(value.isFinite()) { "value 必须是有限数" }
@@ -250,6 +255,12 @@ private fun M3SliderImpl(
     val currentRange by rememberUpdatedState(valueRange)
 
     val span = valueRange.endInclusive - valueRange.start
+    val originProgress = origin?.let { ((it - valueRange.start) / span).coerceIn(0f, 1f) }
+    // 吸附点换算成进度；有步进刻度时以刻度为准
+    val snapPoints = remember(detents, valueRange, steps) {
+        if (steps > 0) emptyList() else detents.filter { it in valueRange }.map { (it - valueRange.start) / span }
+    }
+    val currentSnapPoints by rememberUpdatedState(snapPoints)
 
     // 位移弹簧：进度 0..1；拖动时 snapTo 跟手，松手/外部写入时弹簧到位
     val position = remember { MochiSpringState((clampedValue - valueRange.start) / span) }
@@ -323,7 +334,7 @@ private fun M3SliderImpl(
 
     val input = Modifier
         .fillMaxWidth()
-        .height(SliderTotalHeight)
+        .height(if (showValueIndicator) SliderTotalHeight else M3SliderDefaults.HandleHeight)
         .onSizeChanged { trackWidthPx = it.width.toFloat() }
         .semantics {
             progressBarRangeInfo = ProgressBarRangeInfo(clampedValue, valueRange, steps)
@@ -354,6 +365,7 @@ private fun M3SliderImpl(
                     geom = geom,
                     position = position,
                     steps = steps,
+                    snapPoints = { currentSnapPoints },
                     scope = scope,
                     haptics = { currentHaptics },
                     currentValue = {
@@ -385,7 +397,7 @@ private fun M3SliderImpl(
                 Modifier
                     .fillMaxWidth()
                     .height(M3SliderDefaults.HandleHeight)
-                    .align(Alignment.BottomCenter)
+                    .align(if (showValueIndicator) Alignment.BottomCenter else Alignment.Center)
                     .graphicsLayer {
                         val anchor = geom.anchor(position.value, rtl)
                         transformOrigin = TransformOrigin(if (size.width == 0f) 0f else anchor / size.width, 0.5f)
@@ -407,11 +419,33 @@ private fun M3SliderImpl(
                             val th = trackHeight / (1f + jelly.floatValue * SliderJellyCross)
                             val top = (size.height - th) / 2f
                             val radius = th / 2f
+                            if (originProgress != null) {
+                                // 从中间某个值开始填充：手柄两侧各是一段轨道，靠起点的部分涂成激活色
+                                val ox = size.width * (if (rtl) 1f - originProgress else originProgress)
+                                val leftEnd = cx - handleW / 2f - gap
+                                val rightStart = cx + handleW / 2f + gap
+                                val active = colors.track(enabled, active = true)
+                                val inactive = colors.track(enabled, active = false)
+                                if (leftEnd > 0f) {
+                                    val segment = activeCache.get(leftEnd, th, radius, inside)
+                                    translate(0f, top) {
+                                        drawOutline(segment, inactive)
+                                        if (ox < leftEnd) clipRect(left = ox, right = leftEnd) { drawOutline(segment, active) }
+                                    }
+                                }
+                                if (rightStart < size.width) {
+                                    val segment = inactiveCache.get(size.width - rightStart, th, inside, radius)
+                                    translate(rightStart, top) {
+                                        drawOutline(segment, inactive)
+                                        if (ox > rightStart) clipRect(left = 0f, right = ox - rightStart) { drawOutline(segment, active) }
+                                    }
+                                }
+                            }
                             // 激活段与未激活段在手柄两侧留出间隙，靠手柄一侧用小圆角
                             val activeStart = if (rtl) cx + handleW / 2f + gap else 0f
                             val activeEnd = if (rtl) size.width else cx - handleW / 2f - gap
                             val activeW = activeEnd - activeStart
-                            if (activeW > 0f) {
+                            if (originProgress == null && activeW > 0f) {
                                 translate(activeStart, top) {
                                     drawOutline(
                                         if (rtl) {
@@ -426,7 +460,7 @@ private fun M3SliderImpl(
                             val inactiveStart = if (rtl) 0f else cx + handleW / 2f + gap
                             val inactiveEnd = if (rtl) cx - handleW / 2f - gap else size.width
                             val inactiveW = inactiveEnd - inactiveStart
-                            if (inactiveW > 0f) {
+                            if (originProgress == null && inactiveW > 0f) {
                                 translate(inactiveStart, top) {
                                     drawOutline(
                                         if (rtl) {
@@ -444,7 +478,12 @@ private fun M3SliderImpl(
                             val hideHalf = geom.handleWidth / 2f + geom.gap + stopRadius
                             fun drawStop(x: Float, progress: Float) {
                                 if (abs(x - cx) <= hideHalf) return
-                                drawCircle(colors.stopIndicator(enabled, progress <= p01), stopRadius, Offset(x, cy))
+                                val filled = if (originProgress == null) {
+                                    progress <= p01
+                                } else {
+                                    progress in minOf(originProgress, p01)..maxOf(originProgress, p01)
+                                }
+                                drawCircle(colors.stopIndicator(enabled, filled), stopRadius, Offset(x, cy))
                             }
                             // 进度是值语义不随 RTL 镜像：起点停点恒为 0、终点恒为 1，只镜像横坐标
                             drawStop(if (rtl) size.width - radius else radius, 0f)
@@ -455,6 +494,10 @@ private fun M3SliderImpl(
                                     val tx = lerp(radius, size.width - radius, if (rtl) 1f - tp else tp)
                                     drawStop(tx, tp)
                                 }
+                            }
+                            for (tp in snapPoints) {
+                                // 两端已经有停点
+                                if (tp > 0f && tp < 1f) drawStop(size.width * (if (rtl) 1f - tp else tp), tp)
                             }
                         }
                     },
@@ -477,18 +520,20 @@ private fun M3SliderImpl(
                 )
             }
             // 值气泡：帧动画值都在子树里读，拖动中不带着整个组件重组
-            M3SliderValueBubble(
-                progress = { position.value },
-                jelly = { jelly.floatValue },
-                geom = geom,
-                rtl = rtl,
-                steps = steps,
-                valueRange = valueRange,
-                bubble = bubble,
-                colors = colors,
-                // 气泡始终从左缘定位，RTL 下不能跟着 TopStart 跑到右缘
-                modifier = Modifier.align(AbsoluteAlignment.TopLeft),
-            )
+            if (showValueIndicator) {
+                M3SliderValueBubble(
+                    progress = { position.value },
+                    jelly = { jelly.floatValue },
+                    geom = geom,
+                    rtl = rtl,
+                    steps = steps,
+                    valueRange = valueRange,
+                    bubble = bubble,
+                    colors = colors,
+                    // 气泡始终从左缘定位，RTL 下不能跟着 TopStart 跑到右缘
+                    modifier = Modifier.align(AbsoluteAlignment.TopLeft),
+                )
+            }
         }
     }
 }
@@ -560,6 +605,7 @@ private fun Modifier.m3HandleDrag(
     geom: SliderGeometry,
     position: MochiSpringState,
     steps: Int,
+    snapPoints: () -> List<Float>,
     scope: CoroutineScope,
     haptics: () -> MochiHaptics,
     currentValue: () -> Float,
@@ -636,9 +682,10 @@ private fun Modifier.m3HandleDrag(
                     dragTarget = target
                     scope.launch { position.snapTo(target) }
                     // 回调值始终落在刻度上
-                    val quantized = quantize(target.coerceIn(0f, 1f), steps)
+                    val quantized = snapProgress(target.coerceIn(0f, 1f), steps, snapPoints())
                     val changed = quantized != lastEmit
-                    if (ticks.shouldTick(target, changed)) haptics().tick()
+                    val caught = changed && quantized in snapPoints()
+                    if (ticks.shouldTick(target, changed) || caught) haptics().tick()
                     if (changed) {
                         lastEmit = quantized
                         onValue(quantized)
@@ -656,7 +703,7 @@ private fun Modifier.m3HandleDrag(
             released && !canceled -> {
                 // 松手结算：不接过手速度，手柄不会冲过手指停下的位置；
                 // 有步进刻度时才弹到最近的刻度，拖出两端的弹回端点
-                val target = quantize(dragTarget.coerceIn(0f, 1f), steps)
+                val target = snapProgress(dragTarget.coerceIn(0f, 1f), steps, snapPoints())
                 if (target != lastEmit) {
                     lastEmit = target
                     onValue(target)
@@ -668,7 +715,7 @@ private fun Modifier.m3HandleDrag(
 
             tapped && !canceled && !hit -> {
                 // 点按轨道：发射新值，手柄弹簧跳到触点
-                val target = quantize(downProgress, steps)
+                val target = snapProgress(downProgress, steps, snapPoints())
                 if (target != lastEmit) {
                     if (ticks.shouldTick(target, true)) haptics().tick()
                     lastEmit = target
@@ -820,6 +867,13 @@ internal class SliderGeometry(density: Density, val trackWidth: Float) {
         val inside = raw.coerceIn(0f, 1f)
         return inside + rubberBand((raw - inside) * travel, trackWidth, maxPull) / travel
     }
+}
+
+/** 手指处的进度该取哪个值：有步进刻度时落在刻度上，否则靠近吸附点时取吸附点。 */
+internal fun snapProgress(progress: Float, steps: Int, snapPoints: List<Float>): Float {
+    if (steps > 0) return quantize(progress, steps)
+    val nearest = snapPoints.minByOrNull { abs(it - progress) } ?: return progress
+    return if (abs(nearest - progress) <= MochiSliderDefaults.DetentPull) nearest else progress
 }
 
 /** 步进量化：刻度把区间分成 steps + 1 等份，进度吸附到最近的一份。 */

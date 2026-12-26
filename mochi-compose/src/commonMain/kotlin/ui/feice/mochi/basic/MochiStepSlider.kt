@@ -45,6 +45,7 @@ import ui.feice.mochi.basic.parts.ControlSmoothing
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.MochiHapticProfile
 import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
@@ -112,6 +113,31 @@ public fun MochiStepSlider(
     colors: MochiStepSliderColors = MochiStepSliderDefaults.colors(),
 ) {
     val n = count.coerceAtLeast(2)
+    val style = LocalMochiControlStyle.current
+    if (style != null) {
+        style.Slider(
+            value = value.coerceIn(0, n - 1).toFloat(),
+            onValueChange = {
+                val next = it.roundToInt().coerceIn(0, n - 1)
+                if (next != value) onValueChange(next)
+            },
+            modifier = modifier,
+            enabled = enabled,
+            valueRange = 0f..(n - 1).toFloat(),
+            steps = n - 2,
+            origin = null,
+            // 只有两档时中间没有停顿点，靠取整停在两端
+            detents = emptyList(),
+            onValueChangeFinished = null,
+            colors = if (colors == MochiStepSliderDefaults.colors()) {
+                null
+            } else {
+                MochiSliderDefaults.colors(activeTrack = colors.fill, inactiveTrack = colors.container)
+            },
+            hapticProfile = MochiHapticProfile.IosLike,
+        )
+        return
+    }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val haptics = rememberMochiHaptics()
     val currentHaptics by rememberUpdatedState(haptics)

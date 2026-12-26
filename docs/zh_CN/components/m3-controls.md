@@ -26,6 +26,24 @@ M3Switch(
 
 带图标的重载把 `thumbContent` 放在尾随插槽（通常是选中侧的打勾，边长 `M3SwitchDefaults.IconSize`）。图标只在选中侧显示（Material 3 的 `Switch` 关闭时也能放图标），随选中以模糊过渡进出；拇指大小与无图标时一致（未选中 16dp、选中 24dp）。
 
+## 一次换掉所有开关和滑块
+
+已经用 `MochiSwitch` 和 `MochiSlider` 写好的页面，不用逐个改名。在外层提供 `M3ControlStyle`，里面的开关和滑块就都换成 Material 3 样式：
+
+```kotlin
+CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
+    SettingsPage()
+}
+```
+
+- 包住整个应用就全部替换，只包住一个页面就只换这一页。某一块想保持 Mochi 的样子，在那里提供 `null`。
+- 会替换 `MochiSwitch`、`MochiSlider`、`MochiVerticalSlider`、`MochiStepSlider` 和列表里的滑块行。`MochiIntensitySlider` 的外观比较特别，不替换。
+- 从中间开始填充（`origin`）、吸附点（`detents`）和调用处传入的轨道、拇指颜色照常有效。`gel` 只影响 Mochi 外观，替换后不起作用。
+- 替换后的滑块不显示数值气泡，高度仍是 `44dp`，不会撑高列表行。
+- 按钮、列表和配色不受影响。[带色表面](../guide/theme.md#带色表面)和[每行分开](list.md#每行分开)可以分别打开，自由搭配。
+
+想用自己的外观时，实现 `MochiControlStyle` 接口，再用同样的方式提供。
+
 ## 交互与配色细节
 
 - **点击与拖动**：点击后直接切换；按住拇指可以横向拖动，拇指逐帧跟手，松手时按越过中点或甩动方向用 Mochi 弹簧结算到一侧，拖动越过中点有轻震提示。纵向拖动会交还给外层滚动容器。

@@ -20,6 +20,8 @@
   新增 `ThemeController.tonalSurfaces` 和 `LocalMochiTonalSurfaces`：浅色模式下，列表、卡片、菜单、对话框和底栏可以用带主题色调的 Material 3 表面代替白色。默认关闭。
 - Added `LocalMochiSegmentedLists`: list rows can be separate blocks with a thin gap, taller rows and round icon backgrounds. Off by default.
   新增 `LocalMochiSegmentedLists`：列表的每一行可以单独成块，中间留细缝，行更高，图标用圆形底色。默认关闭。
+- Added `LocalMochiControlStyle` and `M3ControlStyle`: provide it once and every Mochi switch and slider inside takes the Material 3 look. Off by default.
+  新增 `LocalMochiControlStyle` 和 `M3ControlStyle`：提供一次，里面所有的 Mochi 开关和滑块都换成 Material 3 样式。默认不替换。
 - Added `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` to `mochi-material3`, for apps that want Material 3 sizes and shapes with Mochi motion. See [the docs](docs/components/m3-controls.md). By @MovTery.
   `mochi-material3` 新增 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，适合想要 Material 3 尺寸和外形、又想要 Mochi 动效的应用。见 [文档](docs/zh_CN/components/m3-controls.md)。由 @MovTery 贡献。
 - Added `M3Slider` and `M3RangeSlider` to `mochi-material3`: the M3 Expressive slider (16dp track, 4×44dp handle, stop indicators, value bubble) with Mochi springs and overshoot stretch. The M3 docs page is now [the M3 controls page](docs/components/m3-controls.md). By @MovTery.
