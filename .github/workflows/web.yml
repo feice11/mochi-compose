@@ -38,6 +38,22 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Cache Skia runtime
+        id: skiko
+        uses: actions/cache@v4
+        with:
+          path: web/build/skiko
+          key: skiko-web-${{ hashFiles('web/scripts/*.py', 'native-win/scripts/build_skiko_dll.py', 'native-win/skiko/src/cpp/**') }}
+
+      - name: Build Skia runtime with steady text
+        if: steps.skiko.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 -b 4.0.7 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 4.0.7
+          "$RUNNER_TEMP/emsdk/emsdk" activate 4.0.7
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          python3 web/scripts/build_skiko_web.py
+
       - name: Build site
         run: ./gradlew --no-daemon --continue -Pmochi.web -Dorg.gradle.jvmargs=-Xmx6g -Pkotlin.daemon.jvmargs=-Xmx6g :example-web:wasmJsBrowserDistribution
 

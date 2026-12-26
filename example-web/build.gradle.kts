@@ -108,4 +108,18 @@ kotlin {
     }
 }
 
+// 用自己编译的 Skia 运行库替换官方的，文字移动和缩放时才不抖，由 web/scripts/build_skiko_web.py 生成。没有生成时沿用官方的
+val steadyTextRuntime = repository.dir("web/build/skiko")
+tasks.matching { it.name == "unpackSkikoWasmRuntime" }.configureEach {
+    val runtime = steadyTextRuntime.asFile
+    inputs.files(fileTree(runtime))
+    doLast {
+        val official = outputs.files.asFileTree.files
+        runtime.listFiles().orEmpty().forEach { own ->
+            official.single { it.name == own.name }.let { own.copyTo(it, overwrite = true) }
+            logger.lifecycle("Using ${own.name} with steady text")
+        }
+    }
+}
+
 tasks.named("wasmJsProcessResources") { dependsOn(syncWebResources) }
