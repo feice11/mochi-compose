@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
@@ -79,6 +80,7 @@ import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
 import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.list.mochiListSection
 import ui.feice.mochi.list.rows
 import ui.feice.mochi.navigation.MochiNavigator
@@ -209,7 +211,12 @@ private fun CatalogContents(
             ) {
                 item(key = "catalog-title") { if (!compactHeight) CatalogHeader(title, countSubtitle, largeTitleReveal) }
                 for (section in sections) {
-                    mochiListSection(key = section.title, header = section.title) {
+                    if (section.title.isNotEmpty()) {
+                        item(key = "section-title-${section.title}", contentType = "section") {
+                            CatalogListSectionTitle(section.title, first = section === sections.first())
+                        }
+                    }
+                    mochiListSection(key = section.title) {
                         rows(section.entries, key = { it.id }) { entry ->
                             val open: () -> Unit = { nav?.push(entry.id) }
                             MochiListRow(
@@ -325,6 +332,17 @@ internal fun CatalogSectionTitle(title: String, modifier: Modifier = Modifier) {
         modifier = modifier.padding(top = 12.dp),
         style = MochiTheme.textStyles.titleMedium,
         color = MochiTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** 列表里的分组标题。与页面大标题左对齐，离上一组远、离自己这组近。 */
+@Composable
+internal fun CatalogListSectionTitle(title: String, first: Boolean) {
+    MochiListSectionHeader(
+        title,
+        Modifier
+            .padding(top = if (first) 12.dp else MochiDefaults.SectionSpacing)
+            .offset(x = -MochiListDefaults.TextRowPadding),
     )
 }
 

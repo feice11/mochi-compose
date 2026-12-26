@@ -257,7 +257,12 @@ internal fun TabletCatalogGrid(
                     }
                 }
                 for (section in sections) {
-                    mochiListSection(key = "section-${section.title}", header = section.title.ifEmpty { null }) {
+                    if (section.title.isNotEmpty()) {
+                        item(key = "section-title-${section.title}", contentType = "section") {
+                            CatalogListSectionTitle(section.title, first = section === sections.first())
+                        }
+                    }
+                    mochiListSection(key = "section-${section.title}") {
                         rows(section.entries, key = { it.id }) { entry ->
                             MochiListRow(
                                 entry.title,
