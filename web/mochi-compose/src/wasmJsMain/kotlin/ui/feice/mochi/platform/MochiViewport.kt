@@ -9,6 +9,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalPlatformPrefetchScheduler
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
@@ -31,7 +32,7 @@ public fun MochiViewport(containerId: String, topInset: Dp = 12.dp, content: @Co
         LaunchedEffect(containerId) { alignCanvasToPixels(containerId) }
         BrowserBackEffect()
         val topPx = (topInset.value * LocalDensity.current.density).roundToInt()
-        CompositionLocalProvider(LocalDesktopTitleBarInsetPx provides topPx) {
+        CompositionLocalProvider(LocalDesktopTitleBarInsetPx provides topPx, LocalPlatformPrefetchScheduler provides IdlePrefetch) {
             ProvideWindowTopInset(topPx, content)
         }
     }

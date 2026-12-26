@@ -51,6 +51,13 @@ fun Sync.mirror(sourceSet: String, target: String) {
             // 裁切换成网页上更快的实现，见 RoundedClip.kt
             line == "import androidx.compose.ui.draw.clip" -> "import ui.feice.mochi.platform.clip"
 
+            // 列表提前搭好下一屏，见 LazyCache.kt
+            line == "import androidx.compose.foundation.lazy.rememberLazyListState" ->
+                "import ui.feice.mochi.platform.rememberLazyListState"
+
+            line == "import androidx.compose.foundation.lazy.grid.rememberLazyGridState" ->
+                "import ui.feice.mochi.platform.rememberLazyGridState"
+
             else -> line
         }
     }

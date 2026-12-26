@@ -42,6 +42,16 @@ val syncExampleSources by tasks.registering(Sync::class) {
             // Kotlin/Wasm 的 String 不实现 java.io.Serializable，泛型上界放宽
             "fun <T" in line -> line.replace("T : Serializable", "T : Any").replace("S : Serializable", "S : Any")
 
+            // 裁切换成网页上更快的实现，见 RoundedClip.kt
+            line == "import androidx.compose.ui.draw.clip" -> "import ui.feice.mochi.platform.clip"
+
+            // 列表提前搭好下一屏，见 LazyCache.kt
+            line == "import androidx.compose.foundation.lazy.rememberLazyListState" ->
+                "import ui.feice.mochi.platform.rememberLazyListState"
+
+            line == "import androidx.compose.foundation.lazy.grid.rememberLazyGridState" ->
+                "import ui.feice.mochi.platform.rememberLazyGridState"
+
             // 由兼容代码提供
             line == "import kotlinx.coroutines.IO" -> ""
 
