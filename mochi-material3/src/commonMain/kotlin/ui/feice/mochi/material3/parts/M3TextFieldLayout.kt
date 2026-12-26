@@ -401,7 +401,8 @@ private fun M3FieldContainer(
             text.placeRelative(textX, textY)
             if (label != null) {
                 val scale = lerp(1f, collapsedScale, labelFraction)
-                val expandedCenterY = textY + textHeight / 2f
+                // 展开的标签在容器里垂直居中（outlined 文字本身居中，展开中心即文字中心）
+                val expandedCenterY = if (outlined) textY + textHeight / 2f else containerHeight / 2f
                 val collapsedCenterY = if (outlined) {
                     // 骑在描边线中央
                     lerp(unfocusedWidth.toPx(), focusedWidth.toPx(), focusProgress) / 2f

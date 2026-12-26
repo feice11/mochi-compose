@@ -132,9 +132,10 @@ class M3TextFieldTest {
         // 未聚焦且无内容：官方行为是错误只改色，标签留在展开位
         val fieldTop = rule.onNodeWithTag("field").getUnclippedBoundsInRoot().top
         val labelTop = rule.onNodeWithText("Name", useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        // 展开的标签在容器里垂直居中（顶约 16dp），收起时贴着容器顶（约 4dp）
         assertTrue(
             "label should stay expanded on unfocused empty error, field=$fieldTop label=$labelTop",
-            labelTop - fieldTop > 16.dp,
+            labelTop - fieldTop > 8.dp,
         )
     }
 
