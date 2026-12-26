@@ -4,17 +4,20 @@
 package ui.feice.mochi.basic
 
 import android.content.Intent
+import android.os.Looper
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import java.time.Duration
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,7 +28,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+import ui.feice.mochi.effect.glass.GlassScroll
+import ui.feice.mochi.effect.glass.MochiBackdrop
+import ui.feice.mochi.effect.glass.SolidColorBackdrop
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.darkColorScheme
 import ui.feice.mochi.theme.lightColorScheme
@@ -35,6 +43,58 @@ import ui.feice.mochi.theme.mochiGlassMaterials
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xhdpi")
 class MochiBrowserSheetTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test
+    fun webViewRedrawDoesNotStartGlassScrollWithoutOffsetChange() {
+        withWebBackdrop { controller ->
+            repeat(10) {
+                ShadowSystemClock.advanceBy(Duration.ofMillis(16))
+                controller.onWebViewDrawn(0, 0)
+                assertFalse("连续网页重绘不应开启玻璃滚动档", GlassScroll.active)
+            }
+
+            controller.onWebViewDrawn(0, 20)
+            assertTrue("偏移变化即使只由绘制回调发现也应开启滚动档", GlassScroll.active)
+        }
+    }
+
+    @Test
+    fun webViewRedrawDoesNotProlongGlassScrollAfterScrollingStops() {
+        withWebBackdrop { controller ->
+            controller.onScrollChanged(0, 12)
+            assertTrue(GlassScroll.active)
+
+            val frame = Duration.ofMillis(16)
+            repeat((GlassScroll.SettleMs / frame.toMillis()).toInt() + 1) {
+                ShadowSystemClock.advanceBy(frame)
+                controller.onWebViewDrawn(0, 12)
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse("停滚后连续网页重绘不应延长玻璃滚动档", GlassScroll.active)
+        }
+    }
+
+    private fun withWebBackdrop(block: (BrowserWebBackdropController) -> Unit) {
+        assertFalse("初始状态应未滚动", GlassScroll.active)
+        val controller = BrowserWebBackdropController(
+            MochiBackdrop(SolidColorBackdrop { Color.White }),
+            Color.White,
+            Color.White,
+        )
+        controller.updateEnvironment(
+            Color.White,
+            Color.White,
+            enabled = true,
+            hasError = false,
+            isFullscreen = false,
+        )
+        try {
+            block(controller)
+        } finally {
+            controller.dispose()
+        }
+        assertFalse("销毁控制器应退出玻璃滚动档", GlassScroll.active)
+    }
 
     @Test
     fun urlNormalizationDisplayHostAndSecurityStatesResolveAccurately() {
