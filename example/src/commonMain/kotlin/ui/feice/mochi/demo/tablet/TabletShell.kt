@@ -104,6 +104,7 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.LocalCatalogCascade
 import ui.feice.mochi.demo.LocalDemoAppearance
+import ui.feice.mochi.demo.ReportDemoNavigation
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.catalog.CatalogGrid
 import ui.feice.mochi.demo.catalog.CatalogSearchRoute
@@ -349,6 +350,7 @@ internal fun TabletDemoShell(
     val history = navigation.history
     val appearance = LocalDemoAppearance.current
     SideEffect { appearance?.lastRoute = navigation.current }
+    ReportDemoNavigation(navigation)
     val pageBg = MochiDefaults.groupedBackground()
     // 统一录制主内容区作为顶部液态玻璃 MochiTabBar 与变形/悬浮液态玻璃侧边栏的实时折射背景源
     val shellBackdrop = if (MochiTheme.materials.bar != null) rememberMochiBackdrop(pageBg) else null

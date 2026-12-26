@@ -11,13 +11,13 @@
     html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #edf1ee; }
     #mochi { width: 100%; height: 100%; touch-action: none; }
     #loading {
-      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+      position: fixed; inset: 0; z-index: 1; background: #edf1ee; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
       font: 15px/1.6 system-ui, sans-serif; color: #454a47; text-align: center; padding: 24px;
     }
     #loading img { width: 72px; height: 72px; }
     @media (prefers-color-scheme: dark) {
       html, body { background: #101412; }
-      #loading { color: #c4cbc6; }
+      #loading { background: #101412; color: #c4cbc6; }
     }
   </style>
 </head>

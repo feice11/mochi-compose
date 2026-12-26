@@ -5,6 +5,11 @@ package ui.feice.mochi.demo
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Font
@@ -43,9 +48,24 @@ fun main() {
         preloadWebResources(startupResources)
         MochiLucide.preload()
         MochiViewport("mochi") {
-            LoadCommonHanzi()
-            DemoRoot(query.get("page"))
+            var warm by remember { mutableStateOf(false) }
+            if (warm) {
+                LoadCommonHanzi()
+                // 地址里的页面不存在时打开首页
+                DemoRoot(query.get("page")?.takeIf { it.startsWith("home") || routeTitle(it) != it })
+                RemoveLoadingScreen()
+            } else {
+                WarmUp { warm = true }
+            }
         }
+    }
+}
+
+/** 界面画出来之后再撤掉加载画面。 */
+@Composable
+private fun RemoveLoadingScreen() {
+    LaunchedEffect(Unit) {
+        repeat(3) { withFrameNanos { } }
         document.getElementById("loading")?.remove()
     }
 }
