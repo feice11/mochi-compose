@@ -191,6 +191,7 @@ Mochi 由个人在业余时间维护，可以在 [爱发电](https://afdian.com/
     <td align="center"><img src="https://pic1.afdiancdn.com/user/2e3eeafaf70e11f1963a52540083324c/avatar/faef6f557f96a32716a5617be17a9ed4_w1424_h1424_s159.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="Hyemylover"><br><sub>Hyemylover</sub></td>
     <td align="center"><img src="https://pic1.afdiancdn.com/user/05de504aaabf11ed814a52540025c377/avatar/139016c0d1f5d70834f4b729c839c522_w600_h600_s572.png?imageView2/1/w/120/h/120" width="64" height="64" alt="墨北MovTery"><br><sub>墨北MovTery</sub></td>
     <td align="center"><img src="https://pic1.afdiancdn.com/user/4c270a7234dd11ed8ca652540025c377/avatar/bcf95d611ff4ad742a84135404083fda_w4032_h3024_s4799.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="te💥at"><br><sub>te💥at</sub></td>
+    <td align="center"><img src="https://pic1.afdiancdn.com/default/avatar/avatar-yellow.png?imageView2/1/w/120/h/120" width="64" height="64" alt="lht"><br><sub>lht</sub></td>
   </tr>
 </table>
 <!-- sponsors:end -->
