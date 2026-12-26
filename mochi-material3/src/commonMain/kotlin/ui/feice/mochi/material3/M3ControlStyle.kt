@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import ui.feice.mochi.basic.MochiControlStyle
 import ui.feice.mochi.basic.MochiSliderColors
 import ui.feice.mochi.basic.MochiSliderDefaults
@@ -51,7 +52,7 @@ public object M3ControlStyle : MochiControlStyle {
                 )
             }
         }
-        M3Switch(checked, onCheckedChange, modifier, enabled, palette, hapticProfile)
+        M3Switch(checked, onCheckedChange, modifier.trackHeight(), enabled, palette, hapticProfile)
     }
 
     @Composable
@@ -101,6 +102,13 @@ public object M3ControlStyle : MochiControlStyle {
             showValueIndicator = false,
         )
     }
+}
+
+/** 只按轨道高度占位，触控范围仍是完整的 44dp，这样不会撑高列表行。 */
+private fun Modifier.trackHeight(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val height = minOf(placeable.height, M3SwitchDefaults.TrackHeight.roundToPx()).coerceAtLeast(constraints.minHeight)
+    layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
 }
 
 /** 调用方改过这个颜色就用它，没改过就用 M3 自己的。 */

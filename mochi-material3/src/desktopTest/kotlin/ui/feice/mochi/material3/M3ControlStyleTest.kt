@@ -39,7 +39,7 @@ class M3ControlStyleTest {
     @Test
     fun switchTakesMaterialSizeOnlyWhenProvided() {
         assertEquals(IntSize(64, 28), switchSize(null))
-        assertEquals(IntSize(52, 44), switchSize(M3ControlStyle))
+        assertEquals(IntSize(52, 32), switchSize(M3ControlStyle))
     }
 
     @Test
@@ -80,7 +80,7 @@ class M3ControlStyleTest {
     @Test
     fun switchTogglesOnTap() {
         var on by mutableStateOf(false)
-        scene(M3ControlStyle) { MochiSwitch(on, { on = it }) }.use { it.tap(Offset(26f, 22f)) }
+        scene(M3ControlStyle) { MochiSwitch(on, { on = it }) }.use { it.tap(Offset(26f, 16f)) }
         assertTrue(on)
     }
 

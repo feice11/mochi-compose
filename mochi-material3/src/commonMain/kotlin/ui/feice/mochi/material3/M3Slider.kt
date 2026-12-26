@@ -496,8 +496,8 @@ internal fun M3SliderImpl(
                                 }
                             }
                             for (tp in snapPoints) {
-                                // 两端已经有停点
-                                if (tp > 0f && tp < 1f) drawStop(size.width * (if (rtl) 1f - tp else tp), tp)
+                                // 两端已经有停点，填充的起点由颜色交界标出
+                                if (tp > 0f && tp < 1f && tp != originProgress) drawStop(size.width * (if (rtl) 1f - tp else tp), tp)
                             }
                         }
                     },
