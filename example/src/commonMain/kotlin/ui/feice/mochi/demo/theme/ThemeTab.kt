@@ -52,6 +52,7 @@ import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.demoReadableWidth
 import ui.feice.mochi.demo.demoStatusBarTop
 import ui.feice.mochi.demo.detectedLayout
+import ui.feice.mochi.demo.fadesColorChanges
 import ui.feice.mochi.demo.isDark
 import ui.feice.mochi.demo.rememberDemoNavigation
 import ui.feice.mochi.demo.rememberLanguageSelection
@@ -63,6 +64,7 @@ import ui.feice.mochi.demo.systemSmallestWidth
 import ui.feice.mochi.demo.tablet.LocalTabletSidebarController
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.demo.withoutWallpaper
+import ui.feice.mochi.effect.content.MochiThemeRevealState
 import ui.feice.mochi.effect.content.crossfadeOrChange
 import ui.feice.mochi.effect.content.revealIfShadeChanges
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
@@ -371,7 +373,7 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                         reveal.revealIfShadeChanges(nowDark, it.isDark(systemDark)) { controller.colorSchemeMode = it }
                                     }
                                     Toggles(tr("取色算法"), PaletteStyleOptions, controller.paletteStyle) {
-                                        controller.paletteStyle = it
+                                        reveal.recolor { controller.paletteStyle = it }
                                     }
                                     if (appearance?.nothingPalette != true) {
                                         MochiListRow(
@@ -449,8 +451,10 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                 MochiSeedPalette(
                                     selected = if (monet) null else controller.keyColor,
                                     onSelect = { seed ->
-                                        controller.keyColor = seed
-                                        controller.colorSchemeMode = controller.colorSchemeMode.withoutWallpaper()
+                                        reveal.recolor {
+                                            controller.keyColor = seed
+                                            controller.colorSchemeMode = controller.colorSchemeMode.withoutWallpaper()
+                                        }
                                     },
                                     style = controller.paletteStyle,
                                 )
@@ -494,4 +498,9 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
             backdrop = barBackdrop,
         )
     }
+}
+
+/** 只换颜色时，颜色逐帧渐变。网页在手机上逐帧重画整页太慢，改为换好后整体淡入。 */
+private fun MochiThemeRevealState?.recolor(change: () -> Unit) {
+    if (fadesColorChanges) crossfadeOrChange(change) else change()
 }
