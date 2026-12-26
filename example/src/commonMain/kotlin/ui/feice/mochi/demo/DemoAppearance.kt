@@ -170,7 +170,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
     var topBarStyle by mutableStateOf(
         enumValue(
             prefs.getString("topBarStyle", null),
-            if (prefs.getBoolean("topBarBlur", true)) MochiTopBarStyle.Frosted else MochiTopBarStyle.SolidFade,
+            if (prefs.getBoolean("topBarBlur", false)) MochiTopBarStyle.Frosted else MochiTopBarStyle.SolidFade,
         ),
     )
 
