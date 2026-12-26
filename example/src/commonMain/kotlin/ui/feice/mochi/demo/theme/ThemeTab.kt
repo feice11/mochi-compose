@@ -404,7 +404,11 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                         },
                                     )
                                     MochiListRow(
-                                        tr("Material 3 开关和滑块", "Material 3 switches and sliders", "Interruptores y deslizadores Material 3"),
+                                        tr(
+                                            "Material 3 开关和滑块",
+                                            "Material 3 switches and sliders",
+                                            "Interruptores y deslizadores Material 3",
+                                        ),
                                         subtitle = tr(
                                             "替换所有页面，专门演示控件的页面除外",
                                             "Replaces them everywhere except in the control demos",
