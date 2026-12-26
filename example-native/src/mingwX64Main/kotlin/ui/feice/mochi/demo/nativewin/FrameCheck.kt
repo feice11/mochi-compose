@@ -138,7 +138,7 @@ private fun matchesWorkArea(hwnd: HWND): Boolean = memScoped {
     origin.x == work.left && origin.y == work.top && client.right == work.right - work.left && client.bottom == work.bottom - work.top
 }
 
-private fun Win32ComposeWindow.boundsOf(description: String): Rect? {
+internal fun Win32ComposeWindow.boundsOf(description: String): Rect? {
     fun find(node: SemanticsNode): Rect? {
         if (node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) == true) return node.boundsInWindow
         return node.children.firstNotNullOfOrNull(::find)

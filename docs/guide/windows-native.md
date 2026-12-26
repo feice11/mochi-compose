@@ -40,6 +40,17 @@ The optimized link takes about 16 minutes on a 12-thread laptop. Add `-Pmochi.na
 
 Edit shared pages and components in their original modules. Files under `build/` are generated again on each sync.
 
+## Mouse and wheel
+
+Horizontal content and pagers (`LazyRow`, `HorizontalPager`, `horizontalScroll`, `MochiCarousel`) scroll in these ways without extra code:
+
+- Drag sideways with the left button. On release the content keeps gliding or settles on a page.
+- Swipe sideways on a touchpad, or tilt a horizontal mouse wheel.
+- Hold `Shift` and turn the normal wheel.
+- Turn the normal wheel when nothing under the pointer scrolls vertically.
+
+One wheel notch turns one page of a pager. Dragging inside a text field still selects text.
+
 ## Self-checks
 
 Pass one of these arguments to `MochiNative.exe`. Each opens a window, prints the result and exits.
@@ -51,10 +62,11 @@ Pass one of these arguments to `MochiNative.exe`. Each opens a window, prints th
 | `--verify-ime=<folder>` | Input method composition and commit |
 | `--verify-pointer` | Click position after resizing; leave the mouse alone while it runs |
 | `--verify-scroll=<folder>` | Frame times and missed frames |
+| `--verify-motion=<folder>` | Text while moving and scaling, shared element frame times, sideways dragging and wheel; keep the mouse still inside the window while it runs |
 | `--verify-pages=<folder>` | Opens every page and saves a screenshot |
 
 ## Known limits
 
 - Screen readers cannot read the window yet.
-- `mochi-material3` is not included.
-- The first scroll on a page can stall for 40 to 140 ms while the graphics driver compiles shaders.
+- From `mochi-material3`, only `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` are included. The rest works alongside Google's Material 3 library, which has no native Windows build.
+- The first time an effect appears, it can stall for tens of milliseconds while the graphics driver compiles shaders. Compiled shaders are kept in `%LOCALAPPDATA%\<program name>\ShaderCache` and reused on the next start. You can delete that folder at any time.

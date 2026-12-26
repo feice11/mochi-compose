@@ -91,7 +91,9 @@ dependencies {
     implementation(project(":mochi-nothing"))
     implementation(project(":mochi-ios"))
     implementation(project(":mochi-icons"))
+    implementation(project(":mochi-material3"))
     implementation(project(":mochi-nav-typed"))
+    implementation(project(":mochi-markdown"))
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
 

@@ -37,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.draw.alpha
@@ -55,13 +54,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalPlatformWindowInsets
-import androidx.compose.ui.platform.PlatformInsets
-import androidx.compose.ui.platform.PlatformWindowInsets
-import androidx.compose.ui.platform.PlatformWindowInsetsProviderNode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -92,6 +85,7 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.LocalDesktopTitleBarInsetPx
+import ui.feice.mochi.utils.ProvideWindowTopInset
 
 /**
  * 桌面窗口右上角系统控制按钮的视觉样式。
@@ -723,7 +717,7 @@ internal fun MochiWindowScaffoldLayout(
                 modifier = surface,
                 content = {
                     Box(propagateMinConstraints = true) {
-                        ProvideTitleBarInset(if (contentBehindTitleBar) effectiveTopBarInsetPx else 0, content)
+                        ProvideWindowTopInset(if (contentBehindTitleBar) effectiveTopBarInsetPx else 0, content)
                     }
                     CompositionLocalProvider(LocalTitleBarOverContent provides contentBehindTitleBar) {
                         Box(measuredTopBar) { topBar() }
@@ -745,62 +739,6 @@ internal fun MochiWindowScaffoldLayout(
 
 /** 标题栏正叠在正文上：不铺自己的底色。 */
 private val LocalTitleBarOverContent = compositionLocalOf { false }
-
-/**
- * 把标题栏高度当作状态栏边距交给正文。`WindowInsets.statusBars` 读组合局部变量，
- * `Modifier.statusBarsPadding()` 读布局树上最近的边距节点，两条路都要接上，否则顶栏背景让开了、标题没让开。
- */
-@OptIn(InternalComposeUiApi::class)
-@Composable
-private fun ProvideTitleBarInset(topPx: Int, content: @Composable () -> Unit) {
-    val base = LocalPlatformWindowInsets.current
-    val insets = remember(base, topPx) { TitleBarWindowInsets(base, topPx) }
-    CompositionLocalProvider(LocalPlatformWindowInsets provides insets) {
-        Box(Modifier.fillMaxSize().then(TitleBarInsetElement(topPx)), propagateMinConstraints = true) { content() }
-    }
-}
-
-@OptIn(InternalComposeUiApi::class)
-private class TitleBarWindowInsets(private val base: PlatformWindowInsets, private val topPx: Int) : PlatformWindowInsets by base {
-    override val statusBars = withTop(base.statusBars, topPx)
-    override val systemBars = withTop(base.systemBars, topPx)
-
-    override fun excluding(safeInsets: Boolean, ime: Boolean): PlatformWindowInsets {
-        val rest = base.excluding(safeInsets, ime)
-        return if (safeInsets) rest else TitleBarWindowInsets(rest, topPx)
-    }
-}
-
-private data class TitleBarInsetElement(private val topPx: Int) : ModifierNodeElement<TitleBarInsetNode>() {
-    override fun create(): TitleBarInsetNode = TitleBarInsetNode(topPx)
-
-    override fun update(node: TitleBarInsetNode) = node.update(topPx)
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "titleBarInset"
-        properties["topPx"] = topPx
-    }
-}
-
-@OptIn(InternalComposeUiApi::class)
-private class TitleBarInsetNode(private var topPx: Int) : PlatformWindowInsetsProviderNode() {
-    override fun calculatePlatformInsets(ancestorWindowInsets: PlatformWindowInsets): PlatformWindowInsets =
-        TitleBarWindowInsets(ancestorWindowInsets, topPx)
-
-    fun update(topPx: Int) {
-        if (this.topPx == topPx) return
-        this.topPx = topPx
-        windowInsetsInvalidated()
-    }
-}
-
-@OptIn(InternalComposeUiApi::class)
-private fun withTop(base: PlatformInsets, topPx: Int): PlatformInsets = PlatformInsets(
-    getLeft = { base.left },
-    getTop = { maxOf(base.top, topPx) },
-    getRight = { base.right },
-    getBottom = { base.bottom },
-)
 
 /**
  * 红绿灯样式的窗口按钮，悬停时显示符号，用于自定义标题栏。

@@ -30,7 +30,6 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.catalog.CatalogGroup
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.pages.DropdownPage
 import ui.feice.mochi.demo.pages.MaskPage
 import ui.feice.mochi.demo.pages.MetaballPage
@@ -71,16 +70,16 @@ internal fun EffectsDemo(start: String = "home", onDarkChange: (Boolean) -> Unit
     val reveal = rememberMochiThemeRevealState()
     val scenes = remember(reveal) {
         listOf(
-            CatalogEntry("glass", tr("液态玻璃", "Liquid Glass", "Vidrio líquido"), CatalogGroup.Effects, DemoIcons.VIBRANCY, Tone.Primary) {
+            CatalogEntry("glass", tr("液态玻璃", "Liquid Glass", "Vidrio líquido"), CatalogGroup.Effects, DemoIcons.VIBRANCY) {
                 EffectsGallery(it.title)
             },
-            CatalogEntry("blur", tr("模糊", "Blur", "Desenfoque"), CatalogGroup.Effects, DemoIcons.BLUR_FX, Tone.Secondary) {
+            CatalogEntry("blur", tr("模糊", "Blur", "Desenfoque"), CatalogGroup.Effects, DemoIcons.BLUR_FX) {
                 BlurScene(it.title)
             },
-            CatalogEntry("reveal", tr("主题揭幕", "Theme reveal", "Cambio de tema"), CatalogGroup.Effects, DemoIcons.MOON, Tone.Tertiary) {
+            CatalogEntry("reveal", tr("主题揭幕", "Theme reveal", "Cambio de tema"), CatalogGroup.Effects, DemoIcons.MOON) {
                 RevealScene(it.title) { reveal.reveal { dark = !dark } }
             },
-            CatalogEntry("ball", tr("融球与阴影", "Metaball shadows", "Sombras"), CatalogGroup.Effects, DemoIcons.LINK, Tone.Primary) {
+            CatalogEntry("ball", tr("融球与阴影", "Metaball shadows", "Sombras"), CatalogGroup.Effects, DemoIcons.LINK) {
                 BallScene(it.title)
             },
         )
@@ -109,10 +108,10 @@ internal fun EffectsDemo(start: String = "home", onDarkChange: (Boolean) -> Unit
 }
 
 private val OriginalPages = listOf(
-    CatalogEntry("metaball", "融球连接", CatalogGroup.Effects, DemoIcons.METABALL, Tone.Tertiary) { MetaballPage(it) },
-    CatalogEntry("mask", "渐变遮罩", CatalogGroup.Effects, DemoIcons.MASK, Tone.Tertiary) { MaskPage(it) },
-    CatalogEntry("dropdown", "选择列表", CatalogGroup.Components, DemoIcons.DROPDOWN, Tone.Primary) { DropdownPage(it) },
-    CatalogEntry("slider", "滑块", CatalogGroup.Components, DemoIcons.SLIDER, Tone.Secondary) { SliderPage(it) },
+    CatalogEntry("metaball", "融球连接", CatalogGroup.Effects, DemoIcons.METABALL) { MetaballPage(it) },
+    CatalogEntry("mask", "渐变遮罩", CatalogGroup.Effects, DemoIcons.MASK) { MaskPage(it) },
+    CatalogEntry("dropdown", "选择列表", CatalogGroup.Components, DemoIcons.DROPDOWN) { DropdownPage(it) },
+    CatalogEntry("slider", "滑块", CatalogGroup.Components, DemoIcons.SLIDER) { SliderPage(it) },
 )
 
 @Composable

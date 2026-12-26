@@ -12,6 +12,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[2]
 FONTS = ROOT / "example/src/commonMain/composeResources/files/font"
+WEB_FONTS = ROOT / "example-web/resources/font"
 
 
 def characters():
@@ -20,12 +21,18 @@ def characters():
     codes.update(range(0x3000, 0x3040))
     codes.update(range(0xFF01, 0xFF61))
     for directory in (
-        "example/src/commonMain", "example/src/main/java", "example-desktop/src/main/kotlin",
+        "example/src/commonMain", "example/src/main/java", "example-desktop/src/main/kotlin", "example-web/src",
         "mochi-compose/src/commonMain", "mochi-icons/src/commonMain",
     ):
         for path in (ROOT / directory).rglob("*.kt"):
             codes.update(map(ord, path.read_text("utf-8")))
     return codes
+
+
+def common_hanzi():
+    """The 6763 characters of GB 2312, which also covers most names, for text that visitors type into the web demo."""
+    rows = range(0xB0, 0xF8)
+    return {ord(bytes((row, cell)).decode("gb2312")) for row in rows for cell in range(0xA1, 0xFF) if row != 0xD7 or cell < 0xFA}
 
 
 def subset_font(path, codes):
@@ -68,6 +75,10 @@ def main():
         face = instantiateVariableFont(font, {"wght": (400, 700)}, updateFontNames=True)
         save(face, args.output / f"noto_{name}.ttf")
     save(subset_font(args.mono, codes), args.output / "noto_mono.otf")
+    # A browser canvas cannot use system fonts, so the web demo downloads the remaining characters.
+    WEB_FONTS.mkdir(exist_ok=True, parents=True)
+    rest = instantiateVariableFont(subset_font(args.sans, common_hanzi() - codes), {"wght": 400}, updateFontNames=True)
+    save(rest, WEB_FONTS / "noto_sans_common.ttf")
 
 
 if __name__ == "__main__":

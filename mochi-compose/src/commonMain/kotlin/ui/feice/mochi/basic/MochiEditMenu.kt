@@ -76,6 +76,10 @@ import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glow.MochiGlowDefaults
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.gesture.PressDelayMillis
+import ui.feice.mochi.gesture.clicksUsePrimaryButtonOnly
+import ui.feice.mochi.gesture.dismissOnSecondaryClick
+import ui.feice.mochi.gesture.isSecondaryClickDown
+import ui.feice.mochi.gesture.openOnSecondaryClick
 import ui.feice.mochi.overlay.InWindowOverlay
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
@@ -90,7 +94,7 @@ import ui.feice.mochi.utils.smoothstep
  * 横向排列的编辑操作，例如剪切、拷贝、翻译，显示在选中内容的旁边。操作较多时可以左右翻页。
  * 竖向的操作列表用 [MochiContextMenu]。
  *
- * 需要自己提供位置，并控制显示和隐藏。只想让内容长按后弹出时，用 [Modifier.mochiEditMenu] 或 [MochiEditMenuBox]。
+ * 需要自己提供位置，并控制显示和隐藏。想让内容在长按或右键点击时弹出，用 [Modifier.mochiEditMenu] 或 [MochiEditMenuBox]。
  * 菜单优先显示在内容上方，空间不够时显示在下方。
  *
  * @param visible 是否显示。
@@ -98,7 +102,7 @@ import ui.feice.mochi.utils.smoothstep
  * @param anchorBoundsInWindow 选中内容在窗口里的位置，菜单会靠近它。
  * @param items 操作列表。
  * @param arrow 是否显示指向内容的小箭头。
- * @param dismissOnOutsideTap 点击菜单外是否关闭。
+ * @param dismissOnOutsideTap 点击菜单外是否关闭，鼠标左键和右键都算。为 `false` 时菜单外的操作照常交给页面。
  * @param dismissOnBack 按返回键是否关闭。
  */
 @Suppress("ktlint:compose:modifier-not-used-at-root")
@@ -178,9 +182,13 @@ private class RetainedItemsHolder(var items: ImmutableList<MochiEditMenuItem>)
 // MochiEditMenu 仅通过 DisposableEffect 注册窗口浮层槽位，不在原位发射布局节点
 
 /**
- * 长按当前内容时弹出横向的编辑操作。操作列表较长或需要预览时用 [MochiContextMenu]。
+ * 长按当前内容或用鼠标右键点击它时，弹出横向的编辑操作。操作列表较长或需要预览时用 [MochiContextMenu]。
  *
- * @param items 操作列表。
+ * 鼠标右键按下就打开，不用等长按，也不会触发内容自己的点击。菜单互相嵌套时，右键只打开最里面的一个。
+ * 桌面端的内容里有输入框或可选择的文字时，在它们上面点右键仍然打开文字自己的菜单。
+ *
+ * @param items 操作列表。为空时长按和右键都不打开菜单。
+ * @param enabled 为 `false` 时长按和右键都不打开菜单，已经打开的会收起。
  * @param arrow 是否显示指向内容的小箭头。
  */
 @Suppress("ktlint:compose:content-emitter-returning-values-check")
@@ -256,10 +264,25 @@ public fun Modifier.mochiEditMenu(
         }
         .then(
             if (enabled && items.isNotEmpty()) {
-                Modifier.pointerInput(reduceMotion) {
+                Modifier.openOnSecondaryClick(
+                    isExpanded = { expanded },
+                    yieldToContent = clicksUsePrimaryButtonOnly,
+                ) {
+                    if (currentEnabled && currentItems.isNotEmpty()) {
+                        currentHaptics.longPress()
+                        expanded = true
+                        // 和长按打开后一样，菜单开着时内容保持加深；没有按住的过程，所以不缩小
+                        scope.launch {
+                            holdDim.animateTo(1f, MochiMotionTokens.Fade)
+                            if (!expanded) holdDim.animateTo(0f, MochiMotionTokens.FadeOut)
+                        }
+                    }
+                }.pointerInput(reduceMotion) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         if (expanded || !currentEnabled || currentItems.isEmpty()) return@awaitEachGesture
+                        // Android 的 awaitFirstDown 不分左右键，右键已由 openOnSecondaryClick 处理
+                        if (currentEvent.isSecondaryClickDown()) return@awaitEachGesture
                         val slop = viewConfiguration.touchSlop
                         val longPressMs = viewConfiguration.longPressTimeoutMillis
                         var pressJob: Job? = null
@@ -332,11 +355,11 @@ private suspend fun AwaitPointerEventScope.awaitHoldCancelled(
 } == true
 
 /**
- * 包住一块内容，长按时弹出横向的编辑操作。效果与 [Modifier.mochiEditMenu] 相同，适合需要额外容器的情况。
+ * 包住一块内容，长按或用鼠标右键点击时弹出横向的编辑操作。效果与 [Modifier.mochiEditMenu] 相同，适合需要额外容器的情况。
  *
  * @param items 操作列表。
  * @param arrow 是否显示指向内容的小箭头。
- * @param content 可以长按的内容。
+ * @param content 可以长按或右键点击的内容。
  */
 @Composable
 public fun MochiEditMenuBox(
@@ -411,7 +434,7 @@ private fun EditMenuOverlay(
             }
             .then(
                 if (dismissOnOutsideTap) {
-                    Modifier.pointerInput(Unit) { detectTapGestures { onDismiss() } }
+                    Modifier.pointerInput(Unit) { detectTapGestures { onDismiss() } }.dismissOnSecondaryClick(onDismiss)
                 } else {
                     Modifier
                 },

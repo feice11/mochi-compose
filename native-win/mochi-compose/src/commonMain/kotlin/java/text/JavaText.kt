@@ -3,6 +3,7 @@
 
 package java.text
 
+import java.util.Calendar
 import java.util.Currency
 import java.util.Date
 import java.util.Locale
@@ -34,6 +35,9 @@ public class DateFormatSymbols private constructor(locale: Locale) {
 }
 
 public abstract class DateFormat {
+    /** 这里只有公历，设置后不影响结果。 */
+    var calendar: Calendar? = null
+
     abstract fun format(date: Date): String
 
     companion object {

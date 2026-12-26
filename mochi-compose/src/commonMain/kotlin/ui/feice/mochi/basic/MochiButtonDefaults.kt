@@ -228,6 +228,40 @@ public object MochiButtonDefaults {
         }
     }
 
+    /**
+     * 返回危险按钮的配色，用于删除、退出登录等难以撤销的操作。把它传给 [MochiButton] 或 [MochiIconButton] 的 `colors`。
+     * 对话框和菜单里的危险操作不用它，分别设置 [MochiDialogActionRole.Destructive] 和 [MochiItem.destructive]。
+     *
+     * 页面上最主要的危险操作用 [MochiButtonStyle.Filled]，红色底最醒目。只是其中一个选项时用其他样式，底色不变，只有文字是红色。
+     *
+     * ```kotlin
+     * MochiButton(onClick = { delete() }, colors = MochiButtonDefaults.destructiveColors()) {
+     *     Text("删除照片")
+     * }
+     * ```
+     *
+     * @param style 与按钮的 `style` 传同一个值。
+     */
+    @Composable
+    public fun destructiveColors(style: MochiButtonStyle = MochiButtonStyle.Filled): MochiButtonColors {
+        val cs = MochiTheme.colorScheme
+        val base = colors(style)
+        return remember(style, cs, base) {
+            when (style) {
+                MochiButtonStyle.Filled, MochiButtonStyle.ProminentGlass -> base.copy(container = cs.error, content = cs.onError)
+
+                // 底色与普通按钮相同，只把文字换成红色，不和主操作抢眼
+                MochiButtonStyle.Tonal, MochiButtonStyle.Glass -> base.copy(content = cs.error)
+
+                MochiButtonStyle.Outlined, MochiButtonStyle.Text -> base.copy(
+                    content = cs.error,
+                    pressedContainer = cs.error.copy(alpha = 0.10f),
+                    glow = cs.error.copy(alpha = 0.18f),
+                )
+            }
+        }
+    }
+
     /** 创建普通按钮的按压设置。每一项的含义见 [MochiButtonBehavior]。 */
     public fun behavior(
         pressScale: Float = 1.08f,

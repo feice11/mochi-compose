@@ -5,7 +5,7 @@
 <p align="center">面向 Jetpack Compose 的 Android 组件库</p>
 
 <p align="center">
-  <a href="README.md">English</a> &nbsp; <a href="https://mosky.cc/mochi/">文档站</a> &nbsp; <a href="#安装">安装</a> &nbsp; <a href="#组件">组件</a> &nbsp; <a href="#指南">指南</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
+  <a href="README.md">English</a> &nbsp; <a href="https://feice11.github.io/mochi-compose/">在线试用</a> &nbsp; <a href="https://mosky.cc/mochi/">文档站</a> &nbsp; <a href="#安装">安装</a> &nbsp; <a href="#组件">组件</a> &nbsp; <a href="#指南">指南</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@ Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供
 
 Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform 的 desktop 目标处于 Alpha 阶段，接口和行为可能在任何版本中变更。Maven Central 产物包含 desktop 变体。
 
-**先看看效果。** 下载[示例 APK](https://github.com/feice11/mochi-compose/releases/latest) 装到手机上，里面有每个组件的演示。Windows 版也在同一个页面下载。
+**先看看效果。** [在浏览器里试用](https://feice11.github.io/mochi-compose/)每个组件，不用安装。想看触感和真机流畅度，下载[示例 APK](https://github.com/feice11/mochi-compose/releases/latest) 装到手机上。Windows 版也在同一个页面下载。
 
 | 你想做什么 | 从这里开始 |
 |---|---|
@@ -45,6 +45,7 @@ dependencies {
 | `io.github.feice11:mochi-material3` | 沿用现有 Material 3 主题，逐页迁移 |
 | `io.github.feice11:mochi-navigation3` | 用 Mochi 的转场显示 Navigation 3 的返回栈 |
 | `io.github.feice11:mochi-nav-typed` | 给 `MochiNavHost` 的路由加上类型，页面栈自动保存 |
+| `io.github.feice11:mochi-markdown` | 按主题显示 Markdown，用于更新日志、协议和 README |
 
 ## 用法
 
@@ -86,15 +87,15 @@ fun PlaybackScreen() {
 | 分类 | 文档 |
 |---|---|
 | 导航 | [标题与搜索](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[页内标签](docs/zh_CN/components/tab-row.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[常驻侧栏](docs/zh_CN/components/navigation-rail.md)、[桌面窗口](docs/zh_CN/components/desktop-window.md)、[列表与详情](docs/zh_CN/components/list-detail.md)、[分步引导](docs/zh_CN/components/guide-host.md)、[工具栏](docs/zh_CN/components/toolbar.md) |
-| 列表 | [分组、编辑与索引](docs/zh_CN/components/list.md)、[可编辑网格](docs/zh_CN/components/editable-grid.md)、[刷新与进度](docs/zh_CN/components/refresh.md)、[任务进度卡](docs/zh_CN/components/task-progress-card.md)、[跑马灯](docs/zh_CN/components/marquee-text.md)、[滚动效果](docs/zh_CN/components/scroll-effects.md) |
-| 操作 | [按钮与按钮组](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择](docs/zh_CN/components/segmented.md)、[开关、复选框与三态选择](docs/zh_CN/components/switch.md)、[单选按钮](docs/zh_CN/components/radio-button.md) |
+| 列表 | [分组、编辑与索引](docs/zh_CN/components/list.md)、[加载更多](docs/zh_CN/components/load-more.md)、[可编辑网格](docs/zh_CN/components/editable-grid.md)、[刷新与进度](docs/zh_CN/components/refresh.md)、[任务进度卡](docs/zh_CN/components/task-progress-card.md)、[跑马灯](docs/zh_CN/components/marquee-text.md)、[滚动效果](docs/zh_CN/components/scroll-effects.md) |
+| 操作 | [按钮与按钮组](docs/zh_CN/components/button.md)、[加载按钮](docs/zh_CN/components/loading-button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择](docs/zh_CN/components/segmented.md)、[开关、复选框与三态选择](docs/zh_CN/components/switch.md)、[单选按钮](docs/zh_CN/components/radio-button.md)、[M3 开关与复选框](docs/zh_CN/components/m3-switch.md) |
 | 数值 | [横向与竖向滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md) |
-| 输入 | [文本框](docs/zh_CN/components/textfield.md)、[整数输入](docs/zh_CN/components/int-field.md)、[候选输入](docs/zh_CN/components/suggestion-field.md)、[输入坞与附件](docs/zh_CN/components/composer-bar.md)、[编辑菜单](docs/zh_CN/components/edit-menu.md) |
+| 输入 | [文本框](docs/zh_CN/components/textfield.md)、[整数输入](docs/zh_CN/components/int-field.md)、[候选输入](docs/zh_CN/components/suggestion-field.md)、[输入坞与附件](docs/zh_CN/components/composer-bar.md)、[聊天气泡](docs/zh_CN/components/message-bubble.md)、[编辑菜单](docs/zh_CN/components/edit-menu.md) |
 | 菜单 | [下拉菜单](docs/zh_CN/components/dropdown.md)、[上下文菜单与预览](docs/zh_CN/components/context-menu.md)、[弹出层与轮盘菜单](docs/zh_CN/components/popover.md) |
 | 反馈 | [对话框](docs/zh_CN/components/dialog.md)、[提示队列、撤销与横幅](docs/zh_CN/components/toast.md)、[工具提示](docs/zh_CN/components/tooltip.md)、[通知堆叠](docs/zh_CN/components/card-stack.md) |
 | 面板 | [底部面板与懒加载列表](docs/zh_CN/components/sheet.md)、[分享](docs/zh_CN/components/share-sheet.md)、[浏览器](docs/zh_CN/components/browser-sheet.md) |
-| 选择器 | [滚筒与日期时间](docs/zh_CN/components/picker.md)、[日历](docs/zh_CN/components/calendar.md)、[颜色](docs/zh_CN/components/color-picker.md)、[选择卡片](docs/zh_CN/components/select-frame.md) |
-| 展示 | [轮播](docs/zh_CN/components/pager.md)、[灯箱与焦点镜头](docs/zh_CN/components/spotlight.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[日志](docs/zh_CN/components/log-view.md)、[图表](docs/zh_CN/components/chart.md) |
+| 选择器 | [滚筒与日期时间](docs/zh_CN/components/picker.md)、[日期范围](docs/zh_CN/components/date-range-field.md)、[日历](docs/zh_CN/components/calendar.md)、[颜色](docs/zh_CN/components/color-picker.md)、[选择卡片](docs/zh_CN/components/select-frame.md) |
+| 展示 | [轮播](docs/zh_CN/components/pager.md)、[灯箱与焦点镜头](docs/zh_CN/components/spotlight.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[日志](docs/zh_CN/components/log-view.md)、[读数](docs/zh_CN/components/stat.md)、[可展开文字](docs/zh_CN/components/expandable-text.md)、[Markdown 富文本](docs/zh_CN/components/markdown.md)、[图表](docs/zh_CN/components/chart.md) |
 | 图形 | [图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[隐私遮罩](docs/zh_CN/components/privacy.md)、[形状与变形](docs/zh_CN/components/shapes.md)、[实色容器与分隔线](docs/zh_CN/components/surface.md) |
 
 ## 指南
@@ -109,7 +110,7 @@ fun PlaybackScreen() {
 | 导航 | [转场与预测性返回](docs/zh_CN/guide/navigation.md)、[类型化导航](docs/zh_CN/guide/typed-navigation.md)、[类型化页面、嵌套与 Navigation 3](docs/zh_CN/guide/navigation3.md) |
 | 动效 | [弹簧系统](docs/zh_CN/guide/spring-system.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md) |
 | 自己写组件 | [手写组件](docs/zh_CN/guide/custom-controls.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
-| 维护与贡献 | [API 稳定性](docs/zh_CN/guide/api-stability.md)、[运行示例](docs/zh_CN/guide/running-examples.md)、[新增组件](docs/zh_CN/guide/adding-components.md)、[Windows 原生版](docs/zh_CN/guide/windows-native.md) |
+| 维护与贡献 | [API 稳定性](docs/zh_CN/guide/api-stability.md)、[运行示例](docs/zh_CN/guide/running-examples.md)、[新增组件](docs/zh_CN/guide/adding-components.md)、[Windows 原生版](docs/zh_CN/guide/windows-native.md)、[网页版](docs/zh_CN/guide/web.md) |
 
 使用编程助手时，可提供项目索引 [llms.txt](llms.txt)。说「草稿模式」可先用线框稿确认页面重心、跳转与取舍，再开始实现。
 
@@ -189,6 +190,7 @@ Mochi 由个人在业余时间维护，可以在 [爱发电](https://afdian.com/
     <td align="center"><img src="https://pic1.afdiancdn.com/user/user_upload_osl/3bc7017a97de308a0d5ea7a9c56aa46a_w100_h100_s3.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="袖珍"><br><sub>袖珍</sub></td>
     <td align="center"><img src="https://pic1.afdiancdn.com/user/2e3eeafaf70e11f1963a52540083324c/avatar/faef6f557f96a32716a5617be17a9ed4_w1424_h1424_s159.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="Hyemylover"><br><sub>Hyemylover</sub></td>
     <td align="center"><img src="https://pic1.afdiancdn.com/user/05de504aaabf11ed814a52540025c377/avatar/139016c0d1f5d70834f4b729c839c522_w600_h600_s572.png?imageView2/1/w/120/h/120" width="64" height="64" alt="墨北MovTery"><br><sub>墨北MovTery</sub></td>
+    <td align="center"><img src="https://pic1.afdiancdn.com/user/4c270a7234dd11ed8ca652540025c377/avatar/bcf95d611ff4ad742a84135404083fda_w4032_h3024_s4799.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="te💥at"><br><sub>te💥at</sub></td>
   </tr>
 </table>
 <!-- sponsors:end -->

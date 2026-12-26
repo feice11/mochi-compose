@@ -8,7 +8,7 @@
 - `MochiIconDropdown`：圆形图标按钮，菜单默认从按钮的位置展开，适合「更多」「添加」。
 - 放在顶栏里的菜单按钮用 `MochiBarIconDropdown` 或 `MochiBarGroupDropdownItem`，见[顶栏按钮](button.md#顶栏按钮)。
 
-长按内容打开的菜单用[上下文菜单](context-menu.md)，需要放自定义内容时用[弹出层](popover.md)。
+长按或右键点击内容打开的菜单用[上下文菜单](context-menu.md)，需要放自定义内容时用[弹出层](popover.md)。
 
 ## 基本用法
 
@@ -103,7 +103,7 @@ MochiIconDropdown(
 | `buttonMinWidth` | `Dp` | `0.dp` | 按钮最小宽度 |
 | `buttonMinHeight` | `Dp` | `MochiDropdownDefaults.ButtonMinHeight` | 按钮最小高度 |
 | `buttonCornerRadius` | `Dp` | `MochiDropdownDefaults.ButtonCornerRadius` | 按钮圆角半径，默认胶囊；与圆角矩形控件（如键盘按键）并排时可传入相同圆角 |
-| `onClick` | `(() -> Unit)?` | `null` | 配合 `MochiTrigger.LongPress` 使用的轻点回调：轻点执行 `onClick`，长按展开菜单 |
+| `onClick` | `(() -> Unit)?` | `null` | 配合 `MochiTrigger.LongPress` 使用的轻点回调：轻点执行 `onClick`，长按或鼠标右键点击展开菜单 |
 | `buttonContent` | `@Composable RowScope.() -> Unit` | 必填 | 按钮内容插槽，`LocalContentColor` 已设为 `colors.buttonContentColor` |
 
 ### MochiIconDropdown
@@ -137,7 +137,7 @@ MochiIconDropdown(
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `openMode` | `MochiOpenMode` | `MochiOpenMode.Detach` | `Detach`（面板静止在按钮外侧 `Gap` 间距处）或 `Cover`（面板从按钮所在位置覆盖展开） |
-| `trigger` | `MochiTrigger` | `MochiTrigger.Press` | `Press`（按下即展开）或 `LongPress`（长按展开；未传 `onClick` 时轻点同样展开） |
+| `trigger` | `MochiTrigger` | `MochiTrigger.Press` | `Press`（按下即展开）或 `LongPress`（长按或鼠标右键点击展开；未传 `onClick` 时轻点同样展开） |
 | `pressStyle` | `MochiPressStyle` | `MochiPressStyle.Grow` | `Grow`（按下放大至 `1.06×` 并从触点泛起柔光）或 `Shrink`（按下缩小至 `0.94×`） |
 | `itemLayout` | `MochiItemLayout` | `MochiItemLayout.Material` | `Material`（图标在左、对勾在右、选中项铺胶囊底色）或 `Ios`（对勾列在左、图标在右、选中项不铺底色；液态玻璃模式固定采用行首对勾与图标列） |
 | `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 触觉反馈档位：`IosLike`、`Rich` 或 `Off` |
@@ -212,7 +212,8 @@ MochiIconDropdown(
 
 - **长菜单**：菜单会避开屏幕边缘和键盘，下方放不下时向上展开。选项太多时可以滚动，也只会创建看得见的选项。
 - **按住滑动**：手指滑到长菜单的上下边缘时会自动滚动。打开时，已选中的选项会自动出现在可见范围内。
-- **点击和长按做不同的事**：传入 `onClick`，并设置 `behavior = MochiDropdownDefaults.behavior(trigger = MochiTrigger.LongPress)`，这样点击执行操作，长按打开菜单。
+- **点击和长按做不同的事**：传入 `onClick`，并设置 `behavior = MochiDropdownDefaults.behavior(trigger = MochiTrigger.LongPress)`，这样点击执行操作，长按打开菜单。鼠标右键按下也会打开，不执行 `onClick`。
+- **关闭**：在菜单外点左键或右键都会关闭；有子菜单打开时，先退回上一级。
 
 ## 液态玻璃
 

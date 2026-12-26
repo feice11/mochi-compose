@@ -44,6 +44,8 @@ import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.basic.menu.AnchorTracker
 import ui.feice.mochi.basic.menu.Overlay
 import ui.feice.mochi.basic.menu.rememberMochiEngine
+import ui.feice.mochi.gesture.isSecondaryClickDown
+import ui.feice.mochi.gesture.openOnSecondaryClick
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.LocalView
@@ -53,14 +55,19 @@ import ui.feice.mochi.utils.windowOriginOnScreen
 
 // 内容故意组合两次：原位一份、浮层里预览一份（见上面的说明）
 /**
- * 长按 [content] 后弹出操作菜单，适合照片、消息、链接这类内容本身就是操作对象的场景。
+ * 长按 [content] 或用鼠标右键点击它时弹出操作菜单，适合照片、消息、链接这类内容本身就是操作对象的场景。
  * 点击按钮弹出菜单时用 [MochiDropdown]，对选中文字的操作用 [MochiEditMenu]。
  *
- * 长按后内容会浮起，背后的页面变模糊。提供 [preview] 时，浮起的是更大的预览。
- * 长按不容易被发现，重要的操作还应在别处提供入口。
+ * 打开后内容会浮起，背后的页面变模糊。提供 [preview] 时，浮起的是更大的预览。
+ *
+ * 鼠标右键按下就打开，不用等长按；Android 外接鼠标同样有效。这次右键不会再传给 [content]，
+ * 所以内容自己的点击和右键菜单都不会触发。菜单互相嵌套时，右键只打开最里面的一个。
+ *
+ * 长按和右键都不容易被发现，重要的操作还应在别处提供入口。
  *
  * @param items 菜单项。
  * @param onItemClick 选中一项时调用，参数是它在 [items] 里的序号。
+ * @param enabled 为 `false` 时长按和右键都不打开菜单，[content] 自己的点击仍然有效。[items] 为空时也一样。
  * @param shape 内容浮起时的轮廓，应与 [content] 自身的形状一致。
  * @param cornerRadius 菜单的圆角半径。
  * @param behavior 对齐方式和震动等设置。
@@ -70,9 +77,9 @@ import ui.feice.mochi.utils.windowOriginOnScreen
  * @param blurBackdrop 打开时是否模糊背后的页面。
  * @param previewCornerRadius 预览的圆角半径。
  * @param onPreviewClick 点击预览时调用，通常用来打开完整内容。
- * @param preview 长按后显示的预览。传 `null` 时直接浮起 [content]。
+ * @param preview 打开菜单后显示的预览。传 `null` 时直接浮起 [content]。
  * @param accessory 显示在内容上方的附加控件，例如表情回应。参数用来关闭菜单。
- * @param content 可以长按的内容。
+ * @param content 可以长按或右键点击的内容。
  */
 @Suppress("ktlint:compose:content-slot-reused")
 @Composable
@@ -160,10 +167,15 @@ public fun MochiContextMenu(
             }
             .then(
                 if (enabled && items.isNotEmpty()) {
-                    Modifier.pointerInput(items.size) {
+                    Modifier.openOnSecondaryClick(
+                        isExpanded = { engine.callbacks.isExpanded() },
+                        onOpen = { engine.callbacks.open(true) },
+                    ).pointerInput(items.size) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                             if (engine.callbacks.isExpanded()) return@awaitEachGesture
+                            // Android 的 awaitFirstDown 不分左右键，右键已由 openOnSecondaryClick 处理，这里不再按住缩小
+                            if (currentEvent.isSecondaryClickDown()) return@awaitEachGesture
                             val slop = viewConfiguration.touchSlop
                             var shrink: Job? = scope.launch {
                                 hold.animateTo(HoldScale, tween(viewConfiguration.longPressTimeoutMillis.toInt()))

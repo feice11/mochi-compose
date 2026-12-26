@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -110,6 +111,18 @@ public enum class MochiDialogActionRole {
 
     /** 删除等危险操作，使用警示色。 */
     Destructive,
+}
+
+/** 对话框因为什么要关闭，由带 `onDismiss` 参数的 [MochiDialog] 传给调用方。 */
+public enum class MochiDialogDismissReason {
+    /** 按了对话框里的按钮，包括取消按钮。这个按钮的 `onClick` 已经执行过。 */
+    Action,
+
+    /** 点了对话框外面。 */
+    OutsideTap,
+
+    /** 按了返回键，或完成了返回手势。 */
+    Back,
 }
 
 /** 对话框里的一个按钮。点击后先执行 [onClick]，再关闭对话框。 */
@@ -187,6 +200,7 @@ public object MochiDialogDefaults {
  *
  * 两个按钮并排显示，其余数量竖着排列。默认点击对话框外不会关闭，避免误触。
  * 点击任何按钮都会先执行它的 `onClick`，再调用 [onDismissRequest]。
+ * 需要知道是按了按钮，还是点外面或返回关掉的，改用带 `onDismiss` 参数的重载。
  *
  * ```kotlin
  * MochiDialog(
@@ -211,7 +225,6 @@ public object MochiDialogDefaults {
  * @param dismissOnBack 按返回键是否关闭。
  * @param content 说明和按钮之间的自定义内容。内容较长时用 [MochiDialogScrollContent] 包住。
  */
-@Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
 public fun MochiDialog(
     visible: Boolean,
@@ -226,7 +239,126 @@ public fun MochiDialog(
     colors: MochiDialogColors = MochiDialogDefaults.colors(),
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    val currentOnDismiss by rememberUpdatedState(onDismissRequest)
+    DialogImpl(
+        visible = visible,
+        onAction = {
+            it.onClick()
+            onDismissRequest()
+        },
+        onDismiss = { onDismissRequest() },
+        title = title,
+        actions = actions,
+        modifier = modifier,
+        message = message,
+        icon = icon,
+        dismissOnOutsideTap = dismissOnOutsideTap,
+        dismissOnBack = dismissOnBack,
+        colors = colors,
+        content = content,
+    )
+}
+
+/**
+ * 会告诉调用方关闭原因的对话框，用在「按了按钮」和「点外面或返回」要分开处理的地方，例如没做选择就退出时放弃草稿。
+ * 两种情况处理相同时，用只有 `onDismissRequest` 的重载。
+ *
+ * 按按钮时先执行它的 `onClick`，再以 [MochiDialogDismissReason.Action] 调用 [onDismiss]，取消按钮也一样。
+ * 每次关闭只通知一次，开始关闭后再按按钮不会执行。收到通知后没有把 [visible] 改为 `false` 时，对话框保持打开，下次操作会再次通知。
+ *
+ * ```kotlin
+ * MochiDialog(
+ *     visible = asking,
+ *     title = "保存这篇草稿？",
+ *     actions = persistentListOf(
+ *         MochiDialogAction("不保存", MochiDialogActionRole.Destructive) { discard() },
+ *         MochiDialogAction("保存", MochiDialogActionRole.Primary) { save() },
+ *     ),
+ *     onDismiss = { reason ->
+ *         asking = false
+ *         if (reason != MochiDialogDismissReason.Action) keepEditing()
+ *     },
+ *     dismissOnOutsideTap = true,
+ * )
+ * ```
+ *
+ * @param visible 是否显示。
+ * @param title 标题，直接说清要确认什么。
+ * @param actions 按钮列表。
+ * @param onDismiss 需要关闭时调用，参数是关闭原因，由调用方把 [visible] 改为 `false`。
+ * @param message 标题下方的说明。
+ * @param icon 标题上方的图标。使用 `MochiLucideIcon` 时，出现时会有描边动画。
+ * @param dismissOnOutsideTap 点击对话框外是否关闭。
+ * @param dismissOnBack 按返回键是否关闭。
+ * @param content 说明和按钮之间的自定义内容。内容较长时用 [MochiDialogScrollContent] 包住。
+ */
+@Composable
+public fun MochiDialog(
+    visible: Boolean,
+    title: String,
+    actions: ImmutableList<MochiDialogAction>,
+    onDismiss: (MochiDialogDismissReason) -> Unit,
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    icon: (@Composable () -> Unit)? = null,
+    dismissOnOutsideTap: Boolean = false,
+    dismissOnBack: Boolean = true,
+    colors: MochiDialogColors = MochiDialogDefaults.colors(),
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    val currentVisible by rememberUpdatedState(visible)
+    var notified by remember { mutableStateOf(false) }
+    // 调用方改掉 visible 要到下一帧才生效，这之前的重复触发（两根手指、返回和按钮同时）不再通知；
+    // 过了这一帧还开着，说明调用方没有关，重新接受操作
+    LaunchedEffect(notified) {
+        if (notified) {
+            withFrameNanos { }
+            notified = false
+        }
+    }
+    val accept = {
+        val first = currentVisible && !notified
+        if (first) notified = true
+        first
+    }
+    DialogImpl(
+        visible = visible,
+        onAction = {
+            if (accept()) {
+                it.onClick()
+                onDismiss(MochiDialogDismissReason.Action)
+            }
+        },
+        onDismiss = { if (accept()) onDismiss(it) },
+        title = title,
+        actions = actions,
+        modifier = modifier,
+        message = message,
+        icon = icon,
+        dismissOnOutsideTap = dismissOnOutsideTap,
+        dismissOnBack = dismissOnBack,
+        colors = colors,
+        content = content,
+    )
+}
+
+@Suppress("ktlint:compose:modifier-not-used-at-root")
+@Composable
+private fun DialogImpl(
+    visible: Boolean,
+    onAction: (MochiDialogAction) -> Unit,
+    onDismiss: (MochiDialogDismissReason) -> Unit,
+    title: String,
+    actions: ImmutableList<MochiDialogAction>,
+    message: String?,
+    icon: (@Composable () -> Unit)?,
+    dismissOnOutsideTap: Boolean,
+    dismissOnBack: Boolean,
+    colors: MochiDialogColors,
+    modifier: Modifier = Modifier,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    val currentOnAction by rememberUpdatedState(onAction)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentVisible by rememberUpdatedState(visible)
     val hasIcon by rememberUpdatedState(icon != null)
     val reduceMotion = mochiReduceMotion()
@@ -326,7 +458,7 @@ public fun MochiDialog(
         val predictiveBack = LocalMochiPredictiveBack.current
         val currentDismissOnBack by rememberUpdatedState(dismissOnBack)
         BackHandler(enabled = !predictiveBack && visible) {
-            if (currentDismissOnBack) currentOnDismiss()
+            if (currentDismissOnBack) currentOnDismiss(MochiDialogDismissReason.Back)
         }
         PredictiveBackHandler(enabled = predictiveBack && visible) { events ->
             var first = true
@@ -347,7 +479,7 @@ public fun MochiDialog(
                     }
                 }
                 if (currentDismissOnBack) {
-                    currentOnDismiss()
+                    currentOnDismiss(MochiDialogDismissReason.Back)
                 } else if (!first && !ignorePreview) {
                     scope.launch { back.animateTo(0f, MochiMotionTokens.Control) }
                 }
@@ -387,7 +519,9 @@ public fun MochiDialog(
                         val p = down.position
                         val outside = measured && (p.x < card[0] || p.y < card[1] || p.x > card[2] || p.y > card[3])
                         val up = waitForUpOrCancellation()
-                        if (up != null && outside && dismissOnOutsideTap && currentVisible) currentOnDismiss()
+                        if (up != null && outside && dismissOnOutsideTap && currentVisible) {
+                            currentOnDismiss(MochiDialogDismissReason.OutsideTap)
+                        }
                     }
                 }
                 .safeDrawingPadding()
@@ -491,10 +625,7 @@ public fun MochiDialog(
                     DialogLayout(
                         shape = shape,
                         buttons = { slideEnabled ->
-                            DialogButtons(actions, colors, inset, slideEnabled) { a ->
-                                a.onClick()
-                                currentOnDismiss()
-                            }
+                            DialogButtons(actions, colors, inset, slideEnabled) { currentOnAction(it) }
                         },
                     ) { maxContentHeight ->
                         Column(

@@ -71,6 +71,9 @@ import ui.feice.mochi.effect.glass.resolveSharedBackdrop
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.gesture.MochiCallbacks
 import ui.feice.mochi.gesture.MochiController
+import ui.feice.mochi.gesture.isSecondaryClickDown
+import ui.feice.mochi.gesture.keepOnSecondaryClick
+import ui.feice.mochi.gesture.secondaryClickAsBlank
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
@@ -615,7 +618,8 @@ internal fun ContextMenuAccessoryStage(
                         MochiAlign.Start -> 0.14f
                     }
                     transformOrigin = TransformOrigin(pivotX, if (below) 0f else 1f)
-                },
+                }
+                .keepOnSecondaryClick(),
         ) {
             accessory()
         }
@@ -704,6 +708,7 @@ internal fun ContextMenuPreviewStage(
             Modifier
                 .absoluteOffset { targetRect.topLeft.round() }
                 .size(targetRect.width.coerceAtLeast(1f).toDp(), targetRect.height.coerceAtLeast(1f).toDp())
+                .secondaryClickAsBlank()
                 .then(
                     if (pressable) {
                         Modifier.mochiTrackedPressDeform(
@@ -721,6 +726,8 @@ internal fun ContextMenuPreviewStage(
                             .pointerInput(controller, onPreviewClick != null) {
                                 awaitEachGesture {
                                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                    // Android 的 awaitFirstDown 不分左右键，右键只收起菜单，不打开预览
+                                    if (currentEvent.isSecondaryClickDown()) return@awaitEachGesture
                                     val slop = viewConfiguration.touchSlop
                                     var moved = false
                                     try {

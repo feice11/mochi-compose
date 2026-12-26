@@ -44,6 +44,7 @@ mochi-nothing/        可选 Nothing 外观模块
 mochi-material3/      可选的 Material 3 迁移模块
 mochi-navigation3/    可选的 Navigation 3 显示模块
 mochi-nav-typed/      MochiNavHost 的类型化路由模块
+mochi-markdown/       按主题显示 Markdown 的可选模块
 mochi-icons/          完整 Lucide 矢量图标模块
 mochi-lint/           随 mochi-compose AAR 发布的 Lint 检查
 example/              Android 示例与共享源码
@@ -186,8 +187,8 @@ KDoc 是使用者在编辑器里看到的说明，写给正在调用这个接口
 - 构建发布产物：
   `./gradlew :mochi-compose:assembleRelease :example:assembleRelease`
 - 运行单元测试与 JVM 截图测试（需 JDK 21）：
-  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest`
-  主要组件的浅色与深色状态通过 Robolectric + Roborazzi 在 JVM 上直接渲染，并与 `mochi-compose/src/androidUnitTest/screenshots/` 中的基准图比对，无需启动模拟器。有意调整外观后，运行 `./gradlew :mochi-compose:recordRoborazziDebug` 重录基准图，逐张核对图像差异后再提交。
+  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-material3:verifyRoborazziDebug :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest :mochi-markdown:verifyRoborazziDebug :mochi-markdown:desktopTest`
+  主要组件的浅色与深色状态通过 Robolectric + Roborazzi 在 JVM 上直接渲染，并与 `<模块>/src/androidUnitTest/screenshots/` 中的基准图比对（`mochi-compose`、`mochi-material3` 与 `mochi-markdown` 均如此），无需启动模拟器。有意调整外观后，运行 `./gradlew :mochi-compose:recordRoborazziDebug`（M3 控件用 `:mochi-material3:recordRoborazziDebug`，Markdown 用 `:mochi-markdown:recordRoborazziDebug`）重录基准图，逐张核对图像差异后再提交。
 - 编译设备端测试（CI 同步执行）：
   `./gradlew :mochi-compose:compileDebugAndroidTestKotlinAndroid :example:compileDebugAndroidTestKotlin`
 - 在示例应用中手动验证时，覆盖浅色与深色模式、系统大字号，以及「开发者选项」关闭动画的场景。
@@ -199,7 +200,7 @@ KDoc 是使用者在编辑器里看到的说明，写给正在调用这个接口
 
 ## 发布
 
-推送 `v<版本>` 标签（如 `v0.3.0`）会触发 `.github/workflows/publish.yml`：工作流先执行 `apiCheck` 与单元及截图测试，随后将 `mochi-compose`、`mochi-icons`、`mochi-ios`、`mochi-nothing`、`mochi-material3`、`mochi-navigation3`、`mochi-nav-typed` 发布至 Maven Central（坐标 `io.github.feice11:<模块>:<版本>`），并创建附带签名示例 APK 的同名 GitHub Release，发布说明自动提取自 [CHANGELOG.md](CHANGELOG.md) 对应版本章节。
+推送 `v<版本>` 标签（如 `v0.3.0`）会触发 `.github/workflows/publish.yml`：工作流先执行 `apiCheck` 与单元及截图测试，随后将 `mochi-compose`、`mochi-icons`、`mochi-ios`、`mochi-nothing`、`mochi-material3`、`mochi-navigation3`、`mochi-nav-typed`、`mochi-markdown` 发布至 Maven Central（坐标 `io.github.feice11:<模块>:<版本>`），并创建附带签名示例 APK 的同名 GitHub Release，发布说明自动提取自 [CHANGELOG.md](CHANGELOG.md) 对应版本章节。
 
 打标签前，先将 `CHANGELOG.md` 中的 `## Unreleased / 未发布` 重命名为 `## <版本> — <日期>`（缺少对应版本标题时工作流会中止发布），并将 `gradle.properties` 中的 `VERSION_NAME` 更新为下一个 `-SNAPSHOT`。Maven 坐标与 POM 元数据定义在 `gradle.properties`；CI 发布依赖仓库 Secrets：`MAVEN_CENTRAL_USERNAME`、`MAVEN_CENTRAL_PASSWORD`（Central Portal 生成的 User Token）、`SIGNING_KEY` 与 `SIGNING_KEY_PASSWORD`。本地免签名验证可执行 `./gradlew publishToMavenLocal -PVERSION_NAME=0.3.0`。
 

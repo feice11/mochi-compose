@@ -212,7 +212,7 @@ MochiTipPopover(
 ```
 
 - **`MochiTipCard`**: a tip card inside the page. When closed, the content below moves up.
-- **`MochiTipPopover`**: an icon button with a tip. With `onClick`, a tap runs the action and a long press shows the tip; without it, a tap shows the tip. Set `visible` to `true` to show it yourself. Closing calls `onVisibleChange(false)`.
+- **`MochiTipPopover`**: an icon button with a tip. With `onClick`, a tap runs the action and a long press or right-click shows the tip; without it, a tap shows the tip. Set `visible` to `true` to show it yourself. Closing calls `onVisibleChange(false)`.
 
 ### MochiTipCard
 
@@ -235,7 +235,7 @@ MochiTipPopover(
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the trigger button |
 | `message` | `String?` | `null` | Supporting description below `title` |
 | `icon` | `(@Composable () -> Unit)?` | `null` | Optional leading icon slot inside the bubble (`LocalContentColor` is `primary`) |
-| `onClick` | `(() -> Unit)?` | `null` | Primary button tap action; when non-null, tapping runs `onClick` and long-pressing opens the tip, otherwise tapping opens the tip |
+| `onClick` | `(() -> Unit)?` | `null` | Primary button tap action; when non-null, tapping runs `onClick` and long-pressing or right-clicking opens the tip, otherwise tapping opens the tip |
 | `enabled` | `Boolean` | `true` | Whether the trigger button is enabled |
 | `colors` | `MochiDropdownColors` | `MochiDropdownDefaults.iconDropdownColors()` | Colors for the circular button and tip bubble |
 | `align` | `MochiAlign` | `MochiAlign.Start` | Horizontal alignment of the bubble relative to the button |

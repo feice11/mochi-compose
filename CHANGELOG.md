@@ -4,14 +4,40 @@
 
 - Fixed empty states jumping up for a single frame as they finish appearing. It depended on timing, so only some devices showed it. The same fix covers `MochiBlurVisibility`, `MochiBlurCrossfade` and `MochiBlurText`. Reported by @MovTery.
   修复空状态出现动画快结束时，内容偶尔往上跳一帧的问题。它和时机有关，所以只在部分设备上出现。`MochiBlurVisibility`、`MochiBlurCrossfade` 和 `MochiBlurText` 也一并修复。由 @MovTery 反馈。
+- `MochiMorphGlassSurface` without glass now joins its two shapes under one shadow, as it already did with glass. Before, the second shape stayed separate and had no shadow.
+  `MochiMorphGlassSurface` 在没开玻璃时，两块形状也会融在一起并共用一层阴影，和开玻璃时一致。之前第二块是分开的，也没有阴影。
+- Native Windows build: small text no longer jitters while it moves or scales, and page transitions that zoom drop far fewer frames. Horizontal rows and pagers can be dragged with the mouse and scrolled with the wheel, and compiled shaders are kept between runs. See [Windows native build](docs/guide/windows-native.md).
+  Windows 原生版：小字在移动和缩放时不再抖动，带缩放的页面转场掉帧明显减少。横向内容和分页可以用鼠标拖动、用滚轮滚动，编译好的着色器会留到下次启动使用。见 [Windows 原生版](docs/zh_CN/guide/windows-native.md)。
+- Added a web version of the catalog that runs in the browser, for trying components [from a link](https://feice11.github.io/mochi-compose/). The web modules are not published to Maven Central. See [Web version](docs/guide/web.md).
+  新增网页版示例，在浏览器里[打开链接](https://feice11.github.io/mochi-compose/)就能试用组件。网页模块不发布到 Maven Central。见 [网页版](docs/zh_CN/guide/web.md)。
 - Fixed a second, full-size background showing around a card that you press while its page is still closing back into it.
   修复页面刚缩回卡片、动画还没收尾时按住卡片，卡片四周露出一圈原尺寸底色的问题。
 - IntelliJ IDEA and Android Studio can now resolve Compose in the shared code after you import the repository. Published dependencies are unchanged. Reported by @MovTery.
   用 IntelliJ IDEA 或 Android Studio 导入仓库后，公共代码里的 Compose 不再标红。发布的依赖不变。由 @MovTery 反馈。
 - Rewrote the API comments shown in the IDE and the opening of each component page. They now say what a component is for, when to choose it and what each parameter does.
   重写在 IDE 里看到的接口注释和每个组件文档的开头，说明组件做什么、什么时候用、每个参数有什么作用。
-- No public API changes.
-  公开接口无变化。
+- Added `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` to `mochi-material3`, for apps that want Material 3 sizes and shapes with Mochi motion. See [the docs](docs/components/m3-switch.md). By @MovTery.
+  `mochi-material3` 新增 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，适合想要 Material 3 尺寸和外形、又想要 Mochi 动效的应用。见 [文档](docs/zh_CN/components/m3-switch.md)。由 @MovTery 贡献。
+- The press highlight fades out smoothly, without faint rings on dark surfaces. This covers list rows, switches, segmented controls and anything using `mochiPressGlow` on Android 13+ and desktop.
+  按压高光现在平滑淡出，暗色表面上不再有一圈圈淡淡的台阶。列表行、开关、分段选择和使用 `mochiPressGlow` 的内容都已修复，适用于 Android 13 及以上和桌面。
+- Right-click now opens long-press menus on desktop, and with a mouse on Android. While a menu is open, right-clicking outside closes it. This covers `MochiContextMenu`, `MochiEditMenu` and long-press dropdowns.
+  用鼠标右键可以打开长按菜单，桌面和接了鼠标的安卓设备都支持；菜单打开后在外面点右键会收起。`MochiContextMenu`、`MochiEditMenu` 和长按触发的下拉菜单都已支持。
+- `MochiTabRow` accepts a `PagerState`: the underline and label colours follow your finger, and tapping a label turns the page.
+  **Behaviour change:** when the selection changes, the underline now slides to the new label instead of appearing there, and a scrollable row always centres the selected label. No code changes are needed.
+  `MochiTabRow` 可以直接接收 `PagerState`，左右翻页时下划线和文字颜色跟着手指走，点标签会翻到对应的页。
+  **行为变化：**切换标签时下划线会滑到新标签，不再原地出现；可滚动的标签行始终把选中的标签放在中间。不需要改代码。
+- Added the optional `mochi-markdown` module. `MochiMarkdown` renders tables, task lists and code blocks with your theme, and `LazyListScope.mochiMarkdown` loads long documents piece by piece. See [the docs](docs/components/markdown.md).
+  新增可选模块 `mochi-markdown`。`MochiMarkdown` 按主题显示 Markdown，支持表格、任务列表和代码块；长文用 `LazyListScope.mochiMarkdown` 逐段加载。见 [文档](docs/zh_CN/components/markdown.md)。
+- Added buttons: `MochiLoadingButton` keeps its size while work is in progress, `MochiLabeledIconButton` and `MochiLabeledIconDropdown` put a caption under a round icon button, and `MochiButtonDefaults.destructiveColors()` gives destructive actions their colours.
+  新增按钮：`MochiLoadingButton` 加载时保持原来的大小，`MochiLabeledIconButton` 和 `MochiLabeledIconDropdown` 在圆形图标按钮下方带一行文字，`MochiButtonDefaults.destructiveColors()` 提供危险操作的配色。
+- Added `MochiListInputRow`, a settings row that edits its value in a dialog, and `MochiLoadMore` with `MochiLoadMoreEffect` for lists that load the next page as you reach the end.
+  新增 `MochiListInputRow`，点一下在弹窗里改值的设置行；新增 `MochiLoadMore` 和 `MochiLoadMoreEffect`，滑到列表末尾时加载下一页。
+- Added `MochiStat` and `MochiStatRow` for readouts, `MochiExpandableText` for long text that folds, `MochiMessageRow` and `MochiMessageBubble` for chats, and `MochiDateRangeField` for picking a start and an end date.
+  新增显示读数的 `MochiStat` 和 `MochiStatRow`、可展开收起的长文字 `MochiExpandableText`、聊天用的 `MochiMessageRow` 和 `MochiMessageBubble`，以及选择起止日期的 `MochiDateRangeField`。
+- `MochiDialog` has a new overload whose `onDismiss` tells you whether a button, a tap outside or Back closed it.
+  `MochiDialog` 新增一个重载，`onDismiss` 会告诉你是按了按钮、点了外面还是按了返回关掉的。
+- Existing public API signatures are unchanged.
+  已有公开接口的签名无变化。
 
 ## 0.7.0 — 2026-12-24
 

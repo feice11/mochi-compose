@@ -25,7 +25,7 @@ public object MochiConfirmationDialogDefaults {
  * 让用户从几个操作里选一个再继续，例如「删除这张照片」或「从所有设备删除」。点击对话框外等同于取消。
  *
  * 能确定是哪个按钮触发时，用 [MochiConfirmationDialogBox] 从按钮处弹出，更容易看出关联。
- * 只提示一件事、或需要放自定义内容时用 [MochiDialog]。
+ * 只提示一件事、或需要放自定义内容时用 [MochiDialog]。要分清选了操作还是点外面取消时，也用 [MochiDialog] 带 `onDismiss` 参数的重载。
  *
  * @param visible 是否显示。
  * @param onDismissRequest 需要关闭时调用，由调用方把 [visible] 改为 `false`。选中操作后也会调用。

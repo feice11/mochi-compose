@@ -58,8 +58,8 @@ import ui.feice.mochi.demo.common.CatalogIconShape
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoItemPlacement
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.common.catalogIconColors
 import ui.feice.mochi.demo.common.gridPlacement
-import ui.feice.mochi.demo.common.iconColors
 import ui.feice.mochi.demo.demoStatusBarTop
 import ui.feice.mochi.demo.mochiCascadeEntrance
 import ui.feice.mochi.demo.rememberDemoNavigation
@@ -270,7 +270,7 @@ internal fun TabletCatalogGrid(
                                 leading = {
                                     AppIcon(
                                         entry.glyph,
-                                        entry.iconColors(),
+                                        catalogIconColors(),
                                         MochiListDefaults.LeadingSize,
                                         corner = MochiListDefaults.LeadingCorner,
                                     )
@@ -511,7 +511,7 @@ private fun CatalogCard(entry: CatalogEntry, cardHeight: Dp, modifier: Modifier 
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(16.dp),
     ) {
-        AppIcon(entry.glyph, entry.iconColors(), 56.dp, Modifier, shape = CatalogIconShape)
+        AppIcon(entry.glyph, catalogIconColors(), 56.dp, Modifier, shape = CatalogIconShape)
         Spacer(Modifier.weight(1f))
         Text(entry.title, style = titleStyle, modifier = Modifier)
     }

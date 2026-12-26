@@ -48,6 +48,16 @@ SKIKO_BUILD_DIR = NATIVE_WIN_DIR / "skiko" / "build"
 UPSTREAM_KT_DIR = SKIKO_BUILD_DIR / "upstream" / "kotlin"
 UPSTREAM_CPP_DIR = SKIKO_BUILD_DIR / "upstream" / "cpp"
 DIST_DIR = SKIKO_BUILD_DIR / "native-dist"
+OWN_CPP_DIR = NATIVE_WIN_DIR / "skiko" / "src" / "cpp"
+
+
+def dll_fingerprint() -> str:
+    """Changes whenever this script or our own C++ changes, so an outdated DLL is never reused."""
+    digest = hashlib.sha256()
+    for path in [Path(__file__), *sorted(OWN_CPP_DIR.rglob("*"))]:
+        if path.is_file():
+            digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    return digest.hexdigest()
 
 
 def check_disk_space(stage: str) -> None:
@@ -219,6 +229,15 @@ def ensure_skiko_sources() -> Path:
     return src_root / "skiko" / "src"
 
 
+def replace_in_cpp(path: Path, *edits: tuple[str, str]) -> None:
+    text = path.read_text(encoding="utf-8")
+    for original, replacement in edits:
+        if text.count(original) != 1:
+            raise RuntimeError(f"Could not find {original!r} in {path.name}")
+        text = text.replace(original, replacement)
+    path.write_text(text, encoding="utf-8")
+
+
 def prepare_patched_skiko_tree(raw_src: Path) -> None:
     """Sync upstream Kotlin & C++ files into build/upstream and apply mingwX64 patches."""
     if UPSTREAM_KT_DIR.exists():
@@ -254,7 +273,26 @@ def prepare_patched_skiko_tree(raw_src: Path) -> None:
         text = text[:idx] + patched_macro + text[idx + len(target_macro):]
         common_h.write_text(text, encoding="utf-8")
 
-    # Patch 2: Resources.native.kt — ftell returns 32-bit long (Int) on Windows LLP64
+    # Patch 2: our own C++ — text that stays steady while its layer moves or scales (MochiMovingText.h)
+    # and compiled GPU programs kept on disk (MochiShaderCache.h)
+    shutil.copytree(OWN_CPP_DIR, UPSTREAM_CPP_DIR / "nativeJs", dirs_exist_ok=True)
+    replace_in_cpp(
+        UPSTREAM_CPP_DIR / "nativeJs" / "paragraph" / "Paragraph.cc",
+        ('#include "common.h"\n', '#include "common.h"\n#include "MochiMovingText.h"\n'),
+        ("    instance->paint(canvas, x, y);\n", "    MochiMovingText::Draw(instance, canvas, x, y);\n"),
+    )
+    replace_in_cpp(
+        UPSTREAM_CPP_DIR / "nativeJs" / "DirectContext.cc",
+        ('#include "common.h"\n', '#include "common.h"\n#include "MochiShaderCache.h"\n'),
+        (
+            "    return static_cast<KNativePointer>(GrDirectContexts::MakeGL().release());\n",
+            "    GrContextOptions options;\n"
+            "    options.fPersistentCache = MochiShaderCache::Get();\n"
+            "    return static_cast<KNativePointer>(GrDirectContexts::MakeGL(options).release());\n",
+        ),
+    )
+
+    # Patch 3: Resources.native.kt — ftell returns 32-bit long (Int) on Windows LLP64
     res_kt = UPSTREAM_KT_DIR / "nativeMain" / "org" / "jetbrains" / "skiko" / "Resources.native.kt"
     if res_kt.is_file():
         rtext = res_kt.read_text(encoding="utf-8")
@@ -346,7 +384,9 @@ def build_dll_and_import_lib(ndk_bin: Path, xwin_sdk: Path, skia_dir: Path) -> N
     skia_lib_dir = skia_dir / "out" / "Release-windows-x64"
     trim_icu_data(skia_lib_dir / "icudtl.dat", icu_path)
 
-    if dll_path.is_file() and imp_path.is_file() and dll_path.stat().st_size > 1_000_000:
+    marker = DIST_DIR / "skiko-windows-x64.fingerprint"
+    current = marker.is_file() and marker.read_text(encoding="utf-8") == dll_fingerprint()
+    if current and dll_path.is_file() and imp_path.is_file() and dll_path.stat().st_size > 1_000_000:
         print(f"[skiko] Reusing existing {dll_path.name} ({dll_path.stat().st_size / (1024*1024):.2f} MB)")
         return
 
@@ -588,6 +628,7 @@ def build_dll_and_import_lib(ndk_bin: Path, xwin_sdk: Path, skia_dir: Path) -> N
     for ext in (".lib", ".exp"):
         dll_path.with_suffix(ext).unlink(missing_ok=True)
 
+    marker.write_text(dll_fingerprint(), encoding="utf-8")
     print(
         f"[skiko] Done: {dll_path.name} ({dll_path.stat().st_size / (1024*1024):.2f} MB), "
         f"{imp_path.name} ({imp_path.stat().st_size / 1024:.1f} KB), {len(exports)} exports."
