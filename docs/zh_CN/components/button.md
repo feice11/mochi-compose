@@ -32,6 +32,7 @@ MochiButton(onClick = { save() }) {
 | 页面内单一高频主操作（播放 / 暂停、开始录音、快门、投屏连接） | `MochiHeroIconButton`（默认 `64.dp` `IconSizeLarge`、`Filled`，全屏舞台可传 `72.dp` `IconSizeHero`） | 大圆纯图标按钮作为视觉锚点，直接排在页面背景上；两侧辅助操作用 `48.dp`（`IconSize`）或 `36.dp`（`IconSizeSmall`）纯图标按钮，拉开主次尺寸 |
 | 悬浮在滚动内容上方的主操作（收件箱新建、相簿添加） | `MochiFloatingActionButton`（默认 `56.dp` `FloatingActionSize`） | 置于 `MochiToolbarScaffold` 的 `toolbar` 插槽中，开启控件玻璃时实时折射下方滚动内容，纯色外观下自动绘制浮起双层阴影 |
 | 图形含义通用的单个动作（关闭、添加、发送、分享、刷新、收藏） | `MochiIconButton`（默认 `48.dp`）或顶栏 `MochiBarIconButton`（`44.dp`） | 优先使用纯图标并补充 `contentDescription`，无需拼成「图标 + 文字」 |
+| 并排的几个常用操作（分享、下载、更多） | `MochiLabeledIconButton`，弹菜单的一格用 `MochiLabeledIconDropdown` | 图标下配简短文字，用 `weight` 等分宽度 |
 | 需要文字说明的具体动作（保存音轨、导出日志、重试） | 纯文字 `MochiButton` | 写出具体的「动词 + 宾语」，默认不叠放前缀图标；按内容自然宽度居中或起始摆放，底部表单提交等场景再使用 `fillMaxWidth()` |
 | 作用于同一对象的成对或同组调节（撤回 / 重做、步进减 / 加、字形样式） | `MochiButtonGroup`（顶栏相邻多项用 `MochiBarGroup`） | 仅在语义成对、需要融球联动时组合；独立的主次操作各自按自然尺寸摆放，不做成等宽双胶囊 |
 
@@ -132,6 +133,59 @@ MochiButtonGroup {
 
 普通按钮从 `MochiButtonColors.content` 和 `disabledContent` 读取启用与禁用时的前景色。自定义底色时一并检查这两种状态的文字和图标是否清晰。长按确认按钮还需检查进度层覆盖文字时的对比度。
 
+## 带文字的图标按钮
+
+几个常用操作并排放在一起时，用 `MochiLabeledIconButton` 在圆形图标下面加一行小字。最后一个「更多」需要弹出菜单时，用 `MochiLabeledIconDropdown`。
+
+```kotlin
+Row(Modifier.fillMaxWidth()) {
+    MochiLabeledIconButton(
+        onClick = { onShare() },
+        label = "分享",
+        modifier = Modifier.weight(1f),
+    ) { MochiLucideIcon("share", size = MochiButtonDefaults.IconGlyphMedium) }
+    MochiLabeledIconButton(
+        onClick = { onDownload() },
+        label = "下载原图",
+        modifier = Modifier.weight(1f),
+    ) { MochiLucideIcon("download", size = MochiButtonDefaults.IconGlyphMedium) }
+    MochiLabeledIconDropdown(
+        expanded = moreOpen,
+        onExpandedChange = { moreOpen = it },
+        items = persistentListOf(MochiItem("拷贝链接"), MochiItem("删除", destructive = true)),
+        onItemClick = { index -> onMenuAction(index) },
+        label = "更多",
+        modifier = Modifier.weight(1f),
+    ) { MochiLucideIcon("ellipsis", size = MochiButtonDefaults.IconGlyphMedium) }
+}
+```
+
+给每个按钮设置相同的 `weight` 就能等分宽度。`Row` 保持默认的顶部对齐，文字行数不同时图标仍在同一高度。
+
+文字最多显示两行，放不下时末尾显示省略号。点图标和点文字效果相同，读屏只读 `label`，图标不用设置 `contentDescription`。
+
+文字颜色跟随 `LocalContentColor`。放在照片或相机画面上时，用它换成浅色。
+
+## 危险按钮
+
+删除、退出登录这类难以撤销的操作，用 `MochiButtonDefaults.destructiveColors()` 换上错误色。参数与按钮的 `style` 保持一致。
+
+```kotlin
+MochiButton(onClick = { onDelete() }, colors = MochiButtonDefaults.destructiveColors()) {
+    Text("删除照片")
+}
+
+MochiIconButton(
+    onClick = { onDelete() },
+    style = MochiButtonStyle.Tonal,
+    colors = MochiButtonDefaults.destructiveColors(MochiButtonStyle.Tonal),
+) {
+    MochiLucideIcon("trash", size = MochiButtonDefaults.IconGlyphMedium, contentDescription = "删除")
+}
+```
+
+页面上最主要的危险操作用 `Filled`，其他情况用 `Tonal` 或 `Text`。对话框和菜单里不用传颜色，分别设置 `MochiDialogActionRole.Destructive` 和 `MochiItem(destructive = true)`。
+
 ## 参数
 
 ### MochiButton
@@ -162,6 +216,35 @@ MochiButtonGroup {
 | `size` | `Dp` | `MochiButtonDefaults.IconSize` | 按钮宽高尺寸（默认 `48.dp`；小于 `44.dp` 时点击热区自动无侵入外扩至 `44.dp`） |
 | `behavior` | `MochiButtonBehavior` | `MochiButtonDefaults.behavior()` | 按压与融合交互参数 |
 | `content` | `@Composable () -> Unit` | 必填 | 居中显示的图标内容 |
+
+### MochiLabeledIconButton
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `onClick` | `() -> Unit` | 必填 | 点击图标或文字时调用 |
+| `label` | `String` | 必填 | 图标下面的文字，也是读屏念出的名称 |
+| `modifier` | `Modifier` | `Modifier` | 修饰符，作用于图标和文字整体 |
+| `enabled` | `Boolean` | `true` | 是否可用；为 `false` 时图标和文字一起变淡 |
+| `style` | `MochiButtonStyle` | `MochiButtonStyle.Tonal` | 圆形按钮的样式 |
+| `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(style)` | 圆形按钮的配色 |
+| `size` | `Dp` | `MochiButtonDefaults.IconSize` | 圆形按钮的直径，不包含文字 |
+| `icon` | `@Composable () -> Unit` | 必填 | 居中显示的图标 |
+
+### MochiLabeledIconDropdown
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `expanded` | `Boolean` | 必填 | 菜单是否展开 |
+| `onExpandedChange` | `(Boolean) -> Unit` | 必填 | 展开状态变更回调 |
+| `items` | `ImmutableList<MochiItem>` | 必填 | 菜单项列表 |
+| `onItemClick` | `(Int) -> Unit` | 必填 | 菜单项点击回调，参数为序号 |
+| `label` | `String` | 必填 | 图标下面的文字，也是读屏念出的名称 |
+| `modifier` | `Modifier` | `Modifier` | 修饰符，作用于图标和文字整体 |
+| `enabled` | `Boolean` | `true` | 是否可用；变为 `false` 时关闭已打开的菜单 |
+| `style` | `MochiButtonStyle` | `MochiButtonStyle.Tonal` | 圆形按钮的样式 |
+| `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(style)` | 圆形按钮的配色 |
+| `size` | `Dp` | `MochiButtonDefaults.IconSize` | 圆形按钮的直径，不包含文字 |
+| `icon` | `@Composable () -> Unit` | 必填 | 居中显示的图标 |
 
 ### MochiHeroIconButton
 
@@ -269,6 +352,7 @@ MochiButtonGroup {
 | `BarHorizontalPadding` | `16.dp` | 顶栏左右外边距，使按钮外缘与下方列表卡片外缘对齐 |
 | `BarContentPadding` | `PaddingValues(horizontal = 16.dp)` | `MochiBarButton` 文字左右内边距 |
 | `colors(style: MochiButtonStyle = MochiButtonStyle.Filled)` | `MochiButtonColors` | 按 `MochiButtonStyle` 生成正文按钮配色 |
+| `destructiveColors(style: MochiButtonStyle = MochiButtonStyle.Filled)` | `MochiButtonColors` | 删除等危险操作的配色：`Filled` 与 `ProminentGlass` 用 `error` / `onError`，其余样式底色不变，文字用 `error` |
 | `barColors()` | `MochiButtonColors` | 顶栏按钮配色（浅色 `surfaceContainerLowest`，深色 `surfaceContainerHigh`），毛玻璃、渐变模糊、半透明渐隐顶栏上都不透明 |
 | `behavior(...)` / `heroBehavior(...)` | `MochiButtonBehavior` | 常规按钮与大圆主操作按钮的手感工厂方法 |
 | `groupBehavior(fuseRadius = 20.dp, reach = 20.dp, attraction = 3.dp, fuseAcrossKinds = false)` | `MochiButtonGroupBehavior` | 按钮组融球颈半径、连接距离、邻近吸引与跨类融合工厂方法 |
@@ -401,7 +485,7 @@ MochiBarIconDropdown(
 
 ### MochiBarGroupDropdownItem
 
-提供 `onClick` 时，轻点执行该操作，长按打开菜单。省略或传入 `null` 时，按下即打开菜单。
+提供 `onClick` 时，轻点执行该操作，长按或用鼠标右键点击打开菜单。省略或传入 `null` 时，按下即打开菜单。
 
 需要在收起后更新菜单内容时，可使用带 `onDismissComplete` 的重载。它在浮层收起并交还按钮组后调用。收起中途重新打开时，不会触发上一次的回调。
 

@@ -296,9 +296,9 @@ internal val CatalogIconShape: Shape = MochiSuperellipse(5f)
 @Immutable
 internal class IconColors(val container: Color, val content: Color)
 
-/** 菜单导航类用主色调、控件类用次色调、效果类用第三色调 */
+/** 目录里的图标块统一用次色调：第三色调在深色动态取色下接近白色，混在一列里会跳出来 */
 @Composable
-internal fun CatalogEntry.iconColors(): IconColors = tone.tile()
+internal fun catalogIconColors(): IconColors = Tone.Secondary.tile()
 
 /** 图标块：连续曲率圆角方块 + 实心图标（形状和实心图标学 iOS，颜色用 MD3 的容器色） */
 @Composable

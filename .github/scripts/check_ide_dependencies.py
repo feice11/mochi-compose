@@ -13,6 +13,7 @@ REQUIRED = {
     "": ["ui", "runtime", "foundation", "animation-core"],
     "mochi-compose": ["backdrop"],
     "mochi-material3": ["material3"],
+    "mochi-markdown": ["markdown"],
 }
 
 failed = False

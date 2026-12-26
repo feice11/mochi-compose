@@ -5,7 +5,7 @@
 A horizontal row of actions above text or content, such as cut, copy and paste.
 
 - To give the menu for selected text a Mochi look across the app: add `ProvideMochiTextToolbar` at the root.
-- To show it when any content is long-pressed: `Modifier.mochiEditMenu` or `MochiEditMenuBox`.
+- To show it when any content is long-pressed or right-clicked: `Modifier.mochiEditMenu` or `MochiEditMenuBox`.
 - To control when and where it appears yourself: `MochiEditMenu`.
 
 For more actions or a preview, use a [context menu](context-menu.md).
@@ -36,9 +36,9 @@ ProvideMochiTextToolbar {
 - It applies to both text fields and selectable text, with no extra setup.
 - **Preserves selection handle dragging**: In text toolbar mode, touches outside the capsule are not intercepted (`dismissOnOutsideTap = false`), so users can drag the selection teardrop handles, tap elsewhere in the field to move the caret, or scroll the page while the menu is open. The capsule position and available actions follow the selection.
 
-## Long-Press Anchor and Controlled Overlay
+## Long Press, Right-Click and Controlled Overlay
 
-Attach `Modifier.mochiEditMenu` (or wrap content in `MochiEditMenuBox`) on non-input elements such as chat bubbles or annotation cards to open the horizontal edit menu at the element's window bounds on long press, or call `MochiEditMenu` directly with an explicit window `Rect`:
+Attach `Modifier.mochiEditMenu` (or wrap content in `MochiEditMenuBox`) on non-input elements such as chat bubbles or annotation cards to open the horizontal edit menu at the element's window bounds on long press or right-click, or call `MochiEditMenu` directly with an explicit window `Rect`:
 
 ```kotlin
 import androidx.compose.foundation.background
@@ -68,12 +68,15 @@ Box(
         .background(MochiTheme.colorScheme.primary, MochiRoundedRectangle(18.dp))
         .padding(horizontal = 14.dp, vertical = 10.dp),
 ) {
-    Text("Long-press this bubble to open the edit menu", color = MochiTheme.colorScheme.onPrimary)
+    Text("Long-press or right-click this message", color = MochiTheme.colorScheme.onPrimary)
 }
 ```
 
 ### Interaction and Layout Behavior
 
+- **Right-click**: opens the menu as soon as the button goes down, with no wait, and does not run the content's own click. When menus are nested, only the innermost one opens.
+- **Menus that belong to text**: on desktop, right-clicking a text field or selectable text still opens the text's own menu. Anywhere else in the content opens the edit menu.
+- **Closing**: a left or right click outside the menu closes it. Right-clicking other content also closes it first; click again to open that menu.
 - **Position**: above the content by default, or below when there isn't room, keeping clear of the status bar and keyboard.
 - **Many actions**: when they don't fit in one row, they are split into pages with arrows at the ends.
 - **Slide to choose**: tap an item, or press, slide to it and release.
@@ -91,7 +94,7 @@ Box(
 | `items` | `ImmutableList<MochiEditMenuItem>` | Required | Horizontal action items (construct with `persistentListOf(...)`) |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the capsule surface inside the overlay |
 | `arrow` | `Boolean` | `false` | Whether to draw a callout pointer arrow, joined to the capsule, toward the anchor center (supported in both solid and liquid glass modes) |
-| `dismissOnOutsideTap` | `Boolean` | `true` | Whether tapping outside the capsule intercepts the touch and dismisses the menu (`false` for text toolbars) |
+| `dismissOnOutsideTap` | `Boolean` | `true` | Whether a tap, left click or right click outside the capsule intercepts the touch and dismisses the menu (`false` for text toolbars) |
 | `dismissOnBack` | `Boolean` | `true` | Whether pressing the system Back button dismisses the menu |
 | `colors` | `MochiEditMenuColors` | `MochiEditMenuDefaults.colors()` | Colors for the solid container, content, destructive tint, press highlight, dividers, and shadow |
 
@@ -101,8 +104,8 @@ Box(
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `items` | `ImmutableList<MochiEditMenuItem>` | Required | Horizontal actions shown on long press; an empty list disables the gesture |
-| `enabled` | `Boolean` | `true` | Whether long-press invocation is enabled; setting `false` closes an open menu |
+| `items` | `ImmutableList<MochiEditMenuItem>` | Required | Horizontal actions shown on long press or right-click; an empty list disables both |
+| `enabled` | `Boolean` | `true` | Whether long press and right-click open the menu; setting `false` closes an open menu |
 | `arrow` | `Boolean` | `false` | Whether to draw a callout pointer arrow toward the anchor |
 | `colors` | `MochiEditMenuColors` | `MochiEditMenuDefaults.colors()` | Edit menu colors |
 

@@ -32,7 +32,7 @@ private val SectionIds: List<Pair<() -> String, List<String>>> = listOf(
     { tr("列表与卡片", "Lists and cards", "Listas y tarjetas") } to
         listOf("list", "list-edit", "index-bar", "refresh", "card-stack", "editable-grid"),
     { tr("内容展示", "Content", "Contenido") } to
-        listOf("avatar", "carousel", "chart", "loading", "icons", "log-view", "color-migration", "custom-controls"),
+        listOf("avatar", "carousel", "chart", "loading", "icons", "log-view", "markdown", "color-migration", "custom-controls"),
     { tr("栏", "Bars", "Barras") } to listOf("navbar", "sharedbar", "toolbar", "tabbar"),
     { tr("页面", "Pages", "Páginas") } to listOf("push", "page-transitions", "typed-nav", "browser", "guide-host"),
     { tr("宽屏与窗口", "Wide screens and windows", "Pantallas anchas y ventanas") } to

@@ -7,7 +7,7 @@ tasks.register<Exec>("syncCmpUpstream") {
     group = "native-win"
     description = "同步 JetBrains/compose-multiplatform-core v1.12.2 共享源码到各子模块 build/upstream"
     val scriptFile = project.file("scripts/sync_cmp_upstream.py")
-    inputs.file(scriptFile)
+    inputs.files(scriptFile, project.file("scripts/cmp_patches.py"))
     outputs.files(
         listOf(
             "compose-ui-geometry",

@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.tr
 
 /** 目录里的分组 */
@@ -31,7 +30,6 @@ class CatalogEntry(
     title: String,
     val group: CatalogGroup,
     val glyph: DemoIcon,
-    val tone: Tone,
     val page: @Composable (entry: CatalogEntry) -> Unit,
 ) {
     internal val originalTitle = title

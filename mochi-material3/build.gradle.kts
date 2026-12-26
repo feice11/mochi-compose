@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.maven.publish)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -51,6 +52,8 @@ kotlin {
         }
         androidUnitTest.dependencies {
             implementation(libs.robolectric)
+            implementation(libs.roborazzi)
+            implementation(libs.roborazzi.compose)
             implementation(libs.androidx.compose.ui.test.junit4)
             implementation(libs.junit)
         }
@@ -69,4 +72,8 @@ composeCompiler {
 
 dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+roborazzi {
+    outputDir.set(file("src/androidUnitTest/screenshots"))
 }

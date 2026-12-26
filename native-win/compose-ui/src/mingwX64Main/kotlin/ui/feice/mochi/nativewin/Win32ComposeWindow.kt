@@ -25,6 +25,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.Win32CursorIcon
 import androidx.compose.ui.input.pointer.isAltPressed
 import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.platform.DefaultArchitectureComponentsOwner
 import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
@@ -211,6 +212,9 @@ private const val SIZE_MINIMIZED = 1
 private const val SIZE_MAXIMIZED = 2
 private const val WHEEL_DELTA = 120f
 private const val WheelResetDistancePx = 36f
+
+/** 竖向滚动停下多久之后，滚轮才可以转去滚横向内容。 */
+private const val WheelTurnDelayNanos = 500_000_000L
 private const val XBUTTON1 = 0x0001
 
 private fun signedLowWord(value: Long): Int = (value.toInt() and 0xFFFF).toShort().toInt()
@@ -346,6 +350,7 @@ class Win32ComposeWindow(
     private var wheelPosition = Offset.Zero
     private var wheelButtons = PointerButtons()
     private var wheelNanos = 0L
+    private var verticalWheelNanos = 0L
     private var lastFrameNanos = 0L
     private val prefetch = Win32PrefetchScheduler()
 
@@ -954,15 +959,17 @@ class Win32ComposeWindow(
             ScreenToClient(hwnd, pt.ptr)
             Offset(pt.x.toFloat(), pt.y.toFloat())
         }
+        val modifiers = currentKeyboardModifiers()
+        // 按住 Shift 转滚轮是横向滚动，Windows 程序的通行做法。
+        val sideways = horizontal || modifiers.isShiftPressed
         if (wheel.isActive &&
-            (wheelHorizontal != horizontal || (position - wheelPosition).getDistance() > WheelResetDistancePx)
+            (wheelHorizontal != sideways || (position - wheelPosition).getDistance() > WheelResetDistancePx)
         ) {
             wheel.reset()
         }
-        wheelHorizontal = horizontal
+        wheelHorizontal = sideways
         wheelPosition = position
         wheelButtons = pointerButtonsFromWParam(wParam)
-        val modifiers = currentKeyboardModifiers()
         if (notches != notches.roundToInt().toFloat() || modifiers.isCtrlPressed || modifiers.isAltPressed) {
             wheel.reset()
             dispatchWheel(notches)
@@ -986,8 +993,17 @@ class Win32ComposeWindow(
     }
 
     private fun dispatchWheel(notches: Float) {
-        val delta = if (wheelHorizontal) Offset(notches, 0f) else Offset(0f, notches)
-        sendPointer(PointerEventType.Scroll, wheelPosition, wheelButtons, null, delta)
+        if (wheelHorizontal) {
+            sendPointer(PointerEventType.Scroll, wheelPosition, wheelButtons, null, Offset(notches, 0f))
+            return
+        }
+        val now = Win32MonotonicClock.nanoTime()
+        if (sendPointer(PointerEventType.Scroll, wheelPosition, wheelButtons, null, Offset(0f, notches))) {
+            verticalWheelNanos = now
+        } else if (now - verticalWheelNanos > WheelTurnDelayNanos) {
+            // 指针下面没有能上下滚的内容，就拿来滚横向的。刚把长页面滚到头时不转，免得末尾的横排突然跑起来。
+            sendPointer(PointerEventType.Scroll, wheelPosition, wheelButtons, null, Offset(notches, 0f))
+        }
     }
 
     private fun sendPointer(
@@ -996,10 +1012,10 @@ class Win32ComposeWindow(
         buttons: PointerButtons,
         button: PointerButton?,
         scrollDelta: Offset = Offset.Zero,
-    ) {
-        if (isClosed) return
+    ): Boolean {
+        if (isClosed) return false
         lastPointerPosition = position
-        scene.sendPointerEvent(
+        val result = scene.sendPointerEvent(
             eventType = type,
             position = position,
             scrollDelta = scrollDelta,
@@ -1009,6 +1025,7 @@ class Win32ComposeWindow(
             button = button,
         )
         markDirty()
+        return result.anyChangeConsumed
     }
 
     private fun updateClientSizeFromHwnd(hwnd: HWND) {

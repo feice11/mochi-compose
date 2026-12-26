@@ -32,7 +32,11 @@ android {
         // 截图测试（Robolectric + Roborazzi）要读库里的资源
         unitTests.isIncludeAndroidResources = true
         // 截图测试多，Gradle 默认的 512 MB 会在 CI 上内存溢出
-        unitTests.all { it.maxHeapSize = if (System.getenv("CI") != null) "3g" else "2g" }
+        unitTests.all {
+            it.maxHeapSize = if (System.getenv("CI") != null) "3g" else "2g"
+            // Robolectric 的内存在同一个进程里只涨不放，跑完一批测试类就换新进程
+            it.setForkEvery(40L)
+        }
     }
 }
 

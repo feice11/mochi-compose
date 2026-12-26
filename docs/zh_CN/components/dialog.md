@@ -62,6 +62,37 @@ MochiDialog(
 
 仅需用户知情同意的设置（如功耗、流量提醒）使用常规点按确认；`holdToConfirm = true` 留给不可撤销的高危操作或要求读完才能关闭的强提醒。
 
+## 分清是怎么关掉的
+
+`onDismissRequest` 在按按钮、点外面和返回时都会调用。要分开处理时，改用 `onDismiss`，它会告诉你关闭原因：
+
+<!-- snippet: dialog-dismiss -->
+```kotlin
+var asking by remember { mutableStateOf(true) }
+
+MochiDialog(
+    visible = asking,
+    title = "保存这篇草稿？",
+    actions = persistentListOf(
+        MochiDialogAction("不保存", MochiDialogActionRole.Destructive) { discard() },
+        MochiDialogAction("保存", MochiDialogActionRole.Primary) { save() },
+    ),
+    onDismiss = { reason ->
+        asking = false
+        if (reason != MochiDialogDismissReason.Action) keepEditing()
+    },
+    dismissOnOutsideTap = true,
+)
+```
+
+| `MochiDialogDismissReason` | 什么时候 |
+|---|---|
+| `Action` | 按了任意按钮，包括取消。按钮的 `onClick` 已经先执行 |
+| `OutsideTap` | 点了对话框外面，需要 `dismissOnOutsideTap = true` |
+| `Back` | 按了返回键，或完成了返回手势 |
+
+每次关闭只通知一次，开始关闭后再按按钮不会执行。`onDismiss` 的重载没有 `onDismissRequest`，其他参数相同。两种情况处理一样时，继续用 `onDismissRequest`。
+
 ## 参数与默认值
 
 ### `MochiDialog`
@@ -70,6 +101,7 @@ MochiDialog(
 |---|---|---|---|
 | `visible` | `Boolean` | 必填 | 是否显示对话框。 |
 | `onDismissRequest` | `() -> Unit` | 必填 | 请求关闭回调（按钮 `onClick` 执行完毕后、系统返回提交后，或开启 `dismissOnOutsideTap` 点外部后调用）。 |
+| `onDismiss` | `(MochiDialogDismissReason) -> Unit` | 必填 | 只在另一个重载里，代替 `onDismissRequest`，参数是关闭原因。 |
 | `title` | `String` | 必填 | 靠左对齐的粗体标题（`17.sp` Semibold，即 `MochiTheme.textStyles.navTitle`；传空字符串时不渲染）。 |
 | `actions` | `ImmutableList<MochiDialogAction>` | 必填 | 底部操作按钮列表（使用 `persistentListOf(...)` 构建）。 |
 | `modifier` | `Modifier` | `Modifier` | 作用于对话框卡片容器的修饰符。 |

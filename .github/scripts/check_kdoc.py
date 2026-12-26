@@ -18,6 +18,7 @@ MODULES = [
     "mochi-material3",
     "mochi-navigation3",
     "mochi-nav-typed",
+    "mochi-markdown",
 ]
 
 # 会话背景和开发历史，不该出现在给使用者看的说明里

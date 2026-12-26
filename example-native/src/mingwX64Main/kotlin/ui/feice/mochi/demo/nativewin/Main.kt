@@ -15,6 +15,7 @@ fun main(args: Array<String>) {
         "--verify-frame" -> runFrameCheck(output)
         "--verify-scroll" -> runScrollCheck(output)
         "--verify-pointer" -> runPointerCheck(output)
+        "--verify-motion" -> runMotionCheck(output)
         "--verify-pages" -> runPageSweep(output)
         else -> runDemo(args)
     }

@@ -37,7 +37,7 @@ jobs:
       # 命令行能编译不代表 IDE 能解析公共代码：模拟一次 IDE 导入，检查 commonMain 拿到了 Compose
       - name: Check that the IDE can resolve common code
         run: |
-          modules="mochi-compose mochi-icons mochi-ios mochi-nothing mochi-material3 mochi-navigation3 mochi-nav-typed"
+          modules="mochi-compose mochi-icons mochi-ios mochi-nothing mochi-material3 mochi-navigation3 mochi-nav-typed mochi-markdown"
           ./gradlew --no-daemon -Didea.sync.active=true $(printf ':%s:prepareKotlinIdeaImport ' $modules) $(printf ':%s:resolveIdeDependencies ' $modules)
           python3 .github/scripts/check_ide_dependencies.py $modules
 
@@ -50,9 +50,9 @@ jobs:
           version=0.0.0-ci
           ./gradlew --no-daemon -Dmaven.repo.local="$RUNNER_TEMP/m2" -PVERSION_NAME="$version" \
             :mochi-compose:assembleRelease :mochi-compose:compileKotlinDesktop :mochi-compose:publishToMavenLocal \
-            :mochi-ios:publishToMavenLocal :mochi-material3:publishToMavenLocal :mochi-navigation3:publishToMavenLocal :mochi-nav-typed:publishToMavenLocal :mochi-icons:publishToMavenLocal :mochi-nothing:publishToMavenLocal
+            :mochi-ios:publishToMavenLocal :mochi-material3:publishToMavenLocal :mochi-navigation3:publishToMavenLocal :mochi-nav-typed:publishToMavenLocal :mochi-markdown:publishToMavenLocal :mochi-icons:publishToMavenLocal :mochi-nothing:publishToMavenLocal
           repo="$RUNNER_TEMP/m2/io/github/feice11"
-          for lib in mochi-compose mochi-ios mochi-icons mochi-nothing mochi-material3 mochi-navigation3 mochi-nav-typed; do
+          for lib in mochi-compose mochi-ios mochi-icons mochi-nothing mochi-material3 mochi-navigation3 mochi-nav-typed mochi-markdown; do
             test -s "$repo/$lib/$version/$lib-$version.module"
             test -s "$repo/$lib-android/$version/$lib-android-$version.aar"
             test -s "$repo/$lib-desktop/$version/$lib-desktop-$version.jar"
@@ -60,7 +60,7 @@ jobs:
 
       # mochi-compose 的截图测试与 src/androidUnitTest/screenshots 里的基准图比对
       - name: Unit and screenshot tests
-        run: ./gradlew --no-daemon :mochi-compose:verifyRoborazziDebug :mochi-ios:testDebugUnitTest :mochi-material3:testDebugUnitTest :mochi-navigation3:testDebugUnitTest :mochi-nav-typed:verifyRoborazziDebug :mochi-nav-typed:testDebugUnitTest :mochi-nothing:testDebugUnitTest :mochi-icons:testDebugUnitTest :mochi-compose:desktopTest :mochi-ios:desktopTest :mochi-material3:desktopTest :mochi-nothing:desktopTest :mochi-icons:desktopTest :mochi-nav-typed:desktopTest
+        run: ./gradlew --no-daemon :mochi-compose:verifyRoborazziDebug :mochi-ios:testDebugUnitTest :mochi-material3:verifyRoborazziDebug :mochi-material3:testDebugUnitTest :mochi-navigation3:testDebugUnitTest :mochi-nav-typed:verifyRoborazziDebug :mochi-nav-typed:testDebugUnitTest :mochi-markdown:verifyRoborazziDebug :mochi-markdown:testDebugUnitTest :mochi-nothing:testDebugUnitTest :mochi-icons:testDebugUnitTest :mochi-compose:desktopTest :mochi-ios:desktopTest :mochi-material3:desktopTest :mochi-nothing:desktopTest :mochi-icons:desktopTest :mochi-nav-typed:desktopTest :mochi-markdown:desktopTest
 
       # 设备测试这里跑不了（要真机或模拟器），至少保证能编译，不然改了内部 API 没人发现
       - name: Compile device tests

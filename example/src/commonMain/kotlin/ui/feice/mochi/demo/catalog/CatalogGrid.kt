@@ -62,8 +62,8 @@ import ui.feice.mochi.demo.common.CatalogIconShape
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoItemPlacement
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.common.catalogIconColors
 import ui.feice.mochi.demo.common.gridPlacement
-import ui.feice.mochi.demo.common.iconColors
 import ui.feice.mochi.demo.tablet.LocalTabletSidebarController
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.mochiBlur
@@ -219,7 +219,7 @@ private fun CatalogContents(
                                 leading = {
                                     AppIcon(
                                         entry.glyph,
-                                        entry.iconColors(),
+                                        catalogIconColors(),
                                         MochiListDefaults.LeadingSize,
                                         corner = MochiListDefaults.LeadingCorner,
                                     )
@@ -408,7 +408,7 @@ private fun CatalogCard(entry: CatalogEntry, compactHeight: Boolean, modifier: M
             .padding(MochiDefaults.PageHorizontalPadding),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        AppIcon(entry.glyph, entry.iconColors(), if (compactHeight) 44.dp else 56.dp, shape = CatalogIconShape)
+        AppIcon(entry.glyph, catalogIconColors(), if (compactHeight) 44.dp else 56.dp, shape = CatalogIconShape)
         Spacer(Modifier.height(8.dp))
         Text(entry.title, style = titleStyle, modifier = Modifier)
     }

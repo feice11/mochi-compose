@@ -79,6 +79,7 @@ fun PickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 MochiListPickerRow(tr("重复"), Repeats, repeat, { repeat = it })
             }
         }
+        panel { DateRangeFieldDemo() }
     }
 }
 

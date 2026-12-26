@@ -21,17 +21,55 @@ var index by rememberSaveable { mutableIntStateOf(0) }
 MochiTabRow(labels, index, onSelect = { index = it })
 ```
 
+## With a pager
+
+When the content sits in a `HorizontalPager`, pass its `PagerState` instead of an index. The underline and text colors follow the finger, and tapping a tab turns to that page.
+
+```kotlin
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiTabRow
+import ui.feice.mochi.basic.Text
+
+val labels = persistentListOf("All", "Unread", "Archived")
+val pager = rememberPagerState { labels.size }
+MochiTabRow(pager, labels)
+HorizontalPager(pager) { page ->
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(labels[page])
+    }
+}
+```
+
 ## Parameters
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `tabs` | `ImmutableList<String>` | — | Labels in display order. |
-| `selectedIndex` | `Int` | — | Zero-based. An invalid index leaves all items unselected. |
+| `selectedIndex` | `Int` | — | Zero-based. An invalid index leaves all items unselected and hides the underline. |
 | `onSelect` | `(Int) -> Unit` | — | Returns the tapped index. The caller owns selection. |
 | `modifier` | `Modifier` | `Modifier` | Applied to the root. |
 | `enabled` | `Boolean` | `true` | Allow selection. |
-| `scrollable` | `Boolean` | `false` | Measure each tab at its natural width and allow scrolling. |
+| `scrollable` | `Boolean` | `false` | Measure each tab at its natural width and allow scrolling. The selected tab scrolls to the center. |
 | `colors` | `MochiTabBarColors` | `MochiTabBarDefaults.colors()` | Shared with the tab bar. |
+
+The `PagerState` overload replaces `selectedIndex` and `onSelect` with `state`. Its other parameters are the same.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `state` | `PagerState` | — | The state passed to `HorizontalPager`. It holds the current page. |
+| `tabs` | `ImmutableList<String>` | — | One label per page, in page order. |
+
+## Behavior
+
+- The underline slides from the old tab to the new one, changing width on the way. If the selection changes again midway, it continues from where it is.
+- With `scrollable = true`, the row scrolls together with the pager. The first display starts at the selected tab.
+- When reduced motion is on, taps switch immediately. Dragging a page still moves the underline.
 
 ## Defaults
 

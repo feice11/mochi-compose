@@ -85,7 +85,9 @@ Both functions copy colors by role and preserve app overrides. If omitted, `dark
 | `DropdownMenuItem` | [`MochiItem`](../components/dropdown.md) | Map `text` to `label: String` and `leadingIcon` to `icon`. Supply `items` and handle the index in `onItemClick`. |
 | `nonInteractiveScrollbar` | `Modifier.mochiScrollIndicator` | Use `interactive = false` with `LazyListState`, `LazyGridState` or `ScrollState`. For the general `ScrollableState` overload, pass `spec = MochiScrollIndicatorSpec(draggable = false)`. |
 | `Switch`, `Checkbox` | [`MochiSwitch`, `MochiCheckbox`](../components/switch.md) | `checked`, `onCheckedChange`, `enabled` |
+| `Switch`, `Checkbox` | [`M3Switch`, `M3Checkbox`](../components/m3-switch.md) | Same `checked`, `onCheckedChange`, `enabled`; `M3Switch` adds `hapticProfile` and a `thumbContent` icon overload. Native M3 geometry and motion (52×32 track, drag-to-toggle thumb with spring morph, checkmark drawing). Unlike Material 3's `Switch`, `thumbContent` only shows while checked. |
 | `TriStateCheckbox` | [`MochiTriStateCheckbox`](../components/switch.md) | Pass `ToggleableState` and `onClick`. A dash marks a mixed selection. |
+| `TriStateCheckbox` | [`M3TriStateCheckbox`](../components/m3-switch.md) | Pass `ToggleableState` and `onClick`. A centered horizontal line marks a mixed selection. |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
 | `HorizontalDivider`, `VerticalDivider` | [`MochiHorizontalDivider`, `MochiVerticalDivider`](../components/surface.md) | `thickness`, `color` |
 | `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |
@@ -166,7 +168,7 @@ With `useMochiControls = false`, the following controls delegate to Material 3 b
 
 Clickable [`MochiListRow` and `MochiListButton`](../components/list.md) keep their Mochi layout. Compose’s `Modifier.clickable` handles taps and uses the host’s `LocalIndication` for press feedback. Mochi skips its own row highlight.
 
-By default, `MochiMaterialTheme` provides `LocalMochiReduceMotion = true` and `MochiShadows.None` throughout its content. Reduced motion affects only Mochi components that read this value. Material 3 animations and controls outside the scope are unaffected.
+By default, `MochiMaterialTheme` provides `LocalMochiReduceMotion = true` and `MochiShadows.None` throughout its content. Reduced motion affects only Mochi components that read this value. Material 3 animations and controls outside the scope are unaffected. `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` ignore the forced value and follow the reduce-motion setting outside the bridge (explicitly provided by the app or the system animator setting). Nested bridges use the outermost bridge's captured value; a `LocalMochiReduceMotion` provider between the bridge and an M3 control has no effect on M3 controls.
 
 To use Mochi interactions and shadows for the switch above, change the wrapper to `MochiMaterialTheme(useMochiControls = true)`. This preserves the parent’s `LocalMochiReduceMotion`, including an explicit `true`. A value of `null` follows the system setting.
 
