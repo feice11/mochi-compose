@@ -43,11 +43,22 @@ The site is written to `example-web/build/dist/wasmJs/productionExecutable/` and
 python -m http.server 8000 --directory example-web/build/dist/wasmJs/productionExecutable
 ```
 
+### Keep moving text steady
+
+The published Skia runtime snaps small text to whole pixels, so text jitters during page transitions. Build a corrected runtime first and the site picks it up automatically. It needs Linux or macOS and Emscripten 4.0.7, and takes about 5 minutes:
+
+```bash
+python3 web/scripts/build_skiko_web.py
+```
+
+The Web workflow on GitHub already includes this step. The site also builds without it, but text will jitter.
+
 ## Source layout
 
 | Path | Contents |
 | --- | --- |
 | `web/mochi-compose` | Compiles the shared Mochi sources and adds the browser parts |
+| `web/scripts` | Builds the corrected Skia runtime |
 | `example-web` | Page entry point; pages come from `example` |
 
 Edit shared pages and components in their original modules.

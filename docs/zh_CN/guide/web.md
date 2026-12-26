@@ -43,11 +43,22 @@
 python -m http.server 8000 --directory example-web/build/dist/wasmJs/productionExecutable
 ```
 
+### 让文字移动时不抖
+
+官方的 Skia 运行库会把小字对齐到整数像素，页面转场时文字看起来会抖。先编译一份修正过的运行库，再构建网站，就会自动用上。需要 Linux 或 macOS、Emscripten 4.0.7，约 5 分钟：
+
+```bash
+python3 web/scripts/build_skiko_web.py
+```
+
+GitHub 上的 Web 工作流已经包含这一步。跳过它也能构建，只是文字会抖。
+
 ## 源码结构
 
 | 路径 | 内容 |
 | --- | --- |
 | `web/mochi-compose` | 编译 Mochi 公共源码，补上浏览器部分 |
+| `web/scripts` | 编译修正过的 Skia 运行库 |
 | `example-web` | 网页入口，页面取自 `example` |
 
 公共页面和组件在原模块里修改。
