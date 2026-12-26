@@ -373,6 +373,21 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                     Toggles(tr("取色算法"), PaletteStyleOptions, controller.paletteStyle) {
                                         controller.paletteStyle = it
                                     }
+                                    if (appearance?.nothingPalette != true) {
+                                        MochiListRow(
+                                            tr("Material 3 表面色", "Material 3 surfaces", "Superficies Material 3"),
+                                            subtitle = tr(
+                                                "浅色模式下，列表和卡片用主题色调代替白色",
+                                                "Tint lists and cards instead of white in light mode",
+                                                "Teñir listas y tarjetas en lugar de blanco en modo claro",
+                                            ),
+                                            trailing = {
+                                                MochiSwitch(controller.tonalSurfaces, { on ->
+                                                    reveal.crossfadeOrChange { controller.tonalSurfaces = on }
+                                                })
+                                            },
+                                        )
+                                    }
                                 }
                                 MochiListRow(
                                     tr("纯黑背景", "Pure black background", "Fondo negro puro"),

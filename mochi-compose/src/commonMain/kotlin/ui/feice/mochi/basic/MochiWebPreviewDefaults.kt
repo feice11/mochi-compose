@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /**
@@ -64,7 +65,7 @@ public object MochiWebPreviewDefaults {
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.run {
-            if (isDark) surfaceContainerLow else surfaceContainerLowest
+            if (isDark) surfaceContainerLow else MochiDefaults.brightContainer()
         },
         header: Color = MochiTheme.colorScheme.run {
             if (isDark) surfaceContainer else surfaceContainerLow

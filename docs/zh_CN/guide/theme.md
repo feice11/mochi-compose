@@ -170,6 +170,7 @@ fun AppTheme(content: @Composable () -> Unit) {
 | `paletteStyle` | `PaletteStyle` | `PaletteStyle.TonalSpot` | 色板生成算法：`TonalSpot`、`Expressive`、`Vibrant`、`Content`、`Fidelity`、`Neutral` |
 | `contrastLevel` | `Double` | `0.0` | 对比度等级，取值范围 `-1.0` 至 `1.0` |
 | `pureBlackDark` | `Boolean` | `false` | 深色模式下是否启用纯黑画布（`#000000`）；切换时与其余配色属性一样在 Oklab 空间平滑过渡 `420ms` |
+| `tonalSurfaces` | `Boolean` | `false` | 浅色模式下，列表、卡片、菜单、对话框和底栏是否用带主题色调的 Material 3 表面代替白色；深色模式不受影响。见[带色表面](#带色表面) |
 
 | `ColorSchemeMode` | 说明 |
 |---|---|
@@ -189,6 +190,23 @@ MochiThemeRevealHost(reveal) {
     ) {
         App()
     }
+}
+```
+
+### 带色表面
+
+浅色模式默认是浅灰页面配白色卡片。想要 Material 3 那种带主题色调的列表和卡片时，打开 `tonalSurfaces`：
+
+```kotlin
+val controller = remember { ThemeController().apply { tonalSurfaces = true } }
+MochiTheme(controller) { App() }
+```
+
+打开后页面底色带主题色调，列表、卡片和弹层使用更亮的一档，分组标题使用主题色。自己传入配色，或使用 `MochiMaterialTheme` 时，在外面提供 `LocalMochiTonalSurfaces`：
+
+```kotlin
+CompositionLocalProvider(LocalMochiTonalSurfaces provides true) {
+    MochiTheme(colors = colors) { App() }
 }
 ```
 

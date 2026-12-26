@@ -181,7 +181,7 @@ public object MochiDialogDefaults {
     /** 创建对话框的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
-        container: Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else surfaceContainerLowest },
+        container: Color = MochiDefaults.floatingContainer(),
         title: Color = MochiTheme.colorScheme.onSurface,
         message: Color = MochiTheme.colorScheme.onSurfaceVariant,
         scrim: Color = MochiDefaults.scrim(),

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousRoundedRectangle
 import ui.feice.mochi.shape.MochiContinuity
+import ui.feice.mochi.theme.MochiDefaults
 
 /**
  * 懒加载列表里相邻两项之间的间距（`LazyColumn(verticalArrangement = Arrangement.spacedBy(x))` 的 x）。
@@ -118,7 +119,7 @@ public fun LazyListScope.mochiListSection(
             item(key = "mochi-section:$key") {
                 val c = colors ?: MochiListDefaults.colors()
                 Column(Modifier.fillMaxWidth()) {
-                    if (header != null) MochiListSectionHeader(header, color = c.secondary)
+                    if (header != null) MochiListSectionHeader(header, color = MochiDefaults.sectionHeader(c.secondary))
                     if (footer != null) MochiListSectionFooter(footer, color = c.secondary)
                 }
             }
@@ -245,7 +246,7 @@ private fun SectionSegment(
         )
     } else {
         Column(Modifier.fillMaxWidth()) {
-            if (header != null) MochiListSectionHeader(header, color = c.secondary)
+            if (header != null) MochiListSectionHeader(header, color = MochiDefaults.sectionHeader(c.secondary))
             ListCardImpl(
                 modifier = cardModifier,
                 colors = c,

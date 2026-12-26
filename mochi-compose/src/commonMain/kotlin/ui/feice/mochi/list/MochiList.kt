@@ -311,7 +311,7 @@ public fun MochiListSection(
     content: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxWidth()) {
-        if (header != null) MochiListSectionHeader(header, color = colors.secondary)
+        if (header != null) MochiListSectionHeader(header, color = MochiDefaults.sectionHeader(colors.secondary))
         MochiListCard(colors = colors, animateHeight = animateHeight, content = content)
         if (footer != null) MochiListSectionFooter(footer, color = colors.secondary)
     }
@@ -324,7 +324,7 @@ public fun MochiListSection(
  * @param color 文字颜色。
  */
 @Composable
-public fun MochiListSectionHeader(text: String, modifier: Modifier = Modifier, color: Color = MochiTheme.colorScheme.onSurfaceVariant) {
+public fun MochiListSectionHeader(text: String, modifier: Modifier = Modifier, color: Color = MochiDefaults.sectionHeader()) {
     Text(
         text,
         // iOS 26 的分组小标题：和行文字一样大（17）、半粗、次要色

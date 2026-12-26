@@ -25,6 +25,7 @@ class DemoSettingsTest {
         first.serif = true
         first.controller.colorSchemeMode = ColorSchemeMode.Dark
         first.controller.contrastLevel = 0.25
+        first.controller.tonalSurfaces = true
         first.finishOnboarding()
         first.markDirty()
         first.persist()
@@ -32,6 +33,7 @@ class DemoSettingsTest {
         assertFalse(saved.contains("soundVolume"))
         val restored = DemoAppearance(saved)
         assertEquals(first.snapshot(), restored.snapshot())
+        assertTrue(restored.controller.tonalSurfaces)
         assertFalse(restored.onboarding)
     }
 

@@ -170,6 +170,7 @@ Use `ThemeController` below to adjust the palette algorithm and contrast. Its Mo
 | `paletteStyle` | `PaletteStyle` | `PaletteStyle.TonalSpot` | Dynamic scheme variant: `TonalSpot`, `Expressive`, `Vibrant`, `Content`, `Fidelity`, `Neutral` |
 | `contrastLevel` | `Double` | `0.0` | Contrast level from `-1.0` to `1.0` |
 | `pureBlackDark` | `Boolean` | `false` | Whether dark mode uses a pure black canvas (`#000000`); toggling interpolates smoothly in Oklab over `420ms` |
+| `tonalSurfaces` | `Boolean` | `false` | Whether lists, cards, menus, dialogs and bars use tinted Material 3 surfaces instead of white in light mode; dark mode is unaffected. See [Tinted surfaces](#tinted-surfaces) |
 
 | `ColorSchemeMode` | Description |
 |---|---|
@@ -189,6 +190,23 @@ MochiThemeRevealHost(reveal) {
     ) {
         App()
     }
+}
+```
+
+### Tinted surfaces
+
+Light mode uses white cards on a light gray page by default. For lists and cards that carry the theme hue, as in Material 3, turn on `tonalSurfaces`:
+
+```kotlin
+val controller = remember { ThemeController().apply { tonalSurfaces = true } }
+MochiTheme(controller) { App() }
+```
+
+The page takes on the theme hue, lists, cards and popups use a brighter step of it, and section headers use the primary color. When you pass your own colors or use `MochiMaterialTheme`, provide `LocalMochiTonalSurfaces` around the theme:
+
+```kotlin
+CompositionLocalProvider(LocalMochiTonalSurfaces provides true) {
+    MochiTheme(colors = colors) { App() }
 }
 ```
 

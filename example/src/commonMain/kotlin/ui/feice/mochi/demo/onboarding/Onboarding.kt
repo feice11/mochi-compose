@@ -121,6 +121,7 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.ColorSchemeMode
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.LocalMochiControlPalette
+import ui.feice.mochi.theme.LocalMochiTonalSurfaces
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
@@ -486,6 +487,7 @@ private fun StylePreview(style: DemoStyle, appearance: DemoAppearance) {
     val textStyles = MochiTheme.textStyles
     CompositionLocalProvider(
         LocalMochiControlPalette provides appearance.controlPalette(dark, style),
+        LocalMochiTonalSurfaces provides appearance.tonalSurfaces(style),
     ) {
         MochiTheme(colors = colors, textStyles = textStyles, systemBarAppearance = false) {
             MochiMiniature(scale = 0.56f) {

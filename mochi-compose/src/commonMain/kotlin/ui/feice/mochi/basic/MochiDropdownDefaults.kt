@@ -199,11 +199,7 @@ public object MochiDropdownDefaults {
     public fun dropdownColors(
         buttonColor: Color = MochiTheme.colorScheme.secondaryContainer,
         buttonContentColor: Color = MochiTheme.colorScheme.onSecondaryContainer,
-        panelColor: Color = if (MochiTheme.colorScheme.isDark) {
-            MochiTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MochiTheme.colorScheme.surfaceContainerLowest
-        },
+        panelColor: Color = MochiDefaults.floatingContainer(),
         panelContentColor: Color = MochiTheme.colorScheme.onSurface,
         selectedColor: Color = MochiDefaults.selectedIndicator(),
         selectedContentColor: Color = MochiDefaults.selectedContent(),
@@ -251,7 +247,7 @@ public object MochiDropdownDefaults {
 
     @Composable
     private fun iconMenuContainerColor(): Color =
-        if (MochiTheme.colorScheme.isDark) MochiTheme.colorScheme.surfaceContainerHighest else Color.White
+        if (MochiTheme.colorScheme.isDark) MochiTheme.colorScheme.surfaceContainerHighest else MochiDefaults.brightContainer()
 
     /** 创建菜单的交互设置。每一项的含义见 [MochiDropdownBehavior]。 */
     public fun behavior(

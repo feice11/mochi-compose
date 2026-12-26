@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /** 正在显示的一条应用内通知。用 [MochiNotificationState.show] 创建，不需要自己构造。 */
@@ -119,7 +120,7 @@ public object MochiNotificationDefaults {
     /** 创建应用内通知的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
-        container: Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else surfaceContainerLowest },
+        container: Color = MochiDefaults.floatingContainer(),
         title: Color = MochiTheme.colorScheme.onSurface,
         message: Color = MochiTheme.colorScheme.onSurface.copy(alpha = 0.88f),
         time: Color = MochiTheme.colorScheme.onSurfaceVariant,

@@ -71,6 +71,7 @@ import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.LocalContentColor
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /**
@@ -430,7 +431,7 @@ internal fun MochiWindowTooltipBubbleSurface(
         val containerColor = if (dark) {
             cs.surfaceContainerHighest
         } else {
-            cs.surfaceContainerLowest
+            MochiDefaults.brightContainer()
         }
         Box(
             modifier

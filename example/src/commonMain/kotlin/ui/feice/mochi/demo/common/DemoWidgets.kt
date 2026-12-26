@@ -89,6 +89,7 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.shape.MochiSuperellipse
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.LocalMochiContentMaxWidth
+import ui.feice.mochi.theme.LocalMochiTonalSurfaces
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
@@ -212,7 +213,9 @@ internal fun DemoSection(
                 Text(
                     title,
                     Modifier.padding(bottom = MochiListDefaults.HeaderGap),
-                    color = MochiTheme.colorScheme.onSurfaceVariant,
+                    color = MochiTheme.colorScheme.run {
+                        if (LocalMochiTonalSurfaces.current && !isDark) primary else onSurfaceVariant
+                    },
                     style = MochiTheme.textStyles.navTitle,
                 )
             }

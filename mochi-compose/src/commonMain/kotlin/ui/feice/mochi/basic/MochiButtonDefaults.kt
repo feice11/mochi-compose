@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /**
@@ -129,10 +130,10 @@ public object MochiButtonDefaults {
     @Composable
     public fun barColors(): MochiButtonColors {
         val cs = MochiTheme.colorScheme
-        return remember(cs) {
+        val container = MochiDefaults.floatingContainer()
+        return remember(cs, container) {
             // 和分组样式的卡片同色（浅色下是白的）：浮在灰底上看得清，像 iOS 26 顶栏的圆按钮
             // 毛玻璃、渐变模糊、半透明渐隐顶栏上也是不透明的实色，不透出身后的内容
-            val container = if (cs.isDark) cs.surfaceContainerHigh else cs.surfaceContainerLowest
             MochiButtonColors(
                 container = container,
                 content = cs.onSurface,

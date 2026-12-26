@@ -33,6 +33,7 @@ import ui.feice.mochi.effect.glass.LocalGlassSources
 import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.glass.rememberUnderTintBackdrop
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.MochiTopBarStyle
 
@@ -282,7 +283,7 @@ public object MochiBrowserDefaults {
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.run {
-            if (isDark) surfaceContainerLow else surfaceContainerLowest
+            if (isDark) surfaceContainerLow else MochiDefaults.brightContainer()
         },
         topBar: Color = container,
         title: Color = MochiTheme.colorScheme.onSurface,
@@ -534,7 +535,7 @@ internal class BrowserChrome(
 @Composable
 internal fun resolveOpaqueBrowserSurface(container: Color): Color {
     val cs = MochiTheme.colorScheme
-    val fallback = if (cs.isDark) cs.surfaceContainerLow else cs.surfaceContainerLowest
+    val fallback = if (cs.isDark) cs.surfaceContainerLow else MochiDefaults.brightContainer()
     return if (container.alpha >= 1f) container else container.compositeOver(fallback)
 }
 

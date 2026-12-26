@@ -32,6 +32,7 @@ import ui.feice.mochi.nothing.nothingControlPalette
 import ui.feice.mochi.theme.ColorSchemeMode
 import ui.feice.mochi.theme.DefaultKeyColor
 import ui.feice.mochi.theme.LocalMochiControlPalette
+import ui.feice.mochi.theme.LocalMochiTonalSurfaces
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiControlPalette
 import ui.feice.mochi.theme.MochiGlass
@@ -192,7 +193,10 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         enumValue(prefs.getString("mochiPalette", null), PaletteStyle.TonalSpot),
         Double.fromBits(prefs.getLong("mochiContrastBits", 0L)),
         pureBlackDark = pureBlackDark,
-    )
+    ).apply { tonalSurfaces = prefs.getBoolean("tonalSurfaces", false) }
+
+    /** 浅色时用带色表面代替白色卡片；iOS 与 Nothing 配色有自己的卡片色，不参与 */
+    fun tonalSurfaces(preview: DemoStyle = style): Boolean = preview == DemoStyle.Mochi && !nothingPalette && controller.tonalSurfaces
 
     /** 当前主题在指定明暗下的配色，供根部主题与预览使用 */
     @Composable
@@ -236,6 +240,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         controller.keyColor,
         controller.paletteStyle,
         controller.contrastLevel,
+        controller.tonalSurfaces,
     )
 
     private var dirty = false
@@ -270,6 +275,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
             .putInt("mochiSeed", controller.keyColor.toArgb())
             .putString("mochiPalette", controller.paletteStyle.name)
             .putLong("mochiContrastBits", controller.contrastLevel.toBits())
+            .putBoolean("tonalSurfaces", controller.tonalSurfaces)
         val explicitPureBlack = pureBlackOverride
         if (explicitPureBlack != null) {
             editor.putBoolean("pureBlackDark", explicitPureBlack)
@@ -355,6 +361,7 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
     CompositionLocalProvider(
         LocalDemoAppearance provides appearance,
         LocalMochiControlPalette provides controlPalette,
+        LocalMochiTonalSurfaces provides appearance.tonalSurfaces(),
     ) {
         // 内容只在一处调用，切换外观时保留导航和滚动状态
         val glass = appearance.glassMaterial

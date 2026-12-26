@@ -127,7 +127,7 @@ public object MochiSegmentedDefaults {
     @Composable
     public fun colors(
         track: Color = trackColor(),
-        thumb: Color = MochiTheme.colorScheme.run { if (isDark) surfaceBright else surfaceContainerLowest },
+        thumb: Color = MochiTheme.colorScheme.run { if (isDark) surfaceBright else MochiDefaults.brightContainer() },
         selectedContent: Color = MochiTheme.colorScheme.onSurface,
         // iOS：选中和没选中都是主文字色，只靠字重区分
         content: Color = MochiTheme.colorScheme.onSurface,

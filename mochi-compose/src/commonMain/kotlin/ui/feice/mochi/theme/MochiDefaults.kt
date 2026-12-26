@@ -98,7 +98,26 @@ public object MochiDefaults {
     @ReadOnlyComposable
     public fun scrim(): Color = Color.Black.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.5f else 0.3f)
 
-    /** 页面底色，与 [groupedContainer] 的卡片搭配。浅色时为浅灰，卡片为白色。 */
+    /** 浅色模式下最亮的表面：默认是白色，打开 [LocalMochiTonalSurfaces] 后带一点主题色。 */
+    @Composable
+    @ReadOnlyComposable
+    internal fun brightContainer(): Color =
+        MochiTheme.colorScheme.run { if (LocalMochiTonalSurfaces.current) surfaceBright else surfaceContainerLowest }
+
+    /** 菜单、对话框、底栏、顶栏按钮等浮在内容上的表面。 */
+    @Composable
+    @ReadOnlyComposable
+    internal fun floatingContainer(): Color =
+        MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else brightContainer() }
+
+    /** 分组标题的颜色。打开 [LocalMochiTonalSurfaces] 时，浅色模式用主题色；应用自己指定的 [color] 不受影响。 */
+    @Composable
+    @ReadOnlyComposable
+    internal fun sectionHeader(color: Color = MochiTheme.colorScheme.onSurfaceVariant): Color = MochiTheme.colorScheme.run {
+        if (LocalMochiTonalSurfaces.current && !isDark && color == onSurfaceVariant) primary else color
+    }
+
+    /** 页面底色，与 [groupedContainer] 的卡片搭配。浅色时为浅灰，卡片为白色；打开 [LocalMochiTonalSurfaces] 后，两者都带主题色调。 */
     @Composable
     @ReadOnlyComposable
     public fun groupedBackground(): Color = MochiTheme.colorScheme.run {
@@ -144,7 +163,7 @@ public object MochiDefaults {
     @ReadOnlyComposable
     internal fun solidGroupedContainer(): Color = MochiTheme.colorScheme.run {
         when {
-            !isDark -> surfaceContainerLowest
+            !isDark -> brightContainer()
             LocalMochiElevated.current -> surfaceContainerHigh
             else -> surfaceContainer
         }
@@ -156,17 +175,31 @@ public object MochiDefaults {
     public fun groupedContainer(): Color = MochiTheme.colorScheme.run {
         if (LocalMochiSheetGlass.current) {
             // 玻璃面板里卡片半透明，透出面板的玻璃
-            (if (isDark) surfaceContainerHigh else surfaceContainerLowest).copy(alpha = if (isDark) 0.45f else 0.55f)
+            floatingContainer().copy(alpha = if (isDark) 0.45f else 0.55f)
         } else if (isDark) {
             if (LocalMochiElevated.current) surfaceContainerHigh else surfaceContainer
         } else {
-            surfaceContainerLowest
+            brightContainer()
         }
     }
 }
 
 /** 当前内容是否在面板等浮起的界面里。为 `true` 时，深色背景和卡片会更亮一些，避免与下面的页面混在一起。 */
 public val LocalMochiElevated: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
+
+/**
+ * 浅色模式下是否用 Material 3 的带色表面代替白色。打开后，页面底色带主题色调，列表、卡片、菜单、
+ * 对话框和底栏使用更亮的一档，分组标题使用主题色。深色模式不受影响。默认关闭。
+ *
+ * 用 [ThemeController] 管理配色时，设置 [ThemeController.tonalSurfaces] 即可。自己传入配色时，在主题外面提供：
+ *
+ * ```kotlin
+ * CompositionLocalProvider(LocalMochiTonalSurfaces provides true) {
+ *     MochiTheme(colors = colors) { App() }
+ * }
+ * ```
+ */
+public val LocalMochiTonalSurfaces: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 /** 在玻璃面板里面（[ui.feice.mochi.basic.MochiSheet]）：页面底色读出来是透明的，见 [MochiDefaults.sheetBackground] */
 internal val LocalMochiSheetGlass: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }

@@ -73,6 +73,12 @@ public class ThemeController(
     /** 深色模式下是否将页面画布与最深背景设为纯黑（容器与浮层仍保留色调分层）。 */
     public var pureBlackDark: Boolean by mutableStateOf(pureBlackDark)
 
+    /**
+     * 浅色模式下是否用 Material 3 的带色表面代替白色的列表、卡片和弹层，默认为 `false`。
+     * 传给 [MochiTheme] 时自动生效；自己读取 [currentColorScheme] 时，还需要提供 [LocalMochiTonalSurfaces]。
+     */
+    public var tonalSurfaces: Boolean by mutableStateOf(false)
+
     /** 返回当前使用的配色。 */
     @Composable
     public fun currentColorScheme(): MochiColorScheme {
@@ -99,8 +105,9 @@ public class ThemeController(
         val seed = if (monet) systemSeedColor() ?: keyColor else keyColor
         val style = paletteStyle
         val contrast = contrastLevel
-        return remember(seed, isDark, style, contrast, pureBlackDark) {
-            generateColorScheme(seed, isDark, style, contrast).withPureBlackDark(pureBlackDark)
+        val tonal = tonalSurfaces
+        return remember(seed, isDark, style, contrast, tonal, pureBlackDark) {
+            generateColorScheme(seed, isDark, style, contrast, tonal).withPureBlackDark(pureBlackDark)
         }
     }
 

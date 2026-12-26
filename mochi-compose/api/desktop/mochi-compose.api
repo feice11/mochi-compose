@@ -4936,6 +4936,7 @@ public final class ui/feice/mochi/theme/MochiDefaults {
 
 public final class ui/feice/mochi/theme/MochiDefaultsKt {
 	public static final fun getLocalMochiElevated ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalMochiTonalSurfaces ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class ui/feice/mochi/theme/MochiGlass {
@@ -5356,11 +5357,13 @@ public final class ui/feice/mochi/theme/ThemeController {
 	public final fun getKeyColor-0d7_KjU ()J
 	public final fun getPaletteStyle ()Lui/feice/mochi/theme/PaletteStyle;
 	public final fun getPureBlackDark ()Z
+	public final fun getTonalSurfaces ()Z
 	public final fun setColorSchemeMode (Lui/feice/mochi/theme/ColorSchemeMode;)V
 	public final fun setContrastLevel (D)V
 	public final fun setKeyColor-8_81llA (J)V
 	public final fun setPaletteStyle (Lui/feice/mochi/theme/PaletteStyle;)V
 	public final fun setPureBlackDark (Z)V
+	public final fun setTonalSurfaces (Z)V
 }
 
 public final class ui/feice/mochi/theme/ThemeControllerKt {
