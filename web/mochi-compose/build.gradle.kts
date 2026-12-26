@@ -48,6 +48,9 @@ fun Sync.mirror(sourceSet: String, target: String) {
             // 文件自己导入过的留空行，否则重名报错
             line == "import kotlin.concurrent.Volatile" -> ""
 
+            // 裁切换成网页上更快的实现，见 RoundedClip.kt
+            line == "import androidx.compose.ui.draw.clip" -> "import ui.feice.mochi.platform.clip"
+
             else -> line
         }
     }

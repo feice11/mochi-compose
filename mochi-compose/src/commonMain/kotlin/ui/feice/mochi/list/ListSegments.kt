@@ -7,8 +7,11 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.shape.MochiContinuity
@@ -60,25 +63,30 @@ internal object ListSegments {
 /** 一行在卡片里占的范围和上下圆角（px）。 */
 internal data class ListSegment(val top: Float, val bottom: Float, val topCorner: Float, val bottomCorner: Float)
 
-/** 把每一行的圆角矩形合成一个轮廓，用来铺底色和裁切内容。行没有变化时重复使用上一次的结果。 */
+/**
+ * 每一行的圆角矩形。底色一行一行地画：单个圆角矩形由显卡直接完成，合成一个轮廓再画时，
+ * Skia 要先用处理器算出整张卡片的遮罩。只有需要按行裁切时才用 [union]。
+ */
 internal class ListSegmentsPath {
     private var segments: List<ListSegment>? = null
     private var width = -1f
-    private val path = Path()
+    private val rows = ArrayList<Path>()
+    private val union = Path()
+    private var unionReady = false
 
-    fun get(segments: List<ListSegment>, width: Float): Path {
-        if (segments === this.segments && width == this.width) return path
+    private fun update(segments: List<ListSegment>, width: Float) {
+        if (segments === this.segments && width == this.width) return
         this.segments = segments
         this.width = width
-        path.rewind()
+        unionReady = false
+        rows.clear()
         for (s in segments) {
-            val height = s.bottom - s.top
-            if (height <= 0f) continue
+            val height = (s.bottom - s.top).coerceAtLeast(0f)
             // 行正在收起、放不下两个圆角时按比例缩小
             val fit = (height / (s.topCorner + s.bottomCorner).coerceAtLeast(1f)).coerceAtMost(1f)
             val top = s.topCorner * fit
             val bottom = s.bottomCorner * fit
-            val row = Path().apply {
+            rows += Path().apply {
                 addOutline(
                     MochiContinuity.createRoundedRectangleOutline(
                         Size(width, height),
@@ -89,8 +97,23 @@ internal class ListSegmentsPath {
                     ),
                 )
             }
-            path.addPath(row, Offset(0f, s.top))
         }
-        return path
+    }
+
+    /** 画出每一行的底色。 */
+    fun drawRows(scope: DrawScope, segments: List<ListSegment>, color: Color) {
+        update(segments, scope.size.width)
+        for (i in segments.indices) scope.translate(top = segments[i].top) { drawPath(rows[i], color) }
+    }
+
+    /** 所有行合成的轮廓。 */
+    fun union(segments: List<ListSegment>, width: Float): Path {
+        update(segments, width)
+        if (!unionReady) {
+            unionReady = true
+            union.rewind()
+            for (i in segments.indices) union.addPath(rows[i], Offset(0f, segments[i].top))
+        }
+        return union
     }
 }

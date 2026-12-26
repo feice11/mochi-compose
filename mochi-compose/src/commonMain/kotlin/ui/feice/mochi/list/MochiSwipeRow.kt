@@ -513,7 +513,11 @@ public fun MochiSwipeRow(
             if (open) {
                 DisposableEffect(Unit) {
                     SwipeRowGroup.openCount++
-                    onDispose { SwipeRowGroup.openCount-- }
+                    itemInfo.paintsEdges = true
+                    onDispose {
+                        itemInfo.paintsEdges = false
+                        SwipeRowGroup.openCount--
+                    }
                 }
             }
             Box(
