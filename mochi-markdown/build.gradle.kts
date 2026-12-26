@@ -12,7 +12,7 @@ plugins {
 
 android {
     namespace = "ui.feice.mochi.markdown"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig { minSdk = 23 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
