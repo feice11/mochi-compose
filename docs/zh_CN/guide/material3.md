@@ -85,12 +85,14 @@ fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
 | `DropdownMenuItem` | [`MochiItem`](../components/dropdown.md) | `text` 改为 `label: String`，`leadingIcon` 改为 `icon`。传 `items` 和按索引回调的 `onItemClick`。 |
 | `nonInteractiveScrollbar` | `Modifier.mochiScrollIndicator` | `LazyListState`、`LazyGridState` 或 `ScrollState` 传 `interactive = false`。通用 `ScrollableState` 重载传 `spec = MochiScrollIndicatorSpec(draggable = false)`。 |
 | `Switch`, `Checkbox` | [`MochiSwitch`, `MochiCheckbox`](../components/switch.md) | `checked`, `onCheckedChange`, `enabled` |
-| `Switch`, `Checkbox` | [`M3Switch`, `M3Checkbox`](../components/m3-switch.md) | `checked`、`onCheckedChange`、`enabled` 相同；`M3Switch` 另有 `hapticProfile` 与 `thumbContent` 图标重载。M3 原生几何与动效（52×32 轨道、可按住拖动切换的拇指弹簧形变、对勾描画）。与 Material 3 的 `Switch` 不同，`thumbContent` 只在打开时显示。 |
+| `Switch`, `Checkbox` | [`M3Switch`, `M3Checkbox`](../components/m3-controls.md) | `checked`、`onCheckedChange`、`enabled` 相同；`M3Switch` 另有 `hapticProfile` 与 `thumbContent` 图标重载。M3 原生几何与动效（52×32 轨道、可按住拖动切换的拇指弹簧形变、对勾描画）。与 Material 3 的 `Switch` 不同，`thumbContent` 只在打开时显示。 |
 | `TriStateCheckbox` | [`MochiTriStateCheckbox`](../components/switch.md) | 传入 `ToggleableState` 与 `onClick`，部分选中显示短横线。 |
-| `TriStateCheckbox` | [`M3TriStateCheckbox`](../components/m3-switch.md) | 传入 `ToggleableState` 与 `onClick`，部分选中显示居中横线。 |
+| `TriStateCheckbox` | [`M3TriStateCheckbox`](../components/m3-controls.md) | 传入 `ToggleableState` 与 `onClick`，部分选中显示居中横线。 |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
 | `HorizontalDivider`, `VerticalDivider` | [`MochiHorizontalDivider`, `MochiVerticalDivider`](../components/surface.md) | `thickness`, `color` |
 | `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |
+| `Slider` | [`M3Slider`](../components/m3-controls.md) | `value`、`onValueChange`、`valueRange`、`steps`、`onValueChangeFinished` 相同。M3 Expressive 原生几何（16dp 轨道、按住收窄的 4×44dp 手柄、停点、值气泡）。另有 `M3SliderState` 状态重载。 |
+| `RangeSlider` | [`M3RangeSlider`](../components/m3-controls.md) | `value: ClosedFloatingPointRange<Float>` 与 `onValueChange`，其余与 `M3Slider` 相同。两手柄相互阻挡不能交叉。另有 `M3RangeSliderState` 状态重载。 |
 | `TextField`, `OutlinedTextField` | [`MochiTextField`](../components/textfield.md) | `value`、`onValueChange` 保留，`leadingIcon`、`trailingIcon` 改为 `leading`、`trailing`。将 `isError` 和错误文案合为 `error: String?`，`placeholder` 用字符串。 |
 | `SearchBar` | [`MochiSearchBar`](../components/navbar.md#mochisearchbar) | `query`, `onQueryChange`, `onSearch`, `onCancel` |
 | `ListItem` | [`MochiListRow`](../components/list.md) | `headlineContent`、`supportingContent` 改为字符串 `title`、`subtitle`，两侧插槽改为 `leading`、`trailing`。 |

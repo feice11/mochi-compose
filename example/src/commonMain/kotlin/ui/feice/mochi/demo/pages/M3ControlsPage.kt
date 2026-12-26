@@ -3,8 +3,13 @@
 
 package ui.feice.mochi.demo.pages
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -13,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
@@ -21,16 +27,22 @@ import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.material3.M3Checkbox
+import ui.feice.mochi.material3.M3RangeSlider
+import ui.feice.mochi.material3.M3Slider
 import ui.feice.mochi.material3.M3Switch
 import ui.feice.mochi.material3.M3TriStateCheckbox
 
-/** Material 3 的开关与多选 */
+/** Material 3 的开关、多选与滑块 */
 @Composable
-fun M3SelectionPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
+fun M3ControlsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var wifi by rememberSaveable { mutableStateOf(true) }
     var plane by rememberSaveable { mutableStateOf(false) }
     var dnd by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableIntStateOf(1) }
+    var volume by rememberSaveable { mutableFloatStateOf(0.6f) }
+    var warmth by rememberSaveable { mutableFloatStateOf(3f) }
+    var budgetStart by rememberSaveable { mutableFloatStateOf(200f) }
+    var budgetEnd by rememberSaveable { mutableFloatStateOf(800f) }
 
     DemoPanelsPage(entry, modifier) {
         panel {
@@ -88,6 +100,26 @@ fun M3SelectionPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     role = Role.Checkbox,
                     trailing = { M3Checkbox(true, onCheckedChange = null, enabled = false) },
                 )
+            }
+        }
+        panel {
+            MochiListSection(header = tr("滑块", "Sliders", "Controles deslizantes")) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    M3Slider(value = volume, onValueChange = { volume = it })
+                    M3Slider(value = warmth, onValueChange = { warmth = it }, valueRange = 0f..5f, steps = 4)
+                    M3RangeSlider(
+                        value = budgetStart..budgetEnd,
+                        onValueChange = {
+                            budgetStart = it.start
+                            budgetEnd = it.endInclusive
+                        },
+                        valueRange = 0f..1000f,
+                    )
+                    M3Slider(value = 0.4f, onValueChange = {}, enabled = false)
+                }
             }
         }
     }

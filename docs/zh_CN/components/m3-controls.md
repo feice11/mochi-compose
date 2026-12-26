@@ -1,12 +1,14 @@
-# M3Switch
+# M3 控件
 
-[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/m3-switch.md)
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/m3-controls.md)
 
 - `M3Switch`：Material 3 风格的开关，切换后立即生效。
 - `M3Checkbox`：Material 3 风格的勾选框，从一组选项里选多个。
 - `M3TriStateCheckbox`：一组选项的「全选」，可以表示只选了一部分。
+- `M3Slider`：Material 3 风格的滑块，在连续或离散的区间里取一个值。
+- `M3RangeSlider`：Material 3 风格的范围滑块，用两个手柄圈出一段范围。
 
-这组组件在 `mochi-material3` 模块里，包名 `ui.feice.mochi.material3`。它们按 Material 3 的几何绘制（52×32 轨道、会变大小的拇指、G2 圆角盒），组件本身不调用 Material 3 的控件，配色读自 `MochiTheme.colorScheme` 的同名角色。需要 Material 3 的外观与动效时使用；不需要 M3 形变时用 [`MochiSwitch`](switch.md) 家族。
+这组组件在 `mochi-material3` 模块里，包名 `ui.feice.mochi.material3`。它们按 Material 3 的几何绘制（52×32 开关轨道、会变大小的拇指、G2 圆角盒、16dp 滑块轨道配 4×44dp 手柄），组件本身不调用 Material 3 的控件，配色读自 `MochiTheme.colorScheme` 的同名角色。需要 Material 3 的外观与动效时使用；不需要 M3 形变时用 [`MochiSwitch`](switch.md) 家族或 [`MochiSlider`](slider.md)。
 
 ## 基本用法
 
@@ -130,3 +132,86 @@ fun SelectAllFiles(total: Int, selected: Int, onSelectAll: (Boolean) -> Unit) {
 | `CornerRadius` | `2.dp` | 盒子圆角半径（G2 连续曲线） |
 | `StrokeWidth` | `2.dp` | 描边与对勾线宽 |
 | `TouchSize` | `44.dp` | 独立操作时的最小触控区域 |
+
+## M3Slider
+
+M3 Expressive 的滑块：16dp 全圆角轨道、4×44dp 手柄、手柄与轨道之间留间隙、两端有停点（`steps` 生效时有 4dp 刻度点）。点按轨道，手柄带着一点过冲弹簧跳到触点；从手柄起拖是相对跟手，不打断微调，从轨道上起拖则手柄直接跟到手指下；拖动中手柄一直跟手，松手就停在原地，不会带着惯性冲出去，滑得快时略微拉长并带一点横向模糊；拖出两端，整条轨道被软软拉走，松手弹回。设了 `steps` 时拖动中手柄照样跟手，松手才跳到最近的刻度，回调值始终落在刻度上。按住时手柄收窄到 2dp，上方浮出当前值气泡。系统关闭动画时全部直接到位。
+
+连续取值时手柄到达两端各震一次，步进取值时每越过一条刻度震一次。组件总高固定 84dp：底部 44dp 是手柄区，上方留给值气泡，不要再给它加高度约束。无障碍服务读到的是一个可调节的进度条，可以直接写入目标值。
+
+<!-- snippet: m3-slider -->
+```kotlin
+var volume by rememberSaveable { mutableFloatStateOf(0.6f) }
+
+M3Slider(
+    value = volume,
+    onValueChange = { volume = it },
+)
+```
+
+### M3Slider 参数
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `value` | `Float` | 必填 | 当前值，超出 `valueRange` 时按收进区间后的值显示 |
+| `onValueChange` | `(Float) -> Unit` | 必填 | 取值回调 |
+| `modifier` | `Modifier` | `Modifier` | 修饰符 |
+| `enabled` | `Boolean` | `true` | 为 `false` 时使用 M3 禁用配色且不响应交互 |
+| `valueRange` | `ClosedFloatingPointRange<Float>` | `0f..1f` | 取值区间，两端必须是有限数 |
+| `steps` | `Int` | `0` | 区间内的步进刻度数；值始终落在刻度上，拖动中手柄跟手，松手才跳到最近刻度 |
+| `onValueChangeFinished` | `(() -> Unit)?` | `null` | 一次点按（含点在手柄上）或拖动结束时调用一次 |
+| `colors` | `M3SliderColors` | `M3SliderDefaults.colors()` | 轨道、手柄、停点与值气泡的各状态配色 |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 越过步进刻度或到达两端时的震动方式 |
+
+也可以把状态交给 `rememberM3SliderState` 保存，再写成 `M3Slider(state)`。转屏后数值会保留。
+
+## M3RangeSlider
+
+同一条轨道上的两个手柄，用来圈出一段范围。触点靠近哪个手柄就动哪个，重合或距离相近时按拖动方向定夺，点按则取较近的一只（等距取起点手柄）；两个手柄相互阻挡不能交叉，但可以贴在一起表示等值范围，弹簧过冲时也贴在对方身上，不会飞过去。弹簧、越界软弹、松手不惯性冲出与值气泡的行为与 `M3Slider` 一致，每只手柄只按自己的速度拉长和模糊，拖动一只时另一只保持清晰。无障碍服务读到两个可调节节点，各对应一只手柄，写入的值不能越过另一只。
+
+```kotlin
+var priceStart by rememberSaveable { mutableFloatStateOf(20f) }
+var priceEnd by rememberSaveable { mutableFloatStateOf(80f) }
+
+M3RangeSlider(
+    value = priceStart..priceEnd,
+    onValueChange = {
+        priceStart = it.start
+        priceEnd = it.endInclusive
+    },
+    valueRange = 0f..100f,
+)
+```
+
+### M3RangeSlider 参数
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `value` | `ClosedFloatingPointRange<Float>` | 必填 | 当前范围，两个端点必须是有限数；超出 `valueRange` 的端点按收进区间后的值显示，写反时自动对调 |
+| `onValueChange` | `(ClosedFloatingPointRange<Float>) -> Unit` | 必填 | 范围回调 |
+| `modifier` | `Modifier` | `Modifier` | 修饰符 |
+| `enabled` | `Boolean` | `true` | 为 `false` 时使用 M3 禁用配色且不响应交互 |
+| `valueRange` | `ClosedFloatingPointRange<Float>` | `0f..1f` | 取值区间，两端必须是有限数 |
+| `steps` | `Int` | `0` | 区间内的步进刻度数；值始终落在刻度上，拖动中手柄跟手，松手才跳到最近刻度 |
+| `onValueChangeFinished` | `(() -> Unit)?` | `null` | 一次点按（含点在手柄上）或拖动结束时调用一次 |
+| `colors` | `M3SliderColors` | `M3SliderDefaults.colors()` | 与 `M3Slider` 共用 |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 越过步进刻度或到达两端时的震动方式 |
+
+也可以把状态交给 `rememberM3RangeSliderState` 保存，再写成 `M3RangeSlider(state)`。转屏后范围会保留。
+
+### M3SliderDefaults
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `TrackHeight` | `16.dp` | 轨道高度 |
+| `HandleWidth` | `4.dp` | 手柄宽度，按住时收窄到 `PressedHandleWidth` |
+| `PressedHandleWidth` | `2.dp` | 按住时的手柄宽度 |
+| `HandleHeight` | `44.dp` | 手柄高度 |
+| `HandleGap` | `6.dp` | 手柄与两侧轨道段之间的间隙（每侧） |
+| `TrackInsideCornerRadius` | `2.dp` | 轨道段朝向手柄间隙一侧的圆角半径，外端为全圆角 |
+| `StopIndicatorSize` | `4.dp` | 端部停点与步进刻度圆点的直径 |
+| `ValueIndicatorBottomSpace` | `12.dp` | 值气泡底边与手柄顶边之间的距离 |
+| `ValueIndicatorCornerRadius` | `4.dp` | 值气泡的圆角半径（G2 连续） |
+| `ValueIndicatorHorizontalPadding` / `ValueIndicatorVerticalPadding` | `8.dp` / `4.dp` | 值气泡文字的内边距 |
+
+`colors()` 里的停点与所在轨道形成对比：激活段上取未激活轨道色，未激活段上取激活轨道色；禁用色按 M3 的透明度规则叠在表面色上。
