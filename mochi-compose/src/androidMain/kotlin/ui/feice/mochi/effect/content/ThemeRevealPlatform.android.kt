@@ -20,6 +20,7 @@ import android.view.Window
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
@@ -44,6 +45,8 @@ internal actual fun HostView.canCaptureReveal(): Boolean = Build.VERSION.SDK_INT
 internal actual fun ImageBitmap.recycleSafely() {
     runCatching { asAndroidBitmap().recycle() }
 }
+
+internal actual suspend fun HostView.playHostReveal(origin: Offset?, change: () -> Unit): Boolean = false
 
 /**
  * 用 PixelCopy 拷屏幕上这块区域真正显示出来的像素。不从图层离屏生成：嵌套的硬件图层、模糊、

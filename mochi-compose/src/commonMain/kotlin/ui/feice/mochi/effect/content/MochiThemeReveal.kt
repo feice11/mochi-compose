@@ -144,6 +144,13 @@ public class MochiThemeRevealState internal constructor(private val scope: Corou
             enteredTry = true
             // try/finally 包住整个截屏、上屏与等待阶段，确保任何协程取消都不会永久残留 frozen 或漏掉待执行变更
             try {
+                val handled = view.playHostReveal(if (fade) null else from + b.topLeft) {
+                    if (gen == generation) {
+                        isRevealing = true
+                        flush()
+                    }
+                }
+                if (handled) return@launch
                 val shot = captureWindow(view, b, captureLayer)
                 if (gen != generation) {
                     // 这张截图已被更新的点击取代且从未赋给 frozen 上屏，安全立即回收底层硬件缓冲
@@ -212,6 +219,13 @@ internal expect fun rememberRevealLayer(): GraphicsLayer?
 internal expect fun Modifier.recordRevealLayer(layer: GraphicsLayer?): Modifier
 
 internal expect fun HostView.canCaptureReveal(): Boolean
+
+/**
+ * 由界面外层（例如浏览器）冻结旧画面并播放过渡，期间调用一次 [change]。返回 `false` 表示不支持，改用 [captureWindow]。
+ *
+ * @param origin 揭开的起点，窗口坐标。`null` 表示整个画面淡化。
+ */
+internal expect suspend fun HostView.playHostReveal(origin: Offset?, change: () -> Unit): Boolean
 
 internal expect suspend fun captureWindow(view: HostView, bounds: Rect, layer: GraphicsLayer?): ImageBitmap?
 

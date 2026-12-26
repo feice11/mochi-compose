@@ -24,6 +24,7 @@ val desktopOnlySources = listOf(
     "ui/feice/mochi/icons/IconPlatform.desktop.kt",
     "ui/feice/mochi/shape/FocusModality.desktop.kt",
     "ui/feice/mochi/effect/overscroll/WheelScrollInput.desktop.kt",
+    "ui/feice/mochi/effect/content/ThemeRevealPlatform.desktop.kt",
     "ui/feice/mochi/anim/MochiReduceMotion.desktop.kt",
     "ui/feice/mochi/utils/OffscreenBackdrop.desktop.kt",
     "ui/feice/mochi/utils/OffscreenSurface.desktop.kt",
