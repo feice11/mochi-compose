@@ -16,7 +16,8 @@
     }
     #loading img { width: 72px; height: 72px; }
     #reason { max-width: 100%; overflow-wrap: anywhere; opacity: .7; }
-    #reason:empty { display: none; }
+    #reason:empty, #details:empty { display: none; }
+    #details { max-width: 100%; overflow-wrap: anywhere; font-size: 11px; line-height: 1.5; opacity: .6; }
     #retry { min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #d5ddd7; color: inherit; font: inherit; }
     @media (prefers-color-scheme: dark) {
       html, body { background: #101412; }
@@ -27,7 +28,7 @@
 </head>
 <body>
   <div id="mochi"></div>
-  <div id="loading" role="status"><img src="mochi-icon.png" alt=""><span id="message">正在加载 Alpha 版</span><small id="reason"></small><button id="retry" type="button" hidden onclick="location.reload()"></button></div>
+  <div id="loading" role="status"><img src="mochi-icon.png" alt=""><span id="message">正在加载 Alpha 版</span><small id="reason"></small><small id="details"></small><button id="retry" type="button" hidden onclick="location.reload()"></button></div>
   <script>
     const zh = navigator.language.startsWith('zh');
     const say = (cn, en) => {
@@ -36,11 +37,21 @@
     };
     if (!zh) { document.documentElement.lang = 'en'; document.title = 'Mochi component demo (Alpha)'; }
     say('正在加载 Alpha 版', 'Loading the Alpha version');
+    // 出错的函数编号、画面大小和保存过的设置。截图里带着这些，才能找到出错的地方
+    const describe = error => {
+      const calls = [...String(error.stack).matchAll(/wasm-function\[(\d+)\](?!@)/g)].map(match => match[1]).slice(0, 40).join(' ');
+      let settings = '';
+      try {
+        settings = Object.entries(localStorage).map(([key, value]) => key.split('.').pop() + '=' + value).join(' ').slice(0, 500);
+      } catch { /* 浏览器不让读取本地存储 */ }
+      return [calls, `${innerWidth}×${innerHeight}@${devicePixelRatio}`, settings].filter(Boolean).join(' | ');
+    };
     // 加载画面还在时才提示。原因照实写出来，方便反馈
-    const fail = (cn, en, reason) => {
+    const fail = (cn, en, reason, error) => {
       if (!document.getElementById('message') || document.getElementById('reason').textContent) return;
       say(cn, en);
       document.getElementById('reason').textContent = String(reason).slice(0, 200);
+      document.getElementById('details').textContent = error ? describe(error) : '';
       const retry = document.getElementById('retry');
       retry.textContent = zh ? '重新加载' : 'Reload';
       retry.hidden = false;
@@ -49,7 +60,7 @@
     window.addEventListener('error', event => {
       // 脚本只下载了一半时，浏览器报的是语法错误
       if (event.error instanceof SyntaxError) window.mochiLoadFailed(event.message);
-      else fail('示例启动时出错了。', 'The demo ran into an error while starting.', event.message);
+      else fail('示例启动时出错了。', 'The demo ran into an error while starting.', event.message, event.error);
     });
     window.addEventListener('unhandledrejection', event => {
       const reason = event.reason;
