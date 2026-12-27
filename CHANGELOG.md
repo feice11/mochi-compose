@@ -20,6 +20,8 @@
   新增整套外观。`MochiTheme(look = MochiLooks.Ios)` 使用一整套，`customize { }` 逐项修改配色、列表、控件、玻璃和顶栏；应用开着时更换 `look`，画面会淡入新外观。`MochiLookScope` 只换一部分界面。原来的主题函数照常能用。见 [随心配](docs/zh_CN/guide/looks.md)。
 - Added the optional `mochi-m3` module with the Material 3 look and controls. Mochi draws them itself, so Google's `material3` library is not needed. `mochi-material3` is now only for apps that already use `MaterialTheme`.
   新增可选模块 `mochi-m3`，提供 Material 3 外观和控件。它们由 Mochi 自己绘制，不需要 Google 的 `material3` 库。`mochi-material3` 只用于已经在用 `MaterialTheme` 的应用。
+- Menus that open beside a grey button, such as `MochiListPickerRow` and date fields, no longer turn grey halfway through opening and closing. The panel takes its own color as it leaves the button.
+  从灰色按钮旁边展开的菜单（例如 `MochiListPickerRow` 和日期选择），展开和收起途中不再是一片灰，面板一离开按钮就是自己的颜色。
 - Fixed supporting text, and values in list rows being as dark as the title with iOS colors. They now use the secondary label color.
   修复 iOS 配色下，列表行的说明文字和数值与标题一样深的问题，现在使用次要文字色。
 - Added `ThemeController.tonalSurfaces` and `LocalMochiTonalSurfaces`: in light mode, lists, cards, menus, dialogs and bars can use tinted Material 3 surfaces instead of white. Off by default.

@@ -748,7 +748,7 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
                             panel,
                             radius,
                             neck,
-                            m.settled,
+                            detachedPanelTint(m.settled),
                             currentPress,
                             0f,
                         )
@@ -926,8 +926,8 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
                             val faded = base.b.copy(alpha = base.b.alpha * shown)
                             base.copy(a = if (separated) faded.copy(alpha = 0f) else faded, b = faded)
                         } else if (separated) {
-                            // 入口始终是自己的颜色，面板从入口色融到面板色，收起末尾在入口里淡掉
-                            val c = androidx.compose.ui.graphics.lerp(base.a, base.b, m.settled)
+                            // 入口始终是自己的颜色，面板离开入口时换成面板色，收起末尾在入口里淡掉
+                            val c = androidx.compose.ui.graphics.lerp(base.a, base.b, detachedPanelTint(m.settled))
                             base.copy(b = c.copy(alpha = c.alpha * (1f - m.absorbed)))
                         } else if (liquidGlass) {
                             val c = if (glassButton ||
