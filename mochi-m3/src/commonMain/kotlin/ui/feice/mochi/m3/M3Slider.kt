@@ -472,34 +472,19 @@ internal fun M3SliderImpl(
                                     )
                                 }
                             }
-                            // 端部停点与步进刻度：常驻轨道，颜色按所在侧分激活与未激活。
-                            // 裁切区间比可见凹槽外扩一个点直径，完全没入的边界与旧隐藏界相同，
-                            // 点先被逐渐裁小、完全没入才跳过：按住收窄或弹性过冲时不会整颗闪现
+                            // 端部停点与步进刻度：颜色按所在侧分激活与未激活，手柄靠近时逐渐缩小，
+                            // 按住收窄或弹性过冲时不会整颗闪现
                             val cy = size.height / 2f
-                            val clipL = cx - handleW / 2f - gap - 2f * stopRadius
-                            val clipR = cx + handleW / 2f + gap + 2f * stopRadius
+                            val clearance = handleW / 2f + gap
                             fun drawStop(x: Float, progress: Float) {
-                                // 从点身上扣掉裁切区间；区间比点宽得多，只会被裁掉一侧
-                                var segL = x - stopRadius
-                                var segR = x + stopRadius
-                                if (segR > clipL && segL < clipR) {
-                                    when {
-                                        segL >= clipL && segR <= clipR -> return
-                                        segL < clipL -> segR = clipL
-                                        else -> segL = clipR
-                                    }
-                                }
+                                val scale = stopScale(abs(x - cx), clearance, stopRadius)
+                                if (scale <= 0f) return
                                 val filled = if (originProgress == null) {
                                     progress <= p01
                                 } else {
                                     progress in minOf(originProgress, p01)..maxOf(originProgress, p01)
                                 }
-                                val color = colors.stopIndicator(enabled, filled)
-                                if (segL == x - stopRadius && segR == x + stopRadius) {
-                                    drawCircle(color, stopRadius, Offset(x, cy))
-                                } else {
-                                    clipRect(left = segL, right = segR) { drawCircle(color, stopRadius, Offset(x, cy)) }
-                                }
+                                drawCircle(colors.stopIndicator(enabled, filled), stopRadius * scale, Offset(x, cy))
                             }
                             // 进度是值语义不随 RTL 镜像：起点停点恒为 0、终点恒为 1，只镜像横坐标
                             drawStop(if (rtl) size.width - radius else radius, 0f)
@@ -884,6 +869,13 @@ internal class SliderGeometry(density: Density, val trackWidth: Float) {
         return inside + rubberBand((raw - inside) * travel, trackWidth, maxPull) / travel
     }
 }
+
+/**
+ * 刻度点的显示比例。点心离手柄 [distance]，[clearance] 是手柄中心到轨道缺口边缘的距离。
+ * 点贴着缺口时为 0，再远一个点直径时为 1。
+ */
+internal fun stopScale(distance: Float, clearance: Float, stopRadius: Float): Float =
+    ((distance - clearance - stopRadius) / (2f * stopRadius)).coerceIn(0f, 1f)
 
 /** 手指处的进度该取哪个值：有步进刻度时落在刻度上，否则靠近吸附点时取吸附点。 */
 internal fun snapProgress(progress: Float, steps: Int, snapPoints: List<Float>): Float {

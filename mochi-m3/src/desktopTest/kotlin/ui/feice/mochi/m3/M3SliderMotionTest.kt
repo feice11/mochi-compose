@@ -247,16 +247,12 @@ class M3SliderMotionTest {
     }
 
     @Test
-    fun stepDotIsClippedNotErasedAtTheGrooveEdge() = withScene { frame, _ ->
+    fun stepDotShrinksNextToARestingHandle() = withScene { frame, _ ->
         steps = 9
-        // 中点刻度在轨道 50dp 处；手柄停在 38dp 时裁切边（凹槽外扩一个点直径 = 12dp）恰好穿过点中心
+        // 中点刻度在轨道 50dp 处；手柄停在 38dp 时，点缩到一半大小，左右对称
         value = 0.38f
         repeat(90) { frame() }
-        val dot = TrackLeft + 50f * Scale
-        val clippedSide = frame().greenRun(dot - 3f * Scale, dot)
-        val farSide = frame().greenRun(dot, dot + 3f * Scale)
-        assertEquals(0, clippedSide, "the groove side of the dot must be clipped away")
-        assertTrue(farSide in 3..(2 * Scale.toInt() + 2), "the far half of the dot should stay resident, was ${farSide / Scale} dp")
+        assertHalfSizedDot(frame(), TrackLeft + 50f * Scale)
     }
 
     @Test
@@ -282,16 +278,16 @@ class M3SliderMotionTest {
             runs += frame().greenRun(dotL, dotR)
         }
         send(PointerEventType.Release, TrackLeft + 62f * Scale)
-        // 裁切必须渐进：相邻两帧的可见宽度差远小于一整颗点，不允许整颗闪现或闪没
+        // 大小必须逐渐变化：相邻两帧的可见宽度差远小于一整颗点，不允许整颗闪现或闪没
         val pop = runs.zipWithNext().firstOrNull { (a, b) -> abs(a - b) >= full * 3 / 5 }
         assertTrue(pop == null, "dot visibility must change gradually while the handle passes: $runs")
-        assertTrue(runs.any { it in 1 until full }, "dot should pass through clipped intermediate widths: $runs")
+        assertTrue(runs.any { it in 1 until full }, "dot should pass through intermediate sizes: $runs")
     }
 
     @Test
     fun pressedHandleLetsACoveredDotPeekOut() = withScene { frame, scene ->
         steps = 9
-        // 手柄停在 41dp，距中点刻度（50dp）9dp：未按压的裁切区间（半宽 12dp）把它整个盖住
+        // 手柄停在 41dp，距中点刻度（50dp）9dp：没按住时它不显示
         value = 0.41f
         repeat(90) { frame() }
         val dotL = TrackLeft + 47f * Scale
@@ -300,22 +296,18 @@ class M3SliderMotionTest {
         var time = 0L
         fun send(type: PointerEventType, x: Float) =
             scene.sendPointerEvent(type, Offset(x, RowY.toFloat()), timeMillis = time, type = PointerType.Touch).also { time += 16 }
-        // 按住手柄：手柄收窄、裁切区间缩到 10dp，刻度点应平滑探出 1dp 的月牙而不是保持全遮
+        // 按住手柄：手柄收窄，刻度点露出一个小点，而不是整颗冒出来
         send(PointerEventType.Press, TrackLeft + 41f * Scale)
-        val crescent = List(40) { frame().greenRun(dotL, dotR) }.last()
-        assertTrue(crescent in 1..(2 * Scale.toInt()), "pressed groove should reveal a 1dp crescent, was ${crescent / Scale} dp")
+        val peek = List(40) { frame().greenRun(dotL, dotR) }.last()
+        assertTrue(peek in 1..(2 * Scale.toInt()), "pressing should reveal only a small dot, was ${peek / Scale} dp")
         send(PointerEventType.Release, TrackLeft + 41f * Scale)
     }
 
     @Test
-    fun rangeStepDotIsClippedNotErasedAtTheGrooveEdge() = withRangeScene(0.3f..0.62f, steps = 9) { frame, _, _, _ ->
+    fun rangeStepDotShrinksNextToARestingHandle() = withRangeScene(0.3f..0.62f, steps = 9) { frame, _, _, _ ->
         repeat(90) { frame() }
-        // 中点刻度在 50dp 处；终点手柄停在 62dp，裁切边恰好穿过点中心，留下的应是靠左的一半
-        val dot = TrackLeft + 50f * Scale
-        val farSide = frame().greenRun(dot - 3f * Scale, dot)
-        val clippedSide = frame().greenRun(dot, dot + 3f * Scale)
-        assertTrue(farSide in 3..(2 * Scale.toInt() + 2), "the far half of the dot should stay resident, was ${farSide / Scale} dp")
-        assertEquals(0, clippedSide, "the groove side of the dot must be clipped away")
+        // 中点刻度在 50dp 处；终点手柄停在 62dp，点缩到一半大小
+        assertHalfSizedDot(frame(), TrackLeft + 50f * Scale)
     }
 
     @Test
@@ -388,6 +380,13 @@ class M3SliderMotionTest {
     private fun PixelMap.redRight(): Int = (0 until width).lastOrNull { isRed(it) } ?: -1
 
     private fun PixelMap.isRed(x: Int): Boolean = this[x, RowY].let { it.red > 0.5f && it.red - it.green > 0.08f }
+
+    private fun assertHalfSizedDot(pixels: PixelMap, center: Float) {
+        val left = pixels.greenRun(center - 3f * Scale, center)
+        val right = pixels.greenRun(center, center + 3f * Scale)
+        assertTrue(left + right in (1.5f * Scale).toInt()..(2.5f * Scale).toInt(), "the dot should be half its size, was $left + $right px")
+        assertTrue(abs(left - right) <= 1, "the dot should stay round, was $left + $right px")
+    }
 
     /** 轨道中线上 [from, to] 之内绿色停点的像素数。 */
     private fun PixelMap.greenRun(from: Float, to: Float): Int =
