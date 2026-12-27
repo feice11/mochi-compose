@@ -23,6 +23,8 @@ internal val spanishStringsControls = mapOf(
     "样式" to "Estilos",
     "填充" to "Relleno",
     "描边" to "Contorno",
+    "按住玻璃按钮来回拖动，观察光斑和边缘的变化。" to
+        "Mantén pulsado un botón de cristal y arrástralo para ver cómo cambian el brillo y los bordes.",
     "玻璃填充" to "Tintado",
     "玻璃" to "Vidrio",
     "新建备忘录" to "Nueva nota",

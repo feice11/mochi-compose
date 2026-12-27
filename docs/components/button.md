@@ -526,7 +526,8 @@ A group can mix solid and glass buttons. Neighboring glass buttons with the same
 Glass buttons have their own press animation and ignore `pressScale`, `maxGrow` and `follow` in `MochiButtonBehavior`:
 
 - Pressing enlarges the whole button, more noticeably on small ones.
-- Dragging stretches and moves it slightly toward the finger. `cancelSlop` still decides whether releasing counts as a click.
+- The highlight follows your finger. It spreads and dims after you drag more than 50 dp and fades out on release.
+- The button stretches slightly toward your finger and flexes as the button itself speeds up or slows down. `cancelSlop` still determines whether releasing counts as a click.
 
 ### Floating Buttons Over Scrolling Content
 
