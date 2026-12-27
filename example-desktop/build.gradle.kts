@@ -359,5 +359,8 @@ tasks.matching { it.name == "packageAppImage" || it.name == "createDistributable
 
 tasks.withType<Test>().configureEach {
     // 测试读写自己的设置目录，不碰使用者平时的示例设置
-    systemProperty("mochi.demo.settingsDir", temporaryDir.resolve("settings").absolutePath)
+    // 每次都从默认设置开始，上一次留下的外观和布局不影响结果
+    val settings = temporaryDir.resolve("settings")
+    doFirst { settings.deleteRecursively() }
+    systemProperty("mochi.demo.settingsDir", settings.absolutePath)
 }
