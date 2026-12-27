@@ -12,7 +12,22 @@
   <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-en.svg" alt="Sponsor Mochi on afdian" height="68"></a>
 </p>
 
-Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-style grouped lists, collapsing titles and menus that expand from their triggers. The core module works without a `material3` dependency.
+With Mochi you mix and match how your app looks. Switch between the Mochi, Material 3, iOS and Nothing looks with one line, or change colors, lists, controls, liquid glass and top bars one by one:
+
+<!-- snippet: look-customize -->
+```kotlin
+private val MyLook = MochiLooks.Ios.customize {
+    colors = MochiLookColors.Wallpaper // 从壁纸取色
+    lists = MochiListStyle.Separate // 列表每行分开
+    controls = M3ControlStyle // Material 3 的开关、滑块和勾选框
+    glass = null // 不用液态玻璃
+}
+```
+
+- **Smooth corners**: every corner has continuous curvature and stays concentric with its container, in every look.
+- **Wallpaper colors**: follows the Android wallpaper by default, or uses your brand color.
+- **Liquid glass (optional)**: iOS 27 style. It bends what is behind it, and nearby buttons and menus melt together.
+- **No Google `material3` dependency**: Mochi draws every component itself, including the Material 3 look. [Public APIs are added, never changed](docs/guide/api-stability.md), so upgrades do not break your code.
 
 Mochi targets Jetpack Compose (AndroidX) first. The Compose Multiplatform desktop target is in Alpha. Its API and behavior may change in any release. The Maven Central artifacts include the desktop variant. The web version is also in Alpha and is only for trying components.
 
@@ -21,6 +36,7 @@ Mochi targets Jetpack Compose (AndroidX) first. The Compose Multiplatform deskto
 | I want to… | Start here |
 |---|---|
 | Use Mochi for the first time | [Getting started](docs/guide/getting-started.md), a tutorial that builds a small app |
+| Choose a look or mix styles | [Mix and match](docs/guide/looks.md) |
 | Look up a component | [Component list](#components) |
 | Move a Material 3 app over screen by screen | [Material 3](docs/guide/material3.md) |
 | Check what an upgrade affects | [API stability](docs/guide/api-stability.md) and the [changelog](CHANGELOG.md) |
@@ -40,9 +56,10 @@ You need `minSdk` 23 or higher, `compileSdk` 36 and Kotlin 2.3. Add the modules 
 | Module | Use it for |
 |---|---|
 | `io.github.feice11:mochi-icons` | Lucide icons |
+| `io.github.feice11:mochi-m3` | Material 3 look without Google's `material3` library (ships with 0.7.1) |
 | `io.github.feice11:mochi-ios` | iOS appearance |
 | `io.github.feice11:mochi-nothing` | Nothing appearance |
-| `io.github.feice11:mochi-material3` | Keeping an existing Material 3 theme while you migrate |
+| `io.github.feice11:mochi-material3` | Moving an app off Google's Material 3, screen by screen |
 | `io.github.feice11:mochi-navigation3` | Showing a Navigation 3 back stack with Mochi transitions |
 | `io.github.feice11:mochi-nav-typed` | Typed `@Serializable` routes for `MochiNavHost`, saved for you |
 | `io.github.feice11:mochi-markdown` | Markdown changelogs, agreements and READMEs with the Mochi theme |
@@ -106,7 +123,7 @@ You can also read these on the [docs site](https://mosky.cc/en/mochi/), with sea
 |---|---|
 | Start | [Getting started](docs/guide/getting-started.md), [Integration guide](docs/guide/application-integration.md), [Use Mochi in an existing Material 3 app](docs/guide/material3.md), [Android support](docs/guide/compatibility.md) |
 | Design | [Design philosophy](docs/guide/philosophy.md), [Design principles](docs/guide/design-principles.md), [Layout from content](docs/guide/layout-patterns.md), [Wide screens and landscape](docs/guide/wide-screens.md), [Draft mode](docs/guide/draft-mode.md) |
-| Style | [Theme and materials](docs/guide/theme.md), [iOS](docs/guide/ios-theme.md), [Nothing](docs/guide/nothing-theme.md) |
+| Style | [Mix and match](docs/guide/looks.md), [Theme and materials](docs/guide/theme.md), [iOS](docs/guide/ios-theme.md), [Nothing](docs/guide/nothing-theme.md) |
 | Navigation | [Transitions and predictive back](docs/guide/navigation.md), [Typed navigation](docs/guide/typed-navigation.md), [Typed pages, nested stacks and Navigation 3](docs/guide/navigation3.md) |
 | Animate | [Spring system](docs/guide/spring-system.md), [Effects](docs/guide/effects.md), [Content transitions and streaming text](docs/guide/content-transitions.md), [Overscroll](docs/guide/overscroll.md) |
 | Build your own | [Custom controls](docs/guide/custom-controls.md), [Lint checks](docs/guide/lint.md) |

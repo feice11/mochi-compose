@@ -16,7 +16,7 @@ dependencies {
 }
 ```
 
-Wrap the root of your UI with `MochiIosTheme`:
+To switch looks at runtime or mix this one with others, use [`MochiLooks.Ios`](looks.md). To use only this look, wrap the root of your UI with `MochiIosTheme`:
 
 ```kotlin
 import androidx.compose.runtime.Composable

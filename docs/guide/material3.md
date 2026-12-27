@@ -2,6 +2,8 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/material3.md)
 
+If you want the Material 3 look without Google's library, use [`MochiLooks.Material`](looks.md) and skip this page. This page is for apps that already use `MaterialTheme` and want to move to Mochi step by step.
+
 Inside the host’s `MaterialTheme`, wrap a control, settings row or screen in `MochiMaterialTheme`. It maps the current `colorScheme`, `typography` and `shapes` to `MochiTheme`. Keep the host’s window and system bar settings, navigation and overscroll. The bridge leaves `LocalIndication` in place.
 
 ## Add the dependency

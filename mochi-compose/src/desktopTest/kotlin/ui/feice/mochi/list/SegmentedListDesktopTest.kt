@@ -63,6 +63,22 @@ class SegmentedListDesktopTest {
         assertTrue("行间也应有小圆角", isPage(0, 56 + 2))
     }
 
+    /** iOS 配色的次要文字是半透明的，不能画成不透明。 */
+    @Test
+    fun supportingTextKeepsItsOwnAlpha() {
+        val map = render(segmented = false) {
+            val colors = MochiListDefaults.colors(container = Color.White, content = Color.White, secondary = Color.Blue.copy(alpha = 0.3f))
+            MochiListCard(colors = colors, animateHeight = false) {
+                MochiListRow("一", subtitle = "说明", colors = colors)
+                MochiListRow("二", value = "数值", colors = colors)
+            }
+        }
+        var lowest = 1f
+        for (y in 0 until map.height) for (x in 0 until map.width) map[x, y].let { if (it.blue > 0.9f) lowest = minOf(lowest, it.red) }
+        assertTrue("应当能看到文字：$lowest", lowest < 0.9f)
+        assertTrue("次要文字被画成了不透明：$lowest", lowest > 0.6f)
+    }
+
     @Composable
     private fun colors() = MochiListDefaults.colors(container = Color.Green)
 

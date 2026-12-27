@@ -14,6 +14,12 @@ public final class ui/feice/mochi/ios/IosColorsKt {
 	public static synthetic fun iosControlPalette$default (ZZILjava/lang/Object;)Lui/feice/mochi/theme/MochiControlPalette;
 }
 
+public final class ui/feice/mochi/ios/IosLookKt {
+	public static final fun getIos (Lui/feice/mochi/theme/MochiLookColors$Companion;)Lui/feice/mochi/theme/MochiLookColors;
+	public static final fun getIos (Lui/feice/mochi/theme/MochiLooks;)Lui/feice/mochi/theme/MochiLook;
+	public static final fun getIosHighContrast (Lui/feice/mochi/theme/MochiLookColors$Companion;)Lui/feice/mochi/theme/MochiLookColors;
+}
+
 public final class ui/feice/mochi/ios/IosPalette {
 	public static final field $stable I
 	public static final field Companion Lui/feice/mochi/ios/IosPalette$Companion;

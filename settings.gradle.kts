@@ -39,6 +39,7 @@ rootProject.name = "mochi"
 include(":mochi-compose", ":example", ":example-desktop")
 include(":mochi-nothing")
 include(":mochi-ios")
+include(":mochi-m3")
 include(":mochi-material3")
 include(":mochi-navigation3")
 include(":mochi-icons")

@@ -8,6 +8,8 @@ In `ui.feice.mochi.theme`. For optional appearance modules, see [Nothing appeara
 
 ## Usage
 
+To use a ready-made look or mix a few styles, see [Mix and match](looks.md). This page covers each part in detail.
+
 Mount `MochiTheme` at the root with a `ThemeController` to observe runtime changes to the seed color, palette algorithm, and light/dark mode:
 
 ```kotlin
@@ -212,27 +214,7 @@ CompositionLocalProvider(LocalMochiTonalSurfaces provides true) {
 
 ### Mix and match
 
-These three options are independent and off by default. Turn on one, or all of them for a look close to Google's own apps.
-
-| Effect | Turn on | Details |
-|---|---|---|
-| Pages and cards carry the theme hue | `tonalSurfaces` | [Tinted surfaces](#tinted-surfaces) |
-| Each list row is its own block | `LocalMochiSegmentedLists` | [Separate rows](../components/list.md#separate-rows) |
-| Material 3 switches, sliders and checkboxes | `LocalMochiControlStyle` | [Switch to Material 3 at once](../components/m3-controls.md#switch-to-material-3-at-once) |
-
-```kotlin
-val controller = remember { ThemeController().apply { tonalSurfaces = true } }
-MochiTheme(controller) {
-    CompositionLocalProvider(
-        LocalMochiSegmentedLists provides true,
-        LocalMochiControlStyle provides M3ControlStyle,
-    ) {
-        App()
-    }
-}
-```
-
-`M3ControlStyle` is in the `mochi-material3` module. The other two are in `mochi-compose`. The Theme page of the example app toggles each one, so you can see the result first.
+Colors, lists, controls, glass and top bars are independent. Combine them freely, or switch complete looks. See [Mix and match](looks.md).
 
 ### Saving the color scheme mode
 

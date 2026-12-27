@@ -41,6 +41,7 @@ mochi-compose/        Kotlin Multiplatform core, Maven Central io.github.feice11
   utils/              haptics facade, window coordinates, edge-to-edge, prerendering
 mochi-ios/            optional iOS appearance (io.github.feice11:mochi-ios): system palette, vibrancy, iosMaterials
 mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothing)
+mochi-m3/             optional Material 3 look without Google's material3
 mochi-material3/      optional Material 3 migration bridge (io.github.feice11:mochi-material3)
 mochi-navigation3/    optional Navigation 3 display (io.github.feice11:mochi-navigation3)
 mochi-nav-typed/      typed @Serializable routes for MochiNavHost (io.github.feice11:mochi-nav-typed)
@@ -91,7 +92,7 @@ Keep shared Compose code in `commonMain`. Isolate platform calls behind `expect`
 
 ## Public API and dependencies
 
-Keep Compose Material and Material 3 out of `mochi-compose`, `mochi-ios`, `mochi-nothing` and `mochi-icons` on both targets. Use Compose Foundation for controls. Put integrations with an existing Material theme in the optional `mochi-material3` module. Check dependency changes in review.
+Keep Compose Material and Material 3 out of `mochi-compose`, `mochi-m3`, `mochi-ios`, `mochi-nothing` and `mochi-icons` on both targets. Use Compose Foundation for controls. Put integrations with an existing Material theme in the optional `mochi-material3` module. Check dependency changes in review.
 
 **Existing public APIs do not change.** Add beside them and keep old signatures. Removing or changing one needs the maintainer’s approval first. List every API addition, deprecation or change in the pull request. `python .github/scripts/check_api_compat.py` compares the API with the latest release, and CI runs it. See [API stability](docs/guide/api-stability.md).
 
@@ -187,8 +188,8 @@ Check only what the change can affect; every push runs the full suite in CI (`.g
 - Build release artifacts:
   `./gradlew :mochi-compose:assembleRelease :example:assembleRelease`
 - Run unit and JVM screenshot tests (requires JDK 21):
-  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-material3:verifyRoborazziDebug :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest :mochi-markdown:verifyRoborazziDebug :mochi-markdown:desktopTest`
-  Robolectric and Roborazzi render core components in light and dark mode on the JVM and compare against baselines in `<module>/src/androidUnitTest/screenshots/` (used by `mochi-compose`, `mochi-material3` and `mochi-markdown`) without an emulator. After an intentional visual change, run `./gradlew :mochi-compose:recordRoborazziDebug` (`:mochi-material3:recordRoborazziDebug` for the M3 controls, `:mochi-markdown:recordRoborazziDebug` for Markdown), inspect every changed PNG diff, and commit the updated baselines.
+  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-m3:verifyRoborazziDebug :mochi-m3:desktopTest :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest :mochi-markdown:verifyRoborazziDebug :mochi-markdown:desktopTest`
+  Robolectric and Roborazzi render core components in light and dark mode on the JVM and compare against baselines in `<module>/src/androidUnitTest/screenshots/` (used by `mochi-compose`, `mochi-m3` and `mochi-markdown`) without an emulator. After an intentional visual change, run `./gradlew :mochi-compose:recordRoborazziDebug` (`:mochi-m3:recordRoborazziDebug` for the M3 controls, `:mochi-markdown:recordRoborazziDebug` for Markdown), inspect every changed PNG diff, and commit the updated baselines.
 - Compile instrumentation tests (also run in CI):
   `./gradlew :mochi-compose:compileDebugAndroidTestKotlinAndroid :example:compileDebugAndroidTestKotlin`
 - Manual verification in the catalog app: check light and dark themes, scaled-up system font sizes, and system animations disabled in Developer Options.
@@ -200,7 +201,7 @@ Instrumentation tests target `debug` by default. Passing `-PmochiTestBuildType=r
 
 ## Releasing
 
-Pushing a `v<version>` tag (such as `v0.3.0`) triggers `.github/workflows/publish.yml`, which runs `apiCheck` and unit/screenshot tests, publishes `mochi-compose`, `mochi-icons`, `mochi-ios`, `mochi-nothing`, `mochi-material3`, `mochi-navigation3`, `mochi-nav-typed`, and `mochi-markdown` to Maven Central as `io.github.feice11:<module>:<version>`, and creates a GitHub Release attaching the signed example APK with release notes extracted from that version's section in [CHANGELOG.md](CHANGELOG.md).
+Pushing a `v<version>` tag (such as `v0.3.0`) triggers `.github/workflows/publish.yml`, which runs `apiCheck` and unit/screenshot tests, publishes `mochi-compose`, `mochi-icons`, `mochi-ios`, `mochi-nothing`, `mochi-m3`, `mochi-material3`, `mochi-navigation3`, `mochi-nav-typed`, and `mochi-markdown` to Maven Central as `io.github.feice11:<module>:<version>`, and creates a GitHub Release attaching the signed example APK with release notes extracted from that version's section in [CHANGELOG.md](CHANGELOG.md).
 
 Before tagging a release, rename `## Unreleased / 未发布` in `CHANGELOG.md` to `## <version> — <date>` (the workflow aborts if `## <version>` is missing) and advance `VERSION_NAME` in `gradle.properties` to the next `-SNAPSHOT`. Maven POM metadata lives in `gradle.properties`; CI requires repository secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` (Sonatype Central Portal user token), `SIGNING_KEY`, and `SIGNING_KEY_PASSWORD`. For local dry runs without GPG signing, run `./gradlew publishToMavenLocal -PVERSION_NAME=0.3.0`.
 

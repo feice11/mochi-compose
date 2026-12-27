@@ -68,5 +68,5 @@ Pass one of these arguments to `MochiNative.exe`. Each opens a window, prints th
 ## Known limits
 
 - Screen readers cannot read the window yet.
-- From `mochi-material3`, only the controls whose names start with `M3` are included. The rest works alongside Google's Material 3 library, which has no native Windows build.
+- `mochi-material3` is not included: it works alongside Google's Material 3 library, which has no native Windows build. The Material 3 look is in `mochi-m3` and works as usual.
 - The first time an effect appears, it can stall for tens of milliseconds while the graphics driver compiles shaders. Compiled shaders are kept in `%LOCALAPPDATA%\<program name>\ShaderCache` and reused on the next start. You can delete that folder at any time.

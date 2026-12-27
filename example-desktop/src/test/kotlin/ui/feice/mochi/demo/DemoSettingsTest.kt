@@ -42,6 +42,35 @@ class DemoSettingsTest {
     }
 
     @Test
+    fun choosingALookSetsEveryPartAndResets() {
+        val appearance = DemoAppearance(settings("appearance"))
+        for (look in DemoLook.entries) {
+            appearance.select(look)
+            assertFalse(look.name, appearance.customized)
+            val text = demoTextStyles(false)
+            val expected = look.look.customize {
+                textStyles = text
+                colors = appearance.look(text).colors
+            }
+            assertEquals(look.name, expected, appearance.look(text))
+        }
+        appearance.segmentedLists = true
+        assertTrue(appearance.customized)
+        appearance.select(appearance.preset)
+        assertFalse(appearance.customized)
+    }
+
+    @Test
+    fun oldThemeChoicesBecomeLooks() {
+        settings("appearance").edit().putString("style", "Ios").putString("nothingMode", "Dark").putBoolean("glass", true).apply()
+        val ios = DemoAppearance(settings("appearance"))
+        assertEquals(DemoLook.Ios, ios.preset)
+        assertEquals(DemoShade.Dark, ios.controller.colorSchemeMode.shade)
+        settings("old").edit().putString("style", "Mochi").putBoolean("nothingPalette", true).apply()
+        assertEquals(DemoColors.Nothing, DemoAppearance(settings("old")).colors)
+    }
+
+    @Test
     fun unavailableWallpaperColorsPreserveShade() {
         for ((old, expected) in listOf(
             ColorSchemeMode.MonetLight to ColorSchemeMode.Light,

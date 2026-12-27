@@ -8,6 +8,8 @@
 
 ## 用法
 
+想直接用现成的整套外观，或者混搭几种样式，看 [随心配](looks.md)。这一页介绍每一项的细节。
+
 在根部使用 `ThemeController` 挂载主题，支持运行时响应种子色、取色算法和深浅色变化：
 
 ```kotlin
@@ -212,27 +214,7 @@ CompositionLocalProvider(LocalMochiTonalSurfaces provides true) {
 
 ### 自由搭配外观
 
-下面三项互不影响，默认都关闭。可以只开一项，也可以一起打开，得到接近 Google 应用的样子。
-
-| 想要的效果 | 怎么打开 | 说明 |
-|---|---|---|
-| 页面和卡片带主题色调 | `tonalSurfaces` | [带色表面](#带色表面) |
-| 列表每行单独成块 | `LocalMochiSegmentedLists` | [每行分开](../components/list.md#每行分开) |
-| 开关、滑块和勾选框换成 Material 3 样式 | `LocalMochiControlStyle` | [一次换成 Material 3 样式](../components/m3-controls.md#一次换成-material-3-样式) |
-
-```kotlin
-val controller = remember { ThemeController().apply { tonalSurfaces = true } }
-MochiTheme(controller) {
-    CompositionLocalProvider(
-        LocalMochiSegmentedLists provides true,
-        LocalMochiControlStyle provides M3ControlStyle,
-    ) {
-        App()
-    }
-}
-```
-
-`M3ControlStyle` 在 `mochi-material3` 模块里，另外两项在 `mochi-compose` 里。示例应用的「主题」页可以逐项切换，先看效果再决定。
+配色、列表、控件、玻璃和顶栏各自独立，可以随意组合，也可以整套切换。写法见 [随心配](looks.md)。
 
 ### 保存明暗模式
 

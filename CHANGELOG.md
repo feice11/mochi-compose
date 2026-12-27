@@ -16,18 +16,24 @@
   用 IntelliJ IDEA 或 Android Studio 导入仓库后，公共代码里的 Compose 不再标红。发布的依赖不变。由 @MovTery 反馈。
 - Rewrote the API comments shown in the IDE and the opening of each component page. They now say what a component is for, when to choose it and what each parameter does.
   重写在 IDE 里看到的接口注释和每个组件文档的开头，说明组件做什么、什么时候用、每个参数有什么作用。
+- Added looks. `MochiTheme(look = MochiLooks.Ios)` applies a complete look, `customize { }` changes its colors, lists, controls, glass or top bar one by one, and changing `look` while the app runs fades to the new one. `MochiLookScope` changes only part of a screen. Existing theme functions keep working. See [Mix and match](docs/guide/looks.md).
+  新增整套外观。`MochiTheme(look = MochiLooks.Ios)` 使用一整套，`customize { }` 逐项修改配色、列表、控件、玻璃和顶栏；应用开着时更换 `look`，画面会淡入新外观。`MochiLookScope` 只换一部分界面。原来的主题函数照常能用。见 [随心配](docs/zh_CN/guide/looks.md)。
+- Added the optional `mochi-m3` module with the Material 3 look and controls. Mochi draws them itself, so Google's `material3` library is not needed. `mochi-material3` is now only for apps that already use `MaterialTheme`.
+  新增可选模块 `mochi-m3`，提供 Material 3 外观和控件。它们由 Mochi 自己绘制，不需要 Google 的 `material3` 库。`mochi-material3` 只用于已经在用 `MaterialTheme` 的应用。
+- Fixed supporting text, and values in list rows being as dark as the title with iOS colors. They now use the secondary label color.
+  修复 iOS 配色下，列表行的说明文字和数值与标题一样深的问题，现在使用次要文字色。
 - Added `ThemeController.tonalSurfaces` and `LocalMochiTonalSurfaces`: in light mode, lists, cards, menus, dialogs and bars can use tinted Material 3 surfaces instead of white. Off by default.
   新增 `ThemeController.tonalSurfaces` 和 `LocalMochiTonalSurfaces`：浅色模式下，列表、卡片、菜单、对话框和底栏可以用带主题色调的 Material 3 表面代替白色。默认关闭。
 - Added `LocalMochiSegmentedLists`: list rows can be separate blocks with a thin gap, taller rows and round icon backgrounds. Off by default.
   新增 `LocalMochiSegmentedLists`：列表的每一行可以单独成块，中间留细缝，行更高，图标用圆形底色。默认关闭。
 - Added `LocalMochiControlStyle` and `M3ControlStyle`: provide it once and every Mochi switch, slider and checkbox inside takes the Material 3 look. Off by default. See [the docs](docs/components/m3-controls.md#switch-to-material-3-at-once).
   新增 `LocalMochiControlStyle` 和 `M3ControlStyle`：提供一次，里面所有的 Mochi 开关、滑块和勾选框都换成 Material 3 样式。默认不替换。见 [文档](docs/zh_CN/components/m3-controls.md#一次换成-material-3-样式)。
-- Added `M3TextField` and `M3OutlinedTextField` to `mochi-material3`: Material 3 text fields whose label, indicator and error state use Mochi motion. By @MovTery.
-  `mochi-material3` 新增 `M3TextField` 和 `M3OutlinedTextField`：Material 3 外形的输入框，标签、指示线和出错提示使用 Mochi 动效。由 @MovTery 贡献。
-- Added `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` to `mochi-material3`, for apps that want Material 3 sizes and shapes with Mochi motion. See [the docs](docs/components/m3-controls.md). By @MovTery.
-  `mochi-material3` 新增 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，适合想要 Material 3 尺寸和外形、又想要 Mochi 动效的应用。见 [文档](docs/zh_CN/components/m3-controls.md)。由 @MovTery 贡献。
-- Added `M3Slider` and `M3RangeSlider` to `mochi-material3`: the M3 Expressive slider (16dp track, 4×44dp handle, stop indicators, value bubble) with Mochi springs and overshoot stretch. The M3 docs page is now [the M3 controls page](docs/components/m3-controls.md). By @MovTery.
-  `mochi-material3` 新增 `M3Slider` 和 `M3RangeSlider`：M3 Expressive 滑块（16dp 轨道、4×44dp 手柄、停点与值气泡），带 Mochi 弹簧与越界软弹。M3 文档页更名为 [M3 控件页](docs/zh_CN/components/m3-controls.md)。由 @MovTery 贡献。
+- Added `M3TextField` and `M3OutlinedTextField` to `mochi-m3`: Material 3 text fields whose label, indicator and error state use Mochi motion. By @MovTery.
+  `mochi-m3` 新增 `M3TextField` 和 `M3OutlinedTextField`：Material 3 外形的输入框，标签、指示线和出错提示使用 Mochi 动效。由 @MovTery 贡献。
+- Added `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` to `mochi-m3`, for apps that want Material 3 sizes and shapes with Mochi motion. See [the docs](docs/components/m3-controls.md). By @MovTery.
+  `mochi-m3` 新增 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，适合想要 Material 3 尺寸和外形、又想要 Mochi 动效的应用。见 [文档](docs/zh_CN/components/m3-controls.md)。由 @MovTery 贡献。
+- Added `M3Slider` and `M3RangeSlider` to `mochi-m3`: the M3 Expressive slider (16dp track, 4×44dp handle, stop indicators, value bubble) with Mochi springs and overshoot stretch. The M3 docs page is now [the M3 controls page](docs/components/m3-controls.md). By @MovTery.
+  `mochi-m3` 新增 `M3Slider` 和 `M3RangeSlider`：M3 Expressive 滑块（16dp 轨道、4×44dp 手柄、停点与值气泡），带 Mochi 弹簧与越界软弹。M3 文档页更名为 [M3 控件页](docs/zh_CN/components/m3-controls.md)。由 @MovTery 贡献。
 - The press highlight fades out smoothly, without faint rings on dark surfaces. This covers list rows, switches, segmented controls and anything using `mochiPressGlow` on Android 13+ and desktop.
   按压高光现在平滑淡出，暗色表面上不再有一圈圈淡淡的台阶。列表行、开关、分段选择和使用 `mochiPressGlow` 的内容都已修复，适用于 Android 13 及以上和桌面。
 - Right-click now opens long-press menus on desktop, and with a mouse on Android. While a menu is open, right-clicking outside closes it. This covers `MochiContextMenu`, `MochiEditMenu` and long-press dropdowns.

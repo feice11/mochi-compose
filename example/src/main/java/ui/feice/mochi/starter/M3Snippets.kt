@@ -27,10 +27,10 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.icons.rememberMochiLucideIcon
-import ui.feice.mochi.material3.M3OutlinedTextField
-import ui.feice.mochi.material3.M3Slider
-import ui.feice.mochi.material3.M3Switch
-import ui.feice.mochi.material3.M3TextField
+import ui.feice.mochi.m3.M3OutlinedTextField
+import ui.feice.mochi.m3.M3Slider
+import ui.feice.mochi.m3.M3Switch
+import ui.feice.mochi.m3.M3TextField
 
 // M3 组件文档开头的最小用法。文档里的片段取自 snippet 标记之间，由 check_docs.py 核对是否一致。
 

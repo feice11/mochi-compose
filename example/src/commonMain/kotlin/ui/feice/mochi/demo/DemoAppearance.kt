@@ -22,36 +22,78 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.onEach
-import ui.feice.mochi.basic.LocalMochiControlStyle
 import ui.feice.mochi.effect.content.MochiThemeRevealState
-import ui.feice.mochi.ios.iosColorScheme
-import ui.feice.mochi.ios.iosControlPalette
-import ui.feice.mochi.list.LocalMochiSegmentedLists
+import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
+import ui.feice.mochi.ios.Ios
 import ui.feice.mochi.list.MochiListPickerRow
-import ui.feice.mochi.material3.M3ControlStyle
+import ui.feice.mochi.m3.M3ControlStyle
+import ui.feice.mochi.m3.Material
 import ui.feice.mochi.navigation.MochiNavigationPlacement
-import ui.feice.mochi.nothing.nothingColorScheme
-import ui.feice.mochi.nothing.nothingControlPalette
+import ui.feice.mochi.nothing.Nothing
 import ui.feice.mochi.theme.ColorSchemeMode
 import ui.feice.mochi.theme.DefaultKeyColor
-import ui.feice.mochi.theme.LocalMochiControlPalette
-import ui.feice.mochi.theme.LocalMochiTonalSurfaces
-import ui.feice.mochi.theme.MochiColorScheme
-import ui.feice.mochi.theme.MochiControlPalette
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGlassDefaults
 import ui.feice.mochi.theme.MochiGlassStyle
+import ui.feice.mochi.theme.MochiListStyle
+import ui.feice.mochi.theme.MochiLook
+import ui.feice.mochi.theme.MochiLookColors
+import ui.feice.mochi.theme.MochiLooks
 import ui.feice.mochi.theme.MochiMaterials
 import ui.feice.mochi.theme.MochiScrollEdge
+import ui.feice.mochi.theme.MochiTextStyles
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.MochiTopBarStyle
 import ui.feice.mochi.theme.PaletteStyle
 import ui.feice.mochi.theme.ThemeController
-import ui.feice.mochi.theme.animateMochiColorScheme
 import ui.feice.mochi.theme.isDark
 import ui.feice.mochi.theme.mochiGlassMaterials
 
-internal enum class DemoStyle { Mochi, Ios }
+/** 整套外观。选中后把下面各项一次设好，之后仍可单独修改。 */
+internal enum class DemoLook(val label: String, val colors: DemoColors) {
+    Mochi("Mochi", DemoColors.Theme),
+    Material("Material", DemoColors.Theme),
+    Ios("iOS", DemoColors.Ios),
+    Nothing("Nothing", DemoColors.Nothing),
+    ;
+
+    /** 库里现成的这一套。示例的顶栏统一用实色渐隐，只有 iOS 保留毛玻璃。 */
+    val look: MochiLook
+        get() = when (this) {
+            Mochi -> MochiLooks.Mochi.customize { topBar = MochiTopBarStyle.SolidFade }
+            Material -> MochiLooks.Material
+            Ios -> MochiLooks.Ios
+            Nothing -> MochiLooks.Nothing.customize { topBar = MochiTopBarStyle.SolidFade }
+        }
+}
+
+/** 配色来源：壁纸或主题色，或者固定的 iOS、Nothing 配色。 */
+internal enum class DemoColors { Theme, Ios, Nothing }
+
+/** 跟随系统、浅色或深色。 */
+internal enum class DemoShade { System, Light, Dark }
+
+internal fun DemoShade.isDark(systemDark: Boolean): Boolean = when (this) {
+    DemoShade.Light -> false
+    DemoShade.Dark -> true
+    DemoShade.System -> systemDark
+}
+
+internal val ColorSchemeMode.shade: DemoShade
+    get() = when (this) {
+        ColorSchemeMode.Light, ColorSchemeMode.MonetLight -> DemoShade.Light
+        ColorSchemeMode.Dark, ColorSchemeMode.MonetDark -> DemoShade.Dark
+        else -> DemoShade.System
+    }
+
+internal val ColorSchemeMode.usesWallpaper: Boolean
+    get() = this == ColorSchemeMode.MonetSystem || this == ColorSchemeMode.MonetLight || this == ColorSchemeMode.MonetDark
+
+internal fun colorSchemeMode(shade: DemoShade, wallpaper: Boolean): ColorSchemeMode = when (shade) {
+    DemoShade.Light -> if (wallpaper) ColorSchemeMode.MonetLight else ColorSchemeMode.Light
+    DemoShade.Dark -> if (wallpaper) ColorSchemeMode.MonetDark else ColorSchemeMode.Dark
+    DemoShade.System -> if (wallpaper) ColorSchemeMode.MonetSystem else ColorSchemeMode.System
+}
 
 internal val SmallestWidthRange = 320..1920
 
@@ -85,15 +127,6 @@ internal fun TopBarStyleRow(style: MochiTopBarStyle, onSelect: (MochiTopBarStyle
         topBarOptions.indexOfFirst { it.second == style },
         { onSelect(topBarOptions[it].second) },
     )
-}
-
-internal enum class NothingMode { System, Light, Dark }
-
-/** iOS 外观的「模式」此刻是不是深色 */
-internal fun NothingMode.isDark(systemDark: Boolean): Boolean = when (this) {
-    NothingMode.Light -> false
-    NothingMode.Dark -> true
-    NothingMode.System -> systemDark
 }
 
 @Stable
@@ -136,17 +169,30 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         prefs.edit().putString("layoutOverride", layout?.name.orEmpty()).apply()
     }
 
-    var style by mutableStateOf(enumValue(prefs.getString("style", null), DemoStyle.Mochi))
-    var nothingPalette by mutableStateOf(prefs.getBoolean("nothingPalette", false))
-    var frosted by mutableStateOf(prefs.getBoolean("frostedGlass", false))
-    var nothingMode by mutableStateOf(enumValue(prefs.getString("nothingMode", null), NothingMode.System))
+    private val legacyStyle = prefs.getString("style", null)
 
-    // 未显式设置时按当前外观给默认值（iOS 默认开纯黑，Mochi 与 Nothing 默认关）；用户拨动开关后以用户选择为准并持久化
+    /** 最近选的整套外观。单独改过某些项以后仍记着它，用来恢复原样。 */
+    var preset by mutableStateOf(
+        enumValue(
+            prefs.getString("look", null),
+            when {
+                legacyStyle == "Ios" -> DemoLook.Ios
+                legacyStyle == "Nothing" || prefs.getBoolean("nothingPalette", false) -> DemoLook.Nothing
+                else -> DemoLook.Mochi
+            },
+        ),
+    )
+        private set
+
+    var colors by mutableStateOf(enumValue(prefs.getString("colors", null), preset.colors))
+    var frosted by mutableStateOf(prefs.getBoolean("frostedGlass", false))
+
+    // 没有设置过时由配色决定（iOS 默认纯黑，其余默认深灰）；拨动开关后以选择为准
     private var pureBlackOverride by mutableStateOf<Boolean?>(
         if (prefs.contains("pureBlackDark")) prefs.getBoolean("pureBlackDark", false) else null,
     )
     val pureBlackDark: Boolean
-        get() = pureBlackOverride ?: (style == DemoStyle.Ios)
+        get() = pureBlackOverride ?: (colors == DemoColors.Ios)
 
     fun setPureBlackDark(enabled: Boolean) {
         pureBlackOverride = enabled
@@ -154,7 +200,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
     }
 
     // 旧版本其他键里的玻璃开关（或用的是 iOS 外观）沿用为打开
-    private val wasIos = prefs.getString("style", null) == DemoStyle.Ios.name
+    private val wasIos = legacyStyle == "Ios"
     var glass by mutableStateOf(prefs.getBoolean("glass", prefs.getBoolean("mochiGlass", prefs.getBoolean("liquidGlass", wasIos))))
 
     /** 栏和控件的玻璃；选择列表、警告框用库默认的厚实玻璃（见 mochiGlassMaterials） */
@@ -193,7 +239,9 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
     }
 
     private val initialMode = enumValue(prefs.getString("mochiMode", null), ColorSchemeMode.MonetSystem).let {
-        if (supportsWallpaperColors) it else it.withoutWallpaper()
+        // 旧版本的 iOS 外观单独保存明暗
+        val shade = if (wasIos) enumValue(prefs.getString("nothingMode", null), it.shade) else it.shade
+        colorSchemeMode(shade, wallpaper = supportsWallpaperColors && it.usesWallpaper)
     }
 
     val controller = ThemeController(
@@ -204,39 +252,70 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         pureBlackDark = pureBlackDark,
     ).apply { tonalSurfaces = prefs.getBoolean("tonalSurfaces", false) }
 
-    /** 浅色时用带色表面代替白色卡片；iOS 与 Nothing 配色有自己的卡片色，不参与 */
-    fun tonalSurfaces(preview: DemoStyle = style): Boolean = preview == DemoStyle.Mochi && !nothingPalette && controller.tonalSurfaces
+    /** 换成一整套外观。明暗、主题色和字体保持不变。 */
+    fun select(choice: DemoLook) {
+        val look = choice.look
+        preset = choice
+        colors = choice.colors
+        controller.tonalSurfaces = look.colors.tonalSurfaces
+        segmentedLists = look.lists == MochiListStyle.Separate
+        materialControls = look.controls != null
+        glass = look.glass != null
+        frosted = false
+        look.topBar?.let { topBarStyle = it }
+        pureBlackOverride = null
+        controller.pureBlackDark = false
+    }
 
-    /** 当前主题在指定明暗下的配色，供根部主题与预览使用 */
-    @Composable
-    fun colorScheme(dark: Boolean, preview: DemoStyle = style): MochiColorScheme {
-        val pureBlack = pureBlackOverride ?: (preview == DemoStyle.Ios)
-        return when (preview) {
-            DemoStyle.Ios -> iosColorScheme(dark, pureBlackDark = pureBlack)
+    /** 选了整套以后又单独改过。 */
+    val customized: Boolean
+        get() {
+            val look = preset.look
+            return colors != preset.colors ||
+                (colors == DemoColors.Theme && controller.tonalSurfaces != look.colors.tonalSurfaces) ||
+                segmentedLists != (look.lists == MochiListStyle.Separate) ||
+                materialControls != (look.controls != null) ||
+                glass != (look.glass != null) ||
+                (glass && frosted) ||
+                topBarStyle != look.topBar ||
+                pureBlackOverride != null
+        }
 
-            DemoStyle.Mochi -> if (nothingPalette) {
-                nothingColorScheme(dark, pureBlackDark = pureBlack)
+    private fun lookColors(source: DemoColors, tonalSurfaces: Boolean): MochiLookColors = when (source) {
+        DemoColors.Ios -> MochiLookColors.Ios
+
+        DemoColors.Nothing -> MochiLookColors.Nothing
+
+        DemoColors.Theme -> with(controller) {
+            if (colorSchemeMode.usesWallpaper) {
+                MochiLookColors.wallpaper(keyColor, paletteStyle, contrastLevel, tonalSurfaces)
             } else {
-                controller.colorScheme(dark, pureBlackDark = pureBlack)
+                MochiLookColors.seed(keyColor, paletteStyle, contrastLevel, tonalSurfaces)
             }
         }
     }
 
-    /** 当前主题的控件配色；Mochi 用组件默认 */
-    fun controlPalette(dark: Boolean, preview: DemoStyle = style): MochiControlPalette? = when (preview) {
-        DemoStyle.Ios -> if (dark) IosDarkControlPalette else IosLightControlPalette
+    /** 当前各项合起来的外观。 */
+    fun look(text: MochiTextStyles): MochiLook = MochiLooks.Mochi.customize {
+        val settings = this@DemoAppearance
+        colors = lookColors(settings.colors, controller.tonalSurfaces)
+        pureBlackDark = pureBlackOverride
+        textStyles = text
+        lists = if (segmentedLists) MochiListStyle.Separate else MochiListStyle.Grouped
+        controls = if (materialControls) M3ControlStyle else null
+        glass = if (settings.glass) glassMaterial else null
+        topBar = topBarStyle
+    }
 
-        DemoStyle.Mochi -> if (nothingPalette) {
-            if (dark) NothingDarkControlPalette else NothingLightControlPalette
-        } else {
-            null
-        }
+    /** 预览用的整套外观，沿用当前的主题色和字体。 */
+    fun preview(choice: DemoLook, text: MochiTextStyles): MochiLook = choice.look.customize {
+        colors = lookColors(choice.colors, choice.look.colors.tonalSurfaces)
+        textStyles = text
     }
 
     fun snapshot(): List<Any> = listOf(
-        style,
-        nothingMode,
-        nothingPalette,
+        preset,
+        colors,
         pureBlackOverride ?: "auto",
         frosted,
         glass,
@@ -272,11 +351,10 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         if (!dirty) return
         dirty = false
         val editor = prefs.edit()
-            .putString("style", style.name)
-            .putString("nothingMode", nothingMode.name)
+            .putString("look", preset.name)
+            .putString("colors", colors.name)
             .putBoolean("predictiveBack", predictiveBack)
             .putBoolean("glass", glass)
-            .putBoolean("nothingPalette", nothingPalette)
             .putBoolean("frostedGlass", frosted)
             .putString("topBarStyle", topBarStyle.name)
             .putBoolean("onboarded", onboarded)
@@ -298,11 +376,6 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         editor.apply()
     }
 }
-
-private val IosLightControlPalette by lazy { iosControlPalette(isDark = false) }
-private val IosDarkControlPalette by lazy { iosControlPalette(isDark = true) }
-private val NothingLightControlPalette by lazy { nothingControlPalette(isDark = false) }
-private val NothingDarkControlPalette by lazy { nothingControlPalette(isDark = true) }
 
 private val FrostedBarGlass = MochiGlass(style = MochiGlassStyle.Frosted)
 
@@ -353,39 +426,20 @@ internal fun rememberDemoAppearance(): DemoAppearance {
 }
 
 @Composable
-internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Unit) {
-    val systemDark = isSystemInDarkTheme()
-    val dark = if (appearance.style == DemoStyle.Ios) {
-        appearance.nothingMode.isDark(systemDark)
-    } else {
-        appearance.controller.colorSchemeMode.isDark(systemDark)
-    }
-    // 揭开转场进行中一步到位：洞里露出来的必须已经是最终颜色
-    val revealing = appearance.reveal?.isRevealing == true
-    val colors = animateMochiColorScheme(
-        appearance.colorScheme(dark),
-        animate = !revealing,
-    )
+internal fun DemoTheme(appearance: DemoAppearance, transition: MochiThemeRevealState? = null, content: @Composable () -> Unit) {
+    val dark = appearance.controller.colorSchemeMode.isDark(isSystemInDarkTheme())
     val serif = appearance.serif
-    val textStyles = remember(serif) {
-        demoTextStyles(serif)
-    }
-    val controlPalette = remember(appearance.style, appearance.nothingPalette, dark) { appearance.controlPalette(dark) }
-    CompositionLocalProvider(
-        LocalDemoAppearance provides appearance,
-        LocalMochiControlPalette provides controlPalette,
-        LocalMochiTonalSurfaces provides appearance.tonalSurfaces(),
-        LocalMochiSegmentedLists provides appearance.segmentedLists,
-        LocalMochiControlStyle provides if (appearance.materialControls) M3ControlStyle else null,
-    ) {
-        // 内容只在一处调用，切换外观时保留导航和滚动状态
-        val glass = appearance.glassMaterial
-        val phone = (appearance.layoutOverride ?: detectedLayout(appearance.widthOverride ?: systemSmallestWidth())) == DemoLayout.Phone
-        val materials = remember(appearance.glass, appearance.topBarStyle, glass, phone) { demoMaterials(appearance, phone) }
+    val textStyles = remember(serif) { demoTextStyles(serif) }
+    val look = appearance.look(textStyles)
+    val glass = appearance.glassMaterial
+    val phone = (appearance.layoutOverride ?: detectedLayout(appearance.widthOverride ?: systemSmallestWidth())) == DemoLayout.Phone
+    val materials = remember(appearance.glass, appearance.topBarStyle, glass, phone) { demoMaterials(appearance, phone) }
+    CompositionLocalProvider(LocalDemoAppearance provides appearance) {
         MochiTheme(
-            colors = colors,
-            textStyles = textStyles,
+            look = look,
+            isDark = dark,
             materials = materials,
+            transition = transition ?: rememberMochiThemeRevealState(),
             content = content,
         )
     }
@@ -400,11 +454,4 @@ internal fun demoMaterials(appearance: DemoAppearance, phone: Boolean): MochiMat
     // 平板布局的栏在顶部，上方没有可供采样的内容，模拟视口的上方还是黑边，因此栏和按钮沿用应用明暗。
     val controls = glass.copy(adaptive = false)
     return mochiGlassMaterials(glass, scrollEdge = edge).copy(bar = controls, control = controls)
-}
-
-internal fun ColorSchemeMode.withoutWallpaper() = when (this) {
-    ColorSchemeMode.MonetSystem -> ColorSchemeMode.System
-    ColorSchemeMode.MonetLight -> ColorSchemeMode.Light
-    ColorSchemeMode.MonetDark -> ColorSchemeMode.Dark
-    else -> this
 }

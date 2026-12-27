@@ -10,7 +10,7 @@
 - `M3TextField`：Material 3 风格的填充式输入框，编辑单行或多行文字。
 - `M3OutlinedTextField`：Material 3 风格的描边式输入框。
 
-这组组件在 `mochi-material3` 模块里，包名 `ui.feice.mochi.material3`。它们按 Material 3 的几何绘制（52×32 开关轨道、会变大小的拇指、G2 圆角盒、16dp 滑块轨道配 4×44dp 手柄），组件本身不调用 Material 3 的控件，配色读自 `MochiTheme.colorScheme` 的同名角色。需要 Material 3 的外观与动效时使用；不需要 M3 形变时用 [`MochiSwitch`](switch.md) 家族或 [`MochiSlider`](slider.md)。
+这组组件在 `mochi-m3` 模块里，包名 `ui.feice.mochi.m3`，不需要 Google 的 `material3` 库。它们按 Material 3 的几何绘制（52×32 开关轨道、会变大小的拇指、G2 圆角盒、16dp 滑块轨道配 4×44dp 手柄），组件本身不调用 Material 3 的控件，配色读自 `MochiTheme.colorScheme` 的同名角色。需要 Material 3 的外观与动效时使用；不需要 M3 形变时用 [`MochiSwitch`](switch.md) 家族或 [`MochiSlider`](slider.md)。
 
 ## 基本用法
 
@@ -30,15 +30,22 @@ M3Switch(
 
 ## 一次换成 Material 3 样式
 
-已经用 Mochi 控件写好的页面，不用逐个改名。在外层提供 `M3ControlStyle`，里面的开关、滑块和勾选框就都换成 Material 3 样式：
+已经用 Mochi 控件写好的页面，不用逐个改名。在主题里换一项，开关、滑块和勾选框就都换成 Material 3 样式：
+
+```kotlin
+val look = MochiLooks.Mochi.customize { controls = M3ControlStyle }
+MochiTheme(look = look) { App() }
+```
+
+连配色和列表也想要 Material 3 的样子，直接用 `MochiLooks.Material`，见 [随心配](../guide/looks.md)。
+
+只换一个页面时，在外面包一层。某一块想保持 Mochi 的样子，在那里提供 `null`：
 
 ```kotlin
 CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
     SettingsPage()
 }
 ```
-
-- 包住整个应用就全部替换，只包住一个页面就只换这一页。某一块想保持 Mochi 的样子，在那里提供 `null`。
 
 | 原来的控件 | 换成 |
 |---|---|
@@ -50,7 +57,8 @@ CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
 
 - 从中间开始填充（`origin`）、吸附点（`detents`）和调用处传入的颜色照常有效。`gel` 只影响 Mochi 外观，替换后不起作用。
 - 滑块和勾选框替换后占位不变，开关也不会撑高列表行。滑块不显示数值气泡。
-- 按钮、列表和配色不受影响，可以和其他外观选项[自由搭配](../guide/theme.md#自由搭配外观)。
+- 按钮、列表和配色不受影响，可以和其他外观选项[随心搭配](../guide/looks.md)。
+- 配色自带开关颜色时，换样式后仍跟着用，例如 iOS 配色的绿色开关。
 
 想用自己的外观时，实现 `MochiControlStyle` 接口的 `Switch`、`Slider` 和 `Checkbox`，再用同样的方式提供。
 

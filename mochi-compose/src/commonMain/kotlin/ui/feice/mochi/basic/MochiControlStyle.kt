@@ -19,7 +19,7 @@ import ui.feice.mochi.utils.MochiHapticProfile
  * [MochiTriStateCheckbox]、[MochiSlider]、[MochiVerticalSlider]、[MochiStepSlider] 和列表里的滑块行都换成它，
  * 不需要改动调用处。
  *
- * Material 3 的样式直接用 `mochi-material3` 模块的 `M3ControlStyle`。自己实现时，尺寸应与原控件接近，
+ * Material 3 的样式直接用 `mochi-m3` 模块的 `M3ControlStyle`。自己实现时，尺寸应与原控件接近，
  * 滑块高度建议为 44dp，这样不会撑高列表行。
  */
 public interface MochiControlStyle {

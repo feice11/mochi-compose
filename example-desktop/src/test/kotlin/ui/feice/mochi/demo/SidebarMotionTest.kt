@@ -28,7 +28,7 @@ class SidebarMotionTest {
     private val scene = ImageComposeScene(1500, 960, Density(1.25f)) {
         CompositionLocalProvider(LocalMochiReduceMotion provides false) {
             val appearance = rememberDemoAppearance()
-            appearance.style = DemoStyle.Mochi
+            appearance.colors = DemoColors.Theme
             appearance.glass = false
             appearance.onboarding = false
             appearance.controller.colorSchemeMode = ColorSchemeMode.MonetLight

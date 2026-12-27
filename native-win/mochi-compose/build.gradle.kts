@@ -36,6 +36,7 @@ val libraryModules = listOf(
     "mochi-icons",
     "mochi-nothing",
     "mochi-ios",
+    "mochi-m3",
     "mochi-nav-typed",
     "mochi-markdown",
     "mochi-navigation3",
@@ -58,10 +59,6 @@ fun Sync.mirror(sourceSet: String, target: String) {
 }
 
 val syncLibraryCommon by tasks.registering(Sync::class) {
-    // 开关和勾选框是 Mochi 自己画的，不依赖 Material 3 库；模块里其余文件依赖，原生版没有那个库
-    from(repository.dir("mochi-material3/src/commonMain/kotlin")) {
-        exclude("ui/feice/mochi/material3/Material*.kt", "ui/feice/mochi/material3/MochiMaterialTheme.kt")
-    }
     mirror("commonMain", "common")
 }
 val syncLibrarySkia by tasks.registering(Sync::class) {

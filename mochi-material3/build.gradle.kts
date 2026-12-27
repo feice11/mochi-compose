@@ -7,7 +7,6 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.maven.publish)
-    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -37,6 +36,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":mochi-compose"))
+            implementation(project(":mochi-m3"))
             // 只为让 IDE 认识公共代码里的 Material3，构建时由各平台提供
             if (providers.systemProperty("idea.sync.active").isPresent) implementation(libs.cmp.material3)
         }
@@ -52,8 +52,6 @@ kotlin {
         }
         androidUnitTest.dependencies {
             implementation(libs.robolectric)
-            implementation(libs.roborazzi)
-            implementation(libs.roborazzi.compose)
             implementation(libs.androidx.compose.ui.test.junit4)
             implementation(libs.junit)
         }
@@ -72,8 +70,4 @@ composeCompiler {
 
 dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-}
-
-roborazzi {
-    outputDir.set(file("src/androidUnitTest/screenshots"))
 }

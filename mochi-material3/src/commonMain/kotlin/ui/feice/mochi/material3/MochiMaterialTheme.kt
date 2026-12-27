@@ -11,7 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import ui.feice.mochi.anim.LocalMochiReduceMotion
 import ui.feice.mochi.anim.mochiReduceMotion
-import ui.feice.mochi.material3.parts.LocalM3OuterReduceMotion
+import ui.feice.mochi.m3.LocalM3ReduceMotion
 import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiControlPalette
@@ -70,10 +70,10 @@ public fun MochiMaterialTheme(
         )
     }
     // 桥外的减弱值（应用设置或系统），供 M3 控件使用；嵌套桥时沿用外层已捕获的值，不被外层强制值污染
-    val outerReduce = LocalM3OuterReduceMotion.current ?: mochiReduceMotion()
+    val outerReduce = LocalM3ReduceMotion.current ?: mochiReduceMotion()
     CompositionLocalProvider(
         LocalMochiControlPalette provides palette,
-        LocalM3OuterReduceMotion provides outerReduce,
+        LocalM3ReduceMotion provides outerReduce,
         LocalMochiReduceMotion provides if (useMochiControls) LocalMochiReduceMotion.current else true,
     ) {
         MochiHostTheme(

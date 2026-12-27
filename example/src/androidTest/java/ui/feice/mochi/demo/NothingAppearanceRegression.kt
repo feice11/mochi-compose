@@ -129,10 +129,10 @@ class NothingAppearanceRegression {
     fun catalogCountsSurviveCollapseAndIntroductionsStayClean() {
         val prefs = inst.targetContext.getSharedPreferences("home-catalog-regression", 0)
         try {
-            for (style in listOf(DemoStyle.Mochi, DemoStyle.Ios)) {
+            for (style in listOf(DemoLook.Mochi, DemoLook.Ios)) {
                 val appearance = DemoAppearance(prefs).apply {
-                    this.style = style
-                    nothingMode = NothingMode.Light
+                    select(style)
+                    controller.colorSchemeMode = ui.feice.mochi.theme.ColorSchemeMode.Light
                 }
                 activeNavigator = null
                 rule.scenario.onActivity { activity ->
@@ -152,7 +152,7 @@ class NothingAppearanceRegression {
                 }
                 tap("主题")
                 // 主题页不显示「共 X 个」副标题
-                requireText("外观")
+                requireText("整套外观")
                 shot("catalog-$style-theme")
                 tap("组件")
                 val grid = findScrollable(inst.uiAutomation.rootInActiveWindow!!)
@@ -213,23 +213,22 @@ class NothingAppearanceRegression {
             prefs.edit().putString("style", "Nothing").putBoolean("topBarBlur", false).commit()
             val a = DemoAppearance(prefs)
             assertEquals(ui.feice.mochi.theme.MochiTopBarStyle.SolidFade, a.topBarStyle)
-            assertEquals(DemoStyle.Mochi, a.style)
-            assertTrue(a.nothingPalette)
-            a.nothingPalette = false
+            assertEquals(DemoLook.Nothing, a.preset)
+            assertEquals(DemoColors.Nothing, a.colors)
             a.controller.colorSchemeMode = ui.feice.mochi.theme.ColorSchemeMode.MonetDark
             a.controller.paletteStyle = ui.feice.mochi.theme.PaletteStyle.Expressive
             a.controller.contrastLevel = 0.123456789
-            a.style = DemoStyle.Ios
-            a.nothingMode = NothingMode.Light
+            a.select(DemoLook.Ios)
+            a.markDirty()
             a.persist()
             val restored = DemoAppearance(prefs)
-            assertEquals(DemoStyle.Ios, restored.style)
-            assertFalse(restored.nothingPalette)
-            assertEquals(NothingMode.Light, restored.nothingMode)
+            assertEquals(DemoLook.Ios, restored.preset)
+            assertEquals(DemoColors.Ios, restored.colors)
+            assertFalse(restored.customized)
             assertEquals(a.controller.colorSchemeMode, restored.controller.colorSchemeMode)
             assertEquals(a.controller.paletteStyle, restored.controller.paletteStyle)
             assertEquals(a.controller.contrastLevel, restored.controller.contrastLevel, 0.0)
-            restored.style = DemoStyle.Mochi
+            restored.select(DemoLook.Mochi)
             assertEquals(a.controller.paletteStyle, restored.controller.paletteStyle)
         } finally {
             prefs.edit().clear().commit()

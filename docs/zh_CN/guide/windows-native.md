@@ -68,5 +68,5 @@ Windows 原生版用 Kotlin/Native 把 Mochi 和示例目录编译成 `.exe`，�
 ## 已知限制
 
 - 读屏软件还读不到窗口内容。
-- `mochi-material3` 只包含名字以 `M3` 开头的控件，其余部分用来搭配 Google 的 Material 3 库，那个库没有 Windows 原生版。
+- 不包含 `mochi-material3`：它用来搭配 Google 的 Material 3 库，那个库没有 Windows 原生版。Material 3 外观在 `mochi-m3` 里，可以正常使用。
 - 某个效果第一次出现时，显卡驱动编译着色器可能造成几十毫秒停顿。编译结果存在 `%LOCALAPPDATA%\<程序名>\ShaderCache`，下次启动直接使用；这个文件夹可以随时删除。

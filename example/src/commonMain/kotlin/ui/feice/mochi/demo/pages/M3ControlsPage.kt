@@ -40,13 +40,13 @@ import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
-import ui.feice.mochi.material3.M3Checkbox
-import ui.feice.mochi.material3.M3OutlinedTextField
-import ui.feice.mochi.material3.M3RangeSlider
-import ui.feice.mochi.material3.M3Slider
-import ui.feice.mochi.material3.M3Switch
-import ui.feice.mochi.material3.M3TextField
-import ui.feice.mochi.material3.M3TriStateCheckbox
+import ui.feice.mochi.m3.M3Checkbox
+import ui.feice.mochi.m3.M3OutlinedTextField
+import ui.feice.mochi.m3.M3RangeSlider
+import ui.feice.mochi.m3.M3Slider
+import ui.feice.mochi.m3.M3Switch
+import ui.feice.mochi.m3.M3TextField
+import ui.feice.mochi.m3.M3TriStateCheckbox
 import ui.feice.mochi.theme.LocalContentColor
 
 /** Material 3 的开关、多选、滑块与输入框 */

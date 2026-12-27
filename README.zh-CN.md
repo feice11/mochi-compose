@@ -12,7 +12,22 @@
   <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-zh.svg" alt="在爱发电赞助 Mochi" height="68"></a>
 </p>
 
-Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供 iOS 风格的分组列表、折叠大标题和从按钮展开的菜单。核心模块不依赖 `material3`。
+Mochi 的外观可以随心配。Mochi、Material 3、iOS 和 Nothing 四套外观一行代码切换，配色、列表、控件、液态玻璃和顶栏还能逐项改：
+
+<!-- snippet: look-customize -->
+```kotlin
+private val MyLook = MochiLooks.Ios.customize {
+    colors = MochiLookColors.Wallpaper // 从壁纸取色
+    lists = MochiListStyle.Separate // 列表每行分开
+    controls = M3ControlStyle // Material 3 的开关、滑块和勾选框
+    glass = null // 不用液态玻璃
+}
+```
+
+- **平滑圆角**：所有组件的圆角曲率连续，内外层同心，每套外观都一样。
+- **壁纸取色**：默认跟随 Android 系统壁纸，也可以换成应用自己的颜色。
+- **液态玻璃（可选）**：iOS 27 风格，会折射背后的内容，按钮和菜单靠近时会融在一起。
+- **不依赖 Google 的 `material3`**：组件都由 Mochi 自己绘制，Material 3 外观也是。[公开接口只加不改](docs/zh_CN/guide/api-stability.md)，升级不用跟着改代码。
 
 Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform 的 desktop 目标处于 Alpha 阶段，接口和行为可能在任何版本中变更。Maven Central 产物包含 desktop 变体。网页版同样处于 Alpha 阶段，只用来试用组件。
 
@@ -21,6 +36,7 @@ Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform �
 | 你想做什么 | 从这里开始 |
 |---|---|
 | 第一次使用 | [快速开始](docs/zh_CN/guide/getting-started.md)，照着做一个小应用 |
+| 选外观、混搭几种样式 | [随心配](docs/zh_CN/guide/looks.md) |
 | 找某个组件怎么用 | [组件目录](#组件) |
 | 在 Material 3 项目里逐页替换 | [Material 3 接入](docs/zh_CN/guide/material3.md) |
 | 升级前确认影响 | [API 稳定性](docs/zh_CN/guide/api-stability.md)与[更新日志](CHANGELOG.md) |
@@ -40,9 +56,10 @@ dependencies {
 | 模块 | 用途 |
 |---|---|
 | `io.github.feice11:mochi-icons` | Lucide 图标 |
+| `io.github.feice11:mochi-m3` | Material 3 外观，不需要 Google 的 `material3` 库（随 0.7.1 发布） |
 | `io.github.feice11:mochi-ios` | iOS 外观 |
 | `io.github.feice11:mochi-nothing` | Nothing 外观 |
-| `io.github.feice11:mochi-material3` | 沿用现有 Material 3 主题，逐页迁移 |
+| `io.github.feice11:mochi-material3` | 已经在用 Google 的 Material 3 时，逐页迁移 |
 | `io.github.feice11:mochi-navigation3` | 用 Mochi 的转场显示 Navigation 3 的返回栈 |
 | `io.github.feice11:mochi-nav-typed` | 给 `MochiNavHost` 的路由加上类型，页面栈自动保存 |
 | `io.github.feice11:mochi-markdown` | 按主题显示 Markdown，用于更新日志、协议和 README |
@@ -106,7 +123,7 @@ fun PlaybackScreen() {
 |---|---|
 | 入门 | [快速开始](docs/zh_CN/guide/getting-started.md)、[应用接入规范](docs/zh_CN/guide/application-integration.md)、[在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md)、[Android 版本支持](docs/zh_CN/guide/compatibility.md) |
 | 设计 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[宽屏与横屏](docs/zh_CN/guide/wide-screens.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
-| 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |
+| 外观 | [随心配](docs/zh_CN/guide/looks.md)、[主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |
 | 导航 | [转场与预测性返回](docs/zh_CN/guide/navigation.md)、[类型化导航](docs/zh_CN/guide/typed-navigation.md)、[类型化页面、嵌套与 Navigation 3](docs/zh_CN/guide/navigation3.md) |
 | 动效 | [弹簧系统](docs/zh_CN/guide/spring-system.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md) |
 | 自己写组件 | [手写组件](docs/zh_CN/guide/custom-controls.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |

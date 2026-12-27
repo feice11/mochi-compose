@@ -10,7 +10,7 @@
 - `M3TextField`: a Material 3 filled text field for editing a line or a paragraph.
 - `M3OutlinedTextField`: a Material 3 outlined text field.
 
-These components live in the `mochi-material3` module, package `ui.feice.mochi.material3`. They draw Material 3 geometry (52×32 switch track, thumb that changes size, G2-cornered box, 16dp slider track with a 4×44dp handle), call no Material 3 widgets themselves, and read colors from the matching roles of `MochiTheme.colorScheme`. Use them when you want the Material 3 look and motion; otherwise use the [`MochiSwitch`](switch.md) family or [`MochiSlider`](slider.md).
+These components live in the `mochi-m3` module, package `ui.feice.mochi.m3`, and do not need Google's `material3` library. They draw Material 3 geometry (52×32 switch track, thumb that changes size, G2-cornered box, 16dp slider track with a 4×44dp handle), call no Material 3 widgets themselves, and read colors from the matching roles of `MochiTheme.colorScheme`. Use them when you want the Material 3 look and motion; otherwise use the [`MochiSwitch`](switch.md) family or [`MochiSlider`](slider.md).
 
 ## Basic usage
 
@@ -30,15 +30,22 @@ The icon overload takes `thumbContent` as the trailing slot (typically a check o
 
 ## Switch to Material 3 at once
 
-Pages already written with Mochi controls need no renaming. Provide `M3ControlStyle` around them and every switch, slider and checkbox inside takes the Material 3 look:
+Pages already written with Mochi controls need no renaming. Change one part of the theme and every switch, slider and checkbox takes the Material 3 look:
+
+```kotlin
+val look = MochiLooks.Mochi.customize { controls = M3ControlStyle }
+MochiTheme(look = look) { App() }
+```
+
+For Material 3 colors and lists as well, use `MochiLooks.Material`. See [Mix and match](../guide/looks.md).
+
+To change a single page, wrap it. Provide `null` around any part that should keep the Mochi look:
 
 ```kotlin
 CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
     SettingsPage()
 }
 ```
-
-- Wrap the whole app to replace them everywhere, or one page to change only that page. Provide `null` around any part that should keep the Mochi look.
 
 | Original control | Becomes |
 |---|---|
@@ -50,7 +57,8 @@ Other controls are not replaced. Intensity sliders, radio buttons and text field
 
 - Filling from the middle (`origin`), snap points (`detents`) and the colors you pass still apply. `gel` only affects the Mochi look and is ignored.
 - Sliders and checkboxes take up the same space as before, and switches do not make list rows taller. Sliders show no value bubble.
-- Buttons, lists and colors are unaffected, so you can [mix it with the other looks](../guide/theme.md#mix-and-match).
+- Buttons, lists and colors are unaffected, so you can [mix it with the other looks](../guide/looks.md).
+- If the color set has its own switch color, such as the iOS green, the Material 3 switch keeps using it.
 
 To use a look of your own, implement `Switch`, `Slider` and `Checkbox` from `MochiControlStyle` and provide it the same way.
 

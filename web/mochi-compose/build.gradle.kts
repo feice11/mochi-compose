@@ -30,8 +30,16 @@ val desktopOnlySources = listOf(
     "ui/feice/mochi/utils/OffscreenSurface.desktop.kt",
 )
 
-val libraryModules =
-    listOf("mochi-compose", "mochi-icons", "mochi-nothing", "mochi-ios", "mochi-nav-typed", "mochi-markdown", "mochi-navigation3")
+val libraryModules = listOf(
+    "mochi-compose",
+    "mochi-icons",
+    "mochi-nothing",
+    "mochi-ios",
+    "mochi-m3",
+    "mochi-nav-typed",
+    "mochi-markdown",
+    "mochi-navigation3",
+)
 
 fun Sync.mirror(sourceSet: String, target: String) {
     libraryModules.forEach { from(repository.dir("$it/src/$sourceSet/kotlin")) }
@@ -64,10 +72,6 @@ fun Sync.mirror(sourceSet: String, target: String) {
 }
 
 val syncLibraryCommon by tasks.registering(Sync::class) {
-    // 开关和勾选框是 Mochi 自己画的，不依赖 Material 3 库；模块里其余文件依赖，这里不带
-    from(repository.dir("mochi-material3/src/commonMain/kotlin")) {
-        exclude("ui/feice/mochi/material3/Material*.kt", "ui/feice/mochi/material3/MochiMaterialTheme.kt")
-    }
     mirror("commonMain", "common")
 }
 val syncLibrarySkia by tasks.registering(Sync::class) {

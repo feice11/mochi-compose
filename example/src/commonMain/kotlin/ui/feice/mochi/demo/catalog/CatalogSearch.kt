@@ -25,9 +25,9 @@ import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.MochiSearchBar
+import ui.feice.mochi.demo.DemoColors
 import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.DemoNavigationButtons
-import ui.feice.mochi.demo.DemoStyle
 import ui.feice.mochi.demo.LocalDemoAppearance
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcon
@@ -138,7 +138,7 @@ private class SearchDestination(
     fun routeFor(section: String?): String = route
 }
 
-private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: DemoStyle?): List<SearchDestination> = buildList {
+private fun buildDestinations(visibleThemeSections: List<ThemeSection>, colors: DemoColors?): List<SearchDestination> = buildList {
     for (entry in catalog) {
         add(
             SearchDestination(
@@ -160,11 +160,12 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
                 "主题",
                 DemoIcons.PALETTE,
                 searchAliases(section.originalTitle),
-                sectionKeys[section.name].orEmpty() + if (section == ThemeSection.Colors && (style == null || style == DemoStyle.Mochi)) {
-                    listOf("Tonal", "Expressive", "Vibrant", "Neutral")
-                } else {
-                    emptyList()
-                },
+                sectionKeys[section.name].orEmpty() +
+                    if (section == ThemeSection.Colors && (colors == null || colors == DemoColors.Theme)) {
+                        listOf("Tonal", "Expressive", "Vibrant", "Neutral")
+                    } else {
+                        emptyList()
+                    },
                 synonyms[section.name].orEmpty(),
             ),
         )
@@ -217,10 +218,9 @@ internal fun CatalogSearchPage(onCatalogView: (Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
     val appearance = LocalDemoAppearance.current
-    val style = appearance?.style
-    val nothingPalette = appearance?.nothingPalette == true
-    val sections = remember(appearance, style, nothingPalette) { ThemeSection.visible(appearance != null, style, nothingPalette) }
-    val destinations = remember(DemoLanguage.locale, sections, style) { buildDestinations(sections, style) }
+    val colors = appearance?.colors
+    val sections = remember(appearance, colors) { ThemeSection.visible(appearance != null, colors) }
+    val destinations = remember(DemoLanguage.locale, sections, colors) { buildDestinations(sections, colors) }
     var query by rememberSaveable { mutableStateOf("") }
     val normalized = remember(query) { normalize(query) }
     val results = remember(destinations, normalized) {
@@ -391,11 +391,12 @@ private val sectionKeys = mapOf(
     "blur-fx" to listOf("运动模糊", "模糊转场", "看图", "文字渐显", "图片渐显", "放大镜"),
     "privacy" to listOf("隐私保护", "后台自动打码"),
     "vibrancy" to listOf("对照"),
-    "Display" to listOf("自动识别", "手机", "平板", "全屏", "最小宽度", "iPad mini"),
+    "Display" to listOf("预测性返回", "自动识别", "手机", "平板", "全屏", "最小宽度", "iPad mini"),
     "Language" to listOf("选择界面语言", "English", "Español", "简体中文"),
-    "Appearance" to listOf("Mochi", "Nothing", "iOS", "衬线体标题", "预测性返回"),
-    "Materials" to listOf("液态玻璃", "玻璃样式", "玻璃光学", "折射", "毛玻璃", "顶栏样式", "渐变模糊", "实色渐隐", "半透明渐隐"),
-    "Colors" to listOfNotNull("模式", "取色算法", "跟随系统", if (supportsWallpaperColors) "系统取色" else null, "浅", "深"),
+    "Appearance" to listOf("Mochi", "Material", "iOS", "Nothing"),
+    "Mix" to listOf("配色", "列表", "控件", "液态玻璃", "顶栏样式", "渐变模糊", "实色渐隐", "半透明渐隐", "衬线体标题"),
+    "Materials" to listOf("玻璃样式", "玻璃光学", "折射", "毛玻璃"),
+    "Colors" to listOfNotNull("模式", "取色算法", "跟随系统", if (supportsWallpaperColors) "从壁纸取色" else null, "带色表面", "纯黑背景", "浅", "深"),
     "Seed" to listOf("主题色", "颜色选择"),
     "Palette" to listOf("主色", "辅助色", "第三色"),
     "Surfaces" to listOf("表面层级"),
@@ -454,10 +455,13 @@ private val synonyms = mapOf(
         "privacy spoiler particles mosaic redacted mask background recents privacidad partículas mosaico ocultar 点云 打码 剧透 马赛克 模糊 涂抹 后台 隐私",
     "vibrancy" to "vibrancy vibrant text contrast blend texto vibrancia contraste mezcla 混合字 对比度",
     "Display" to
-        "auto detect display mode phone tablet simulated fullscreen smallest width ancho mínimo teléfono tableta simular pantalla 设备 布局",
+        "predictive back 返回 auto detect display mode phone tablet simulated fullscreen smallest width ancho mínimo teléfono tableta simular pantalla 设备 布局",
     "Language" to "language settings English Spanish Chinese español inglés chino idioma lenguajes idiomas 中文 英语 西班牙语 语言",
     "Appearance" to
-        "theme settings system iOS Nothing font typography serif predictive back apariencia fuente tipografía ajustes 主题 字体 返回",
+        "theme look preset material md3 iOS Nothing apariencia aspecto tema ajustes 主题 外观 整套",
+    "Mix" to
+        "theme mix match customize lists controls glass top bar material md3 font typography serif combinar listas controles fuente " +
+        "tipografía vidrio 主题 搭配 字体 玻璃 顶栏",
     "Materials" to
         "theme glass blur refraction frosted liquid tint translucency vidrio cristal desenfoque refracción esmerilado tinte 玻璃 模糊 折射 染色",
     "Colors" to "theme colors dark light mode esquema modo oscuro claro 主题 配色 深色 浅色" +

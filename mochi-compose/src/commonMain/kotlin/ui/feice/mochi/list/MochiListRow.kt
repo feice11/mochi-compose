@@ -427,7 +427,7 @@ internal fun ListRowImpl(
                                     ListBlurText(
                                         value,
                                         style = supportingStyle,
-                                        color = colors.secondary.copy(alpha = alpha),
+                                        color = colors.secondary.copy(alpha = colors.secondary.alpha * alpha),
                                         modifier = Modifier
                                             .padding(start = 8.dp)
                                             .alignByBaseline(),
@@ -439,7 +439,7 @@ internal fun ListRowImpl(
                             ListBlurText(
                                 value,
                                 style = supportingStyle,
-                                color = colors.secondary.copy(alpha = alpha),
+                                color = colors.secondary.copy(alpha = colors.secondary.alpha * alpha),
                                 alignment = Alignment.CenterStart,
                             )
                         } else if (subtitle != null || status != null) {
@@ -449,7 +449,7 @@ internal fun ListRowImpl(
                                         subtitle,
                                         modifier = Modifier.weight(1f),
                                         style = supportingStyle,
-                                        color = colors.secondary.copy(alpha = alpha),
+                                        color = colors.secondary.copy(alpha = colors.secondary.alpha * alpha),
                                         maxLines = 2,
                                     )
                                 } else {
@@ -473,7 +473,7 @@ internal fun ListRowImpl(
                 ListBlurText(
                     value,
                     style = body,
-                    color = colors.secondary.copy(alpha = alpha),
+                    color = colors.secondary.copy(alpha = colors.secondary.alpha * alpha),
                     modifier = Modifier.layoutId(ListRowSlot.Value).widthIn(max = 168.dp),
                 )
             }

@@ -55,7 +55,7 @@ def parse(source, module, hidden, visible):
                 classes[current][1].add(member)
         elif line.startswith("public") or line.startswith("protected"):
             header = line.rstrip(" {")
-            name = re.search(r"(?:class|interface) (\S+)", header)[1]
+            name = re.search(r"\bclass (\S+)", header)[1]
             current = None if "ComposableSingletons$" in name else f"{module}: {name}"
             if current:
                 classes[current] = (header, set())

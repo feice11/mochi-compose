@@ -287,6 +287,21 @@ public fun rememberMochiThemeRevealState(): MochiThemeRevealState {
  */
 @Composable
 public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    ThemeRevealBox(state, propagateMinConstraints = false, modifier = modifier, content = content)
+}
+
+/**
+ * [MochiThemeRevealHost] 的实现。
+ *
+ * @param propagateMinConstraints 内容是否沿用外面的最小尺寸。主题自带过渡时为 `true`，不改变原来的布局。
+ */
+@Composable
+internal fun ThemeRevealBox(
+    state: MochiThemeRevealState,
+    propagateMinConstraints: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     val currentView = LocalView.current
     val layer = rememberRevealLayer()
     state.view = currentView
@@ -390,6 +405,7 @@ public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier
                     fallbackPainter.draw(this, shot, w, h, rect, tl, tr, br, bl, feather, glow)
                 }
             },
+        propagateMinConstraints = propagateMinConstraints,
     ) {
         content()
         // 模糊交叉淡化：底层新主题直接显现（零全屏实时模糊）；

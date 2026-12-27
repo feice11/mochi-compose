@@ -15,6 +15,7 @@ MODULES = [
     "mochi-icons",
     "mochi-ios",
     "mochi-nothing",
+    "mochi-m3",
     "mochi-material3",
     "mochi-navigation3",
     "mochi-nav-typed",
