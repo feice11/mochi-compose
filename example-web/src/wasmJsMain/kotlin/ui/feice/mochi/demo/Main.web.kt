@@ -45,7 +45,12 @@ fun main() {
     val language = query.get("lang")
     DemoLanguage.initialize(DemoLocale.entries.firstOrNull { it.tag.substringBefore('-') == language?.substringBefore('-') }?.tag)
     MainScope().launch {
-        preloadWebResources(startupResources)
+        try {
+            preloadWebResources(startupResources)
+        } catch (error: IllegalStateException) {
+            reportLoadFailure(error.message.orEmpty())
+            return@launch
+        }
         MochiLucide.preload()
         MochiViewport("mochi") {
             var warm by remember { mutableStateOf(false) }
@@ -59,6 +64,11 @@ fun main() {
             }
         }
     }
+}
+
+/** 让加载画面提示下载失败，见 index.html。 */
+private fun reportLoadFailure(reason: String) {
+    js("window.mochiLoadFailed(reason)")
 }
 
 /** 界面画出来之后再撤掉加载画面。 */
@@ -75,7 +85,11 @@ private fun RemoveLoadingScreen() {
 private fun LoadCommonHanzi() {
     val resolver = LocalFontFamilyResolver.current
     LaunchedEffect(resolver) {
-        val bytes = loadWebResource("font/noto_sans_common.ttf")
+        val bytes = try {
+            loadWebResource("font/noto_sans_common.ttf")
+        } catch (_: IllegalStateException) {
+            return@LaunchedEffect // 少了这份字体，只有访客自己输入的生僻字会显示不出来
+        }
         resolver.preload(FontFamily(Font(identity = "noto_sans_common", getData = { bytes })))
     }
 }

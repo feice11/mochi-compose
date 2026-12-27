@@ -15,15 +15,19 @@
       font: 15px/1.6 system-ui, sans-serif; color: #454a47; text-align: center; padding: 24px;
     }
     #loading img { width: 72px; height: 72px; }
+    #reason { max-width: 100%; overflow-wrap: anywhere; opacity: .7; }
+    #reason:empty { display: none; }
+    #retry { min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #d5ddd7; color: inherit; font: inherit; }
     @media (prefers-color-scheme: dark) {
       html, body { background: #101412; }
       #loading { background: #101412; color: #c4cbc6; }
+      #retry { background: #2a302c; }
     }
   </style>
 </head>
 <body>
   <div id="mochi"></div>
-  <div id="loading" role="status"><img src="mochi-icon.png" alt=""><span id="message">正在加载 Alpha 版</span></div>
+  <div id="loading" role="status"><img src="mochi-icon.png" alt=""><span id="message">正在加载 Alpha 版</span><small id="reason"></small><button id="retry" type="button" hidden onclick="location.reload()"></button></div>
   <script>
     const zh = navigator.language.startsWith('zh');
     const say = (cn, en) => {
@@ -32,9 +36,31 @@
     };
     if (!zh) { document.documentElement.lang = 'en'; document.title = 'Mochi component demo (Alpha)'; }
     say('正在加载 Alpha 版', 'Loading the Alpha version');
-    window.addEventListener('error', () => say('打不开示例。请用新版 Chrome、Edge、Firefox 或 Safari 重试。', 'The demo could not start. Try a recent version of Chrome, Edge, Firefox or Safari.'));
-    window.addEventListener('unhandledrejection', () => say('示例没有加载成功，请刷新重试。', 'The demo did not finish loading. Refresh to try again.'));
+    // 加载画面还在时才提示。原因照实写出来，方便反馈
+    const fail = (cn, en, reason) => {
+      if (!document.getElementById('message') || document.getElementById('reason').textContent) return;
+      say(cn, en);
+      document.getElementById('reason').textContent = String(reason).slice(0, 200);
+      const retry = document.getElementById('retry');
+      retry.textContent = zh ? '重新加载' : 'Reload';
+      retry.hidden = false;
+    };
+    window.mochiLoadFailed = reason => fail('有文件没下载完，请检查网络后重新加载。', 'Some files did not download. Check your connection and reload.', reason);
+    window.addEventListener('error', event => {
+      // 脚本只下载了一半时，浏览器报的是语法错误
+      if (event.error instanceof SyntaxError) window.mochiLoadFailed(event.message);
+      else fail('示例启动时出错了。', 'The demo ran into an error while starting.', event.message);
+    });
+    window.addEventListener('unhandledrejection', event => {
+      const reason = event.reason;
+      // 浏览器太旧，不认识示例用到的 WebAssembly 指令
+      if (reason instanceof WebAssembly.CompileError) {
+        fail('这个浏览器版本太旧，打不开示例。请更新浏览器。', 'This browser is too old for the demo. Please update it.', reason);
+      } else {
+        window.mochiLoadFailed(reason);
+      }
+    });
   </script>
-  <script src="mochi-demo.js"></script>
+  <script src="mochi-demo.js" onerror="mochiLoadFailed('mochi-demo.js')"></script>
 </body>
 </html>
