@@ -247,6 +247,78 @@ class M3SliderMotionTest {
     }
 
     @Test
+    fun stepDotIsClippedNotErasedAtTheGrooveEdge() = withScene { frame, _ ->
+        steps = 9
+        // 中点刻度在轨道 50dp 处；手柄停在 38dp 时裁切边（凹槽外扩一个点直径 = 12dp）恰好穿过点中心
+        value = 0.38f
+        repeat(90) { frame() }
+        val dot = TrackLeft + 50f * Scale
+        val clippedSide = frame().greenRun(dot - 3f * Scale, dot)
+        val farSide = frame().greenRun(dot, dot + 3f * Scale)
+        assertEquals(0, clippedSide, "the groove side of the dot must be clipped away")
+        assertTrue(farSide in 3..(2 * Scale.toInt() + 2), "the far half of the dot should stay resident, was ${farSide / Scale} dp")
+    }
+
+    @Test
+    fun stepDotShrinksSmoothlyUnderThePassingHandle() = withScene { frame, scene ->
+        steps = 9
+        // 手柄从 35dp 起拖，慢速越过 50dp 处的中点刻度
+        value = 0.35f
+        repeat(90) { frame() }
+        val dotL = TrackLeft + 47f * Scale
+        val dotR = TrackLeft + 53f * Scale
+        val full = frame().greenRun(dotL, dotR)
+        assertTrue(full >= 3 * Scale, "dot should start fully visible, was ${full / Scale} dp")
+        var time = 0L
+        fun send(type: PointerEventType, x: Float) =
+            scene.sendPointerEvent(type, Offset(x, RowY.toFloat()), timeMillis = time, type = PointerType.Touch).also { time += 16 }
+        send(PointerEventType.Press, TrackLeft + 35f * Scale)
+        frame()
+        val runs = mutableListOf<Int>()
+        var finger = 35f
+        while (finger <= 62f) {
+            finger += 0.5f
+            send(PointerEventType.Move, TrackLeft + finger * Scale)
+            runs += frame().greenRun(dotL, dotR)
+        }
+        send(PointerEventType.Release, TrackLeft + 62f * Scale)
+        // 裁切必须渐进：相邻两帧的可见宽度差远小于一整颗点，不允许整颗闪现或闪没
+        val pop = runs.zipWithNext().firstOrNull { (a, b) -> abs(a - b) >= full * 3 / 5 }
+        assertTrue(pop == null, "dot visibility must change gradually while the handle passes: $runs")
+        assertTrue(runs.any { it in 1 until full }, "dot should pass through clipped intermediate widths: $runs")
+    }
+
+    @Test
+    fun pressedHandleLetsACoveredDotPeekOut() = withScene { frame, scene ->
+        steps = 9
+        // 手柄停在 41dp，距中点刻度（50dp）9dp：未按压的裁切区间（半宽 12dp）把它整个盖住
+        value = 0.41f
+        repeat(90) { frame() }
+        val dotL = TrackLeft + 47f * Scale
+        val dotR = TrackLeft + 53f * Scale
+        assertEquals(0, frame().greenRun(dotL, dotR), "dot must be fully covered while resting")
+        var time = 0L
+        fun send(type: PointerEventType, x: Float) =
+            scene.sendPointerEvent(type, Offset(x, RowY.toFloat()), timeMillis = time, type = PointerType.Touch).also { time += 16 }
+        // 按住手柄：手柄收窄、裁切区间缩到 10dp，刻度点应平滑探出 1dp 的月牙而不是保持全遮
+        send(PointerEventType.Press, TrackLeft + 41f * Scale)
+        val crescent = List(40) { frame().greenRun(dotL, dotR) }.last()
+        assertTrue(crescent in 1..(2 * Scale.toInt()), "pressed groove should reveal a 1dp crescent, was ${crescent / Scale} dp")
+        send(PointerEventType.Release, TrackLeft + 41f * Scale)
+    }
+
+    @Test
+    fun rangeStepDotIsClippedNotErasedAtTheGrooveEdge() = withRangeScene(0.3f..0.62f, steps = 9) { frame, _, _, _ ->
+        repeat(90) { frame() }
+        // 中点刻度在 50dp 处；终点手柄停在 62dp，裁切边恰好穿过点中心，留下的应是靠左的一半
+        val dot = TrackLeft + 50f * Scale
+        val farSide = frame().greenRun(dot - 3f * Scale, dot)
+        val clippedSide = frame().greenRun(dot, dot + 3f * Scale)
+        assertTrue(farSide in 3..(2 * Scale.toInt() + 2), "the far half of the dot should stay resident, was ${farSide / Scale} dp")
+        assertEquals(0, clippedSide, "the groove side of the dot must be clipped away")
+    }
+
+    @Test
     fun rangeHandleOvershootNeverCrossesTheOtherHandle() = withRangeScene(0f..1f) { frame, _, current, update ->
         repeat(5) { frame() }
         // 起点手柄从最左端弹到 0.98：弹簧过冲会冲到 1.1 左右，必须贴在 1.0 的终点手柄上，不能飞过去
@@ -317,6 +389,13 @@ class M3SliderMotionTest {
 
     private fun PixelMap.isRed(x: Int): Boolean = this[x, RowY].let { it.red > 0.5f && it.red - it.green > 0.08f }
 
+    /** 轨道中线上 [from, to] 之内绿色停点的像素数。 */
+    private fun PixelMap.greenRun(from: Float, to: Float): Int =
+        (ceil(from).toInt().coerceAtLeast(0) until ceil(to).toInt().coerceAtMost(width)).count { isGreen(it) }
+
+    private fun PixelMap.isGreen(x: Int): Boolean =
+        this[x, RowY].let { it.green > 0.5f && it.green - it.red > 0.08f && it.green - it.blue > 0.08f }
+
     /** 轨道在中线上占的横向范围：背景是白色，红色手柄不算作轨道。 */
     private fun PixelMap.track(): IntRange {
         fun inside(x: Int) = this[x, RowY].let { it.green < 0.7f && it.red - it.green <= 0.08f }
@@ -338,6 +417,8 @@ class M3SliderMotionTest {
                                     handle = Color.Red,
                                     activeTrack = Color(0xFF406080),
                                     inactiveTrack = Color(0xFF406080),
+                                    activeStopIndicator = Color.Green,
+                                    inactiveStopIndicator = Color.Green,
                                 ),
                             )
                         }
@@ -361,6 +442,7 @@ class M3SliderMotionTest {
 
     private fun withRangeScene(
         initial: ClosedFloatingPointRange<Float> = 0.3f..0.7f,
+        steps: Int = 0,
         block: (
             frame: () -> PixelMap,
             scene: ImageComposeScene,
@@ -378,10 +460,13 @@ class M3SliderMotionTest {
                                 range,
                                 { range = it },
                                 Modifier.width(100.dp),
+                                steps = steps,
                                 colors = M3SliderDefaults.colors(
                                     handle = Color.Red,
                                     activeTrack = Color(0xFF406080),
                                     inactiveTrack = Color(0xFF406080),
+                                    activeStopIndicator = Color.Green,
+                                    inactiveStopIndicator = Color.Green,
                                 ),
                             )
                         }

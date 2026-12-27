@@ -472,18 +472,34 @@ internal fun M3SliderImpl(
                                     )
                                 }
                             }
-                            // 端部停点与步进刻度：手柄靠近时让位，颜色按所在侧分激活与未激活。
-                            // 隐藏半径不随按压收窄变化，停在端点的手柄按住时停点不会突然冒出来
+                            // 端部停点与步进刻度：常驻轨道，颜色按所在侧分激活与未激活。
+                            // 裁切区间比可见凹槽外扩一个点直径，完全没入的边界与旧隐藏界相同，
+                            // 点先被逐渐裁小、完全没入才跳过：按住收窄或弹性过冲时不会整颗闪现
                             val cy = size.height / 2f
-                            val hideHalf = geom.handleWidth / 2f + geom.gap + stopRadius
+                            val clipL = cx - handleW / 2f - gap - 2f * stopRadius
+                            val clipR = cx + handleW / 2f + gap + 2f * stopRadius
                             fun drawStop(x: Float, progress: Float) {
-                                if (abs(x - cx) <= hideHalf) return
+                                // 从点身上扣掉裁切区间；区间比点宽得多，只会被裁掉一侧
+                                var segL = x - stopRadius
+                                var segR = x + stopRadius
+                                if (segR > clipL && segL < clipR) {
+                                    when {
+                                        segL >= clipL && segR <= clipR -> return
+                                        segL < clipL -> segR = clipL
+                                        else -> segL = clipR
+                                    }
+                                }
                                 val filled = if (originProgress == null) {
                                     progress <= p01
                                 } else {
                                     progress in minOf(originProgress, p01)..maxOf(originProgress, p01)
                                 }
-                                drawCircle(colors.stopIndicator(enabled, filled), stopRadius, Offset(x, cy))
+                                val color = colors.stopIndicator(enabled, filled)
+                                if (segL == x - stopRadius && segR == x + stopRadius) {
+                                    drawCircle(color, stopRadius, Offset(x, cy))
+                                } else {
+                                    clipRect(left = segL, right = segR) { drawCircle(color, stopRadius, Offset(x, cy)) }
+                                }
                             }
                             // 进度是值语义不随 RTL 镜像：起点停点恒为 0、终点恒为 1，只镜像横坐标
                             drawStop(if (rtl) size.width - radius else radius, 0f)
