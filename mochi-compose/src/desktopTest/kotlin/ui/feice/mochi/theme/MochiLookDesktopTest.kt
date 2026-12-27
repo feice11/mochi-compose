@@ -71,28 +71,21 @@ class MochiLookDesktopTest {
     }
 
     @Test
-    fun tonalSurfacesUseTheSameStepsInDarkAsInLight() {
+    fun tonalSurfacesTintLightCardsAndHeadersInBothModes() {
         val look = MochiLooks.Mochi.customize { colors = MochiLookColors.seed(Color.Red, tonalSurfaces = true) }
         for (dark in listOf(false, true)) {
             ImageComposeScene(200, 200, Density(1f)) {
                 MochiTheme(look, isDark = dark) {
                     val colors = MochiTheme.colorScheme
-                    assertEquals(colors.surfaceContainer, MochiDefaults.groupedBackground())
-                    assertEquals(colors.surfaceContainer, MochiDefaults.sheetBackground())
-                    assertEquals(colors.surfaceBright, MochiDefaults.groupedContainer())
+                    // 深色的底色和不开时一样，只有标题变色
+                    assertEquals(if (dark) colors.background else colors.surfaceContainer, MochiDefaults.groupedBackground())
+                    assertEquals(if (dark) colors.surfaceContainerLow else colors.surfaceContainer, MochiDefaults.sheetBackground())
+                    assertEquals(if (dark) colors.surfaceContainer else colors.surfaceBright, MochiDefaults.groupedContainer())
                     assertEquals(colors.primary, MochiDefaults.sectionHeader())
                     assertEquals(Color.Green, MochiDefaults.sectionHeader(Color.Green))
                 }
             }.use { it.render() }
         }
-        // 纯黑背景保持纯黑，只有标题变色
-        ImageComposeScene(200, 200, Density(1f)) {
-            MochiTheme(look.customize { pureBlackDark = true }, isDark = true) {
-                assertEquals(Color.Black, MochiDefaults.groupedBackground())
-                assertEquals(MochiTheme.colorScheme.surfaceContainer, MochiDefaults.groupedContainer())
-                assertEquals(MochiTheme.colorScheme.primary, MochiDefaults.sectionHeader())
-            }
-        }.use { it.render() }
     }
 
     @Test

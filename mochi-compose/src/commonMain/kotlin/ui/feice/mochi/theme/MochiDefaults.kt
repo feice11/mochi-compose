@@ -98,7 +98,7 @@ public object MochiDefaults {
     @ReadOnlyComposable
     public fun scrim(): Color = Color.Black.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.5f else 0.3f)
 
-    /** 最亮的表面，用于浅色模式和深色的带色卡片：默认是白色，打开 [LocalMochiTonalSurfaces] 后带一点主题色。 */
+    /** 浅色模式下最亮的表面：默认是白色，打开 [LocalMochiTonalSurfaces] 后带一点主题色。 */
     @Composable
     @ReadOnlyComposable
     internal fun brightContainer(): Color =
@@ -108,14 +108,6 @@ public object MochiDefaults {
     @Composable
     @ReadOnlyComposable
     internal fun floatingContainer(): Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else brightContainer() }
-
-    /**
-     * 深色模式下页面和卡片是否用带色表面的色阶：页面 `surfaceContainer`，卡片 `surfaceBright`，和浅色时一致。
-     * 纯黑背景要保持纯黑，仍用原来的色阶。
-     */
-    @Composable
-    @ReadOnlyComposable
-    private fun tonalDark(): Boolean = LocalMochiTonalSurfaces.current && MochiTheme.colorScheme.run { isDark && background != Color.Black }
 
     /** 分组标题的颜色。打开 [LocalMochiTonalSurfaces] 时用主题色；应用自己指定的 [color] 不受影响。 */
     @Composable
@@ -130,8 +122,6 @@ public object MochiDefaults {
     public fun groupedBackground(): Color = MochiTheme.colorScheme.run {
         if (LocalMochiSheetGlass.current) {
             Color.Transparent
-        } else if (tonalDark()) {
-            surfaceContainer
         } else if (LocalMochiElevated.current) {
             if (isDark) surfaceContainerLow else surfaceContainer
         } else {
@@ -142,13 +132,15 @@ public object MochiDefaults {
     /** 底部面板的底色。面板使用玻璃时返回透明，由面板自己绘制。 */
     @Composable
     @ReadOnlyComposable
-    public fun sheetBackground(): Color = if (LocalMochiSheetGlass.current) Color.Transparent else solidSheetBackground()
-
-    /** 面板不用玻璃时的底色。 */
-    @Composable
-    @ReadOnlyComposable
-    internal fun solidSheetBackground(): Color =
-        MochiTheme.colorScheme.run { if (isDark && !tonalDark()) surfaceContainerLow else surfaceContainer }
+    public fun sheetBackground(): Color = MochiTheme.colorScheme.run {
+        if (LocalMochiSheetGlass.current) {
+            Color.Transparent
+        } else if (isDark) {
+            surfaceContainerLow
+        } else {
+            surfaceContainer
+        }
+    }
 
     /** 控件的半透明底色，例如搜索框和分段选择。放在白色卡片或灰色背景上都能看清。 */
     @Composable
@@ -170,7 +162,7 @@ public object MochiDefaults {
     @ReadOnlyComposable
     internal fun solidGroupedContainer(): Color = MochiTheme.colorScheme.run {
         when {
-            !isDark || tonalDark() -> brightContainer()
+            !isDark -> brightContainer()
             LocalMochiElevated.current -> surfaceContainerHigh
             else -> surfaceContainer
         }
@@ -183,7 +175,7 @@ public object MochiDefaults {
         if (LocalMochiSheetGlass.current) {
             // 玻璃面板里卡片半透明，透出面板的玻璃
             floatingContainer().copy(alpha = if (isDark) 0.45f else 0.55f)
-        } else if (isDark && !tonalDark()) {
+        } else if (isDark) {
             if (LocalMochiElevated.current) surfaceContainerHigh else surfaceContainer
         } else {
             brightContainer()
@@ -195,8 +187,8 @@ public object MochiDefaults {
 public val LocalMochiElevated: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 /**
- * 是否使用 Material 3 的带色表面。打开后，页面底色带主题色调，列表和卡片使用更亮的一档，分组标题使用主题色。
- * 浅色模式的菜单、对话框和底栏也不再是白色。深色模式选了纯黑背景时，只有分组标题变色。默认关闭。
+ * 浅色模式下是否用 Material 3 的带色表面代替白色。打开后，页面底色带主题色调，列表、卡片、菜单、
+ * 对话框和底栏使用更亮的一档，分组标题使用主题色。深色模式只有分组标题变色，底色不变。默认关闭。
  *
  * 用 [ThemeController] 管理配色时，设置 [ThemeController.tonalSurfaces] 即可。自己传入配色时，在主题外面提供：
  *

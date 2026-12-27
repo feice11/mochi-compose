@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Tinted surfaces (`tonalSurfaces`, also used by the Material look) now apply in dark mode: section headers use the primary color, and pages and cards use the same Material 3 steps as in light mode. A pure black background stays black.
-  带色表面（`tonalSurfaces`，Material 外观也使用它）在深色模式下也会生效：分组标题使用主题色，页面和卡片与浅色模式使用相同的 Material 3 色阶。纯黑背景保持纯黑。
+- Tinted surfaces (`tonalSurfaces`, also used by the Material look) now color section headers with the primary color in dark mode too. Dark pages and cards are unchanged.
+  带色表面（`tonalSurfaces`，Material 外观也使用它）在深色模式下也会把分组标题改成主题色，页面和卡片的底色不变。
 - Added `M3WavyProgressBar`, `M3WavyProgressRing`, `M3LoadingIndicator` and `M3ContainedLoadingIndicator` to `mochi-m3`, next to the other Material 3 controls. They replace `MochiWavyProgressBar`, `MochiWavyProgressRing`, `MochiMorphIndicator` and `MochiContainedMorphIndicator`, which look the same, still work and are now deprecated. See [M3 controls](docs/components/m3-controls.md#m3wavyprogressbar).
   `mochi-m3` 新增 `M3WavyProgressBar`、`M3WavyProgressRing`、`M3LoadingIndicator` 和 `M3ContainedLoadingIndicator`，与其他 Material 3 控件放在一起。它们取代 `MochiWavyProgressBar`、`MochiWavyProgressRing`、`MochiMorphIndicator` 和 `MochiContainedMorphIndicator`。旧的样子相同，仍能使用，已标为弃用。见 [M3 控件](docs/zh_CN/components/m3-controls.md#m3wavyprogressbar)。
 - `loadWebResource` retries twice when a download is interrupted, so one dropped connection no longer stops a web app from starting.

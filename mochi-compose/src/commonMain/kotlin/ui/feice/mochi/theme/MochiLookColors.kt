@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
  */
 @Immutable
 public interface MochiLookColors {
-    /** 列表和卡片的底色是否带主题色调，见 [LocalMochiTonalSurfaces]。 */
+    /** 浅色时，列表和卡片是否用带主题色调的底色代替白色，分组标题在深浅色下都改用主题色，见 [LocalMochiTonalSurfaces]。 */
     public val tonalSurfaces: Boolean get() = false
 
     /**
@@ -55,7 +55,7 @@ public interface MochiLookColors {
          * @param fallback 系统不提供壁纸颜色时使用的主题色。
          * @param paletteStyle 由主题色生成配色的方式。
          * @param contrastLevel 对比度，`0.0` 为默认，`1.0` 最高。
-         * @param tonalSurfaces 列表和卡片的底色是否带主题色调，分组标题是否用主题色。
+         * @param tonalSurfaces 浅色时，列表和卡片是否用带主题色调的底色代替白色，分组标题在深浅色下都改用主题色。
          */
         public fun wallpaper(
             fallback: Color = DefaultKeyColor,
@@ -70,7 +70,7 @@ public interface MochiLookColors {
          * @param color 主题色。
          * @param paletteStyle 由主题色生成配色的方式。
          * @param contrastLevel 对比度，`0.0` 为默认，`1.0` 最高。
-         * @param tonalSurfaces 列表和卡片的底色是否带主题色调，分组标题是否用主题色。
+         * @param tonalSurfaces 浅色时，列表和卡片是否用带主题色调的底色代替白色，分组标题在深浅色下都改用主题色。
          */
         public fun seed(
             color: Color,

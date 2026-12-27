@@ -72,7 +72,7 @@ class MochiColorSchemeTest {
         )
         steps.zipWithNext { lighter, deeper -> assertTrue(deeper.luminance() < lighter.luminance()) }
         assertTrue(steps.all { it.red != it.green || it.green != it.blue })
-        // 关闭时与原来的配色相同，深色的配色不变，只是页面和卡片取用的色阶不同
+        // 关闭时与原来的配色相同，深色模式不受影响
         assertEquals(lightColorScheme(seed), generateColorScheme(seed, isDark = false, PaletteStyle.TonalSpot, 0.0))
         assertEquals(darkColorScheme(seed), generateColorScheme(seed, isDark = true, PaletteStyle.TonalSpot, 0.0, tonalSurfaces = true))
     }
