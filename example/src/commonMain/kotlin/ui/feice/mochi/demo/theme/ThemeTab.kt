@@ -328,9 +328,9 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                     MochiListRow(
                                         tr("带色表面", "Tinted surfaces", "Superficies teñidas"),
                                         subtitle = tr(
-                                            "浅色模式下，列表和卡片用主题色调代替白色",
-                                            "Tint lists and cards instead of white in light mode",
-                                            "Teñir listas y tarjetas en lugar de blanco en modo claro",
+                                            "页面、列表和卡片带主题色调",
+                                            "Tint pages, lists and cards with the theme color",
+                                            "Teñir páginas, listas y tarjetas con el color del tema",
                                         ),
                                         trailing = {
                                             MochiSwitch(controller.tonalSurfaces, { on ->

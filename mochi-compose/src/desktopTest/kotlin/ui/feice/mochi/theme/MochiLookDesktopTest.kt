@@ -71,6 +71,31 @@ class MochiLookDesktopTest {
     }
 
     @Test
+    fun tonalSurfacesUseTheSameStepsInDarkAsInLight() {
+        val look = MochiLooks.Mochi.customize { colors = MochiLookColors.seed(Color.Red, tonalSurfaces = true) }
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(200, 200, Density(1f)) {
+                MochiTheme(look, isDark = dark) {
+                    val colors = MochiTheme.colorScheme
+                    assertEquals(colors.surfaceContainer, MochiDefaults.groupedBackground())
+                    assertEquals(colors.surfaceContainer, MochiDefaults.sheetBackground())
+                    assertEquals(colors.surfaceBright, MochiDefaults.groupedContainer())
+                    assertEquals(colors.primary, MochiDefaults.sectionHeader())
+                    assertEquals(Color.Green, MochiDefaults.sectionHeader(Color.Green))
+                }
+            }.use { it.render() }
+        }
+        // 纯黑背景保持纯黑，只有标题变色
+        ImageComposeScene(200, 200, Density(1f)) {
+            MochiTheme(look.customize { pureBlackDark = true }, isDark = true) {
+                assertEquals(Color.Black, MochiDefaults.groupedBackground())
+                assertEquals(MochiTheme.colorScheme.surfaceContainer, MochiDefaults.groupedContainer())
+                assertEquals(MochiTheme.colorScheme.primary, MochiDefaults.sectionHeader())
+            }
+        }.use { it.render() }
+    }
+
+    @Test
     fun switchingLooksAppliesEveryPartAndKeepsState() {
         val seen = Seen()
         var look by mutableStateOf(MochiLooks.Mochi)

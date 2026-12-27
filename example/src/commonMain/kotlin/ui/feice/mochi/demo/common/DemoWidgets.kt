@@ -216,7 +216,7 @@ internal fun DemoSection(
                     title,
                     Modifier.padding(bottom = MochiListDefaults.HeaderGap),
                     color = MochiTheme.colorScheme.run {
-                        if (LocalMochiTonalSurfaces.current && !isDark) primary else onSurfaceVariant
+                        if (LocalMochiTonalSurfaces.current) primary else onSurfaceVariant
                     },
                     style = MochiTheme.textStyles.navTitle,
                 )

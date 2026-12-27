@@ -91,6 +91,7 @@ import ui.feice.mochi.navigation.MochiTitleBar
 import ui.feice.mochi.navigation.MochiTitleBarDefaults
 import ui.feice.mochi.navigation.mochiNavSource
 import ui.feice.mochi.theme.LocalMochiContentMaxWidth
+import ui.feice.mochi.theme.LocalMochiTonalSurfaces
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.MochiWidthClass
@@ -331,7 +332,7 @@ internal fun CatalogSectionTitle(title: String, modifier: Modifier = Modifier) {
         title,
         modifier = modifier.padding(top = 12.dp),
         style = MochiTheme.textStyles.titleMedium,
-        color = MochiTheme.colorScheme.onSurfaceVariant,
+        color = MochiTheme.colorScheme.run { if (LocalMochiTonalSurfaces.current) primary else onSurfaceVariant },
     )
 }
 

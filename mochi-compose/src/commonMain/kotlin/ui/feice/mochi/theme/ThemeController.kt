@@ -74,7 +74,7 @@ public class ThemeController(
     public var pureBlackDark: Boolean by mutableStateOf(pureBlackDark)
 
     /**
-     * 浅色模式下是否用 Material 3 的带色表面代替白色的列表、卡片和弹层，默认为 `false`。
+     * 页面、列表和卡片是否使用 Material 3 的带色表面，分组标题是否用主题色，默认为 `false`。
      * 传给 [MochiTheme] 时自动生效；自己读取 [currentColorScheme] 时，还需要提供 [LocalMochiTonalSurfaces]。
      */
     public var tonalSurfaces: Boolean by mutableStateOf(false)

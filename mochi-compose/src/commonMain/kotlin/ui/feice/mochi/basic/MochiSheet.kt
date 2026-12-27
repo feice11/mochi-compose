@@ -1788,9 +1788,8 @@ private fun SheetScaffoldLayout(
 ) {
     val corner = LocalMochiSheetCorner.current
     val density = LocalDensity.current
-    val cs = MochiTheme.colorScheme
     // 玻璃面板的底色是透明的，头部那层底色仍用纯色面板的颜色（盖在玻璃上，照 iOS 27 的玻璃面板）
-    val edgeColor = if (cs.isDark) cs.surfaceContainerLow else cs.surfaceContainer
+    val edgeColor = MochiDefaults.solidSheetBackground()
     val headerPx = remember { mutableIntStateOf(0) }
     val padding = remember(density, corner, headerPx, contentPadding) {
         SheetScaffoldPadding(density, corner, headerPx, contentPadding)
