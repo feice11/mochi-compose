@@ -1,7 +1,11 @@
 # Changelog / 更新日志
 
-## 0.7.1 — 2026-12-24
+## 0.8.0 — 2026-12-27
 
+- Added looks. `MochiTheme(look = MochiLooks.Ios)` applies a complete look, `customize { }` changes its colors, lists, controls, glass or top bar one by one, and changing `look` while the app runs fades to the new one. `MochiLookScope` changes only part of a screen. Existing theme functions keep working. See [Mix and match](docs/guide/looks.md).
+  新增整套外观。`MochiTheme(look = MochiLooks.Ios)` 使用一整套，`customize { }` 逐项修改配色、列表、控件、玻璃和顶栏；应用开着时更换 `look`，画面会淡入新外观。`MochiLookScope` 只换一部分界面。原来的主题函数照常能用。见 [随心配](docs/zh_CN/guide/looks.md)。
+- Added the optional `mochi-m3` module with the Material 3 look and controls. Mochi draws them itself, so Google's `material3` library is not needed. `mochi-material3` is now only for apps that already use `MaterialTheme`.
+  新增可选模块 `mochi-m3`，提供 Material 3 外观和控件。它们由 Mochi 自己绘制，不需要 Google 的 `material3` 库。`mochi-material3` 只用于已经在用 `MaterialTheme` 的应用。
 - Fixed empty states jumping up for a single frame as they finish appearing. It depended on timing, so only some devices showed it. The same fix covers `MochiBlurVisibility`, `MochiBlurCrossfade` and `MochiBlurText`. Reported by @MovTery.
   修复空状态出现动画快结束时，内容偶尔往上跳一帧的问题。它和时机有关，所以只在部分设备上出现。`MochiBlurVisibility`、`MochiBlurCrossfade` 和 `MochiBlurText` 也一并修复。由 @MovTery 反馈。
 - `MochiMorphGlassSurface` without glass now joins its two shapes under one shadow, as it already did with glass. Before, the second shape stayed separate and had no shadow.
@@ -16,13 +20,9 @@
   用 IntelliJ IDEA 或 Android Studio 导入仓库后，公共代码里的 Compose 不再标红。发布的依赖不变。由 @MovTery 反馈。
 - Rewrote the API comments shown in the IDE and the opening of each component page. They now say what a component is for, when to choose it and what each parameter does.
   重写在 IDE 里看到的接口注释和每个组件文档的开头，说明组件做什么、什么时候用、每个参数有什么作用。
-- Added looks. `MochiTheme(look = MochiLooks.Ios)` applies a complete look, `customize { }` changes its colors, lists, controls, glass or top bar one by one, and changing `look` while the app runs fades to the new one. `MochiLookScope` changes only part of a screen. Existing theme functions keep working. See [Mix and match](docs/guide/looks.md).
-  新增整套外观。`MochiTheme(look = MochiLooks.Ios)` 使用一整套，`customize { }` 逐项修改配色、列表、控件、玻璃和顶栏；应用开着时更换 `look`，画面会淡入新外观。`MochiLookScope` 只换一部分界面。原来的主题函数照常能用。见 [随心配](docs/zh_CN/guide/looks.md)。
-- Added the optional `mochi-m3` module with the Material 3 look and controls. Mochi draws them itself, so Google's `material3` library is not needed. `mochi-material3` is now only for apps that already use `MaterialTheme`.
-  新增可选模块 `mochi-m3`，提供 Material 3 外观和控件。它们由 Mochi 自己绘制，不需要 Google 的 `material3` 库。`mochi-material3` 只用于已经在用 `MaterialTheme` 的应用。
 - Menus that open beside a grey button, such as `MochiListPickerRow` and date fields, no longer turn grey halfway through opening and closing. The panel takes its own color as it leaves the button.
   从灰色按钮旁边展开的菜单（例如 `MochiListPickerRow` 和日期选择），展开和收起途中不再是一片灰，面板一离开按钮就是自己的颜色。
-- Fixed supporting text, and values in list rows being as dark as the title with iOS colors. They now use the secondary label color.
+- Fixed supporting text and values in list rows being as dark as the title with iOS colors. They now use the secondary label color.
   修复 iOS 配色下，列表行的说明文字和数值与标题一样深的问题，现在使用次要文字色。
 - Added `ThemeController.tonalSurfaces` and `LocalMochiTonalSurfaces`: in light mode, lists, cards, menus, dialogs and bars can use tinted Material 3 surfaces instead of white. Off by default.
   新增 `ThemeController.tonalSurfaces` 和 `LocalMochiTonalSurfaces`：浅色模式下，列表、卡片、菜单、对话框和底栏可以用带主题色调的 Material 3 表面代替白色。默认关闭。

@@ -47,7 +47,7 @@ Add `mavenCentral()` to `repositories` in `settings.gradle.kts`. Then add Mochi 
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.7.1")
+    implementation("io.github.feice11:mochi-compose:0.8.0")
 }
 ```
 
@@ -56,7 +56,7 @@ You need `minSdk` 23 or higher, `compileSdk` 36 and Kotlin 2.3. Add the modules 
 | Module | Use it for |
 |---|---|
 | `io.github.feice11:mochi-icons` | Lucide icons |
-| `io.github.feice11:mochi-m3` | Material 3 look without Google's `material3` library (ships with 0.7.1) |
+| `io.github.feice11:mochi-m3` | Material 3 look without Google's `material3` library |
 | `io.github.feice11:mochi-ios` | iOS appearance |
 | `io.github.feice11:mochi-nothing` | Nothing appearance |
 | `io.github.feice11:mochi-material3` | Moving an app off Google's Material 3, screen by screen |
@@ -97,7 +97,7 @@ fun PlaybackScreen() {
 }
 ```
 
-For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/getting-started.md). For a new project you can also copy the [app starter](https://github.com/feice11/mochi-compose/blob/v0.7.1/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt).
+For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/getting-started.md). For a new project you can also copy the [app starter](https://github.com/feice11/mochi-compose/blob/v0.8.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt).
 
 ## Components
 
