@@ -83,6 +83,7 @@ import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.shape.ConcentricBottom
 import ui.feice.mochi.shape.ConcentricTop
+import ui.feice.mochi.shape.MeasuredGuides
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
@@ -265,6 +266,7 @@ public fun MochiSwipeRow(
     val showLeading by remember { derivedStateOf { offset.value > 0f } }
     val open = showTrailing || showLeading
 
+    val measuredGuides = remember { MeasuredGuides() }
     Layout(
         modifier = modifier
             .layoutId(itemInfo)
@@ -561,8 +563,8 @@ public fun MochiSwipeRow(
         val guides: Map<AlignmentLine, Int> = if (itemInfo.ownsVerticalInsets) {
             emptyMap()
         } else {
-            val topGuide = body[ConcentricTop]
-            val botGuide = body[ConcentricBottom]
+            val topGuide = measuredGuides.read(this, body, ConcentricTop)
+            val botGuide = measuredGuides.read(this, body, ConcentricBottom)
             if (topGuide == AlignmentLine.Unspecified && botGuide == AlignmentLine.Unspecified) {
                 emptyMap()
             } else {

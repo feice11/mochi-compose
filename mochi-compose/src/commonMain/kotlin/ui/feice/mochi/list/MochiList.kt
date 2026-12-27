@@ -60,6 +60,7 @@ import ui.feice.mochi.effect.content.forPixels
 import ui.feice.mochi.effect.content.mochiAnimateHeight
 import ui.feice.mochi.shape.ConcentricBottom
 import ui.feice.mochi.shape.ConcentricTop
+import ui.feice.mochi.shape.MeasuredGuides
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.LocalMochiSymbolWeight
@@ -415,6 +416,7 @@ internal fun ListCardImpl(
     }
     val staticDividerAlpha = if (showDividers) 1f else 0f
     val lines = remember { DividerLines() }
+    val guides = remember { MeasuredGuides() }
     val divider = colors.divider
     val container = colors.container
     val segmented = LocalMochiSegmentedLists.current
@@ -605,7 +607,7 @@ internal fun ListCardImpl(
                 if (info?.ownsVerticalInsets == true) return 0
                 val p = placeables[i]!!
                 val h = if (info?.heightScale != null) info.fullHeight else p.height
-                val anchor = p[if (isBottom) ConcentricBottom else ConcentricTop]
+                val anchor = guides.read(this, p, if (isBottom) ConcentricBottom else ConcentricTop, i)
                 if (anchor != AlignmentLine.Unspecified) {
                     val distance = if (isBottom) h - anchor else anchor
                     return ceil((cornerPx - distance).coerceAtLeast(0f)).toInt()

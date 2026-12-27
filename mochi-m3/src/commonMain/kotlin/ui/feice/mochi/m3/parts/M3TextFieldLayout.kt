@@ -284,12 +284,12 @@ private fun M3FieldContainer(
             fun Modifier.affixLayer(): Modifier = if (affixAlpha >= 1f) this else graphicsLayer { alpha = affixAlpha }
             if (prefix != null && affixAlpha > SlotVisibilityThreshold) {
                 CompositionLocalProvider(LocalContentColor provides prefixColor, LocalTextStyle provides contentTextStyle) {
-                    Box(Modifier.layoutId("prefix").affixLayer()) { prefix() }
+                    Box(Modifier.layoutId("prefix")) { Box(Modifier.affixLayer()) { prefix() } }
                 }
             }
             if (suffix != null && affixAlpha > SlotVisibilityThreshold) {
                 CompositionLocalProvider(LocalContentColor provides suffixColor, LocalTextStyle provides contentTextStyle) {
-                    Box(Modifier.layoutId("suffix").affixLayer()) { suffix() }
+                    Box(Modifier.layoutId("suffix")) { Box(Modifier.affixLayer()) { suffix() } }
                 }
             }
             if (trailing != null) {
@@ -300,15 +300,15 @@ private fun M3FieldContainer(
             if (placeholder != null && placeholderProgress > SlotVisibilityThreshold) {
                 CompositionLocalProvider(LocalContentColor provides placeholderColor, LocalTextStyle provides contentTextStyle) {
                     val settled = placeholderProgress >= 0.999f
-                    val slotModifier = if (settled) {
-                        Modifier.layoutId("placeholder")
+                    val effect = if (settled) {
+                        Modifier
                     } else {
                         // 过渡中：透明度 + 轻模糊；尘埃落定后摘掉图层正常栅格化
-                        Modifier.layoutId("placeholder")
+                        Modifier
                             .graphicsLayer { mochiBlurAlpha(placeholderProgress, m3RevealBlur(placeholderProgress, PlaceholderBlur)) }
                             .mochiBlur { m3RevealBlur(placeholderProgress, PlaceholderBlur) }
                     }
-                    Box(slotModifier) { placeholder() }
+                    Box(Modifier.layoutId("placeholder")) { Box(effect) { placeholder() } }
                 }
             }
             if (outlined && label != null) {
@@ -329,14 +329,15 @@ private fun M3FieldContainer(
                 }
             }
             // 变换切换脉冲：已输入文字模糊+微淡入地过渡到新渲染（光标绘制经实测不受这层模糊影响）
-            val textModifier = if (textPulse > SlotVisibilityThreshold) {
-                Modifier.layoutId("text")
+            // 位置由外层 Box 决定，图层只在过渡时挂在里层：两者放在同一个节点上，摘掉图层时文字可能丢掉位置
+            val textEffect = if (textPulse > SlotVisibilityThreshold) {
+                Modifier
                     .graphicsLayer { mochiBlurAlpha(1f - textPulse * 0.5f, 6.dp * textPulse) }
                     .mochiBlur { 6.dp * textPulse }
             } else {
-                Modifier.layoutId("text")
+                Modifier
             }
-            Box(textModifier) { innerTextField() }
+            Box(Modifier.layoutId("text")) { Box(textEffect) { innerTextField() } }
         },
     ) { measurables, constraints ->
         val contentPadding = M3TextFieldDefaults.ContentPadding.roundToPx()

@@ -26,10 +26,14 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
@@ -112,6 +116,12 @@ class M3TextFieldMotionTest {
         assertTrue(deviation in 2..24, "error should shake the field, deviation $deviation px")
         assertEquals(rest, lefts.last(), "field must return to rest after the shake")
     }
+
+    @Test
+    fun togglingThePasswordKeepsFilledTextInPlace() = assertTextStaysInPlace(outlined = false)
+
+    @Test
+    fun togglingThePasswordKeepsOutlinedTextInPlace() = assertTextStaysInPlace(outlined = true)
 
     @Test
     fun placeholderWaitsForTheLabelThenFadesIn() = withScene(
@@ -265,11 +275,48 @@ class M3TextFieldMotionTest {
 
     private fun isContainer(c: Color) = c.blue > 0.3f && c.red < 0.4f && c.green < 0.5f
 
+    /** 密码在显示和隐藏之间切换后，文字必须留在原处，切换途中也不能跳到边框上。 */
+    private fun assertTextStaysInPlace(outlined: Boolean) = withScene(
+        password = true,
+        outlined = outlined,
+        baseline = true,
+        colors = {
+            if (outlined) {
+                M3OutlinedTextFieldDefaults.colors(focusedText = Color.Red, unfocusedText = Color.Red)
+            } else {
+                M3TextFieldDefaults.colors(focusedText = Color.Red, unfocusedText = Color.Red)
+            }
+        },
+    ) { frame, _ ->
+        value = "32434243234"
+        repeat(40) { frame() }
+        val rest = frame().redBounds()
+        repeat(2) {
+            masked = !masked
+            val moving = List(60) { frame().redBounds() }
+            assertTrue(moving.all { it.left >= rest.left - 14 && it.top >= rest.top - 14 }, "text moved from $rest: $moving")
+        }
+        assertEquals(rest, frame().redBounds(), "text must return to where it was")
+    }
+
+    /** 红色文字占的范围（px）。 */
+    private fun PixelMap.redBounds(): IntRect {
+        var bounds = IntRect(width, height, 0, 0)
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                if (!isRed(this[x, y])) continue
+                bounds = IntRect(minOf(bounds.left, x), minOf(bounds.top, y), maxOf(bounds.right, x), maxOf(bounds.bottom, y))
+            }
+        }
+        return bounds
+    }
+
     private fun withScene(
         placeholder: Boolean = false,
         password: Boolean = false,
         outlined: Boolean = false,
         rtl: Boolean = false,
+        baseline: Boolean = false,
         colors: @Composable () -> M3TextFieldColors,
         block: (frame: () -> PixelMap, scene: ImageComposeScene) -> Unit,
     ) {
@@ -280,14 +327,16 @@ class M3TextFieldMotionTest {
             ) {
                 MaterialTheme {
                     MochiMaterialTheme {
-                        Box(Modifier.fillMaxSize().background(Color.White).padding(8.dp), contentAlignment = Alignment.Center) {
+                        FieldHost(baseline) {
                             val fieldColors = colors()
+                            val transformation = if (password && masked) PasswordVisualTransformation() else VisualTransformation.None
                             if (outlined) {
                                 M3OutlinedTextField(
                                     value,
                                     { value = it },
                                     Modifier.fillMaxWidth(),
                                     label = { Text("Name") },
+                                    visualTransformation = transformation,
                                     colors = fieldColors,
                                 )
                             } else {
@@ -298,13 +347,7 @@ class M3TextFieldMotionTest {
                                     label = { Text("Name") },
                                     placeholder = if (placeholder) ({ Text("Your name") }) else null,
                                     isError = error,
-                                    visualTransformation = if (password &&
-                                        masked
-                                    ) {
-                                        PasswordVisualTransformation()
-                                    } else {
-                                        VisualTransformation.None
-                                    },
+                                    visualTransformation = transformation,
                                     colors = fieldColors,
                                 )
                             }
@@ -324,6 +367,21 @@ class M3TextFieldMotionTest {
                 },
                 scene,
             )
+        }
+    }
+
+    /** [readsBaseline] 为真时模拟宽屏页面里会读子内容基线的容器，图层增减最容易让内容丢掉位置。 */
+    @Composable
+    private fun FieldHost(readsBaseline: Boolean, content: @Composable () -> Unit) {
+        Box(Modifier.fillMaxSize().background(Color.White).padding(8.dp), contentAlignment = Alignment.Center) {
+            if (!readsBaseline) return@Box content()
+            LookaheadScope {
+                Layout(content) { measurables, constraints ->
+                    val field = measurables.single().measure(constraints.copy(minHeight = 0))
+                    field[FirstBaseline]
+                    layout(field.width, field.height) { field.place(0, 0) }
+                }
+            }
         }
     }
 
