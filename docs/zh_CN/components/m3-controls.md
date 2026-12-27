@@ -7,6 +7,8 @@
 - `M3TriStateCheckbox`：一组选项的「全选」，可以表示只选了一部分。
 - `M3Slider`：Material 3 风格的滑块，在连续或离散的区间里取一个值。
 - `M3RangeSlider`：Material 3 风格的范围滑块，用两个手柄圈出一段范围。
+- `M3WavyProgressBar`、`M3WavyProgressRing`：已完成部分带波浪的进度条和进度环。
+- `M3LoadingIndicator`：在几种形状之间变化的加载图标，`M3ContainedLoadingIndicator` 多一块底色。
 - `M3TextField`：Material 3 风格的填充式输入框，编辑单行或多行文字。
 - `M3OutlinedTextField`：Material 3 风格的描边式输入框。
 
@@ -251,6 +253,78 @@ M3RangeSlider(
 | `ValueIndicatorHorizontalPadding` / `ValueIndicatorVerticalPadding` | `8.dp` / `4.dp` | 值气泡文字的内边距 |
 
 `colors()` 里的停点与所在轨道形成对比：激活段上取未激活轨道色，未激活段上取激活轨道色；禁用色按 M3 的透明度规则叠在表面色上。
+
+## M3WavyProgressBar
+
+已完成部分带波浪的进度条，一眼就能看出任务还在进行，适合播放、下载和转码。页面需要安静一些时，用 [`MochiProgressBar`](refresh.md)。
+
+<!-- snippet: m3-wavy-progress -->
+```kotlin
+M3WavyProgressBar(progress = downloaded, active = !paused)
+
+M3WavyProgressRing(progress = downloaded, active = !paused) {
+    Text("${(downloaded * 100).roundToInt()}%")
+}
+```
+
+- `progress` 传 `null` 表示不知道进度，波浪会来回扫过，圆环则边转边伸缩。
+- `active` 传 `false` 时波浪变平，适合暂停。完成、窗口失去焦点或系统减弱动态效果时也会变平。
+- 进度条默认占满宽度，跟随阅读方向，从右到左的语言会反过来。
+
+### M3WavyProgressBar 参数
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `progress` | `Float?` | 必填 | 完成的比例，`0f..1f`。`null` 表示进度未知 |
+| `modifier` | `Modifier` | `Modifier` | 作用于进度条 |
+| `active` | `Boolean` | `true` | 是否显示波浪 |
+| `color` | `Color` | `colorScheme.primary` | 已完成部分的颜色 |
+| `trackColor` | `Color` | `color` 的 30% | 未完成部分的颜色 |
+| `strokeWidth` | `Dp` | `4.dp` | 线条粗细 |
+| `amplitude` | `Dp` | `3.dp` | 波浪高度 |
+| `wavelength` | `Dp` | `24.dp` | 相邻两个波峰的距离 |
+| `gap` | `Dp` | `6.dp` | 已完成和未完成部分之间的空隙 |
+
+### M3WavyProgressRing 参数
+
+`progress`、`modifier`、`active`、`color` 和 `trackColor` 与进度条相同，其余如下：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `size` | `Dp` | `48.dp` | 圆环直径 |
+| `strokeWidth` | `Dp` | `4.dp` | 圆环粗细 |
+| `amplitude` | `Dp` | `2.2.dp` | 波浪高度 |
+| `waves` | `Int` | `8` | 一整圈有几个波浪 |
+| `content` | `(@Composable () -> Unit)?` | `null` | 圆环中间的内容 |
+
+默认尺寸都在 `M3WavyProgressDefaults` 里。
+
+## M3LoadingIndicator
+
+在几种形状之间循环变化的加载图标，用在页面中央这类较大的加载状态。列表行里用更小的 [`MochiActivityIndicator`](refresh.md)。同一页不要放好几个，画面会很乱。
+
+<!-- snippet: m3-loading-indicator -->
+```kotlin
+M3LoadingIndicator()
+
+// 知道进度时，形状跟着进度变
+M3LoadingIndicator(progress = { downloaded })
+
+// 放在图片上时，加一块底色
+M3ContainedLoadingIndicator()
+```
+
+### M3LoadingIndicator 参数
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `progress` | `() -> Float` | 可省略 | 返回完成的比例，`0f..1f`。省略时一直循环 |
+| `modifier` | `Modifier` | `Modifier` | 作用于图标 |
+| `size` | `Dp` | `38.dp` | 图标边长 |
+| `colors` | `M3LoadingIndicatorColors` | `M3LoadingIndicatorDefaults.colors()` | 图标颜色，默认主题色 |
+| `shapes` | `ImmutableList<MochiPolygon>` | `IndeterminateShapes` / `DeterminateShapes` | 依次变化的[形状](shapes.md)，至少两种 |
+
+`M3ContainedLoadingIndicator` 没有 `size`，改用底块边长 `containerSize`（`48.dp`）、图标边长 `indicatorSize`（`28.dp`）和底块形状 `containerShape`（胶囊形）。颜色默认取 `M3LoadingIndicatorDefaults.containedColors()`。
 
 ## M3TextField
 

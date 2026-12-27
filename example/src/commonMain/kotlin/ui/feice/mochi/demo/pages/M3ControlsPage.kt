@@ -49,7 +49,7 @@ import ui.feice.mochi.m3.M3TextField
 import ui.feice.mochi.m3.M3TriStateCheckbox
 import ui.feice.mochi.theme.LocalContentColor
 
-/** Material 3 的开关、多选、滑块与输入框 */
+/** Material 3 的开关、多选、滑块、进度、加载图标与输入框 */
 @Composable
 fun M3ControlsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var wifi by rememberSaveable { mutableStateOf(true) }
@@ -144,6 +144,8 @@ fun M3ControlsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
+        panel { M3WavyProgressDemo() }
+        panel { M3LoadingIndicatorDemo() }
         panel {
             // 邮箱离开非空且不带 @ 即错误，演示错误抖动、错误色与文案模糊切换
             val emailError = email.isNotEmpty() && "@" !in email

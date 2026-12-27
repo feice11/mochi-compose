@@ -1,6 +1,8 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("DEPRECATION")
+
 package ui.feice.mochi.basic
 
 import androidx.compose.animation.core.Animatable
@@ -55,6 +57,7 @@ import ui.feice.mochi.shape.MochiShapeMorph
  * @param containerShape 底块的形状，底色透明时看不到。
  * @param polygons 依次变化的形状。
  */
+@Deprecated("Moved to the mochi-m3 module as M3LoadingIndicator")
 @Composable
 public fun MochiMorphIndicator(
     modifier: Modifier = Modifier,
@@ -84,6 +87,7 @@ public fun MochiMorphIndicator(
  * @param containerShape 底块的形状，底色透明时看不到。
  * @param polygons 从开始到完成依次经过的形状。
  */
+@Deprecated("Moved to the mochi-m3 module as M3LoadingIndicator")
 @Composable
 public fun MochiMorphIndicator(
     progress: () -> Float,
@@ -114,6 +118,7 @@ public fun MochiMorphIndicator(
  * @param containerShape 底块的形状。
  * @param polygons 依次变化的形状。
  */
+@Deprecated("Moved to the mochi-m3 module as M3ContainedLoadingIndicator")
 @Composable
 public fun MochiContainedMorphIndicator(
     modifier: Modifier = Modifier,
@@ -143,6 +148,7 @@ public fun MochiContainedMorphIndicator(
  * @param containerShape 底块的形状。
  * @param polygons 从开始到完成依次经过的形状。
  */
+@Deprecated("Moved to the mochi-m3 module as M3ContainedLoadingIndicator")
 @Composable
 public fun MochiContainedMorphIndicator(
     progress: () -> Float,

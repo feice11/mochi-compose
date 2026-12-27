@@ -1,6 +1,8 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("DEPRECATION")
+
 package ui.feice.mochi.basic
 
 import androidx.compose.ui.unit.Dp
@@ -9,6 +11,7 @@ import androidx.compose.ui.unit.dp
 /**
  * [MochiWavyProgressBar] 与 [MochiWavyProgressRing] 的默认几何尺寸、波浪参数与相位周期常量。
  */
+@Deprecated("Moved to the mochi-m3 module as M3WavyProgressDefaults")
 public object MochiWavyProgressDefaults {
     /** 线性波浪进度条的默认描边粗细。 */
     public val LinearStrokeWidth: Dp = 4.dp

@@ -23,14 +23,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.icons.rememberMochiLucideIcon
+import ui.feice.mochi.m3.M3ContainedLoadingIndicator
+import ui.feice.mochi.m3.M3LoadingIndicator
 import ui.feice.mochi.m3.M3OutlinedTextField
 import ui.feice.mochi.m3.M3Slider
 import ui.feice.mochi.m3.M3Switch
 import ui.feice.mochi.m3.M3TextField
+import ui.feice.mochi.m3.M3WavyProgressBar
+import ui.feice.mochi.m3.M3WavyProgressRing
 
 // M3 组件文档开头的最小用法。文档里的片段取自 snippet 标记之间，由 check_docs.py 核对是否一致。
 
@@ -55,6 +60,30 @@ internal fun M3SliderSnippet() {
         value = volume,
         onValueChange = { volume = it },
     )
+    // end snippet
+}
+
+@Composable
+internal fun M3WavyProgressSnippet(downloaded: Float, paused: Boolean) {
+    // snippet: m3-wavy-progress
+    M3WavyProgressBar(progress = downloaded, active = !paused)
+
+    M3WavyProgressRing(progress = downloaded, active = !paused) {
+        Text("${(downloaded * 100).roundToInt()}%")
+    }
+    // end snippet
+}
+
+@Composable
+internal fun M3LoadingIndicatorSnippet(downloaded: Float) {
+    // snippet: m3-loading-indicator
+    M3LoadingIndicator()
+
+    // 知道进度时，形状跟着进度变
+    M3LoadingIndicator(progress = { downloaded })
+
+    // 放在图片上时，加一块底色
+    M3ContainedLoadingIndicator()
     // end snippet
 }
 

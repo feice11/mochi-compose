@@ -7,6 +7,8 @@
 - `M3TriStateCheckbox`: a "select all" for a group that can show a partial selection.
 - `M3Slider`: a Material 3 slider for picking a value from a continuous or stepped range.
 - `M3RangeSlider`: a Material 3 slider with two handles for picking a value range.
+- `M3WavyProgressBar`, `M3WavyProgressRing`: a progress bar and ring whose completed part is a wave.
+- `M3LoadingIndicator`: a loading icon that morphs between shapes. `M3ContainedLoadingIndicator` adds a background.
 - `M3TextField`: a Material 3 filled text field for editing a line or a paragraph.
 - `M3OutlinedTextField`: a Material 3 outlined text field.
 
@@ -251,6 +253,78 @@ You can also keep the state in `rememberM3RangeSliderState` and call `M3RangeSli
 | `ValueIndicatorHorizontalPadding` / `ValueIndicatorVerticalPadding` | `8.dp` / `4.dp` | Value bubble text padding |
 
 In `colors()` the stop indicators contrast with the track they sit on: the active side takes the inactive track color and the inactive side takes the active track color. Disabled colors follow the M3 opacity rules, composited over the surface color.
+
+## M3WavyProgressBar
+
+A progress bar whose completed part is a wave, so it is easy to see that work is still going on. Good for playback, downloads and transcoding. On calmer pages, use [`MochiProgressBar`](refresh.md).
+
+<!-- snippet: m3-wavy-progress -->
+```kotlin
+M3WavyProgressBar(progress = downloaded, active = !paused)
+
+M3WavyProgressRing(progress = downloaded, active = !paused) {
+    Text("${(downloaded * 100).roundToInt()}%")
+}
+```
+
+- Pass `null` for `progress` when it is unknown. The wave then sweeps across the bar, and the ring spins while it grows and shrinks.
+- Pass `false` for `active` to flatten the wave, for example when paused. It also flattens when the work is complete, the window loses focus, or the system reduces motion.
+- The bar fills the available width and follows the reading direction.
+
+### M3WavyProgressBar parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `progress` | `Float?` | Required | Completed fraction, `0f..1f`. `null` means unknown |
+| `modifier` | `Modifier` | `Modifier` | Applied to the bar |
+| `active` | `Boolean` | `true` | Whether to show the wave |
+| `color` | `Color` | `colorScheme.primary` | Color of the completed part |
+| `trackColor` | `Color` | 30% of `color` | Color of the remaining part |
+| `strokeWidth` | `Dp` | `4.dp` | Line thickness |
+| `amplitude` | `Dp` | `3.dp` | Wave height |
+| `wavelength` | `Dp` | `24.dp` | Distance between two crests |
+| `gap` | `Dp` | `6.dp` | Space between the completed and remaining parts |
+
+### M3WavyProgressRing parameters
+
+`progress`, `modifier`, `active`, `color` and `trackColor` work as on the bar. The others are:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `size` | `Dp` | `48.dp` | Ring diameter |
+| `strokeWidth` | `Dp` | `4.dp` | Ring thickness |
+| `amplitude` | `Dp` | `2.2.dp` | Wave height |
+| `waves` | `Int` | `8` | Number of waves around the full ring |
+| `content` | `(@Composable () -> Unit)?` | `null` | Content in the middle of the ring |
+
+The default sizes are in `M3WavyProgressDefaults`.
+
+## M3LoadingIndicator
+
+A loading icon that keeps morphing between shapes, for larger loading states such as the middle of a page. In list rows, use the smaller [`MochiActivityIndicator`](refresh.md). Avoid several on one page, as they compete for attention.
+
+<!-- snippet: m3-loading-indicator -->
+```kotlin
+M3LoadingIndicator()
+
+// 知道进度时，形状跟着进度变
+M3LoadingIndicator(progress = { downloaded })
+
+// 放在图片上时，加一块底色
+M3ContainedLoadingIndicator()
+```
+
+### M3LoadingIndicator parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `progress` | `() -> Float` | Optional | Returns the completed fraction, `0f..1f`. Without it, the icon keeps cycling |
+| `modifier` | `Modifier` | `Modifier` | Applied to the icon |
+| `size` | `Dp` | `38.dp` | Icon size |
+| `colors` | `M3LoadingIndicatorColors` | `M3LoadingIndicatorDefaults.colors()` | Icon color, the primary color by default |
+| `shapes` | `ImmutableList<MochiPolygon>` | `IndeterminateShapes` / `DeterminateShapes` | [Shapes](shapes.md) to go through, at least two |
+
+`M3ContainedLoadingIndicator` has no `size`. It takes `containerSize` (`48.dp`), `indicatorSize` (`28.dp`) and `containerShape` (a capsule) instead, and its colors default to `M3LoadingIndicatorDefaults.containedColors()`.
 
 ## M3TextField
 

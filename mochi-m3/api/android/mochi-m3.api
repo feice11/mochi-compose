@@ -57,6 +57,35 @@ public final class ui/feice/mochi/m3/M3ControlStyle : ui/feice/mochi/basic/Mochi
 	public fun Switch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSwitchColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;I)V
 }
 
+public final class ui/feice/mochi/m3/M3LoadingIndicatorColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContainer-0d7_KjU ()J
+	public final fun getIndicator-0d7_KjU ()J
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/m3/M3LoadingIndicatorDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/m3/M3LoadingIndicatorDefaults;
+	public final fun colors-Iv8Zu3U (JLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/m3/M3LoadingIndicatorColors;
+	public final fun containedColors-dgg9oW8 (JJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/m3/M3LoadingIndicatorColors;
+	public final fun getContainedIndicatorSize-D9Ej5fM ()F
+	public final fun getContainerShape ()Landroidx/compose/ui/graphics/Shape;
+	public final fun getContainerSize-D9Ej5fM ()F
+	public final fun getDeterminateShapes ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getIndeterminateShapes ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getSize-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/m3/M3LoadingIndicatorKt {
+	public static final fun M3ContainedLoadingIndicator-ZUYZQmM (Landroidx/compose/ui/Modifier;FFLui/feice/mochi/m3/M3LoadingIndicatorColors;Landroidx/compose/ui/graphics/Shape;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/runtime/Composer;II)V
+	public static final fun M3ContainedLoadingIndicator-aC-nel8 (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;FFLui/feice/mochi/m3/M3LoadingIndicatorColors;Landroidx/compose/ui/graphics/Shape;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/runtime/Composer;II)V
+	public static final fun M3LoadingIndicator-DzVHIIc (Landroidx/compose/ui/Modifier;FLui/feice/mochi/m3/M3LoadingIndicatorColors;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/runtime/Composer;II)V
+	public static final fun M3LoadingIndicator-TN_CM5M (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;FLui/feice/mochi/m3/M3LoadingIndicatorColors;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class ui/feice/mochi/m3/M3LookKt {
 	public static final fun getMaterial (Lui/feice/mochi/theme/MochiLooks;)Lui/feice/mochi/theme/MochiLook;
 }
@@ -349,5 +378,23 @@ public final class ui/feice/mochi/m3/M3TextFieldKt {
 	public static final fun M3OutlinedTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZZLandroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLandroidx/compose/ui/text/input/VisualTransformation;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;ZIILandroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Shape;Lui/feice/mochi/m3/M3TextFieldColors;Ljava/lang/Object;Landroidx/compose/runtime/Composer;IIII)V
 	public static final fun M3TextField (Landroidx/compose/foundation/text/input/TextFieldState;Landroidx/compose/ui/Modifier;ZZLandroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLandroidx/compose/foundation/text/input/InputTransformation;Landroidx/compose/foundation/text/input/OutputTransformation;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/input/KeyboardActionHandler;Landroidx/compose/foundation/text/input/TextFieldLineLimits;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Shape;Lui/feice/mochi/m3/M3TextFieldColors;Ljava/lang/Object;Landroidx/compose/runtime/Composer;IIII)V
 	public static final fun M3TextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZZLandroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLandroidx/compose/ui/text/input/VisualTransformation;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;ZIILandroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/graphics/Shape;Lui/feice/mochi/m3/M3TextFieldColors;Ljava/lang/Object;Landroidx/compose/runtime/Composer;IIII)V
+}
+
+public final class ui/feice/mochi/m3/M3WavyProgressDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/m3/M3WavyProgressDefaults;
+	public static final field RingWaves I
+	public final fun getBarAmplitude-D9Ej5fM ()F
+	public final fun getBarStrokeWidth-D9Ej5fM ()F
+	public final fun getBarWavelength-D9Ej5fM ()F
+	public final fun getRingAmplitude-D9Ej5fM ()F
+	public final fun getRingSize-D9Ej5fM ()F
+	public final fun getRingStrokeWidth-D9Ej5fM ()F
+	public final fun getTrackGap-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/m3/M3WavyProgressKt {
+	public static final fun M3WavyProgressBar-l69fT-s (Ljava/lang/Float;Landroidx/compose/ui/Modifier;ZJJFFFFLandroidx/compose/runtime/Composer;II)V
+	public static final fun M3WavyProgressRing-6jHKK28 (Ljava/lang/Float;Landroidx/compose/ui/Modifier;ZFFFIJJLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 

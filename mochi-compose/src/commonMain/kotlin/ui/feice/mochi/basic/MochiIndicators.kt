@@ -181,6 +181,7 @@ public fun MochiProgressBar(
  * @param height 进度条粗细。
  */
 @Composable
+@Suppress("DEPRECATION")
 public fun MochiProgressBar(
     modifier: Modifier = Modifier,
     color: Color = MochiTheme.colorScheme.primary,

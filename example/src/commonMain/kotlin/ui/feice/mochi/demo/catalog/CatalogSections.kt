@@ -25,7 +25,8 @@ internal fun catalogSections(entries: List<CatalogEntry>): List<CatalogSection> 
 }
 
 private val SectionIds: List<Pair<() -> String, List<String>>> = listOf(
-    { tr("按钮与选择", "Buttons and selection", "Botones y selección") } to listOf("button", "chip", "segmented", "switch", "slider", "stepper"),
+    { tr("按钮与选择", "Buttons and selection", "Botones y selección") } to
+        listOf("button", "chip", "segmented", "switch", "slider", "stepper", "m3-selection"),
     { tr("输入", "Input", "Entrada") } to listOf("textinput", "composer-bar", "keyboard", "picker", "calendar", "color"),
     { tr("菜单与弹窗", "Menus and dialogs", "Menús y diálogos") } to
         listOf("dropdown", "contextmenu", "edit-menu", "popover", "dialog", "sheet", "share-sheet", "toast"),

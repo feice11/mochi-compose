@@ -111,8 +111,8 @@ Both functions copy colors by role and preserve app overrides. If omitted, `dark
 | `ModalNavigationDrawer` | [`MochiSidebarLayout`](../components/sidebar.md) | Pass `state` from `rememberMochiSidebarState()` in place of `drawerState`. Rename `drawerContent` to `sidebar`. |
 | `Scaffold`, `TopAppBar` | [`MochiCompactTitleScaffold`, `MochiTitleBar`](../components/navbar.md) | Use the title bar alone with an existing scroll container. Pass a string for `title` and keep `navigationIcon` and `actions`. |
 | `ripple()` | [`mochiPressIndication()`](custom-controls.md) | Pass it to Foundation’s `indication` and keep the existing `interactionSource`. |
-| `LoadingIndicator` | `MochiMorphIndicator` | Keep `color`. For determinate progress, pass `progress = { fraction }`. |
-| `LinearWavyProgressIndicator` | [`MochiWavyProgressBar`](../components/refresh.md) | Supply a `Float` or `null` for `progress`. Use `strokeWidth` for track thickness. |
+| `LoadingIndicator` | [`M3LoadingIndicator`](../components/m3-controls.md#m3loadingindicator) | Pass the color as `colors = M3LoadingIndicatorDefaults.colors(color)`. For determinate progress, pass `progress = { fraction }`. |
+| `LinearWavyProgressIndicator` | [`M3WavyProgressBar`](../components/m3-controls.md#m3wavyprogressbar) | Supply a `Float` or `null` for `progress`. Use `strokeWidth` for track thickness. |
 | `SecondaryTabRow`, `SecondaryScrollableTabRow` | [`MochiTabRow`](../components/tab-row.md) | Use the tab parameters above. Set `scrollable = true` for horizontal scrolling. |
 | `NavigationRailItem` | [`MochiTabItem`, `MochiNavigationRailItem`](../components/navigation-rail.md) | Put primary destinations in `items: ImmutableList<MochiTabItem>`; use `MochiNavigationRailItem` inside the rail's `footer` slot for pinned bottom actions. |
 | `NavigationDrawerItem` | `MochiSidebarItem` | Map `label` to `title` and `icon` to `leading`. Keep `selected` and `onClick`. |

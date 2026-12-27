@@ -111,8 +111,8 @@ fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
 | `ModalNavigationDrawer` | [`MochiSidebarLayout`](../components/sidebar.md) | `drawerState` 改为 `rememberMochiSidebarState()` 创建的 `state`，`drawerContent` 改为 `sidebar`。 |
 | `Scaffold`, `TopAppBar` | [`MochiCompactTitleScaffold`, `MochiTitleBar`](../components/navbar.md) | 已有滚动容器时单用标题栏，`title` 传字符串，保留 `navigationIcon` 和 `actions`。 |
 | `ripple()` | [`mochiPressIndication()`](custom-controls.md) | 传给 Foundation 的 `indication`，沿用原有的 `interactionSource`。 |
-| `LoadingIndicator` | `MochiMorphIndicator` | 保留 `color`。已知进度时传 `progress = { fraction }`。 |
-| `LinearWavyProgressIndicator` | [`MochiWavyProgressBar`](../components/refresh.md) | `progress` 传 `Float` 或 `null`，轨道宽度用 `strokeWidth`。 |
+| `LoadingIndicator` | [`M3LoadingIndicator`](../components/m3-controls.md#m3loadingindicator) | 颜色用 `colors = M3LoadingIndicatorDefaults.colors(color)`。已知进度时传 `progress = { fraction }`。 |
+| `LinearWavyProgressIndicator` | [`M3WavyProgressBar`](../components/m3-controls.md#m3wavyprogressbar) | `progress` 传 `Float` 或 `null`，轨道宽度用 `strokeWidth`。 |
 | `SecondaryTabRow`, `SecondaryScrollableTabRow` | [`MochiTabRow`](../components/tab-row.md) | 同上方标签页参数，横向滚动时传 `scrollable = true`。 |
 | `NavigationRailItem` | [`MochiTabItem`, `MochiNavigationRailItem`](../components/navigation-rail.md) | 主目的地放入 `items: ImmutableList<MochiTabItem>`；侧栏 `footer` 底部固定操作使用 `MochiNavigationRailItem`。 |
 | `NavigationDrawerItem` | `MochiSidebarItem` | `label` 改为 `title`，`icon` 改为 `leading`，保留 `selected` 和 `onClick`。 |

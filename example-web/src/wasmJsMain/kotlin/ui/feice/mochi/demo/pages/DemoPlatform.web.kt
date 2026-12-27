@@ -15,13 +15,6 @@ import ui.feice.mochi.demo.tr
 
 internal val platformCatalogEntries: List<CatalogEntry> = listOf(
     CatalogEntry(
-        id = "m3-selection",
-        title = "M3 控件",
-        group = CatalogGroup.Components,
-        glyph = DemoIcons.M3_SELECTION,
-        page = { M3ControlsPage(it) },
-    ),
-    CatalogEntry(
         id = "markdown",
         title = "富文本",
         group = CatalogGroup.Components,

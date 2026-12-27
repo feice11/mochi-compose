@@ -40,9 +40,7 @@ import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.anim.MochiSprings
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiContainedMorphIndicator
 import ui.feice.mochi.basic.MochiMorphBox
-import ui.feice.mochi.basic.MochiMorphIndicator
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetHeader
@@ -62,67 +60,17 @@ import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.icons.MochiIconStyle
 import ui.feice.mochi.icons.MochiLucideIcon
-import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSliderRow
 import ui.feice.mochi.shape.MochiExpressiveShapes
 import ui.feice.mochi.shape.MochiPolygon
 import ui.feice.mochi.shape.MochiShapeInfo
-import ui.feice.mochi.shape.MochiSuperellipse
 import ui.feice.mochi.shape.mochiBorder
 import ui.feice.mochi.shape.rememberMochiAnimatedCornerShape
 import ui.feice.mochi.shape.rememberMochiInteractivePolygonShape
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 import ui.feice.mochi.utils.rememberMochiHaptics
-
-/** 变形加载指示器 */
-@Composable
-internal fun MorphIndicatorsSection() {
-    val cs = MochiTheme.colorScheme
-    val ts = MochiTheme.textStyles
-    var progress by rememberSaveable { mutableFloatStateOf(0.35f) }
-    val percentStyle = remember(ts.titleMedium) {
-        ts.titleMedium.emphasized().copy(fontFeatureSettings = "tnum")
-    }
-
-    DemoSection(tr("加载指示器")) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MochiMorphIndicator(modifier = Modifier.size(26.dp))
-            MochiMorphIndicator(modifier = Modifier.size(38.dp), color = cs.tertiary)
-            MochiContainedMorphIndicator(modifier = Modifier.size(46.dp))
-            MochiContainedMorphIndicator(
-                modifier = Modifier.size(52.dp),
-                containerShape = IndicatorSuperellipseShape,
-            )
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MochiMorphIndicator(progress = { progress }, modifier = Modifier.size(44.dp))
-            MochiContainedMorphIndicator(progress = { progress }, modifier = Modifier.size(52.dp))
-            Text("${(progress * 100).roundToInt()}%", style = percentStyle, color = cs.onSurface)
-        }
-    }
-    MochiListCard {
-        MochiListSliderRow(
-            value = progress,
-            onValueChange = { progress = it },
-            valueRange = 0f..1f,
-            title = tr("进度"),
-            valueText = "${(progress * 100).roundToInt()}%",
-            supportingText = tr("拖动查看各阶段的形状"),
-        )
-    }
-}
 
 /** 按压与选中变形 */
 @Composable
@@ -476,5 +424,4 @@ private val PolygonToggleSpecs get() = listOf(
 
 private val ConnectedGroupLabels get() = listOf(tr("日视图"), tr("周视图"), tr("月视图"))
 private val CodeModeLabels get() = persistentListOf(tr("静态"), tr("变形"), tr("容器"))
-private val IndicatorSuperellipseShape = MochiSuperellipse(5f)
 private val ToggleColorSpring = MochiSprings.smooth<androidx.compose.ui.graphics.Color>(280)

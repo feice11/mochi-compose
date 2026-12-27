@@ -172,7 +172,7 @@ Use `ThemeController` below to adjust the palette algorithm and contrast. Its Mo
 | `paletteStyle` | `PaletteStyle` | `PaletteStyle.TonalSpot` | Dynamic scheme variant: `TonalSpot`, `Expressive`, `Vibrant`, `Content`, `Fidelity`, `Neutral` |
 | `contrastLevel` | `Double` | `0.0` | Contrast level from `-1.0` to `1.0` |
 | `pureBlackDark` | `Boolean` | `false` | Whether dark mode uses a pure black canvas (`#000000`); toggling interpolates smoothly in Oklab over `420ms` |
-| `tonalSurfaces` | `Boolean` | `false` | Whether lists, cards, menus, dialogs and bars use tinted Material 3 surfaces instead of white in light mode; dark mode is unaffected. See [Tinted surfaces](#tinted-surfaces) |
+| `tonalSurfaces` | `Boolean` | `false` | Whether pages, lists and cards use tinted Material 3 surfaces. See [Tinted surfaces](#tinted-surfaces) |
 
 | `ColorSchemeMode` | Description |
 |---|---|
@@ -204,7 +204,7 @@ val controller = remember { ThemeController().apply { tonalSurfaces = true } }
 MochiTheme(controller) { App() }
 ```
 
-The page takes on the theme hue, lists, cards and popups use a brighter step of it, and section headers use the primary color. When you pass your own colors or use `MochiMaterialTheme`, provide `LocalMochiTonalSurfaces` around the theme:
+In both light and dark mode, the page takes on the theme hue, lists and cards use a brighter step of it, and section headers use the primary color. With a pure black background, the page stays black and only the headers change. When you pass your own colors or use `MochiMaterialTheme`, provide `LocalMochiTonalSurfaces` around the theme:
 
 ```kotlin
 CompositionLocalProvider(LocalMochiTonalSurfaces provides true) {
@@ -311,7 +311,7 @@ All shapes in `MochiShapes` use the G2 continuous-curvature corner profile from 
 | `extraExtraLarge` | `48.dp` | Floating sheet top-corner cap |
 | `full` | `MochiCapsule` | Full capsule |
 
-For the normalized polygon library (`MochiExpressiveShapes` covering all 35 Material 3 Expressive shapes plus 5 Mochi extensions), custom polygon builders (`MochiPolygon`), continuous shape morphing (`MochiShapeMorph`, `rememberMochiMorphShape`), and morphing loading indicators (`MochiMorphIndicator`), see [Expressive Shapes and Morphing](../components/shapes.md).
+For the normalized polygon library (`MochiExpressiveShapes` covering all 35 Material 3 Expressive shapes plus 5 Mochi extensions), custom polygon builders (`MochiPolygon`), continuous shape morphing (`MochiShapeMorph`, `rememberMochiMorphShape`), and morphing loading indicators (`M3LoadingIndicator`), see [Expressive Shapes and Morphing](../components/shapes.md).
 
 ## Shadow levels (`MochiShadows`)
 

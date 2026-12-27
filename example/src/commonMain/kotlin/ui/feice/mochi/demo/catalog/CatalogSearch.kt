@@ -331,6 +331,7 @@ private val sectionKeys = mapOf(
     "segmented" to listOf("分段选择器", "页内标签", "跟着文字宽", "列表", "网格", "画廊"),
     "switch" to listOf("开关", "单选按钮", "音频码率"),
     "slider" to listOf("带标题的滑块", "调整条"),
+    "m3-selection" to listOf("开关", "多选", "波浪进度", "加载指示器", "输入框"),
     "stepper" to listOf("步进器", "打印份数", "同行人数", "专注时长"),
     "textinput" to listOf("多行与字数", "对话框里的输入框", "搜索栏", "原地更改", "输入框", "表单", "备注", "验证码", "消息输入栏", "密码", "邮箱", "昵称", "新建文件夹", "加入 Wi-Fi（密码）"),
     "dropdown" to listOf("长列表", "交互", "选择列表", "打开方式", "按压反馈", "拷贝链接", "新建笔记"),
@@ -410,6 +411,8 @@ private val synonyms = mapOf(
     "segmented" to "segments tabs selector rango control segmentos 时间范围 分段",
     "switch" to "radio checkbox casilla toggle on off interruptor activar desactivar 开启 关闭",
     "slider" to "range adjustment intensity brightness deslizador intensidad brillo 范围 调整 亮度",
+    "m3-selection" to "material material3 md3 m3 switch checkbox slider wavy progress loading indicator text field interruptor casilla " +
+        "progreso ondulado carga campo 谷歌 勾选框 滑块 波浪 进度 加载",
     "stepper" to "counter increase decrease contador incremento copias 加减 数量",
     "textinput" to
         "keyboard text field search bar placeholder password validation email message composer teclado campo entrada buscar correo contraseña 键盘 输入 密码 搜索",

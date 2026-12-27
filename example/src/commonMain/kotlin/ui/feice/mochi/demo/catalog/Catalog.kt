@@ -38,6 +38,7 @@ import ui.feice.mochi.demo.pages.ListEditPage
 import ui.feice.mochi.demo.pages.ListPage
 import ui.feice.mochi.demo.pages.LoadingPage
 import ui.feice.mochi.demo.pages.LogViewPage
+import ui.feice.mochi.demo.pages.M3ControlsPage
 import ui.feice.mochi.demo.pages.MaskPage
 import ui.feice.mochi.demo.pages.MetaballPage
 import ui.feice.mochi.demo.pages.NavBarPage
@@ -113,6 +114,13 @@ val catalog: List<CatalogEntry> = listOf(
         group = CatalogGroup.Components,
         glyph = DemoIcons.SLIDER,
         page = { MochiControlsOnly { SliderPage(it) } },
+    ),
+    CatalogEntry(
+        id = "m3-selection",
+        title = "M3 控件",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.M3_SELECTION,
+        page = { M3ControlsPage(it) },
     ),
     CatalogEntry(
         id = "stepper",

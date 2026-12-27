@@ -172,7 +172,7 @@ fun AppTheme(content: @Composable () -> Unit) {
 | `paletteStyle` | `PaletteStyle` | `PaletteStyle.TonalSpot` | 色板生成算法：`TonalSpot`、`Expressive`、`Vibrant`、`Content`、`Fidelity`、`Neutral` |
 | `contrastLevel` | `Double` | `0.0` | 对比度等级，取值范围 `-1.0` 至 `1.0` |
 | `pureBlackDark` | `Boolean` | `false` | 深色模式下是否启用纯黑画布（`#000000`）；切换时与其余配色属性一样在 Oklab 空间平滑过渡 `420ms` |
-| `tonalSurfaces` | `Boolean` | `false` | 浅色模式下，列表、卡片、菜单、对话框和底栏是否用带主题色调的 Material 3 表面代替白色；深色模式不受影响。见[带色表面](#带色表面) |
+| `tonalSurfaces` | `Boolean` | `false` | 页面、列表和卡片是否使用带主题色调的 Material 3 表面。见[带色表面](#带色表面) |
 
 | `ColorSchemeMode` | 说明 |
 |---|---|
@@ -204,7 +204,7 @@ val controller = remember { ThemeController().apply { tonalSurfaces = true } }
 MochiTheme(controller) { App() }
 ```
 
-打开后页面底色带主题色调，列表、卡片和弹层使用更亮的一档，分组标题使用主题色。自己传入配色，或使用 `MochiMaterialTheme` 时，在外面提供 `LocalMochiTonalSurfaces`：
+打开后，浅色和深色模式的页面底色都带主题色调，列表和卡片使用更亮的一档，分组标题使用主题色。深色模式选了纯黑背景时，背景保持纯黑，只有分组标题变色。自己传入配色，或使用 `MochiMaterialTheme` 时，在外面提供 `LocalMochiTonalSurfaces`：
 
 ```kotlin
 CompositionLocalProvider(LocalMochiTonalSurfaces provides true) {
@@ -311,7 +311,7 @@ fun AppTheme(
 | `extraExtraLarge` | `48.dp` | 悬浮半屏面板顶部圆角上限 |
 | `full` | `MochiCapsule` | 胶囊形（短边全圆角） |
 
-多边形表现力形状库（`MochiExpressiveShapes` 全部 35 种 Material 3 Expressive 标准形状与 5 种 Mochi 扩展形状）、自定义多边形工厂（`MochiPolygon`）、连续变形（`MochiShapeMorph`、`rememberMochiMorphShape`）及变形加载指示器（`MochiMorphIndicator`）详见 [表现力形状与动态变形](../components/shapes.md)。
+多边形表现力形状库（`MochiExpressiveShapes` 全部 35 种 Material 3 Expressive 标准形状与 5 种 Mochi 扩展形状）、自定义多边形工厂（`MochiPolygon`）、连续变形（`MochiShapeMorph`、`rememberMochiMorphShape`）及变形加载指示器（`M3LoadingIndicator`）详见 [表现力形状与动态变形](../components/shapes.md)。
 
 ## 阴影档位（`MochiShadows`）
 
