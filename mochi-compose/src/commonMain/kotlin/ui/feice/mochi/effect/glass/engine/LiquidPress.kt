@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
@@ -23,6 +24,7 @@ import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.mochiReduceMotion
 
 /** 按压的缩放（+1.875%）和弹簧：按下 ω 26、ζ 0.5，松手 ω 26.25、ζ 0.505 */
 internal object LiquidPressSpec {
@@ -48,10 +50,13 @@ internal object LiquidPressSpec {
 
 /**
  * 一块玻璃的按压叠加层（网页版 stepGlow）：矩阵层 [matrix]、光晕 [glow]、光晕放大倍数 [grow]、中心 [center]（玻璃里的 px）。
- * 按下淡入；拖动时中心跟手；松手淡出、光晕放大到 4 倍。都是一阶指数逼近，每帧推进
+ * 按钮独立控制整体亮度和指尖光斑。其他表面沿用指数淡入淡出。
  */
 @Stable
-internal class GlassGlowState(private val scope: CoroutineScope) {
+internal class GlassGlowState(private val scope: CoroutineScope, button: Boolean = false) {
+    private val contact = if (button) GlassButtonGlow() else null
+    var density = 1f
+    var reduceMotion = false
     var matrix by mutableFloatStateOf(0f)
         private set
     var glow by mutableFloatStateOf(0f)
@@ -64,9 +69,14 @@ internal class GlassGlowState(private val scope: CoroutineScope) {
     private var job: Job? = null
 
     /** 亮着的程度 0..1（兼容旧的读法） */
-    val progress: Float get() = max(matrix / LiquidPressSpec.Matrix, glow / LiquidPressSpec.Glow)
+    val progress: Float get() = if (contact == null) {
+        max(matrix / LiquidPressSpec.Matrix, glow / LiquidPressSpec.Glow)
+    } else {
+        max(matrix, glow)
+    }
 
     fun press(at: Offset) {
+        contact?.press(at / density)
         center = at
         grow = 1f
         down = true
@@ -74,7 +84,14 @@ internal class GlassGlowState(private val scope: CoroutineScope) {
     }
 
     fun drag(at: Offset) {
-        center = at
+        if (contact != null) {
+            if (down) {
+                contact.drag(at / density)
+                run()
+            }
+        } else {
+            center = at
+        }
     }
 
     fun release() {
@@ -85,6 +102,20 @@ internal class GlassGlowState(private val scope: CoroutineScope) {
     private fun run() {
         if (job?.isActive == true) return
         job = scope.launch {
+            if (contact != null) {
+                var previous = 0L
+                do {
+                    val now = withFrameNanos { it }
+                    val dt = if (previous == 0L) 1f / 120f else ((now - previous) / 1e9f).coerceIn(0f, 0.05f)
+                    previous = now
+                    val moving = contact.step(dt, down, reduceMotion)
+                    matrix = contact.matrix
+                    glow = contact.intensity
+                    grow = contact.growth
+                    center = contact.position * density
+                } while (moving)
+                return@launch
+            }
             var last = withFrameNanos { it }
             while (true) {
                 val now = withFrameNanos { it }
@@ -126,14 +157,27 @@ internal class GlassGlowState(private val scope: CoroutineScope) {
         out.pressG = glow
         out.pressX = center.x / density
         out.pressY = center.y / density
-        out.pressSigma = LiquidPressSpec.SigmaFactor * shortSide * grow
+        if (contact == null) {
+            out.pressSigma = LiquidPressSpec.SigmaFactor * shortSide * grow
+        } else {
+            val shape = out.shapes[0]
+            val longSide = max(shape.w0, shape.h0)
+            out.pressB *= GlassButtonGlow.plateWeight(longSide, shortSide)
+            out.pressG *= GlassButtonGlow.spotWeight(longSide, shortSide)
+            out.pressSigma = GlassButtonGlow.sigma(shortSide, grow)
+        }
     }
 }
 
 @Composable
-internal fun rememberGlassGlowState(): GlassGlowState {
+internal fun rememberGlassGlowState(button: Boolean = false): GlassGlowState {
     val scope = rememberCoroutineScope()
-    return remember(scope) { GlassGlowState(scope) }
+    val state = remember(scope, button) { GlassGlowState(scope, button) }
+    if (button) {
+        state.density = LocalDensity.current.density
+        state.reduceMotion = mochiReduceMotion()
+    }
+    return state
 }
 
 /** 跟着 [interactionSource] 的按下 / 松手点亮叠加层；按下位置取 [PressInteraction.Press.pressPosition] */

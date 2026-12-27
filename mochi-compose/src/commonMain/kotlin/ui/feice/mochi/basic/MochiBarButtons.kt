@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlinx.collections.immutable.ImmutableList
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glass.GlassFill
@@ -323,7 +324,7 @@ private fun GlassBarGroup(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val glow = rememberGlassGlowState()
+    val glow = rememberGlassGlowState(button = true)
     // 和单个玻璃栏按钮同一套形变（iOS 的 _UIFlexInteraction）：按下放大，拖动时朝手指拉伸、挪动
     val flex = remember { ButtonVisual().apply { flex = true } }
     val handle = remember(flex) {
@@ -340,6 +341,7 @@ private fun GlassBarGroup(
     handle.layer = if (handle.dropdownCount > 0) rememberGraphicsLayer() else null
     val anyEnabled by remember(handle) { derivedStateOf { handle.hasAnyEnabled } }
     flex.unit = LocalDensity.current.density
+    flex.reduceMotion = mochiReduceMotion()
     val barFlex = remember(flex) { BarFlex().apply { visual = flex } }
     val scope = rememberCoroutineScope()
     CompositionLocalProvider(
