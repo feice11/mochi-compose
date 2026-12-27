@@ -44,10 +44,10 @@ class M3SwitchMotionTest {
         val centers = List(90) { frame().thumb().center }
         val end = centers.last()
         val steps = (listOf(start) + centers).zipWithNext { a, b -> b - a }
-        assertTrue(steps[1] < steps.max() * 0.75f, "应先慢后快：$steps")
+        assertTrue(steps[1] < steps.max() * 0.75f, "should start slow then speed up: $steps")
         val past = (centers.max() - end) / Scale
-        assertTrue(past in 1.6f..3.5f, "应冲过终点约一成行程再回来，实际 $past dp")
-        assertTrue(centers.takeLast(20).all { abs(it - end) < 1f }, "停下后不能再晃")
+        assertTrue(past in 1.6f..3.5f, "should overshoot the end by about a tenth of the travel, was $past dp")
+        assertTrue(centers.takeLast(20).all { abs(it - end) < 1f }, "must not wobble after settling")
     }
 
     @Test
@@ -56,9 +56,9 @@ class M3SwitchMotionTest {
         checked = true
         val thumbs = List(90) { frame().thumb() }
         val widest = thumbs.maxOf { it.width / it.height.toFloat() }
-        assertTrue(widest in 1.08f..1.5f, "拉长应看得见但不夸张：$widest")
-        assertTrue(thumbs.maxOf { it.height } <= 24 * Scale + 2, "竖向不能鼓起来")
-        assertEquals(1f, thumbs.last().let { it.width / it.height.toFloat() }, 0.03f, "停下后是正圆")
+        assertTrue(widest in 1.08f..1.5f, "stretch should be visible but not exaggerated: $widest")
+        assertTrue(thumbs.maxOf { it.height } <= 24 * Scale + 2, "must not bulge vertically")
+        assertEquals(1f, thumbs.last().let { it.width / it.height.toFloat() }, 0.03f, "thumb must be a circle after settling")
     }
 
     @Test
@@ -68,8 +68,8 @@ class M3SwitchMotionTest {
         checked = true
         val tracks = List(90) { frame().track() }
         val pulled = (tracks.maxOf { it.last } - rest.last) / Scale
-        assertTrue(pulled in 1f..3f, "球冲过头时轨道应被带出去一点，实际 $pulled dp")
-        assertEquals(rest, tracks.last(), "弹回后轨道要回到原位")
+        assertTrue(pulled in 1f..3f, "overshoot should drag the track a little, was $pulled dp")
+        assertEquals(rest, tracks.last(), "track must return to rest after bouncing back")
     }
 
     @Test
@@ -88,12 +88,12 @@ class M3SwitchMotionTest {
         val pulled = frame().track()
         val lead = (pulled.last - rest.last) / Scale
         val trail = (pulled.first - rest.first) / Scale
-        assertTrue(lead in 4f..12f, "拖出去时轨道应明显跟着走，实际 $lead dp")
-        assertTrue(trail in 1f..lead - 1f, "整体挪过去的同时还要拉长，后端移动 $trail dp")
+        assertTrue(lead in 4f..12f, "track should visibly follow the drag, was $lead dp")
+        assertTrue(trail in 1f..lead - 1f, "track should stretch while shifting, trailing edge moved $trail dp")
         send(PointerEventType.Release, 380f)
         repeat(120) { frame() }
-        assertEquals(rest, frame().track(), "松手后要弹回原位")
-        assertTrue(checked, "往外拖不应切换")
+        assertEquals(rest, frame().track(), "must snap back after release")
+        assertTrue(checked, "dragging out must not toggle")
     }
 
     @Test
@@ -106,8 +106,8 @@ class M3SwitchMotionTest {
         val trackLeft = rest.width / 2 - 26 * Scale.toInt()
         // 拇指右侧的轨道
         val x = rest.width / 2 + 8 * Scale.toInt()
-        assertTrue(pressed[x, cy].green > rest[x, cy].green + 0.01f, "按住时轨道应发亮")
-        for (outside in 1 until trackLeft - 2) assertEquals(rest[outside, cy], pressed[outside, cy], "光不能照到轨道外面")
+        assertTrue(pressed[x, cy].green > rest[x, cy].green + 0.01f, "track should light up while pressed")
+        for (outside in 1 until trackLeft - 2) assertEquals(rest[outside, cy], pressed[outside, cy], "glow must not leak outside the track")
     }
 
     private class Thumb(val left: Int, val right: Int, val height: Int) {

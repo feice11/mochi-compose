@@ -7,6 +7,8 @@
 - `M3TriStateCheckbox`: a "select all" for a group that can show a partial selection.
 - `M3Slider`: a Material 3 slider for picking a value from a continuous or stepped range.
 - `M3RangeSlider`: a Material 3 slider with two handles for picking a value range.
+- `M3TextField`: a Material 3 filled text field for editing a line or a paragraph.
+- `M3OutlinedTextField`: a Material 3 outlined text field.
 
 These components live in the `mochi-material3` module, package `ui.feice.mochi.material3`. They draw Material 3 geometry (52×32 switch track, thumb that changes size, G2-cornered box, 16dp slider track with a 4×44dp handle), call no Material 3 widgets themselves, and read colors from the matching roles of `MochiTheme.colorScheme`. Use them when you want the Material 3 look and motion; otherwise use the [`MochiSwitch`](switch.md) family or [`MochiSlider`](slider.md).
 
@@ -233,3 +235,116 @@ You can also keep the state in `rememberM3RangeSliderState` and call `M3RangeSli
 | `ValueIndicatorHorizontalPadding` / `ValueIndicatorVerticalPadding` | `8.dp` / `4.dp` | Value bubble text padding |
 
 In `colors()` the stop indicators contrast with the track they sit on: the active side takes the inactive track color and the inactive side takes the active track color. Disabled colors follow the M3 opacity rules, composited over the surface color.
+
+## M3TextField
+
+The Material 3 filled text field: a 56dp container painted `surfaceContainerHighest` with two 4dp G2 continuous corners on top and a 1dp indicator along the bottom. When focused, the indicator thickens to 2dp and grows outward from the touch point (from the center when focused by keyboard) — AndroidView's `TextInputLayout` does not animate this at all; the growth is a Mochi touch. The label floats above the container in the official 167ms (scaling to 0.75) when the field is focused or has text, and the placeholder fades in at the official pace (100ms with a 67ms delay, overlapping the label float) with a light blur, only while the label is collapsed. The supporting row blurs in and out, and its text swaps inside the slot with `MochiBlurText`. The first time `isError` turns `true`, the field shakes once with a haptic tick (`shakeTrigger` can be re-pointed at another value). With reduced motion, floating and growth snap into place. Each overload comes in two flavors: `value/onValueChange` and `TextFieldState`, the latter carrying selection and edit history.
+
+<!-- snippet: m3-text-field -->
+```kotlin
+var name by rememberSaveable { mutableStateOf("") }
+
+M3TextField(
+    value = name,
+    onValueChange = { name = it },
+    label = { Text("姓名") },
+    supportingText = { Text("与证件上一致") },
+)
+```
+
+A password field needs no dedicated component: put an eye in `trailingIcon` that toggles `PasswordVisualTransformation`. Swap the eye icon with `MochiMorphIcon`; the typed text itself blurs through the transformation change automatically, leaving the caret untouched:
+
+<!-- snippet: m3-text-field-password -->
+```kotlin
+var password by rememberSaveable { mutableStateOf("") }
+var revealed by rememberSaveable { mutableStateOf(false) }
+
+M3TextField(
+    value = password,
+    onValueChange = { password = it },
+    label = { Text("密码") },
+    visualTransformation = if (revealed) VisualTransformation.None else PasswordVisualTransformation(),
+    trailingIcon = {
+        Box(
+            Modifier.size(44.dp).clickable(role = Role.Button) { revealed = !revealed },
+            contentAlignment = Alignment.Center,
+        ) {
+            MochiMorphIcon(if (revealed) eyeOffIcon else eyeIcon)
+        }
+    },
+)
+```
+
+A character counter sits at the end of the supporting row, using `MochiCounterText`:
+
+<!-- snippet: m3-text-field-counter -->
+```kotlin
+var bio by rememberSaveable { mutableStateOf("") }
+
+M3TextField(
+    value = bio,
+    onValueChange = { if (it.length <= 40) bio = it },
+    label = { Text("简介") },
+    supportingText = {
+        Row(Modifier.fillMaxWidth()) {
+            Text("公开可见")
+            Spacer(Modifier.weight(1f))
+            MochiCounterText(bio.length.toLong(), format = { "$it / 40" })
+        }
+    },
+)
+```
+
+### M3TextField parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `value` | `String` | required | Current text |
+| `onValueChange` | `(String) -> Unit` | required | Text change callback |
+| `modifier` | `Modifier` | `Modifier` | Modifier |
+| `enabled` | `Boolean` | `true` | When `false`, uses the M3 disabled colors and ignores interaction |
+| `readOnly` | `Boolean` | `false` | When `true`, the field is focusable and selectable but not editable |
+| `textStyle` | `TextStyle` | `MochiTheme.textStyles.bodyLarge` | Input text style, also used by label and placeholder |
+| `label` | `@Composable (() -> Unit)?` | `null` | Label slot, collapses when focused or filled |
+| `placeholder` | `@Composable (() -> Unit)?` | `null` | Placeholder slot, shown when the label is collapsed and the text is empty |
+| `leadingIcon` | `@Composable (() -> Unit)?` | `null` | Leading icon slot |
+| `trailingIcon` | `@Composable (() -> Unit)?` | `null` | Trailing icon slot, tinted with the error color on error |
+| `prefix` | `@Composable (() -> Unit)?` | `null` | Prefix slot before the input text |
+| `suffix` | `@Composable (() -> Unit)?` | `null` | Suffix slot after the input text |
+| `supportingText` | `@Composable (() -> Unit)?` | `null` | Supporting row below the container, tinted with the error color on error |
+| `isError` | `Boolean` | `false` | Whether the field is in error; shakes once with a haptic when it first turns `true` |
+| `visualTransformation` | `VisualTransformation` | `VisualTransformation.None` | Visual transformation of the text, e.g. passwords |
+| `keyboardOptions` | `KeyboardOptions` | `KeyboardOptions.Default` | Keyboard options |
+| `keyboardActions` | `KeyboardActions` | `KeyboardActions.Default` | Keyboard actions |
+| `singleLine` | `Boolean` | `false` | Whether the field is single-line |
+| `maxLines` | `Int` | `1` when single-line | Maximum line count |
+| `minLines` | `Int` | `1` | Minimum line count |
+| `interactionSource` | `MutableInteractionSource` | new instance | Interaction source |
+| `shape` | `Shape` | `M3TextFieldDefaults.Shape` | Container shape, G2 corners on top and square at the bottom by default |
+| `colors` | `M3TextFieldColors` | `M3TextFieldDefaults.colors()` | Colors per state |
+| `shakeTrigger` | `Any?` | `isError` | The field shakes once whenever this value changes; turning `null` or `false` does not shake |
+
+The state overload replaces `value`/`onValueChange`/`visualTransformation`/`keyboardActions`/`singleLine`/`maxLines`/`minLines` with `state: TextFieldState`, `inputTransformation: InputTransformation?`, `outputTransformation: OutputTransformation?`, `onKeyboardAction: KeyboardActionHandler?` and `lineLimits: TextFieldLineLimits`; the rest is identical.
+
+## M3OutlinedTextField
+
+The Material 3 outlined text field: a transparent container wrapped in a 1dp outline with 4dp G2 continuous corners; on focus the outline thickens to 2dp and turns `primary`. The collapsed label rides on the top border, which opens a notch for it. Label floating, error shake and the blurring supporting row behave like `M3TextField`; the outline itself only thickens and recolors, with no directional entrance; the label notch blurs open and shut with the float instead of switching instantly.
+
+<!-- snippet: m3-outlined-text-field -->
+```kotlin
+var email by rememberSaveable { mutableStateOf("") }
+
+M3OutlinedTextField(
+    value = email,
+    onValueChange = { email = it },
+    label = { Text("邮箱") },
+    isError = email.isNotEmpty() && "@" !in email,
+    supportingText = { Text("不会分享给任何人") },
+)
+```
+
+Parameters match `M3TextField`, with defaults from `M3OutlinedTextFieldDefaults.Shape` and `M3OutlinedTextFieldDefaults.colors()` (unfocused outline is `outline`, disabled is 12% `onSurface`).
+
+### M3TextFieldDefaults and M3OutlinedTextFieldDefaults
+
+The two objects provide the default shapes and `colors()` for filled and outlined fields. Size tokens (`ContainerMinHeight` 56dp, `IconSize` 24dp, `LabelCollapsedScale` 0.75, `UnfocusedOutlineWidth` 1dp, `FocusedOutlineWidth` 2dp, the official motion durations, and so on) live on `M3TextFieldDefaults`. Colors default to the same-named M3 roles of `MochiTheme.colorScheme`, with disabled colors composed by the M3 alpha rules.

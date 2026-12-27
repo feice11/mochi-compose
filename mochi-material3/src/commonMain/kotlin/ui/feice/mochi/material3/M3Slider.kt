@@ -185,8 +185,8 @@ public fun M3Slider(
 @Stable
 public class M3SliderState(value: Float, public val valueRange: ClosedFloatingPointRange<Float>, public val steps: Int) {
     init {
-        require(valueRange.endInclusive > valueRange.start) { "valueRange 不能为空区间" }
-        require(steps >= 0) { "steps 不能为负数" }
+        require(valueRange.endInclusive > valueRange.start) { "valueRange must not be empty" }
+        require(steps >= 0) { "steps must not be negative" }
     }
 
     private val valueState = mutableFloatStateOf(value.coerceIn(valueRange))
@@ -235,11 +235,11 @@ internal fun M3SliderImpl(
     showValueIndicator: Boolean = true,
 ) {
     // 取值重载的值直接来自调用方：越界的收进区间再用；NaN、空区间没法收，只能报错
-    require(value.isFinite()) { "value 必须是有限数" }
+    require(value.isFinite()) { "value must be finite" }
     require(valueRange.start.isFinite() && valueRange.endInclusive.isFinite() && valueRange.endInclusive > valueRange.start) {
-        "valueRange 必须是两端有限的非空区间"
+        "valueRange must be a finite, non-empty range"
     }
-    require(steps >= 0) { "steps 不能为负数" }
+    require(steps >= 0) { "steps must not be negative" }
     val clampedValue = value.coerceIn(valueRange)
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl

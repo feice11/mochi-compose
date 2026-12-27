@@ -3,10 +3,16 @@
 
 package ui.feice.mochi.demo.pages
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -14,25 +20,36 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.tr
+import ui.feice.mochi.effect.content.MochiBlurText
+import ui.feice.mochi.effect.content.MochiCounterText
+import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.material3.M3Checkbox
+import ui.feice.mochi.material3.M3OutlinedTextField
 import ui.feice.mochi.material3.M3RangeSlider
 import ui.feice.mochi.material3.M3Slider
 import ui.feice.mochi.material3.M3Switch
+import ui.feice.mochi.material3.M3TextField
 import ui.feice.mochi.material3.M3TriStateCheckbox
+import ui.feice.mochi.theme.LocalContentColor
 
-/** Material 3 的开关、多选与滑块 */
+/** Material 3 的开关、多选、滑块与输入框 */
 @Composable
 fun M3ControlsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var wifi by rememberSaveable { mutableStateOf(true) }
@@ -43,6 +60,11 @@ fun M3ControlsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var warmth by rememberSaveable { mutableFloatStateOf(3f) }
     var budgetStart by rememberSaveable { mutableFloatStateOf(200f) }
     var budgetEnd by rememberSaveable { mutableFloatStateOf(800f) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var revealed by rememberSaveable { mutableStateOf(false) }
+    var bio by rememberSaveable { mutableStateOf("") }
 
     DemoPanelsPage(entry, modifier) {
         panel {
@@ -119,6 +141,75 @@ fun M3ControlsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         valueRange = 0f..1000f,
                     )
                     M3Slider(value = 0.4f, onValueChange = {}, enabled = false)
+                }
+            }
+        }
+        panel {
+            // 邮箱离开非空且不带 @ 即错误，演示错误抖动、错误色与文案模糊切换
+            val emailError = email.isNotEmpty() && "@" !in email
+            MochiListSection(header = tr("输入框", "Text fields", "Campos de texto")) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    M3TextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(tr("姓名", "Name", "Nombre")) },
+                        supportingText = { Text(tr("与证件上一致", "As printed on your ID", "Tal como figura en tu documento")) },
+                    )
+                    M3OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(tr("邮箱", "Email", "Correo")) },
+                        isError = emailError,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        supportingText = {
+                            MochiBlurText(
+                                if (emailError) {
+                                    tr("邮箱格式不对", "Invalid email address", "Correo no válido")
+                                } else {
+                                    tr("不会分享给任何人", "Never shared with anyone", "Nunca se comparte")
+                                },
+                            )
+                        },
+                    )
+                    // 密码配方：trailing 眼睛 + PasswordVisualTransformation
+                    M3OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(tr("密码", "Password", "Contraseña")) },
+                        visualTransformation = if (revealed) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        trailingIcon = {
+                            Box(
+                                Modifier.size(44.dp).clickable(role = Role.Button) { revealed = !revealed },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                MochiMorphIcon(
+                                    if (revealed) DemoIcons.EYE_OFF.vector() else DemoIcons.EYE.vector(),
+                                    tint = LocalContentColor.current,
+                                )
+                            }
+                        },
+                    )
+                    // 计数器配方：说明行右侧放 MochiCounterText
+                    M3TextField(
+                        value = bio,
+                        onValueChange = { if (it.length <= 40) bio = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(tr("简介", "Bio", "Biografía")) },
+                        supportingText = {
+                            Row(Modifier.fillMaxWidth()) {
+                                Text(tr("公开可见", "Publicly visible", "Visible públicamente"))
+                                Spacer(Modifier.weight(1f))
+                                MochiCounterText(bio.length.toLong(), format = { "$it / 40" })
+                            }
+                        },
+                    )
                 }
             }
         }
