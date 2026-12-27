@@ -40,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -473,15 +474,40 @@ private fun M3RangeSliderImpl(
                                     drawOutline(inactiveCache.get(rightW, th, inside, radius), colors.track(enabled, active = false))
                                 }
                             }
-                            // 端部停点与步进刻度：手柄靠近时让位，颜色按是否在两手柄之间分激活与未激活。
-                            // 隐藏半径不随按压收窄变化，停在端点的手柄按住时停点不会突然冒出来
+                            // 端部停点与步进刻度：常驻轨道，颜色按是否在两手柄之间分激活与未激活。
+                            // 裁切区间比可见凹槽外扩一个点直径，完全没入的边界与旧隐藏界相同，
+                            // 点先被逐渐裁小、完全没入才跳过：按住收窄或弹性过冲时不会整颗闪现
                             val cy = size.height / 2f
                             val loP = shownStart().coerceIn(0f, 1f)
                             val hiP = shownEnd().coerceIn(0f, 1f)
-                            val hideHalf = geom.handleWidth / 2f + geom.gap + stopRadius
+                            val loClipL = lo - loW / 2f - gapFor(loW) - 2f * stopRadius
+                            val loClipR = lo + loW / 2f + gapFor(loW) + 2f * stopRadius
+                            val hiClipL = hi - hiW / 2f - gapFor(hiW) - 2f * stopRadius
+                            val hiClipR = hi + hiW / 2f + gapFor(hiW) + 2f * stopRadius
                             fun drawStop(x: Float, progress: Float) {
-                                if (abs(x - startCx) <= hideHalf || abs(x - endCx) <= hideHalf) return
-                                drawCircle(colors.stopIndicator(enabled, progress in loP..hiP), stopRadius, Offset(x, cy))
+                                // 从点身上依次扣掉两个手柄的裁切区间；区间比点宽得多，扣完至多剩一段
+                                var segL = x - stopRadius
+                                var segR = x + stopRadius
+                                if (segR > loClipL && segL < loClipR) {
+                                    when {
+                                        segL >= loClipL && segR <= loClipR -> return
+                                        segL < loClipL -> segR = loClipL
+                                        else -> segL = loClipR
+                                    }
+                                }
+                                if (segR > hiClipL && segL < hiClipR) {
+                                    when {
+                                        segL >= hiClipL && segR <= hiClipR -> return
+                                        segL < hiClipL -> segR = hiClipL
+                                        else -> segL = hiClipR
+                                    }
+                                }
+                                val color = colors.stopIndicator(enabled, progress in loP..hiP)
+                                if (segL == x - stopRadius && segR == x + stopRadius) {
+                                    drawCircle(color, stopRadius, Offset(x, cy))
+                                } else {
+                                    clipRect(left = segL, right = segR) { drawCircle(color, stopRadius, Offset(x, cy)) }
+                                }
                             }
                             // 进度是值语义不随 RTL 镜像：起点停点恒为 0、终点恒为 1，只镜像横坐标
                             drawStop(if (rtl) size.width - radius else radius, 0f)
