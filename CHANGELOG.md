@@ -1,9 +1,11 @@
 # Changelog / 更新日志
 
-## Unreleased
+## 0.8.1 — 2026-12-27
 
 - Fixed text jumping to the top-left corner of `M3TextField` and `M3OutlinedTextField` after showing or hiding a password. On wide windows the same thing could happen to any custom content in `MochiListSection`, `MochiListCard` or `MochiSwipeRow` when a temporary effect, such as a fade, was removed from it.
   修复 `M3TextField` 和 `M3OutlinedTextField` 切换显示或隐藏密码后，文字跳到左上角的问题。在宽屏上，放进 `MochiListSection`、`MochiListCard` 或 `MochiSwipeRow` 的自定义内容，在淡出等临时效果结束时也可能这样跳动，现已一并修复。
+- Existing public API signatures are unchanged.
+  已有公开接口的签名无变化。
 
 ## 0.8.0 — 2026-12-27
 
