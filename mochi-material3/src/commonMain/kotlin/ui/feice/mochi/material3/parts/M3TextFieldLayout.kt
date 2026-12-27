@@ -357,7 +357,12 @@ private fun M3FieldContainer(
         val prefix = measure("prefix")
         val suffix = measure("suffix")
 
-        val width = constraints.maxWidth
+        // 放在可以横向滚动的容器里时宽度没有上限，用默认的最小宽度
+        val width = if (constraints.hasBoundedWidth) {
+            constraints.maxWidth
+        } else {
+            maxOf(constraints.minWidth, M3TextFieldDefaults.MinWidth.roundToPx())
+        }
         val contentLeft = contentPadding + (leading?.let { it.width + iconGap } ?: 0)
         val contentRight = width - if (trailing != null) trailing.width + iconGap + trailingEnd else contentPadding
         val textWidth = (

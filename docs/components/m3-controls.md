@@ -28,9 +28,9 @@ M3Switch(
 
 The icon overload takes `thumbContent` as the trailing slot (typically a check on the selected side, sized `M3SwitchDefaults.IconSize`). The icon only shows on the checked side, unlike Material 3's `Switch`, which can also show one while unchecked. It blurs in and out with the selection; thumb sizes match the iconless variant (16dp unchecked, 24dp checked).
 
-## Switch everything at once
+## Switch to Material 3 at once
 
-Pages already written with `MochiSwitch` and `MochiSlider` need no renaming. Provide `M3ControlStyle` around them and every switch and slider inside takes the Material 3 look:
+Pages already written with Mochi controls need no renaming. Provide `M3ControlStyle` around them and every switch, slider and checkbox inside takes the Material 3 look:
 
 ```kotlin
 CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
@@ -39,12 +39,20 @@ CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
 ```
 
 - Wrap the whole app to replace them everywhere, or one page to change only that page. Provide `null` around any part that should keep the Mochi look.
-- It covers `MochiSwitch`, `MochiSlider`, `MochiVerticalSlider`, `MochiStepSlider` and slider rows in lists. `MochiIntensitySlider` has a look of its own and is not replaced.
-- Filling from the middle (`origin`), snap points (`detents`) and the track and thumb colors you pass still apply. `gel` only affects the Mochi look and is ignored.
-- Replaced sliders show no value bubble and stay `44dp` tall, so list rows keep their height.
-- Buttons, lists and colors are unaffected. Combine it freely with [tinted surfaces](../guide/theme.md#tinted-surfaces) and [separate rows](list.md#separate-rows).
 
-To use a look of your own, implement `MochiControlStyle` and provide it the same way.
+| Original control | Becomes |
+|---|---|
+| `MochiSwitch` | `M3Switch` |
+| `MochiCheckbox`, `MochiTriStateCheckbox` | `M3Checkbox`, `M3TriStateCheckbox` |
+| `MochiSlider`, `MochiVerticalSlider`, `MochiStepSlider`, `MochiListSliderRow` | `M3Slider` |
+
+Other controls are not replaced. Intensity sliders, radio buttons and text fields keep the Mochi look. For a Material 3 text field, use [`M3TextField`](#m3textfield) directly.
+
+- Filling from the middle (`origin`), snap points (`detents`) and the colors you pass still apply. `gel` only affects the Mochi look and is ignored.
+- Sliders and checkboxes take up the same space as before, and switches do not make list rows taller. Sliders show no value bubble.
+- Buttons, lists and colors are unaffected, so you can [mix it with the other looks](../guide/theme.md#mix-and-match).
+
+To use a look of your own, implement `Switch`, `Slider` and `Checkbox` from `MochiControlStyle` and provide it the same way.
 
 ## Interaction and colors
 
@@ -238,7 +246,14 @@ In `colors()` the stop indicators contrast with the track they sit on: the activ
 
 ## M3TextField
 
-The Material 3 filled text field: a 56dp container painted `surfaceContainerHighest` with two 4dp G2 continuous corners on top and a 1dp indicator along the bottom. When focused, the indicator thickens to 2dp and grows outward from the touch point (from the center when focused by keyboard) — AndroidView's `TextInputLayout` does not animate this at all; the growth is a Mochi touch. The label floats above the container in the official 167ms (scaling to 0.75) when the field is focused or has text, and the placeholder fades in at the official pace (100ms with a 67ms delay, overlapping the label float) with a light blur, only while the label is collapsed. The supporting row blurs in and out, and its text swaps inside the slot with `MochiBlurText`. The first time `isError` turns `true`, the field shakes once with a haptic tick (`shakeTrigger` can be re-pointed at another value). With reduced motion, floating and growth snap into place. Each overload comes in two flavors: `value/onValueChange` and `TextFieldState`, the latter carrying selection and edit history.
+A text field with a filled background, for form fields that need a clear boundary. Each overload comes in two versions: `value` with `onValueChange`, or a `TextFieldState` that carries selection and edit history.
+
+- **Label**: floats up and shrinks when the field is focused or has text. The placeholder shows only after that.
+- **Indicator**: grows outward from where you touched, or from the center when focused by keyboard.
+- **Supporting text**: blurs in and out while the content below moves smoothly. To animate a change of wording as well, use `MochiBlurText` inside the slot.
+- **Errors**: the field shakes once with a light haptic when `isError` turns `true`. Pass `shakeTrigger` to shake at another moment.
+- **Width**: fills the available width by default. Use `Modifier.width` for a fixed width.
+- With animations turned off in system settings, the label and indicator move into place at once.
 
 <!-- snippet: m3-text-field -->
 ```kotlin
@@ -328,7 +343,7 @@ The state overload replaces `value`/`onValueChange`/`visualTransformation`/`keyb
 
 ## M3OutlinedTextField
 
-The Material 3 outlined text field: a transparent container wrapped in a 1dp outline with 4dp G2 continuous corners; on focus the outline thickens to 2dp and turns `primary`. The collapsed label rides on the top border, which opens a notch for it. Label floating, error shake and the blurring supporting row behave like `M3TextField`; the outline itself only thickens and recolors, with no directional entrance; the label notch blurs open and shut with the float instead of switching instantly.
+A text field with an outline and no fill, for pages with many fields where solid blocks would feel heavy. On focus the outline thickens and takes the primary color. The label floats onto the top border, which opens a gap for it. Everything else works like `M3TextField`.
 
 <!-- snippet: m3-outlined-text-field -->
 ```kotlin

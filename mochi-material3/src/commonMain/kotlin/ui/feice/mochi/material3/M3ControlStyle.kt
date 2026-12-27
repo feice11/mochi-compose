@@ -8,6 +8,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.state.ToggleableState
+import ui.feice.mochi.basic.MochiCheckboxColors
+import ui.feice.mochi.basic.MochiCheckboxDefaults
 import ui.feice.mochi.basic.MochiControlStyle
 import ui.feice.mochi.basic.MochiSliderColors
 import ui.feice.mochi.basic.MochiSliderDefaults
@@ -16,12 +19,12 @@ import ui.feice.mochi.basic.MochiSwitchDefaults
 import ui.feice.mochi.utils.MochiHapticProfile
 
 /**
- * 把页面里的 Mochi 开关和滑块一次换成 Material 3 的样子：开关用 [M3Switch]，滑块用 [M3Slider]。
- * 只换这两种控件，按钮、列表和配色保持不变。
+ * 把页面里的 Mochi 开关、滑块和勾选框一次换成 Material 3 的样子：开关用 [M3Switch]，滑块用 [M3Slider]，
+ * 勾选框用 [M3Checkbox] 和 [M3TriStateCheckbox]。只换这几种控件，按钮、输入框、列表和配色保持不变。
  *
  * ```kotlin
  * CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
- *     // 这里的 MochiSwitch 和 MochiSlider 都是 Material 3 样式
+ *     // 这里的 MochiSwitch、MochiSlider 和 MochiCheckbox 都是 Material 3 样式
  *     SettingsPage()
  * }
  * ```
@@ -53,6 +56,31 @@ public object M3ControlStyle : MochiControlStyle {
             }
         }
         M3Switch(checked, onCheckedChange, modifier.trackHeight(), enabled, palette, hapticProfile)
+    }
+
+    @Composable
+    override fun Checkbox(
+        state: ToggleableState,
+        onClick: (() -> Unit)?,
+        modifier: Modifier,
+        enabled: Boolean,
+        colors: MochiCheckboxColors?,
+    ) {
+        val defaults = M3CheckboxDefaults.colors()
+        val base = MochiCheckboxDefaults.colors()
+        val palette = remember(defaults, colors, base) {
+            if (colors == null) {
+                defaults
+            } else {
+                defaults.copy(
+                    checkedBox = colors.checked.unless(base.checked, defaults.checkedBox),
+                    checkedBorder = colors.checked.unless(base.checked, defaults.checkedBorder),
+                    checkedCheck = colors.checkmark.unless(base.checkmark, defaults.checkedCheck),
+                    uncheckedBorder = colors.ring.unless(base.ring, defaults.uncheckedBorder),
+                )
+            }
+        }
+        M3TriStateCheckbox(state, onClick, modifier, enabled, palette)
     }
 
     @Composable

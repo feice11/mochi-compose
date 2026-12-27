@@ -22,7 +22,7 @@ internal fun elapsedMillis() = monotonicNanos() / 1_000_000L
 internal fun rememberDemoActions() = DemoActions
 
 internal object DemoActions {
-    val version = DemoVersionName
+    val version = "$DemoVersionName Alpha"
 
     @Composable
     fun avatar() = remember {

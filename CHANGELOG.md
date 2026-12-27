@@ -8,8 +8,8 @@
   `MochiMorphGlassSurface` 在没开玻璃时，两块形状也会融在一起并共用一层阴影，和开玻璃时一致。之前第二块是分开的，也没有阴影。
 - Native Windows build: small text no longer jitters while it moves or scales, and page transitions that zoom drop far fewer frames. Horizontal rows and pagers can be dragged with the mouse and scrolled with the wheel, and compiled shaders are kept between runs. See [Windows native build](docs/guide/windows-native.md).
   Windows 原生版：小字在移动和缩放时不再抖动，带缩放的页面转场掉帧明显减少。横向内容和分页可以用鼠标拖动、用滚轮滚动，编译好的着色器会留到下次启动使用。见 [Windows 原生版](docs/zh_CN/guide/windows-native.md)。
-- Added a web version of the catalog that runs in the browser, for trying components [from a link](https://feice11.github.io/mochi-compose/). The web modules are not published to Maven Central. See [Web version](docs/guide/web.md).
-  新增网页版示例，在浏览器里[打开链接](https://feice11.github.io/mochi-compose/)就能试用组件。网页模块不发布到 Maven Central。见 [网页版](docs/zh_CN/guide/web.md)。
+- Added an Alpha web version of the catalog that runs in the browser, for trying components [from a link](https://feice11.github.io/mochi-compose/). The web modules are not published to Maven Central. See [Web version](docs/guide/web.md).
+  新增网页版示例（Alpha），在浏览器里[打开链接](https://feice11.github.io/mochi-compose/)就能试用组件。网页模块不发布到 Maven Central。见 [网页版](docs/zh_CN/guide/web.md)。
 - Fixed a second, full-size background showing around a card that you press while its page is still closing back into it.
   修复页面刚缩回卡片、动画还没收尾时按住卡片，卡片四周露出一圈原尺寸底色的问题。
 - IntelliJ IDEA and Android Studio can now resolve Compose in the shared code after you import the repository. Published dependencies are unchanged. Reported by @MovTery.
@@ -20,8 +20,10 @@
   新增 `ThemeController.tonalSurfaces` 和 `LocalMochiTonalSurfaces`：浅色模式下，列表、卡片、菜单、对话框和底栏可以用带主题色调的 Material 3 表面代替白色。默认关闭。
 - Added `LocalMochiSegmentedLists`: list rows can be separate blocks with a thin gap, taller rows and round icon backgrounds. Off by default.
   新增 `LocalMochiSegmentedLists`：列表的每一行可以单独成块，中间留细缝，行更高，图标用圆形底色。默认关闭。
-- Added `LocalMochiControlStyle` and `M3ControlStyle`: provide it once and every Mochi switch and slider inside takes the Material 3 look. Off by default.
-  新增 `LocalMochiControlStyle` 和 `M3ControlStyle`：提供一次，里面所有的 Mochi 开关和滑块都换成 Material 3 样式。默认不替换。
+- Added `LocalMochiControlStyle` and `M3ControlStyle`: provide it once and every Mochi switch, slider and checkbox inside takes the Material 3 look. Off by default. See [the docs](docs/components/m3-controls.md#switch-to-material-3-at-once).
+  新增 `LocalMochiControlStyle` 和 `M3ControlStyle`：提供一次，里面所有的 Mochi 开关、滑块和勾选框都换成 Material 3 样式。默认不替换。见 [文档](docs/zh_CN/components/m3-controls.md#一次换成-material-3-样式)。
+- Added `M3TextField` and `M3OutlinedTextField` to `mochi-material3`: Material 3 text fields whose label, indicator and error state use Mochi motion. By @MovTery.
+  `mochi-material3` 新增 `M3TextField` 和 `M3OutlinedTextField`：Material 3 外形的输入框，标签、指示线和出错提示使用 Mochi 动效。由 @MovTery 贡献。
 - Added `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` to `mochi-material3`, for apps that want Material 3 sizes and shapes with Mochi motion. See [the docs](docs/components/m3-controls.md). By @MovTery.
   `mochi-material3` 新增 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，适合想要 Material 3 尺寸和外形、又想要 Mochi 动效的应用。见 [文档](docs/zh_CN/components/m3-controls.md)。由 @MovTery 贡献。
 - Added `M3Slider` and `M3RangeSlider` to `mochi-material3`: the M3 Expressive slider (16dp track, 4×44dp handle, stop indicators, value bubble) with Mochi springs and overshoot stretch. The M3 docs page is now [the M3 controls page](docs/components/m3-controls.md). By @MovTery.

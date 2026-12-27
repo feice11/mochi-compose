@@ -7,11 +7,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import ui.feice.mochi.utils.MochiHapticProfile
 
 /**
- * 开关和滑块的整套外观。通过 [LocalMochiControlStyle] 提供后，页面里的 [MochiSwitch]、[MochiSlider]、
- * [MochiVerticalSlider]、[MochiStepSlider] 和列表里的滑块行都换成它，不需要改动调用处。
+ * 开关、滑块和勾选框的整套外观。通过 [LocalMochiControlStyle] 提供后，页面里的 [MochiSwitch]、[MochiCheckbox]、
+ * [MochiTriStateCheckbox]、[MochiSlider]、[MochiVerticalSlider]、[MochiStepSlider] 和列表里的滑块行都换成它，
+ * 不需要改动调用处。
  *
  * Material 3 的样式直接用 `mochi-material3` 模块的 `M3ControlStyle`。自己实现时，尺寸应与原控件接近，
  * 滑块高度建议为 44dp，这样不会撑高列表行。
@@ -36,6 +42,18 @@ public interface MochiControlStyle {
         colors: MochiSwitchColors?,
         hapticProfile: MochiHapticProfile,
     )
+
+    /**
+     * 绘制勾选框。[MochiCheckbox] 和 [MochiTriStateCheckbox] 共用，前者只会传入选中和未选中。
+     *
+     * @param state 选中、未选中或部分选中。
+     * @param onClick 点击时调用。为 `null` 时只显示状态，不处理点击。
+     * @param modifier 应用在勾选框最外层。
+     * @param enabled 是否可以操作。
+     * @param colors 调用方指定的颜色。`null` 表示使用这套外观自己的默认配色。
+     */
+    @Composable
+    public fun Checkbox(state: ToggleableState, onClick: (() -> Unit)?, modifier: Modifier, enabled: Boolean, colors: MochiCheckboxColors?)
 
     /**
      * 绘制横向滑块。竖向滑块会把它旋转后使用。
@@ -69,7 +87,7 @@ public interface MochiControlStyle {
 }
 
 /**
- * 页面里的开关和滑块使用哪套外观。默认为 `null`，使用 Mochi 自己的外观。
+ * 页面里的开关、滑块和勾选框使用哪套外观。默认为 `null`，使用 Mochi 自己的外观。
  *
  * 可以包住整个应用，也可以只包住一部分；想让某一块保持 Mochi 的样子，在那里提供 `null`：
  *
@@ -80,3 +98,12 @@ public interface MochiControlStyle {
  * ```
  */
 public val LocalMochiControlStyle: ProvidableCompositionLocal<MochiControlStyle?> = staticCompositionLocalOf { null }
+
+/** 换了外观的勾选框仍按 Mochi 勾选圈的大小占位，触控范围可以更大，这样不会改变所在行的高度和对齐。 */
+internal fun Modifier.checkboxFootprint(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints())
+    val size = MochiCheckboxDefaults.Size.roundToPx()
+    val width = constraints.constrainWidth(size)
+    val height = constraints.constrainHeight(size)
+    layout(width, height) { placeable.place((width - placeable.width) / 2, (height - placeable.height) / 2) }
+}

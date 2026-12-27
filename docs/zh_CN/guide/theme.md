@@ -210,6 +210,30 @@ CompositionLocalProvider(LocalMochiTonalSurfaces provides true) {
 }
 ```
 
+### 自由搭配外观
+
+下面三项互不影响，默认都关闭。可以只开一项，也可以一起打开，得到接近 Google 应用的样子。
+
+| 想要的效果 | 怎么打开 | 说明 |
+|---|---|---|
+| 页面和卡片带主题色调 | `tonalSurfaces` | [带色表面](#带色表面) |
+| 列表每行单独成块 | `LocalMochiSegmentedLists` | [每行分开](../components/list.md#每行分开) |
+| 开关、滑块和勾选框换成 Material 3 样式 | `LocalMochiControlStyle` | [一次换成 Material 3 样式](../components/m3-controls.md#一次换成-material-3-样式) |
+
+```kotlin
+val controller = remember { ThemeController().apply { tonalSurfaces = true } }
+MochiTheme(controller) {
+    CompositionLocalProvider(
+        LocalMochiSegmentedLists provides true,
+        LocalMochiControlStyle provides M3ControlStyle,
+    ) {
+        App()
+    }
+}
+```
+
+`M3ControlStyle` 在 `mochi-material3` 模块里，另外两项在 `mochi-compose` 里。示例应用的「主题」页可以逐项切换，先看效果再决定。
+
 ### 保存明暗模式
 
 `ThemeController` 管理当前配色，应用负责保存用户的选择。保存 `colorSchemeMode` 可以区分跟随系统和固定深色，也能保留是否使用壁纸取色。只保存当前的明暗值会丢失这些设置。

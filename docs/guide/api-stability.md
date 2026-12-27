@@ -18,7 +18,7 @@ No public signature was removed or changed between 0.4.0 and 0.7.1. Upgrading fr
 
 ## What is not covered
 
-- The desktop target and the native Windows build are in Alpha. Their APIs may change.
+- The desktop target, the native Windows build and the web version are in Alpha. Their APIs may change.
 - Liquid glass is in Beta. Its appearance may change, but its API follows the rules above.
 - Default animation timings, colors and sizes may be adjusted. The changelog records these changes.
 - `internal` declarations and code in the demo app are not public API.

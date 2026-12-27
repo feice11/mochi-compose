@@ -648,6 +648,7 @@ public final class ui/feice/mochi/basic/MochiContextMenuKt {
 }
 
 public abstract interface class ui/feice/mochi/basic/MochiControlStyle {
+	public abstract fun Checkbox (Landroidx/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiCheckboxColors;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun Slider (FLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/ClosedFloatingPointRange;ILjava/lang/Float;Ljava/util/List;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/basic/MochiSliderColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;II)V
 	public abstract fun Switch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSwitchColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;I)V
 }

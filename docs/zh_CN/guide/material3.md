@@ -93,7 +93,7 @@ fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
 | `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |
 | `Slider` | [`M3Slider`](../components/m3-controls.md) | `value`、`onValueChange`、`valueRange`、`steps`、`onValueChangeFinished` 相同。M3 Expressive 原生几何（16dp 轨道、按住收窄的 4×44dp 手柄、停点、值气泡）。另有 `M3SliderState` 状态重载。 |
 | `RangeSlider` | [`M3RangeSlider`](../components/m3-controls.md) | `value: ClosedFloatingPointRange<Float>` 与 `onValueChange`，其余与 `M3Slider` 相同。两手柄相互阻挡不能交叉。另有 `M3RangeSliderState` 状态重载。 |
-| `TextField`, `OutlinedTextField` | [`MochiTextField`](../components/textfield.md) | `value`、`onValueChange` 保留，`leadingIcon`、`trailingIcon` 改为 `leading`、`trailing`。将 `isError` 和错误文案合为 `error: String?`，`placeholder` 用字符串。 |
+| `TextField`, `OutlinedTextField` | [`MochiTextField`](../components/textfield.md) | `value`、`onValueChange` 保留，`leadingIcon`、`trailingIcon` 改为 `leading`、`trailing`。将 `isError` 和错误文案合为 `error: String?`，`placeholder` 用字符串。 想保留 Material 3 的外形时用 [`M3TextField`、`M3OutlinedTextField`](../components/m3-controls.md#m3textfield)，参数名与 Material 3 一致。 |
 | `SearchBar` | [`MochiSearchBar`](../components/navbar.md#mochisearchbar) | `query`, `onQueryChange`, `onSearch`, `onCancel` |
 | `ListItem` | [`MochiListRow`](../components/list.md) | `headlineContent`、`supportingContent` 改为字符串 `title`、`subtitle`，两侧插槽改为 `leading`、`trailing`。 |
 | `FilterChip` | [`MochiChip`](../components/chip.md) | `label: String`, `selected`, `onClick`, `leadingIcon` |

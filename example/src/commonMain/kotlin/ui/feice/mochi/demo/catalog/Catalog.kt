@@ -486,7 +486,7 @@ val catalog: List<CatalogEntry> = listOf(
     ),
 ).filter { it.id != "keyboard" || KeyboardDemoAvailable } + platformCatalogEntries
 
-/** 专门演示 Mochi 开关和滑块的页面，不跟随外观页的 Material 3 控件设置。 */
+/** 专门演示 Mochi 开关、滑块和勾选框的页面，不跟随外观页的 Material 3 控件设置。 */
 @Composable
 private fun MochiControlsOnly(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalMochiControlStyle provides null, content = content)

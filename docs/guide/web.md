@@ -1,8 +1,10 @@
-# Web version
+# Web version (Alpha)
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/web.md)
 
-The web version compiles Mochi and the example catalog to WebAssembly, so anyone can try each component from a link without installing anything. It is Alpha and meant for demos. The web modules are not published to Maven Central.
+The web version compiles Mochi and the example catalog to WebAssembly, so anyone can try each component from a link without installing anything.
+
+> The web version is in Alpha. It is for demos and trying components, not for production sites. Its behavior may change at any time, and the web modules are not published to Maven Central. Judge feel and smoothness on Android.
 
 **Try it: [feice11.github.io/mochi-compose](https://feice11.github.io/mochi-compose/)**
 
@@ -29,7 +31,17 @@ Use an `iframe` to embed it in another page:
 | Firefox | 120 |
 | Safari on iPhone and Mac | 18.2 |
 
-The first visit downloads about 10 MB. The browser caches it afterwards.
+The first visit downloads about 10 MB. The browser caches it afterwards. On a phone it takes about 10 seconds to open.
+
+### Smoother on phones
+
+Mobile browsers run slower than native apps, so the web version differs from Android in a few places:
+
+- Lists prepare the next screen while idle and keep the one that just scrolled away.
+- Content is clipped with plain circular corners, not continuous ones.
+- When the theme or its color changes, the browser plays the transition for the whole page.
+
+If it still feels slow, turn off liquid glass and blur on the Theme page. They cost the most.
 
 ## Build from source
 
@@ -68,6 +80,7 @@ Edit shared pages and components in their original modules.
 ## Known limits
 
 - A browser canvas cannot read system fonts. The bundled font covers everyday Simplified Chinese. Rare characters, Arabic and emoji may appear blank.
+- Safari on iPhone may drop a few frames during fast scrolling, and turning on liquid glass for the first time stalls for about a second.
 - The first time an effect appears, it can stall briefly while the browser compiles shaders.
 - The Nothing appearance uses the open-source Doto font for dot-matrix text, so its glyphs differ slightly from Android.
 - There is no built-in browser or web preview. Links open in a new tab.

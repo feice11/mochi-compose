@@ -210,6 +210,30 @@ CompositionLocalProvider(LocalMochiTonalSurfaces provides true) {
 }
 ```
 
+### Mix and match
+
+These three options are independent and off by default. Turn on one, or all of them for a look close to Google's own apps.
+
+| Effect | Turn on | Details |
+|---|---|---|
+| Pages and cards carry the theme hue | `tonalSurfaces` | [Tinted surfaces](#tinted-surfaces) |
+| Each list row is its own block | `LocalMochiSegmentedLists` | [Separate rows](../components/list.md#separate-rows) |
+| Material 3 switches, sliders and checkboxes | `LocalMochiControlStyle` | [Switch to Material 3 at once](../components/m3-controls.md#switch-to-material-3-at-once) |
+
+```kotlin
+val controller = remember { ThemeController().apply { tonalSurfaces = true } }
+MochiTheme(controller) {
+    CompositionLocalProvider(
+        LocalMochiSegmentedLists provides true,
+        LocalMochiControlStyle provides M3ControlStyle,
+    ) {
+        App()
+    }
+}
+```
+
+`M3ControlStyle` is in the `mochi-material3` module. The other two are in `mochi-compose`. The Theme page of the example app toggles each one, so you can see the result first.
+
 ### Saving the color scheme mode
 
 `ThemeController` manages the current colors. The app stores the user's choice. Save `colorSchemeMode` to distinguish following the system from always using dark mode and to retain the wallpaper color preference. The current brightness alone loses these settings.

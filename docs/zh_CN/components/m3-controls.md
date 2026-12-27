@@ -28,9 +28,9 @@ M3Switch(
 
 带图标的重载把 `thumbContent` 放在尾随插槽（通常是选中侧的打勾，边长 `M3SwitchDefaults.IconSize`）。图标只在选中侧显示（Material 3 的 `Switch` 关闭时也能放图标），随选中以模糊过渡进出；拇指大小与无图标时一致（未选中 16dp、选中 24dp）。
 
-## 一次换掉所有开关和滑块
+## 一次换成 Material 3 样式
 
-已经用 `MochiSwitch` 和 `MochiSlider` 写好的页面，不用逐个改名。在外层提供 `M3ControlStyle`，里面的开关和滑块就都换成 Material 3 样式：
+已经用 Mochi 控件写好的页面，不用逐个改名。在外层提供 `M3ControlStyle`，里面的开关、滑块和勾选框就都换成 Material 3 样式：
 
 ```kotlin
 CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
@@ -39,12 +39,20 @@ CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
 ```
 
 - 包住整个应用就全部替换，只包住一个页面就只换这一页。某一块想保持 Mochi 的样子，在那里提供 `null`。
-- 会替换 `MochiSwitch`、`MochiSlider`、`MochiVerticalSlider`、`MochiStepSlider` 和列表里的滑块行。`MochiIntensitySlider` 的外观比较特别，不替换。
-- 从中间开始填充（`origin`）、吸附点（`detents`）和调用处传入的轨道、拇指颜色照常有效。`gel` 只影响 Mochi 外观，替换后不起作用。
-- 替换后的滑块不显示数值气泡，高度仍是 `44dp`，不会撑高列表行。
-- 按钮、列表和配色不受影响。[带色表面](../guide/theme.md#带色表面)和[每行分开](list.md#每行分开)可以分别打开，自由搭配。
 
-想用自己的外观时，实现 `MochiControlStyle` 接口，再用同样的方式提供。
+| 原来的控件 | 换成 |
+|---|---|
+| `MochiSwitch` | `M3Switch` |
+| `MochiCheckbox`、`MochiTriStateCheckbox` | `M3Checkbox`、`M3TriStateCheckbox` |
+| `MochiSlider`、`MochiVerticalSlider`、`MochiStepSlider`、`MochiListSliderRow` | `M3Slider` |
+
+其他控件不替换。强度滑块、单选按钮和输入框保持 Mochi 的样子，需要 Material 3 输入框时直接用 [`M3TextField`](#m3textfield)。
+
+- 从中间开始填充（`origin`）、吸附点（`detents`）和调用处传入的颜色照常有效。`gel` 只影响 Mochi 外观，替换后不起作用。
+- 滑块和勾选框替换后占位不变，开关也不会撑高列表行。滑块不显示数值气泡。
+- 按钮、列表和配色不受影响，可以和其他外观选项[自由搭配](../guide/theme.md#自由搭配外观)。
+
+想用自己的外观时，实现 `MochiControlStyle` 接口的 `Switch`、`Slider` 和 `Checkbox`，再用同样的方式提供。
 
 ## 交互与配色细节
 
@@ -238,7 +246,14 @@ M3RangeSlider(
 
 ## M3TextField
 
-Material 3 的填充式输入框：56dp 容器铺 `surfaceContainerHighest` 底色，上沿两个 4dp G2 连续圆角，底部一条 1dp 指示线。聚焦时指示线变 2dp，并从按下的触点向两侧生长展开（键盘聚焦时从中间生长）——AndroidView 的 `TextInputLayout` 在这里不做动画，这条生长是 Mochi 加的触点。标签在聚焦或有内容时按官方的 167ms 浮到容器上方（缩放到 0.75），占位文字在标签收起的前提下按官方节奏淡入（100ms，延迟 67ms，与标签浮动并行）并带一点轻模糊。说明文案行以模糊显隐进出，文字互换在槽位里用 `MochiBlurText`（见下面的示例）。`isError` 首次变为 `true` 时输入框抖动一次并轻震（`shakeTrigger` 可换成别的触发值）。系统关闭动画时浮动与生长都直接到位。每个重载都有 `value/onValueChange` 与 `TextFieldState` 两版，状态版自带选区与编辑历史。
+带底色的输入框，适合表单里需要明显边界的字段。每个重载都有两版：`value` 加 `onValueChange`，或传入自带选区和编辑历史的 `TextFieldState`。
+
+- **标签**：聚焦或有内容时浮到上方并缩小，收起后才显示占位文字。
+- **指示线**：聚焦时从手指按下的位置向两侧展开，用键盘聚焦时从中间展开。
+- **说明文案**：模糊淡入淡出，下方内容平滑让位。想让文字互换时也有过渡，在槽位里用 `MochiBlurText`。
+- **出错**：`isError` 变为 `true` 时抖动一次并轻震。想在别的时机抖动，改传 `shakeTrigger`。
+- **宽度**：默认占满可用宽度，用 `Modifier.width` 指定固定宽度。
+- 系统关闭动画时，标签和指示线直接到位。
 
 <!-- snippet: m3-text-field -->
 ```kotlin
@@ -328,7 +343,7 @@ M3TextField(
 
 ## M3OutlinedTextField
 
-Material 3 的描边式输入框：容器透明，四周 4dp G2 连续圆角的 1dp 描边，聚焦时描边变 2dp 并染成 `primary`。标签收起时骑在上沿描边上，描边自动让出缺口。标签浮动、错误抖动、说明行模糊显隐与 `M3TextField` 一致；描边只做整条加粗变色，不做方向性出场；标签缺口随浮动模糊开合，不秒切。
+没有底色、四周描边的输入框，适合字段较多、不想让色块太重的页面。聚焦时描边加粗并换成主题色，标签浮起后落在上边框，描边会让出缺口。其余行为与 `M3TextField` 相同。
 
 <!-- snippet: m3-outlined-text-field -->
 ```kotlin
