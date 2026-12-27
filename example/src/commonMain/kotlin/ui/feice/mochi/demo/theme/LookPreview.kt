@@ -41,13 +41,18 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiLookScope
 import ui.feice.mochi.theme.MochiTheme
 
-/** 一排整套外观的小样，点一下就换。 */
+/** 一排整套外观的小样，点一下就换。[itemModifier] 按序号给每个小样加修饰，例如依次出场。 */
 @Composable
-internal fun LookPicker(appearance: DemoAppearance, onSelect: (DemoLook) -> Unit, modifier: Modifier = Modifier) {
+internal fun LookPicker(
+    appearance: DemoAppearance,
+    onSelect: (DemoLook) -> Unit,
+    modifier: Modifier = Modifier,
+    itemModifier: (Int) -> Modifier = { Modifier },
+) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        DemoLook.entries.forEach { choice ->
+        DemoLook.entries.forEachIndexed { index, choice ->
             val selected = appearance.preset == choice
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).then(itemModifier(index)), horizontalAlignment = Alignment.CenterHorizontally) {
                 MochiSelectFrame(
                     selected,
                     onClick = { onSelect(choice) },

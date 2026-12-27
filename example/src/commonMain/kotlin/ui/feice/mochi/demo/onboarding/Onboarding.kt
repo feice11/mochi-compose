@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -84,7 +85,6 @@ import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.DemoAppearance
 import ui.feice.mochi.demo.DemoColors
-import ui.feice.mochi.demo.DemoLook
 import ui.feice.mochi.demo.DemoShade
 import ui.feice.mochi.demo.TopBarStyleRow
 import ui.feice.mochi.demo.about.DangoMark
@@ -99,7 +99,7 @@ import ui.feice.mochi.demo.isDark
 import ui.feice.mochi.demo.shade
 import ui.feice.mochi.demo.supportsWallpaperColors
 import ui.feice.mochi.demo.theme.GlassLabel
-import ui.feice.mochi.demo.theme.LookPreview
+import ui.feice.mochi.demo.theme.LookPicker
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.demo.usesWallpaper
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -280,7 +280,7 @@ private fun DemoOnboarding(appearance: DemoAppearance) {
         Spacer(Modifier.height(12.dp))
         MochiButton(
             onClick = { if (step < PageCount - 1) step++ else finish() },
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 24.dp),
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 24.dp).widthIn(min = 160.dp),
             minHeight = 54.dp,
         ) {
             MochiBlurText(if (step < PageCount - 1) tr("继续") else tr("开始使用"), style = MochiTheme.textStyles.bodyLarge.emphasized())
@@ -463,28 +463,12 @@ private fun StylePage(appearance: DemoAppearance, t: () -> Float) {
             ),
             t,
         )
-        DemoLook.entries.chunked(2).forEachIndexed { row, choices ->
-            if (row > 0) Spacer(Modifier.height(20.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                choices.forEachIndexed { index, choice ->
-                    Column(Modifier.weight(1f).pop(t, 2 + row * 2 + index), horizontalAlignment = Alignment.CenterHorizontally) {
-                        val selected = appearance.preset == choice
-                        MochiSelectFrame(
-                            selected,
-                            cornerRadius = 26.dp,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(0.92f),
-                            onClick = { if (!selected) appearance.select(choice) },
-                        ) {
-                            LookPreview(choice, appearance, scale = 0.36f)
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Text(choice.label, style = MochiTheme.textStyles.bodyLarge.emphasized())
-                        Spacer(Modifier.height(6.dp))
-                        MochiSelectionCheck(selected)
-                    }
-                }
-            }
-        }
+        LookPicker(
+            appearance,
+            onSelect = { if (appearance.preset != it) appearance.select(it) },
+            modifier = Modifier.widthIn(max = 400.dp),
+            itemModifier = { Modifier.pop(t, 2 + it) },
+        )
     }
 }
 
