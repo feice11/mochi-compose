@@ -150,6 +150,8 @@ MochiEmptyState(
 
 ## Loading and progress indicators
 
+With the Material 3 look, spinners, progress bars and full progress rings change together and take up the same space. Rings with an opening stay as they are. See [Switch to Material 3 at once](m3-controls.md#switch-to-material-3-at-once).
+
 ### Activity indicator (MochiActivityIndicator)
 
 A spinner for waits of unknown length. It stays still with reduced motion, and screen readers announce that something is loading.

@@ -509,9 +509,22 @@ public final class ui/feice/mochi/basic/MochiContextMenuKt {
 }
 
 public abstract interface class ui/feice/mochi/basic/MochiControlStyle {
+	public fun ActivityIndicator-9IZ8Weo (Landroidx/compose/ui/Modifier;FJLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun Checkbox (Landroidx/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiCheckboxColors;Landroidx/compose/runtime/Composer;I)V
+	public fun ProgressBar-Hksg2PM (Ljava/lang/Float;Landroidx/compose/ui/Modifier;JJFLandroidx/compose/runtime/Composer;I)V
+	public fun ProgressRing-AxOVJ2Y (Ljava/lang/Float;Landroidx/compose/ui/Modifier;FFJJLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public fun RadioButton (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiRadioButtonColors;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun Slider (FLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/ClosedFloatingPointRange;ILjava/lang/Float;Ljava/util/List;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/basic/MochiSliderColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;II)V
 	public abstract fun Switch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSwitchColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;I)V
+	public fun textFieldStyle (ZZZLui/feice/mochi/basic/MochiTextFieldColors;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/basic/MochiTextFieldStyle;
+}
+
+public final class ui/feice/mochi/basic/MochiControlStyle$DefaultImpls {
+	public static fun ActivityIndicator-9IZ8Weo (Lui/feice/mochi/basic/MochiControlStyle;Landroidx/compose/ui/Modifier;FJLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static fun ProgressBar-Hksg2PM (Lui/feice/mochi/basic/MochiControlStyle;Ljava/lang/Float;Landroidx/compose/ui/Modifier;JJFLandroidx/compose/runtime/Composer;I)V
+	public static fun ProgressRing-AxOVJ2Y (Lui/feice/mochi/basic/MochiControlStyle;Ljava/lang/Float;Landroidx/compose/ui/Modifier;FFJJLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static fun RadioButton (Lui/feice/mochi/basic/MochiControlStyle;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiRadioButtonColors;Landroidx/compose/runtime/Composer;I)V
+	public static fun textFieldStyle (Lui/feice/mochi/basic/MochiControlStyle;ZZZLui/feice/mochi/basic/MochiTextFieldColors;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/basic/MochiTextFieldStyle;
 }
 
 public final class ui/feice/mochi/basic/MochiControlStyleKt {
@@ -2120,6 +2133,21 @@ public final class ui/feice/mochi/basic/MochiTextFieldKt {
 	public static final fun MochiListFormRow-0vH8DBg (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZFLui/feice/mochi/list/MochiListColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiListTextFieldRow-ULtc_mU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;ZZIZFLandroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Lui/feice/mochi/list/MochiListColors;Landroidx/compose/runtime/Composer;III)V
 	public static final fun MochiTextField-Ies8JzA (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZZIZLjava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ZLandroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Ljava/lang/Object;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/text/TextStyle;Lui/feice/mochi/basic/MochiTextFieldColors;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;IIII)V
+}
+
+public final class ui/feice/mochi/basic/MochiTextFieldStyle {
+	public static final field $stable I
+	public synthetic fun <init> (Lui/feice/mochi/basic/MochiTextFieldColors;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;FFFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lui/feice/mochi/basic/MochiTextFieldColors;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/Modifier;FFFFFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getColors ()Lui/feice/mochi/basic/MochiTextFieldColors;
+	public final fun getDecoration ()Landroidx/compose/ui/Modifier;
+	public final fun getHorizontalPadding-D9Ej5fM ()F
+	public final fun getLeadingGap-D9Ej5fM ()F
+	public final fun getLeadingInset-D9Ej5fM ()F
+	public final fun getMinHeight-D9Ej5fM ()F
+	public final fun getShape ()Landroidx/compose/ui/graphics/Shape;
+	public final fun getSupportingGap-D9Ej5fM ()F
+	public final fun getTrailingInset-D9Ej5fM ()F
 }
 
 public final class ui/feice/mochi/basic/MochiTipKt {

@@ -19,7 +19,7 @@ With Mochi you mix and match how your app looks. Switch between the Mochi, Mater
 private val MyLook = MochiLooks.Ios.customize {
     colors = MochiLookColors.Wallpaper // 从壁纸取色
     lists = MochiListStyle.Separate // 列表每行分开
-    controls = M3ControlStyle // Material 3 的开关、滑块和勾选框
+    controls = M3ControlStyle // Material 3 的开关、进度条和输入框等
     glass = null // 不用液态玻璃
 }
 ```

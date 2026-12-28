@@ -14,7 +14,7 @@ MochiTheme(look = MochiLooks.Ios) { App() }
 | Look | Module | What you get |
 |---|---|---|
 | `MochiLooks.Mochi` | `mochi-compose` | Wallpaper colors and white card lists, the same as plain `MochiTheme { }` |
-| `MochiLooks.Material` | `mochi-m3` | Wallpaper colors, tinted surfaces, separate list rows, and Material 3 switches, sliders and checkboxes |
+| `MochiLooks.Material` | `mochi-m3` | Wallpaper colors, tinted surfaces, separate list rows, and Material 3 [controls](../components/m3-controls.md#switch-to-material-3-at-once) such as switches, progress bars and text fields |
 | `MochiLooks.Ios` | `mochi-ios` | iOS system colors, grouped card lists and liquid glass |
 | `MochiLooks.Nothing` | `mochi-nothing` | Black, white and gray, with red for selection |
 
@@ -29,7 +29,7 @@ Light and dark follow the system. Pass `isDark` to control it yourself.
 private val MyLook = MochiLooks.Ios.customize {
     colors = MochiLookColors.Wallpaper // 从壁纸取色
     lists = MochiListStyle.Separate // 列表每行分开
-    controls = M3ControlStyle // Material 3 的开关、滑块和勾选框
+    controls = M3ControlStyle // Material 3 的开关、进度条和输入框等
     glass = null // 不用液态玻璃
 }
 ```
@@ -47,6 +47,7 @@ Anything you leave out stays as it was in the original look.
 | `pureBlackDark` | Whether dark backgrounds are pure black, `null` to let the colors decide |
 
 - Smooth corners, spring motion and gestures are the same in every look and are not switched here.
+- `controls` covers switches, checkboxes, radio buttons, sliders, progress bars, loading icons and text fields. To keep Mochi's own in one area, [provide `null` there](../components/m3-controls.md#keep-the-mochi-look-in-one-area).
 - Colors change as a set. Give the iOS look wallpaper colors and its switches stop being green, so two palettes never mix.
 - For tinted cards, use `MochiLookColors.wallpaper(tonalSurfaces = true)` or `seed(color, tonalSurfaces = true)`.
 - To use different glass for menus and sheets, pass `materials` to `MochiTheme`.

@@ -91,6 +91,7 @@ Both functions copy colors by role and preserve app overrides. If omitted, `dark
 | `TriStateCheckbox` | [`MochiTriStateCheckbox`](../components/switch.md) | Pass `ToggleableState` and `onClick`. A dash marks a mixed selection. |
 | `TriStateCheckbox` | [`M3TriStateCheckbox`](../components/m3-controls.md) | Pass `ToggleableState` and `onClick`. A centered horizontal line marks a mixed selection. |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
+| `RadioButton` | [`M3RadioButton`](../components/m3-controls.md#m3radiobutton) | Same `selected`, `onClick`, `enabled`, with the Material 3 shape. |
 | `HorizontalDivider`, `VerticalDivider` | [`MochiHorizontalDivider`, `MochiVerticalDivider`](../components/surface.md) | `thickness`, `color` |
 | `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |
 | `Slider` | [`M3Slider`](../components/m3-controls.md) | Same `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished`. Native M3 Expressive geometry (16dp track, 4×44dp handle that narrows while pressed, stop indicators, value bubble). A `M3SliderState` twin overload is available. |

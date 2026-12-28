@@ -219,8 +219,8 @@ private val PlaceholderOutSpec = tween<Float>(90)
 
 /** 输入框里图标 / 按钮的位置：单行高度那么高，内容居中（多行时落在最后一行） */
 @Composable
-internal fun FieldSlot(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.height(MochiTextFieldDefaults.Height), contentAlignment = Alignment.Center) { content() }
+internal fun FieldSlot(modifier: Modifier = Modifier, height: Dp = MochiTextFieldDefaults.Height, content: @Composable () -> Unit) {
+    Box(modifier.height(height), contentAlignment = Alignment.Center) { content() }
 }
 
 /**

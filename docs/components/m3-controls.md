@@ -5,6 +5,7 @@
 - `M3Switch`: a Material 3 switch that takes effect immediately.
 - `M3Checkbox`: a Material 3 checkbox for picking any number of options from a set.
 - `M3TriStateCheckbox`: a "select all" for a group that can show a partial selection.
+- `M3RadioButton`: a Material 3 radio button for picking one of several options.
 - `M3Slider`: a Material 3 slider for picking a value from a continuous or stepped range.
 - `M3RangeSlider`: a Material 3 slider with two handles for picking a value range.
 - `M3WavyProgressBar`, `M3WavyProgressRing`: a progress bar and ring whose completed part is a wave.
@@ -32,7 +33,7 @@ The icon overload takes `thumbContent` as the trailing slot (typically a check o
 
 ## Switch to Material 3 at once
 
-Pages already written with Mochi controls need no renaming. Change one part of the theme and every switch, slider and checkbox takes the Material 3 look:
+Pages already written with Mochi controls need no renaming. Change one part of the theme and every switch, checkbox, radio button, slider, progress bar, loading icon and text field takes the Material 3 look:
 
 ```kotlin
 val look = MochiLooks.Mochi.customize { controls = M3ControlStyle }
@@ -41,7 +42,7 @@ MochiTheme(look = look) { App() }
 
 For Material 3 colors and lists as well, use `MochiLooks.Material`. See [Mix and match](../guide/looks.md).
 
-To change a single page, wrap it. Provide `null` around any part that should keep the Mochi look:
+To change a single page, wrap it:
 
 ```kotlin
 CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
@@ -53,16 +54,44 @@ CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
 |---|---|
 | `MochiSwitch` | `M3Switch` |
 | `MochiCheckbox`, `MochiTriStateCheckbox` | `M3Checkbox`, `M3TriStateCheckbox` |
+| `MochiRadioButton` | `M3RadioButton` |
 | `MochiSlider`, `MochiVerticalSlider`, `MochiStepSlider`, `MochiListSliderRow` | `M3Slider` |
+| `MochiProgressBar` | `M3WavyProgressBar` |
+| `MochiProgressRing`, including the one in download buttons | `M3WavyProgressRing` |
+| `MochiActivityIndicator`, including the one in loading buttons, list rows and pull to refresh | `M3LoadingIndicator` |
+| `MochiTextField`, `MochiIntField`, `MochiSuggestionField`, `MochiDialogTextField` | The container, corners and bottom line of `M3TextField` |
 
-Other controls are not replaced. Intensity sliders, radio buttons and text fields keep the Mochi look. For a Material 3 text field, use [`M3TextField`](#m3textfield) directly.
+You can switch while the app is running. Text being typed, the selection and focus all stay.
 
 - Filling from the middle (`origin`), snap points (`detents`) and the colors you pass still apply. `gel` only affects the Mochi look and is ignored.
-- Sliders and checkboxes take up the same space as before, and switches do not make list rows taller. Sliders show no value bubble.
+- Everything except text fields takes up the same space as before, and switches do not make list rows taller. Sliders show no value bubble.
+- Progress rings smaller than `40dp` use a smooth arc with a gap instead of waves, which is easier to read.
+- Text fields are `56dp` tall as in Material 3, `8dp` more than before. Inside a list card they stay at `48dp`. Text size, buttons, clearing, passwords and validation work as before.
 - Buttons, lists and colors are unaffected, so you can [mix it with the other looks](../guide/looks.md).
 - If the color set has its own switch color, such as the iOS green, the Material 3 switch keeps using it.
 
-To use a look of your own, implement `Switch`, `Slider` and `Checkbox` from `MochiControlStyle` and provide it the same way.
+### Keep the Mochi look in one area
+
+Provide `null` around that area and the controls inside go back to Mochi's own look:
+
+```kotlin
+CompositionLocalProvider(LocalMochiControlStyle provides null) {
+    MochiProgressBar(progress = 0.6f)
+}
+```
+
+### Controls that are not replaced
+
+| Control | Why |
+|---|---|
+| Gauges and progress rings with an opening | Material 3 has no counterpart |
+| Code fields and rename-in-place text | Material 3 has no counterpart |
+| Text field rows in lists | They are part of a list row, and a container with a line would look like a box inside a box |
+| Search bars, intensity sliders and the undo countdown ring | Their purpose and size differ, so they keep the Mochi look |
+
+### Use a look of your own
+
+Implement `MochiControlStyle` and provide it the same way. `Switch`, `Checkbox` and `Slider` are required. Leave out `RadioButton`, `ProgressBar`, `ProgressRing`, `ActivityIndicator` or `textFieldStyle` and that control keeps the Mochi look.
 
 ## Interaction and colors
 
@@ -170,6 +199,39 @@ fun SelectAllFiles(total: Int, selected: Int, onSelectAll: (Boolean) -> Unit) {
 | `CornerRadius` | `2.dp` | Box corner radius (G2 continuous) |
 | `StrokeWidth` | `2.dp` | Border and checkmark stroke width |
 | `TouchSize` | `44.dp` | Minimum touch area for standalone use |
+
+## M3RadioButton
+
+Picks one of several options, with one button per option. The dot pops in while the ring changes color. With system animations off, both change at once.
+
+<!-- snippet: m3-radio-button -->
+```kotlin
+var bitrate by rememberSaveable { mutableIntStateOf(256) }
+
+Row(Modifier.selectableGroup()) {
+    listOf(128, 256, 320).forEach { rate ->
+        M3RadioButton(
+            selected = bitrate == rate,
+            onClick = { bitrate = rate },
+            modifier = Modifier.semantics { contentDescription = "$rate kbps" },
+        )
+    }
+}
+```
+
+In a `MochiListRow`'s `trailing` slot, make the whole row tappable, the same way as with [`MochiRadioButton`](radio-button.md).
+
+### M3RadioButton parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `selected` | `Boolean` | Required | Whether this option is selected |
+| `onClick` | `(() -> Unit)?` | Required | Called when tapped; pass `null` to only show the state and let the parent handle taps |
+| `modifier` | `Modifier` | `Modifier` | Applied to the outermost layout |
+| `enabled` | `Boolean` | `true` | When `false`, the button is gray and ignores taps |
+| `colors` | `M3RadioButtonColors` | `M3RadioButtonDefaults.colors()` | Selected, unselected and disabled colors |
+
+The ring is `20.dp` wide, the dot `10.dp` and the line `2.dp` thick. A tappable button takes up at least `44.dp`. These sizes are in `M3RadioButtonDefaults`.
 
 ## M3Slider
 

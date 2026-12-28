@@ -26,8 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -43,7 +41,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
 import kotlin.math.roundToInt
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -253,24 +250,7 @@ private fun M3FieldContainer(
                     drawOutline(outline, indicatorColor, style = stroke)
                 }
             } else {
-                // 指示线：未聚焦时整条 1dp；聚焦时 2dp 从触点向两侧生长
-                val baseWidth = unfocusedWidth.toPx()
-                drawRect(
-                    color = unfocusedIndicatorColor,
-                    topLeft = Offset(0f, size.height - baseWidth),
-                    size = Size(size.width, baseWidth),
-                )
-                if (focusProgress > 0f) {
-                    val lineWidth = focusedWidth.toPx()
-                    val origin = (pressOriginX ?: size.width / 2f).fastCoerceIn(0f, size.width)
-                    val left = origin * (1f - focusProgress)
-                    val right = origin + (size.width - origin) * focusProgress
-                    drawRect(
-                        color = indicatorColor,
-                        topLeft = Offset(left, size.height - lineWidth),
-                        size = Size(right - left, lineWidth),
-                    )
-                }
+                drawM3FieldIndicator(unfocusedIndicatorColor, indicatorColor, focusProgress, pressOriginX)
             }
         },
         content = {

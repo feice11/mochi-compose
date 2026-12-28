@@ -82,6 +82,7 @@ import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.content.mochiAnimateHeight
+import ui.feice.mochi.list.LocalListCardClip
 import ui.feice.mochi.list.MochiListColors
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.shape.G2PathCache
@@ -189,7 +190,19 @@ public fun MochiTextField(
     }
     var revealed by remember { mutableStateOf(false) }
     val shake = rememberMochiShake(shakeTrigger)
-    val targetContainer = if (error != null) colors.errorContainer else colors.container
+    // 外观只决定外形和颜色，输入部分始终是同一个 BasicTextField，更换外观时文字、选区和焦点都还在
+    val style = LocalMochiControlStyle.current?.textFieldStyle(
+        enabled = enabled,
+        focused = focused,
+        isError = error != null,
+        colors = colors.takeUnless { it == MochiTextFieldDefaults.colors() },
+        shape = shape.takeUnless { it == MochiTextFieldDefaults.Shape },
+    )
+    val palette = style?.colors ?: colors
+    val fieldShape = style?.shape ?: shape
+    val fieldHeight = if (style != null && LocalListCardClip.current == null) style.minHeight else MochiTextFieldDefaults.Height
+    val sidePadding = style?.horizontalPadding ?: MochiTextFieldDefaults.HorizontalPadding
+    val targetContainer = if (error != null) palette.errorContainer else palette.container
     val containerState = animateColorAsState(
         targetContainer,
         MochiMotionTokens.controlReset(),
@@ -199,11 +212,11 @@ public fun MochiTextField(
     val lineHeight = with(density) { textStyle.lineHeight.takeIf { it.isSpecified }?.toDp() ?: textStyle.fontSize.toDp() * 1.3f }
     // 单行时高度就是 Height（文字在里面居中，不由字体实际行高撑大，中文回退字体的行高比 lineHeight 略大）；
     // 多行时上下留白比单行的居中留白略小一点，保证单行永远落在 Height 里
-    val textPad = ((MochiTextFieldDefaults.Height - lineHeight) / 2 - 2.dp).coerceAtLeast(8.dp)
+    val textPad = ((fieldHeight - lineHeight) / 2 - 2.dp).coerceAtLeast(8.dp)
     val hasTrailing = clearButton || secure || trailing != null
     val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
     val needsLayer by remember(shake, alpha) { derivedStateOf { shake.value != 0f || alpha < 1f } }
-    val resolvedTextStyle = remember(textStyle, colors.content) { textStyle.copy(color = colors.content) }
+    val resolvedTextStyle = remember(textStyle, palette.content) { textStyle.copy(color = palette.content) }
     val bringer = rememberFieldBringer(focused)
 
     Column(
@@ -224,31 +237,36 @@ public fun MochiTextField(
             Modifier
                 .fillMaxWidth()
                 .drawWithCache {
-                    val outline = shape.createOutline(size, layoutDirection, this)
+                    val outline = fieldShape.createOutline(size, layoutDirection, this)
                     onDrawBehind { drawOutline(outline, containerState.value) }
                 }
-                .mochiAnimateHeight(shape)
-                .heightIn(min = MochiTextFieldDefaults.Height)
+                .then(style?.decoration ?: Modifier)
+                .mochiAnimateHeight(fieldShape)
+                .heightIn(min = fieldHeight)
                 .clickable(remember { MutableInteractionSource() }, indication = null, enabled = enabled) { requester.requestFocus() }
                 .padding(
-                    start = if (leading != null) leadingInset else MochiTextFieldDefaults.HorizontalPadding,
-                    end = if (hasTrailing) MochiTextFieldDefaults.TrailingInset else MochiTextFieldDefaults.HorizontalPadding,
+                    start = when {
+                        leading == null -> sidePadding
+                        style != null && leadingInset == MochiTextFieldDefaults.LeadingIconInset -> style.leadingInset
+                        else -> leadingInset
+                    },
+                    end = if (hasTrailing) style?.trailingInset ?: MochiTextFieldDefaults.TrailingInset else sidePadding,
                 ),
             // 多行时行首图标、按钮都和最后一行对齐（iMessage 的发送键在右下角）
             verticalAlignment = Alignment.Bottom,
         ) {
             if (leading != null) {
-                FieldSlot {
-                    CompositionLocalProvider(ui.feice.mochi.theme.LocalContentColor provides colors.icon) { leading() }
+                FieldSlot(height = fieldHeight) {
+                    CompositionLocalProvider(ui.feice.mochi.theme.LocalContentColor provides palette.icon) { leading() }
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(style?.leadingGap ?: 10.dp))
             }
             Box(
-                Modifier.weight(1f).heightIn(min = MochiTextFieldDefaults.Height).padding(vertical = textPad),
+                Modifier.weight(1f).heightIn(min = fieldHeight).padding(vertical = textPad),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                FieldPlaceholder(placeholder, current.text.isEmpty(), textStyle, colors.placeholder)
-                MochiSelectionColors(colors.cursor) {
+                FieldPlaceholder(placeholder, current.text.isEmpty(), textStyle, palette.placeholder)
+                MochiSelectionColors(palette.cursor) {
                     BasicTextField(
                         value = current,
                         onValueChange = { v ->
@@ -264,7 +282,7 @@ public fun MochiTextField(
                         singleLine = singleLine,
                         maxLines = maxLines,
                         textStyle = resolvedTextStyle,
-                        cursorBrush = dialogAwareCaret(if (error != null) colors.error else colors.cursor),
+                        cursorBrush = dialogAwareCaret(if (error != null) palette.error else palette.cursor),
                         visualTransformation = if (secure && !revealed) BulletPasswordTransformation else VisualTransformation.None,
                         keyboardOptions = if (secure && keyboardOptions.keyboardType == KeyboardType.Unspecified) {
                             keyboardOptions.copy(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)
@@ -293,9 +311,9 @@ public fun MochiTextField(
                         fieldState = TextFieldValue("")
                         onValueChange("")
                     },
-                    colors.icon,
+                    palette.icon,
                     targetContainer,
-                    Modifier.size(width = 32.dp, height = MochiTextFieldDefaults.Height),
+                    Modifier.size(width = 32.dp, height = fieldHeight),
                 )
             }
             if (secure) {
@@ -310,10 +328,13 @@ public fun MochiTextField(
                             onRevealChange?.invoke(next)
                         }
                         .semantics { contentDescription = visibilityLabel },
-                ) { EyeGlyph(colors.icon) { slashState.value } }
+                    height = fieldHeight,
+                ) { EyeGlyph(palette.icon) { slashState.value } }
             }
             if (trailing != null) {
-                FieldSlot { CompositionLocalProvider(ui.feice.mochi.theme.LocalContentColor provides colors.icon) { trailing() } }
+                FieldSlot(height = fieldHeight) {
+                    CompositionLocalProvider(ui.feice.mochi.theme.LocalContentColor provides palette.icon) { trailing() }
+                }
             }
         }
         // 说明 / 错误 / 字数：没有的时候整行不占地方，出现时模糊淡入、把下面的东西推开
@@ -322,14 +343,14 @@ public fun MochiTextField(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = MochiTextFieldDefaults.HorizontalPadding, end = MochiTextFieldDefaults.HorizontalPadding, top = 6.dp),
+                    .padding(start = sidePadding, end = sidePadding, top = style?.supportingGap ?: 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MochiBlurText(
                     message.orEmpty(),
                     modifier = Modifier.weight(1f),
                     style = MochiTheme.textStyles.footnote,
-                    color = if (error != null) colors.error else colors.supporting,
+                    color = if (error != null) palette.error else palette.supporting,
                 )
                 if (maxLength != null) {
                     val left = maxLength - value.length
@@ -337,7 +358,7 @@ public fun MochiTextField(
                         value.length.toLong(),
                         Modifier.padding(start = 8.dp),
                         style = MochiTheme.textStyles.footnote,
-                        color = if (left <= 0) colors.error else colors.supporting,
+                        color = if (left <= 0) palette.error else palette.supporting,
                         format = { "$it / $maxLength" },
                     )
                 }

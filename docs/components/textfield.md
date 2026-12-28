@@ -70,6 +70,8 @@ The field has the same default height as `MochiButton`, so they can sit side by 
 - **Buttons inside the field**: size a trailing button with `MochiTextFieldDefaults.TrailingButtonSize`. For a control at the start, such as a country code menu, set `leadingInset` to `MochiTextFieldDefaults.LeadingControlInset`.
 - **Clearing and passwords**: with `clearButton = true`, a clear button appears once there is text. With `secure = true`, the text is hidden and a button reveals it.
 
+With the Material 3 look, fields get a filled container with a line at the bottom and are `56dp` tall. Switching while the app is running keeps the text being typed and the focus. See [Switch to Material 3 at once](m3-controls.md#switch-to-material-3-at-once).
+
 ### Validation, character limits, and focus
 
 - When `error` isn't `null`, the field turns red, shows the message below and shakes. To shake again for the same error, change the value of `shakeTrigger`.

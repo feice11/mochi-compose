@@ -6,6 +6,8 @@ Choose exactly one of several options, when the options need explanation or shou
 
 In a `MochiListRow`, make the whole row tappable: pass `onClick`, `selected` and `role = Role.RadioButton` to the row, and `onClick = null` to the button. On its own, add `Modifier.selectableGroup()` to the container and give each button an accessible name.
 
+With the Material 3 look, it takes on the look of `M3RadioButton`. See [Switch to Material 3 at once](m3-controls.md#switch-to-material-3-at-once).
+
 ## Usage
 
 ```kotlin

@@ -52,9 +52,14 @@ public final class ui/feice/mochi/m3/M3CheckboxKt {
 public final class ui/feice/mochi/m3/M3ControlStyle : ui/feice/mochi/basic/MochiControlStyle {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/m3/M3ControlStyle;
+	public fun ActivityIndicator-9IZ8Weo (Landroidx/compose/ui/Modifier;FJLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 	public fun Checkbox (Landroidx/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiCheckboxColors;Landroidx/compose/runtime/Composer;I)V
+	public fun ProgressBar-Hksg2PM (Ljava/lang/Float;Landroidx/compose/ui/Modifier;JJFLandroidx/compose/runtime/Composer;I)V
+	public fun ProgressRing-AxOVJ2Y (Ljava/lang/Float;Landroidx/compose/ui/Modifier;FFJJLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public fun RadioButton (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiRadioButtonColors;Landroidx/compose/runtime/Composer;I)V
 	public fun Slider (FLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/ClosedFloatingPointRange;ILjava/lang/Float;Ljava/util/List;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/basic/MochiSliderColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;II)V
 	public fun Switch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSwitchColors;Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;I)V
+	public fun textFieldStyle (ZZZLui/feice/mochi/basic/MochiTextFieldColors;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/basic/MochiTextFieldStyle;
 }
 
 public final class ui/feice/mochi/m3/M3LoadingIndicatorColors {
@@ -95,6 +100,31 @@ public final class ui/feice/mochi/m3/M3OutlinedTextFieldDefaults {
 	public static final field INSTANCE Lui/feice/mochi/m3/M3OutlinedTextFieldDefaults;
 	public final fun colors-0hiis_0 (JJJJJJJJJJLandroidx/compose/foundation/text/selection/TextSelectionColors;JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;IIIIIII)Lui/feice/mochi/m3/M3TextFieldColors;
 	public final fun getShape ()Landroidx/compose/ui/graphics/Shape;
+}
+
+public final class ui/feice/mochi/m3/M3RadioButtonColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDisabledSelected-0d7_KjU ()J
+	public final fun getDisabledUnselected-0d7_KjU ()J
+	public final fun getSelected-0d7_KjU ()J
+	public final fun getUnselected-0d7_KjU ()J
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/m3/M3RadioButtonDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/m3/M3RadioButtonDefaults;
+	public final fun colors-ro_MJ88 (JJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/m3/M3RadioButtonColors;
+	public final fun getDotSize-D9Ej5fM ()F
+	public final fun getSize-D9Ej5fM ()F
+	public final fun getStrokeWidth-D9Ej5fM ()F
+	public final fun getTouchSize-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/m3/M3RadioButtonKt {
+	public static final fun M3RadioButton (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/m3/M3RadioButtonColors;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class ui/feice/mochi/m3/M3RangeSliderKt {

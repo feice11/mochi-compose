@@ -10,7 +10,7 @@ import ui.feice.mochi.theme.MochiLooks
 import ui.feice.mochi.theme.MochiTopBarStyle
 
 /**
- * Material 3 外观：从壁纸取色，表面带主题色调，列表每行分开，开关、滑块和勾选框使用 Material 3 的样式。
+ * Material 3 外观：从壁纸取色，表面带主题色调，列表每行分开，开关、滑块、进度条和输入框等控件使用 Material 3 的样式。
  * 全部由 Mochi 绘制，不需要 Google 的 `material3` 库。
  *
  * ```kotlin
