@@ -33,6 +33,7 @@ public fun MochiViewport(containerId: String, topInset: Dp = 12.dp, content: @Co
     ComposeViewport(viewportContainerId = containerId) {
         LaunchedEffect(containerId) { alignCanvasToPixels(containerId) }
         if (!rememberCanvasSized()) return@ComposeViewport
+        remember { sampleGlassOnGpu() }
         BrowserBackEffect()
         val topPx = (topInset.value * LocalDensity.current.density).roundToInt()
         CompositionLocalProvider(LocalDesktopTitleBarInsetPx provides topPx, LocalPlatformPrefetchScheduler provides IdlePrefetch) {

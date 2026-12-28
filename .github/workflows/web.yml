@@ -43,7 +43,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: web/build/skiko
-          key: skiko-web-${{ hashFiles('web/scripts/*.py', 'native-win/scripts/build_skiko_dll.py', 'native-win/skiko/src/cpp/**') }}
+          key: skiko-web-${{ hashFiles('web/scripts/*.py', 'web/skiko/**', 'native-win/scripts/build_skiko_dll.py', 'native-win/skiko/src/cpp/**') }}
 
       - name: Build Skia runtime with steady text
         if: steps.skiko.outputs.cache-hit != 'true'

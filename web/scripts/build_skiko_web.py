@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """
 Builds the Skia runtime of the web demo (skiko.wasm and skiko.mjs) from the same Skiko release that Compose uses,
-with one addition: text that stays steady while its layer moves or scales (MochiMovingText.h, shared with the
-native Windows build).
+with two additions: text that stays steady while its layer moves or scales (MochiMovingText.h, shared with the
+native Windows build), and one GPU context per canvas (MochiSharedContext.h), so glass can be sampled on the GPU.
 
 Runs on Linux or macOS with JDK 21 and Emscripten 4.0.7 (`emcc`) on the PATH. The result goes to web/build/skiko.
-Without it the web demo uses the published runtime, and small text jitters during page transitions.
+Without it the web demo uses the published runtime: small text jitters during page transitions and glass is slower.
 """
 
 import shutil
@@ -39,6 +39,13 @@ def main() -> None:
         bridge / "paragraph/Paragraph.cc",
         ('#include "common.h"\n', '#include "common.h"\n#include "MochiMovingText.h"\n'),
         ("    instance->paint(canvas, x, y);\n", "    MochiMovingText::Draw(instance, canvas, x, y);\n"),
+    )
+
+    shutil.copy2(ROOT / "web/skiko/MochiSharedContext.h", bridge)
+    replace_in_cpp(
+        bridge / "DirectContext.cc",
+        ('#include "common.h"\n', '#include "common.h"\n#include "MochiSharedContext.h"\n'),
+        ("GrDirectContexts::MakeGL().release()", "MochiSharedContext::Get().release()"),
     )
 
     flags = ["-Pskiko.wasm.enabled=true", "-Pskiko.js.enabled=true", "-Pskiko.awt.enabled=false"]
