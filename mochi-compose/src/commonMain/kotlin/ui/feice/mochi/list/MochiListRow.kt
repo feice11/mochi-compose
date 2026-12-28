@@ -501,7 +501,6 @@ internal fun ListRowImpl(
             }
         },
     ) { measurables, constraints ->
-        val width = constraints.maxWidth
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val tailCount = measurables.size - 1
         var tailP0: Placeable? = null
@@ -537,8 +536,17 @@ internal fun ListRowImpl(
             if (p.height > tallestTail) tallestTail = p.height
         }
         val mainGap = if (tailCount == 0) 0 else MainToTailGap.roundToPx()
-        val available = (width - start - end - tailWidth - mainGap).coerceAtLeast(0)
-        val main = measurables[0].measure(loose.copy(minWidth = available, maxWidth = available))
+        val occupied = start + end + tailWidth + mainGap
+        val main = measurables[0].measure(
+            if (constraints.hasBoundedWidth) {
+                val available = (constraints.maxWidth - occupied).coerceAtLeast(0)
+                loose.copy(minWidth = available, maxWidth = available)
+            } else {
+                // 宽度不限时（例如放进 IntrinsicSize.Max 或横向滚动的容器）按内容的自然宽度排
+                loose.copy(minWidth = (constraints.minWidth - occupied).coerceAtLeast(0))
+            },
+        )
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else main.width + occupied
         val vertical = (if (segmented && hasSupporting) ListSegments.VerticalPadding else MochiListDefaults.RowVerticalPadding).roundToPx()
         val height = constraints.constrainHeight(maxOf(minHeight.roundToPx(), main.height + vertical * 2, tallestTail + vertical))
         val mainY = (height - main.height) / 2f

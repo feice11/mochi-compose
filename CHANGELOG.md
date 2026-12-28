@@ -4,6 +4,10 @@
 
 - Fixed the same page opening twice when a button is tapped repeatedly while the next page slides in. The page underneath stops accepting taps as soon as the next one starts to open. The back button and the new page still respond right away. Reported by @jerry155756294.
   修复下一页滑进来时连续点按钮，同一页被打开两次的问题。新页一开始打开，下面那页就不再接收点击，返回按钮和新页仍然能马上点。由 @jerry155756294 反馈。
+- Fixed `MochiListCard`, `MochiListSection` and `MochiListRow` crashing when their width has no limit, for example inside `Modifier.width(IntrinsicSize.Max)` or a horizontally scrolling row. They now take the width of their widest content.
+  修复 `MochiListCard`、`MochiListSection` 和 `MochiListRow` 在宽度没有上限时崩溃的问题，例如放在 `Modifier.width(IntrinsicSize.Max)` 或横向滚动的一排里。现在按最宽的内容来定宽度。
+- On the web, `MochiViewport` waits until the canvas has a size before showing its content.
+  网页版的 `MochiViewport` 等画布有了尺寸再显示内容。
 
 ## 0.8.5 — 2026-12-27
 
