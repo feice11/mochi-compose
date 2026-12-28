@@ -1,5 +1,10 @@
 # Changelog / 更新日志
 
+## Unreleased
+
+- Fixed the same page opening twice when a button is tapped repeatedly while the next page slides in. The page underneath stops accepting taps as soon as the next one starts to open. The back button and the new page still respond right away. Reported by @jerry155756294.
+  修复下一页滑进来时连续点按钮，同一页被打开两次的问题。新页一开始打开，下面那页就不再接收点击，返回按钮和新页仍然能马上点。由 @jerry155756294 反馈。
+
 ## 0.8.5 — 2026-12-27
 
 - Tinted surfaces (`tonalSurfaces`, also used by the Material look) now color section headers with the primary color in dark mode too. Dark pages and cards are unchanged.

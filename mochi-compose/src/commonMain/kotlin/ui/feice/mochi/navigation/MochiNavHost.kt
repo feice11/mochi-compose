@@ -30,6 +30,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -39,6 +40,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -1460,16 +1463,44 @@ private fun EntryLayer(
             Spacer(
                 hit
                     .fillMaxSize()
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val ev = awaitPointerEvent()
-                                for (ch in ev.changes) ch.consume()
-                            }
-                        }
-                    },
+                    .consumeAllPointers(),
             )
         }
+
+        // 新页一开始打开，下层页露出的部分就不再接收点击，连点不会把同一页推两次。
+        // 返回按钮例外：转场刚开始时手指点到的是下层页上的那个，挡住就没法中途返回
+        val covered by remember(e, geo) { derivedStateOf { geo.nav.isCoveredByOpenPage(e) } }
+        if (covered) {
+            Spacer(
+                Modifier
+                    .fillMaxSize()
+                    .clip(remember(e, geo) { AroundRectsShape(geo.nav.backButtonRects(e)) })
+                    .consumeAllPointers(),
+            )
+        }
+    }
+}
+
+private fun Modifier.consumeAllPointers(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val ev = awaitPointerEvent()
+            for (ch in ev.changes) ch.consume()
+        }
+    }
+}
+
+/** 整块区域挖掉 [holes]，裁切后挖掉的地方不参与触摸命中。 */
+private class AroundRectsShape(private val holes: List<Rect>) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val bounds = Rect(Offset.Zero, size)
+        if (holes.isEmpty()) return Outline.Rectangle(bounds)
+        val path = Path().apply {
+            fillType = PathFillType.EvenOdd
+            addRect(bounds)
+            holes.forEach { addRect(it.intersect(bounds)) }
+        }
+        return Outline.Generic(path)
     }
 }
 
