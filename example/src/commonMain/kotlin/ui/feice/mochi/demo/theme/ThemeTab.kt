@@ -433,14 +433,7 @@ private fun LookSection(settings: DemoAppearance) {
 @Composable
 private fun MixSection(settings: DemoAppearance) {
     val reveal = settings.reveal
-    DemoSettingsSection(
-        ThemeSection.Mix.title,
-        footer = tr(
-            "专门演示某种控件的页面不受影响。",
-            "Pages that demo a control keep its own style.",
-            "Las páginas de demostración conservan su propio estilo.",
-        ),
-    ) {
+    DemoSettingsSection(ThemeSection.Mix.title) {
         Toggles(tr("配色"), ColorSourceOptions, settings.colors) { reveal.crossfadeOrChange { settings.colors = it } }
         Toggles(tr("列表"), ListOptions, settings.segmentedLists) { reveal.crossfadeOrChange { settings.segmentedLists = it } }
         Toggles(tr("控件", "Controls", "Controles"), ControlOptions, settings.materialControls) {

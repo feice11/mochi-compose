@@ -3,9 +3,6 @@
 
 package ui.feice.mochi.demo.catalog
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import ui.feice.mochi.basic.LocalMochiControlStyle
 import ui.feice.mochi.demo.SupportsWebPreview
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.pages.AvatarPage
@@ -106,14 +103,14 @@ val catalog: List<CatalogEntry> = listOf(
         title = "开关与选择",
         group = CatalogGroup.Components,
         glyph = DemoIcons.SWITCH,
-        page = { MochiControlsOnly { SwitchPage(it) } },
+        page = { SwitchPage(it) },
     ),
     CatalogEntry(
         id = "slider",
         title = "滑块",
         group = CatalogGroup.Components,
         glyph = DemoIcons.SLIDER,
-        page = { MochiControlsOnly { SliderPage(it) } },
+        page = { SliderPage(it) },
     ),
     CatalogEntry(
         id = "m3-selection",
@@ -493,9 +490,3 @@ val catalog: List<CatalogEntry> = listOf(
         page = { VibrancyPage(it) },
     ),
 ).filter { it.id != "keyboard" || KeyboardDemoAvailable } + platformCatalogEntries
-
-/** 专门演示 Mochi 开关、滑块和勾选框的页面，不跟随外观页的 Material 3 控件设置。 */
-@Composable
-private fun MochiControlsOnly(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalMochiControlStyle provides null, content = content)
-}
