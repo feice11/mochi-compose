@@ -7,9 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalPlatformPrefetchScheduler
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
@@ -30,12 +32,25 @@ import ui.feice.mochi.utils.ProvideWindowTopInset
 public fun MochiViewport(containerId: String, topInset: Dp = 12.dp, content: @Composable () -> Unit) {
     ComposeViewport(viewportContainerId = containerId) {
         LaunchedEffect(containerId) { alignCanvasToPixels(containerId) }
+        if (!rememberCanvasSized()) return@ComposeViewport
         BrowserBackEffect()
         val topPx = (topInset.value * LocalDensity.current.density).roundToInt()
         CompositionLocalProvider(LocalDesktopTitleBarInsetPx provides topPx, LocalPlatformPrefetchScheduler provides IdlePrefetch) {
             ProvideWindowTopInset(topPx, content)
         }
     }
+}
+
+/**
+ * 画布的尺寸在界面搭好之后才送到。没有尺寸时排版没有边界，占满宽度的布局会算出无限宽而报错，
+ * 所以等到有了尺寸再显示内容。之后容器被临时隐藏、尺寸变成 0 时，内容仍然保留。
+ */
+@Composable
+private fun rememberCanvasSized(): Boolean {
+    val window = LocalWindowInfo.current
+    val sized = remember { mutableStateOf(false) }
+    if (!sized.value && window.containerSize.width > 0 && window.containerSize.height > 0) sized.value = true
+    return sized.value
 }
 
 @Composable

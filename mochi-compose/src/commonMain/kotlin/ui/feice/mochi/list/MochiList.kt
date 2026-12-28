@@ -521,7 +521,6 @@ internal fun ListCardImpl(
     ) { measurables, constraints ->
         val n = measurables.size
         val c = constraints.copy(minHeight = 0)
-        val width = constraints.maxWidth
         // 懒加载分组中间行单子项零分配快路径：不分配数组 / 列表，不写 clip.infos
         if (n == 1 && clip == null && !topEdge && !bottomEdge && !segmented) {
             val m0 = measurables[0]
@@ -540,7 +539,7 @@ internal fun ListCardImpl(
                 lines.last = info0
                 link?.publish(info0)
                 val height = p0.height.coerceIn(constraints.minHeight, constraints.maxHeight)
-                return@Layout layout(width, height) { p0.place(0, 0) }
+                return@Layout layout(if (constraints.hasBoundedWidth) constraints.maxWidth else p0.width, height) { p0.place(0, 0) }
             }
         }
         val placeables = arrayOfNulls<Placeable>(n)
@@ -737,6 +736,8 @@ internal fun ListCardImpl(
         }
         lines.last = infos.getOrNull(last) ?: infos.lastOrNull()
         link?.publish(infos.getOrNull(first) ?: infos.firstOrNull())
+        // 宽度不限时（例如放进 IntrinsicSize.Max 或横向滚动的容器）按最宽的一行来
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else placeables.maxOfOrNull { it!!.width } ?: constraints.minWidth
         layout(width, height) {
             var at = top
             for (i in 0 until n) {

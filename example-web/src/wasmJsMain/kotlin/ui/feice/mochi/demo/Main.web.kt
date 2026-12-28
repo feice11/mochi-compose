@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Font
 import kotlinx.browser.document
+import kotlinx.browser.sessionStorage
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -53,7 +54,7 @@ fun main() {
         }
         MochiLucide.preload()
         MochiViewport("mochi") {
-            var warm by remember { mutableStateOf(false) }
+            var warm by remember { mutableStateOf(warmUpFailed()) }
             if (warm) {
                 LoadCommonHanzi()
                 // 地址里的页面不存在时打开首页
@@ -65,6 +66,9 @@ fun main() {
         }
     }
 }
+
+/** 上一次在加载时出错，index.html 会记下来并重新打开一次。这次直接进入界面，不再预热。 */
+private fun warmUpFailed(): Boolean = runCatching { sessionStorage.getItem("mochi.skipWarmUp") != null }.getOrDefault(false)
 
 /** 让加载画面提示下载失败，见 index.html。 */
 private fun reportLoadFailure(reason: String) {

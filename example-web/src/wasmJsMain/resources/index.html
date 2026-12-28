@@ -56,11 +56,25 @@
       retry.textContent = zh ? '重新加载' : 'Reload';
       retry.hidden = false;
     };
+    // 加载时会先预热一遍常用操作。预热只为了更流畅，出了错就跳过它，自动重新打开一次
+    let retrying = false;
+    const retryWithoutWarmUp = error => {
+      if (retrying) return true;
+      if (!document.getElementById('message')) return false;
+      try {
+        if (sessionStorage.getItem('mochi.skipWarmUp')) return false;
+        sessionStorage.setItem('mochi.skipWarmUp', '1');
+        localStorage.setItem('mochi.startupError', `${error} ${describe(error)}`.slice(0, 400));
+      } catch { return false; /* 浏览器不让写本地存储，记不住就不重试，免得一直重新加载 */ }
+      retrying = true;
+      location.reload();
+      return true;
+    };
     window.mochiLoadFailed = reason => fail('有文件没下载完，请检查网络后重新加载。', 'Some files did not download. Check your connection and reload.', reason);
     window.addEventListener('error', event => {
       // 脚本只下载了一半时，浏览器报的是语法错误
       if (event.error instanceof SyntaxError) window.mochiLoadFailed(event.message);
-      else fail('示例启动时出错了。', 'The demo ran into an error while starting.', event.message, event.error);
+      else if (!(event.error && retryWithoutWarmUp(event.error))) fail('示例启动时出错了。', 'The demo ran into an error while starting.', event.message, event.error);
     });
     window.addEventListener('unhandledrejection', event => {
       const reason = event.reason;
