@@ -1,6 +1,6 @@
 # Changelog / 更新日志
 
-## Unreleased
+## 0.8.5 — 2026-12-27
 
 - Tinted surfaces (`tonalSurfaces`, also used by the Material look) now color section headers with the primary color in dark mode too. Dark pages and cards are unchanged.
   带色表面（`tonalSurfaces`，Material 外观也使用它）在深色模式下也会把分组标题改成主题色，页面和卡片的底色不变。
@@ -8,6 +8,10 @@
   `mochi-m3` 新增 `M3WavyProgressBar`、`M3WavyProgressRing`、`M3LoadingIndicator` 和 `M3ContainedLoadingIndicator`，与其他 Material 3 控件放在一起。它们取代 `MochiWavyProgressBar`、`MochiWavyProgressRing`、`MochiMorphIndicator` 和 `MochiContainedMorphIndicator`。旧的样子相同，仍能使用，已标为弃用。见 [M3 控件](docs/zh_CN/components/m3-controls.md#m3wavyprogressbar)。
 - `loadWebResource` retries twice when a download is interrupted, so one dropped connection no longer stops a web app from starting.
   网页版下载文件中断时，`loadWebResource` 会再试两次，断一次线不再导致应用打不开。
+- In the example app, the switch and slider pages now follow the current look, including its Material 3 controls.
+  示例里的开关页和滑块页现在跟随当前外观，包括 Material 3 控件。
+- Existing public API signatures are unchanged.
+  已有公开接口的签名无变化。
 
 ## 0.8.1 — 2026-12-27
 
