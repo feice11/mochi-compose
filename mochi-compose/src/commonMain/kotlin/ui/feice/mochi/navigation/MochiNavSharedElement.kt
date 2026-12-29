@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.ContentScale
@@ -149,10 +148,9 @@ private class SharedElementNode(key: String, shape: CornerBasedShape) :
             return
         }
         val existing = handle.layer
-        // 静止态采用 Auto 策略常驻保留轻量 RenderNode 显示列表（零离屏纹理分配），转场激活期切至 Offscreen：
-        // 确保 HardwareRenderer 按 dirtyLayers 注册顺序先更新宿主根层 geo.drawShared 时，源端与目标端图层已就绪，彻底消除首帧闪烁
+        // 常驻保留显示列表，不单独占离屏纹理。飞行时画在页面自己的离屏容器里（NavGeometry.drawShared），
+        // 若在激活的那一帧才切成离屏，嵌套的纹理要到下一帧才有内容，首帧会空一下
         val layer = existing ?: requireGraphicsContext().createGraphicsLayer().also { handle.layer = it }
-        layer.compositingStrategy = if (active) CompositingStrategy.Offscreen else CompositingStrategy.Auto
         layer.record { this@draw.drawContent() }
         if (existing == null) {
             n?.notifyOverlayLayerReady()

@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -942,7 +943,10 @@ internal suspend fun reopenIfKept(
 
 private const val KeptPageWaitFrames = 3
 
-/** 按墙钟时间推进原生 [Animatable.animateTo]（不限单帧步长，掉帧不变慢），同时支持 [durationMultiplier] 慢放倍率。 */
+/**
+ * 推进原生 [Animatable.animateTo]，同时支持 [durationMultiplier] 慢放倍率。平时按墙钟时间走；
+ * 某一帧卡住（例如又推入一页）时，那一帧最多算 [NavMaxFrameStepNanos]，页面不会突然跳出一大段。
+ */
 internal suspend fun Animatable<Float, AnimationVector1D>.animateWallClock(
     targetValue: Float,
     animationSpec: AnimationSpec<Float>,
@@ -957,12 +961,24 @@ internal suspend fun Animatable<Float, AnimationVector1D>.animateWallClock(
         snapTo(targetValue)
         return
     }
-    if (mult == 1f) {
+    val clock = NavFrameClock(checkNotNull(currentCoroutineContext()[MonotonicFrameClock]))
+    withContext(if (mult == 1f) clock else clock + NavWallClockDurationScale(effectiveScale)) {
         animateTo(targetValue, animationSpec, initialVelocity = safeVel)
-    } else {
-        withContext(NavWallClockDurationScale(effectiveScale)) {
-            animateTo(targetValue, animationSpec, initialVelocity = safeVel)
-        }
+    }
+}
+
+/** 页面切换时一帧最多前进的时间。40fps 以上都按真实时间走，更长的停顿不计入动画。 */
+internal const val NavMaxFrameStepNanos = 25_000_000L
+
+/** 把过长的帧间隔截短后再交给动画。 */
+private class NavFrameClock(private val source: MonotonicFrameClock) : MonotonicFrameClock {
+    private var last = Long.MIN_VALUE
+    private var time = 0L
+
+    override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R = source.withFrameNanos { now ->
+        time = if (last == Long.MIN_VALUE) now else time + (now - last).coerceIn(0L, NavMaxFrameStepNanos)
+        last = now
+        onFrame(time)
     }
 }
 

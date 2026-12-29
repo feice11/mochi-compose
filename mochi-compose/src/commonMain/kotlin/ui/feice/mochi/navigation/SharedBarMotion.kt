@@ -111,7 +111,7 @@ internal class SharedBarMotion(initial: Float) {
                 val now = withFrameNanos { it }
                 val scale = (durationScale?.scaleFactor ?: 1f) * mult
                 if (scale <= 0f) break
-                val dt = (now - last).coerceIn(0L, 2L * period) / 1e9f / scale
+                val dt = (now - last).coerceIn(0L, maxOf(NavMaxFrameStepNanos, 2L * period)) / 1e9f / scale
                 advance(dt.coerceAtMost(1f))
                 last = now
             }
