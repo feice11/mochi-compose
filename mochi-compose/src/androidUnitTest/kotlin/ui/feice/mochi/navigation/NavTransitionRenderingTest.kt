@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
@@ -25,6 +26,36 @@ import ui.feice.mochi.anim.mochiSpring
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class NavTransitionRenderingTest {
+    /** 有些手机不提供屏幕圆角，卡片展开途中仍要保持圆角，铺满时才收成直角。 */
+    @Test
+    fun cardMorphKeepsRoundCornersWhenScreenCornersAreUnknown() = runBlocking {
+        val nav = MochiNavigator("home", restored = null, nextId = 0)
+        val geometry = NavGeometry(nav).apply {
+            size = Size(360f, 800f)
+            fallbackCorner = 28f
+            spec = MochiNavSpec(open = MochiMotionTokens.Page, close = MochiMotionTokens.Page, cancel = MochiMotionTokens.Page)
+        }
+        nav.push("detail", from = "card")
+        val page = nav.entries.last()
+        page.callerSnapshot = NavCallerSnapshot(Rect(16f, 200f, 172f, 384f), 28f, Color.White)
+        suspend fun cornerAt(progress: Float): Float {
+            page.progress.snapTo(progress)
+            page.move.snapTo(progress)
+            page.clip.snapTo(progress)
+            return geometry.frame(page).bl
+        }
+
+        assertEquals(28f, cornerAt(0f), 0.01f)
+        assertEquals(28f, cornerAt(0.5f), 0.01f)
+        assertEquals(28f, cornerAt(0.85f), 0.01f)
+        assertTrue(cornerAt(0.94f) in 8f..20f)
+        assertEquals(0f, cornerAt(1f), 0.01f)
+
+        // 系统提供了圆角就照系统的来
+        geometry.defaultCorners = MochiScreenCorners(48f, 48f, 48f, 48f)
+        assertEquals(38f, cornerAt(0.5f), 0.01f)
+    }
+
     @Test
     fun sidePushMovesThePageWithoutChangingItsLocalClip() = runBlocking {
         val nav = MochiNavigator("home", restored = null, nextId = 0)

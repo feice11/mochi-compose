@@ -113,6 +113,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
     private var cachedBackEdge = Int.MIN_VALUE
     private var cachedSize = Size.Unspecified
     private var cachedCorners = MochiScreenCorners.None
+    private var cachedFallback = 0f
     private var cachedUnderScale = Float.NaN
     private var cachedAnimPos = Offset.Unspecified
     private var cachedSrcRect: Rect? = null
@@ -1033,6 +1034,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedBackEdge == bkEdge &&
             cachedSize == size &&
             cachedCorners == cns &&
+            cachedFallback == fallbackCorner &&
             cachedUnderScale == u &&
             cachedAnimPos == animPos &&
             cachedSrcRect == src?.rect &&
@@ -1097,12 +1099,13 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val rect = gestureRect(baseRect, e)
         val sr = src?.radius ?: 0f
         val cornerFrac = if (src != null) cf else 1f
+        val fallback = if (src != null) fallbackCorner * (1f - smoothstep(MorphFallbackFadeFrom, 1f, cf)) else 0f
         return TopFrame(
             rect = rect,
-            tl = lerp(sr, cns.topLeft, cornerFrac),
-            tr = lerp(sr, cns.topRight, cornerFrac),
-            br = lerp(sr, cns.bottomRight, cornerFrac),
-            bl = lerp(sr, cns.bottomLeft, cornerFrac),
+            tl = lerp(sr, morphCorner(cns.topLeft, fallback), cornerFrac),
+            tr = lerp(sr, morphCorner(cns.topRight, fallback), cornerFrac),
+            br = lerp(sr, morphCorner(cns.bottomRight, fallback), cornerFrac),
+            bl = lerp(sr, morphCorner(cns.bottomLeft, fallback), cornerFrac),
             alpha = alpha,
             sourceAlpha = sourceAlpha,
             pageAlpha = pageAlpha,
@@ -1124,6 +1127,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedBackEdge = bkEdge
             cachedSize = size
             cachedCorners = cns
+            cachedFallback = fallbackCorner
             cachedUnderScale = u
             cachedAnimPos = animPos
             cachedSrcRect = src?.rect
@@ -1132,6 +1136,9 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedTopFrame = computed
         }
     }
+
+    /** 系统没有提供屏幕圆角时用 [fallback]，否则卡片展开到一半就快变成直角。 */
+    private fun morphCorner(screen: Float, fallback: Float): Float = if (screen > 0.5f) screen else fallback
 
     private fun resolveCallerFades(
         e: MochiNavEntry,
@@ -1239,6 +1246,9 @@ internal fun desktopVerticalLayerVisibility(nav: MochiNavigator, e: MochiNavEntr
 }
 
 private const val OccluderFadeTo = 0.5f
+
+/** 从卡片展开时，兜底圆角从这个进度开始收掉，铺满时正好是直角，不会跳一下 */
+private const val MorphFallbackFadeFrom = 0.88f
 
 private val OccluderShadowReach = 40.dp
 

@@ -8,6 +8,8 @@
   修复 `MochiListCard`、`MochiListSection` 和 `MochiListRow` 在宽度没有上限时崩溃的问题，例如放在 `Modifier.width(IntrinsicSize.Max)` 或横向滚动的一排里。现在按最宽的内容来定宽度。
 - On the web, `MochiViewport` waits until the canvas has a size before showing its content.
   网页版的 `MochiViewport` 等画布有了尺寸再显示内容。
+- Pages opened from a card keep their rounded corners while expanding and closing on phones that do not report their screen corners. The corners used to turn almost square halfway.
+  有些手机不提供屏幕圆角，从卡片打开页面时，展开和收回途中的圆角会变得接近直角。现在全程保持圆角。
 
 ## 0.8.5 — 2026-12-27
 
