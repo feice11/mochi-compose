@@ -67,7 +67,7 @@ jobs:
         run: |
           fast="-Pmochi.native.fast"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then fast=""; fi
-          ./gradlew --no-daemon :example-native:packageNativeZip $fast
+          ./gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx8g -Dfile.encoding=UTF-8" :example-native:packageNativeZip $fast
 
       - uses: actions/upload-artifact@v4
         with:
