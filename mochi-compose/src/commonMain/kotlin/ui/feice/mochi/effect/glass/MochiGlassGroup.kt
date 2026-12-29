@@ -24,9 +24,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Measurable
@@ -47,8 +45,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import ui.feice.mochi.effect.content.decalBlurEffect
 import ui.feice.mochi.effect.content.glContentEffect
-import ui.feice.mochi.effect.content.layerBlurEffect
 import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.GlassMergeBuffer
 import ui.feice.mochi.effect.glass.engine.GlassMergeMax
@@ -648,7 +646,7 @@ private fun Modifier.mochiGlassItem(state: MochiGlassGroupState, item: MochiGlas
         val sigma = item.blur * density * MochiGraphics.blurScale
         if (sigma < 0.3f) return@glContentEffect null
         val radius = ((sigma * 2f).roundToInt() * 0.5f).coerceAtLeast(0.5f)
-        layerBlurEffect(radius, radius, TileMode.Decal)
+        decalBlurEffect(radius)
     }
 }
 
@@ -698,7 +696,7 @@ private class GlassItemNode(var state: MochiGlassGroupState, var item: MochiGlas
             } else {
                 val quantized = (sigma * 2f).roundToInt() * 0.5f
                 lastSigma = quantized
-                Api31GlassItemBlur.create(quantized.coerceAtLeast(0.5f)).also { cachedBlur = it }
+                decalBlurEffect(quantized.coerceAtLeast(0.5f)).also { cachedBlur = it }
             }
         } else {
             null
@@ -717,8 +715,4 @@ private class GlassItemNode(var state: MochiGlassGroupState, var item: MochiGlas
         cachedBlur = null
         lastSigma = 0f
     }
-}
-
-private object Api31GlassItemBlur {
-    fun create(sigma: Float): androidx.compose.ui.graphics.RenderEffect = BlurEffect(sigma, sigma, TileMode.Decal)
 }

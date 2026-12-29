@@ -18,7 +18,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RenderEffect
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
@@ -536,7 +535,7 @@ private class BlurRevealDrawNode(
             return
         }
 
-        // 3. 将过渡中的切片按模糊半径归入 6 个共享 GraphicsLayer 桶合批渲染
+        // 3. 将过渡中的切片按模糊半径归入 4 个共享 GraphicsLayer 桶合批渲染
         val ctx = requireGraphicsContext()
         val padPx = ceil(maxBlurPx * 2f + slidePx + bleed).toInt().coerceAtLeast(4)
         val layerW = ceil(size.width).toInt() + padPx * 2
@@ -568,7 +567,7 @@ private class BlurRevealDrawNode(
             val eff = if (qRadius == bucketRadii[b] && bucketEffects[b] != null) {
                 bucketEffects[b]!!
             } else {
-                layerBlurEffect(qRadius, qRadius, TileMode.Decal).also {
+                decalBlurEffect(qRadius).also {
                     bucketEffects[b] = it
                     bucketRadii[b] = qRadius
                 }
@@ -599,6 +598,6 @@ private class BlurRevealDrawNode(
     }
 }
 
-private const val BucketCount = 6
+private const val BucketCount = 4
 private const val SliceTauSeconds = 0.095f
 private const val MaxTotalStaggerSeconds = 0.56f

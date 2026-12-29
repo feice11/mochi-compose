@@ -1642,7 +1642,7 @@ internal fun solidShadowVisibilityUnderGlass(
 internal fun morphBlur(sigma: Float): androidx.compose.ui.graphics.RenderEffect? {
     if (sigma < 0.6f || !ui.feice.mochi.utils.supportsBlur) return null
     val r = (sigma - 0.5f) / 0.57735f
-    return ui.feice.mochi.effect.content.layerBlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
+    return ui.feice.mochi.effect.content.decalBlurEffect(r)
 }
 
 /** 两块矩形是否实际交叠（交叠宽高都超过半个像素，贴边不算） */

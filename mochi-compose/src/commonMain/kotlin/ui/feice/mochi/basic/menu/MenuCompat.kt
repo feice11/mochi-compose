@@ -4,13 +4,12 @@
 package ui.feice.mochi.basic.menu
 
 import androidx.compose.ui.graphics.RenderEffect
-import androidx.compose.ui.graphics.TileMode
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
-import ui.feice.mochi.effect.content.layerBlurEffect
+import ui.feice.mochi.effect.content.decalBlurEffect
 import ui.feice.mochi.utils.supportsBlur
 
 /** 和 DropdownMorph 里 0.3.0 的阻尼弹簧同一公式（回应条与上下文菜单舞台复用） */
@@ -39,6 +38,6 @@ internal class BlurEffectCache {
         val prev = cached
         if (prev != null && r == lastRadius) return prev
         lastRadius = r
-        return layerBlurEffect(r, r, TileMode.Decal).also { cached = it }
+        return decalBlurEffect(r).also { cached = it }
     }
 }

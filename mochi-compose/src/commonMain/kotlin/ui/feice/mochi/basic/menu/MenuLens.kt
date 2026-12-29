@@ -161,7 +161,7 @@ private val SmoothOff = LensSpring(0.6f, 1f)
 private fun blurEffect(sigma: Float): RenderEffect? {
     if (sigma <= 0.5f || !supportsBlur) return null
     val r = (sigma - 0.5f) / 0.57735f
-    return ui.feice.mochi.effect.content.layerBlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
+    return ui.feice.mochi.effect.content.decalBlurEffect(r)
 }
 
 private fun chain(outer: RenderEffect, inner: RenderEffect): RenderEffect = chainRenderEffect(outer, inner)

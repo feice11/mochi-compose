@@ -10,6 +10,12 @@
   网页版的 `MochiViewport` 等画布有了尺寸再显示内容。
 - Pages opened from a card keep their rounded corners while expanding and closing on phones that do not report their screen corners. The corners used to turn almost square halfway.
   有些手机不提供屏幕圆角，从卡片打开页面时，展开和收回途中的圆角会变得接近直角。现在全程保持圆角。
+- Fixed the cover and title of a closing card floating above a page that was opened right after it. They are now drawn with their own page, so a newer page covers them. Closing a card also no longer shows its icon through the half-transparent top bar.
+  修复连续打开卡片时，正在收回的卡片封面和标题浮在新页面上面的问题。现在它们跟着自己的页面画，新页面会正常盖住。收回卡片时，图标也不会再透过半透明的顶栏叠在一起。
+- Page pushes no longer jump forward when a frame takes too long, for example when another page is pushed midway. The page and its shared top bar now keep the same pace.
+  某一帧卡住时（例如切换途中又推入一页），侧推的页面不再往前跳一大段，页面和共享顶栏保持同一节奏。
+- Reworked blur to cost less. Large blurs are computed at a lower resolution, gradient and per-character blur use fewer layers, and blur in animations is recomputed less often. Top bars and frosted surfaces now carry a very faint grain that hides colour banding.
+  重做模糊，开销更低。大面积模糊用更低的分辨率计算，渐变模糊和逐字模糊少叠几层，动画途中的模糊少重算。顶栏和毛玻璃表面加了一层很淡的细噪点，盖住颜色过渡里的色带。
 
 ## 0.8.5 — 2026-12-27
 

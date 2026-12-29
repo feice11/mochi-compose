@@ -37,6 +37,8 @@ import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import ui.feice.mochi.effect.content.blurDownsampleFor
+import ui.feice.mochi.effect.content.drawBlurGrain
 import ui.feice.mochi.effect.glass.engine.observeFrostedMotion
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.utils.drawFilteredLayer
@@ -240,11 +242,7 @@ private class BackdropBlurNode(
         val padPx = if (padEdges) min(48, ceil(sigmaPx * 2f).toInt()) else 0
         val extW = (w + padPx * 2).toFloat()
         val extH = (h + padPx * 2).toFloat()
-        val downsample = when {
-            sigmaPx >= 16f -> 4
-            sigmaPx >= 6f -> 2
-            else -> 1
-        }
+        val downsample = blurDownsampleFor(sigmaPx)
         val lw = ceil(extW / downsample).toInt().coerceAtLeast(1)
         val lh = ceil(extH / downsample).toInt().coerceAtLeast(1)
         val sx = lw.toFloat() / extW
@@ -381,6 +379,7 @@ private class BackdropBlurNode(
                     }
                 }
             }
+            drawBlurGrain()
         }
     }
 }
