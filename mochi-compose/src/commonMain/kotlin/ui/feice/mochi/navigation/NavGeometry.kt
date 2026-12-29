@@ -125,7 +125,6 @@ internal class NavGeometry(val nav: MochiNavigator) {
     private var cachedSlideCorners = MochiScreenCorners.None
     private var cachedSlideFallback = Float.NaN
     private var cachedSlideOutline: NavPageOutline? = null
-    private var cachedSlideShape: Shape? = null
 
     private fun slideCorner(c: Float): Float = if (c > 0.5f) c else fallbackCorner
 
@@ -237,11 +236,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
             (aboveTr == null || aboveTr == MochiPageTransition.IosPush)
         ) {
             layer.translationX = slideX(e)
-            val outline = slideOutline(e)
-            if (outline != null && !outline.isRectangular) {
-                layer.shape = cachedSlideShape ?: SlideOutlineShape(outline)
-                layer.clip = true
-            }
+            // 整页画成一张图，切换时只移动它；圆角由 EntryLayer 擦掉四个角，不用每帧跟着页面重算全屏裁切路径
+            if (clipsSlide(e)) layer.compositingStrategy = CompositingStrategy.Offscreen
             val opaque = glassOpaque ?: return
             layer.alpha = 1f - nav.slideCoverOf(e) * (1f - opaque())
             return
@@ -332,6 +328,12 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val selfTr = if (selfMoving) nav.effectiveTransition(e) else null
         val aboveTr = above?.let { nav.effectiveTransition(it) }
 
+        if ((selfTr == null || selfTr == MochiPageTransition.IosPush) &&
+            (aboveTr == null || aboveTr == MochiPageTransition.IosPush)
+        ) {
+            return slideOutline(e)?.takeIf { !it.isRectangular }
+        }
+
         if (selfMoving && selfTr != null &&
             selfTr != MochiPageTransition.IosPush &&
             selfTr != MochiPageTransition.DesktopVertical &&
@@ -414,7 +416,6 @@ internal class NavGeometry(val nav: MochiNavigator) {
         cachedSlideCorners = c
         cachedSlideFallback = effFallback
         cachedSlideOutline = outline
-        cachedSlideShape = if (outline.isRectangular) RectangleShape else SlideOutlineShape(outline)
         return outline
     }
 
@@ -478,12 +479,10 @@ internal class NavGeometry(val nav: MochiNavigator) {
 
         when (tr) {
             MochiPageTransition.IosPush -> {
+                // 压暗的形状只画一次，深浅由图层不透明度控制
                 layer.translationX = slideX(e)
-                val outline = slideOutline(e)
-                if (outline != null && !outline.isRectangular) {
-                    layer.shape = cachedSlideShape ?: SlideOutlineShape(outline)
-                    layer.clip = true
-                }
+                layer.alpha = (spec.scrim.alpha * nav.slideCoverOf(e).coerceIn(0f, 1f)).coerceIn(0f, 1f)
+                layer.compositingStrategy = CompositingStrategy.ModulateAlpha
             }
 
             else -> {
@@ -517,6 +516,17 @@ internal class NavGeometry(val nav: MochiNavigator) {
         if (above.source != null) return
         val tr = nav.effectiveTransition(above)
         if (!tr.usesUnderScrimOverlay || (!above.inTransition && tr.hidesUnderlyingAtRest)) return
+        if (tr == MochiPageTransition.IosPush) {
+            val color = spec.scrim.copy(alpha = 1f)
+            val outline = slideOutline(e)
+            if (outline == null || outline.isRectangular) {
+                scope.drawRect(color)
+            } else {
+                val path = Path().apply { addG2RoundRect(full, outline.tl, outline.tr, outline.br, outline.bl) }
+                scope.drawPath(path, color)
+            }
+            return
+        }
         val p = nav.slideCoverOf(e).coerceIn(0f, 1f)
         if (p <= 0.001f) return
         val baseScrim = if (tr == MochiPageTransition.IosModal) spec.sourceScrim else spec.scrim

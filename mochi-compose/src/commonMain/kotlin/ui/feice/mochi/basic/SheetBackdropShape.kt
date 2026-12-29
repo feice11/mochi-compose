@@ -190,3 +190,8 @@ internal class SheetSurfaceClipCache {
         return next
     }
 }
+
+/** 面板正文外壳的矩形裁切 */
+internal data class SheetRectClipShape(private val rect: Rect) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = Outline.Rectangle(rect)
+}

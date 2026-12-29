@@ -138,6 +138,7 @@ import ui.feice.mochi.navigation.MochiNavSurface
 import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.MochiScreenCorners
 import ui.feice.mochi.navigation.MochiScrollEdgeDefaults
+import ui.feice.mochi.navigation.drawG2CornerMasks
 import ui.feice.mochi.navigation.mochiScrollEdgeFade
 import ui.feice.mochi.navigation.rememberImeVisibility
 import ui.feice.mochi.navigation.rememberMochiScreenCorners
@@ -770,7 +771,6 @@ public fun MochiSheet(
         val framePeriod = rememberFramePeriodNanos()
         val grabberColor = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
         val grabberPath = if (grabber && !isCentered) remember { G2PathCache() } else null
-        val surfaceClipCache = remember { SheetSurfaceClipCache() }
         val glassClipCache = remember { SheetSurfaceClipCache() }
         val holdRect = remember(state) {
             derivedStateOf {
@@ -1297,6 +1297,28 @@ public fun MochiSheet(
                     },
                 )
             }
+            // 正文外壳里实际可见的那块矩形（外壳自己的坐标）。半屏开合期间 largeness 恒为 0，不读位置，弹出途中不会重画。
+            fun surfaceRect(size: Size): Rect {
+                val l = state.largeness.coerceIn(0f, 1f)
+                val w = if (state.width > 0) state.width else size.width.roundToInt()
+                val gap = (inset * (1f - l)).roundToInt().coerceIn(0, (w / 2).coerceAtLeast(0)).toFloat()
+                val top = if (l <= 0f && MochiSheetDetent.Medium in state.detents) Float.NaN else state.top.value
+                val height = when {
+                    state.height <= 0f -> size.height
+
+                    l <= 0f && MochiSheetDetent.Medium in state.detents ->
+                        (state.height - gap - state.mediumTop).coerceIn(1f, size.height.coerceAtLeast(1f))
+
+                    !top.isNaN() && top < state.height -> {
+                        val frame = sheetFrame(state.width, state.height.roundToInt(), top, l, inset)
+                        val movingH = (state.height - highestTop()).coerceAtLeast(0f).roundToInt()
+                        sheetSurfaceHeight(frame, movingH, state.fillsBottom).toFloat().coerceIn(0f, size.height)
+                    }
+
+                    else -> size.height
+                }
+                return Rect(gap, 0f, (size.width - gap).coerceAtLeast(gap), height)
+            }
             Layout(
                 modifier = Modifier.fillMaxSize(),
                 content = {
@@ -1308,31 +1330,10 @@ public fun MochiSheet(
                                     Modifier.centeredSheetSurface(state, color, centeredCornerPx)
                                 } else {
                                     Modifier.graphicsLayer {
-                                        // 可见裁切高度：半屏开合期间 largeness 恒为 0f，不读取 state.top.value，触发 0 次图层失效。
-                                        val l = state.largeness.coerceIn(0f, 1f)
                                         val backVal = state.back.value
                                         val b = 1f - BackShrink * backVal
-                                        val w = if (state.width > 0) state.width else size.width.roundToInt()
-                                        val gapInt = (inset * (1f - l)).roundToInt().coerceIn(0, (w / 2).coerceAtLeast(0))
-                                        val gapF = gapInt.toFloat()
-                                        val fill = state.fillsBottom
-                                        val clipH = if (l <= 0f && MochiSheetDetent.Medium in state.detents) {
-                                            if (state.height > 0f) {
-                                                (state.height - gapInt - state.mediumTop).coerceIn(1f, size.height.coerceAtLeast(1f))
-                                            } else {
-                                                size.height
-                                            }
-                                        } else {
-                                            val t = state.top.value
-                                            if (!t.isNaN() && t < state.height) {
-                                                val frame = sheetFrame(state.width, state.height.roundToInt(), t, l, inset)
-                                                val movingH = (state.height - highestTop()).coerceAtLeast(0f).roundToInt()
-                                                val visH = sheetSurfaceHeight(frame, movingH, fill).toFloat()
-                                                visH.coerceIn(0f, size.height)
-                                            } else {
-                                                size.height
-                                            }
-                                        }
+                                        val surface = surfaceRect(size)
+                                        val clipH = surface.bottom
                                         // 预测性返回往可见底边中间缩小；正常开合和换档保持 1:1 清晰排版
                                         scaleX = b
                                         scaleY = b
@@ -1340,24 +1341,10 @@ public fun MochiSheet(
                                             0.5f,
                                             if (backVal > 0f) (clipH / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f) else 0f,
                                         )
-                                        // 首次停稳后保留直达底边的同一表面，上拉回弹不重新裁出圆角和空隙；
-                                        // 左右外缝由硬件裁切按 [gap, w - gap] 逐帧连续平滑收窄/外扩，外壳宽度恒定全屏零重测；
-                                        // 动画期间仅量化尺寸以复用裁剪路径，始终保持 G2 连续圆角。
-                                        val rTl = (maxOf(corners.topLeft, fallback) - gapInt).coerceIn(0f, topMaximum)
-                                        val rTr = (maxOf(corners.topRight, fallback) - gapInt).coerceIn(0f, topMaximum)
-                                        val rBr = if (fill) 0f else (maxOf(corners.bottomRight, fallback) - gapInt).coerceAtLeast(0f)
-                                        val rBl = if (fill) 0f else (maxOf(corners.bottomLeft, fallback) - gapInt).coerceAtLeast(0f)
-                                        shape = surfaceClipCache.get(
-                                            gapF,
-                                            0f,
-                                            (size.width - gapF).coerceAtLeast(gapF),
-                                            clipH,
-                                            rTl,
-                                            rTr,
-                                            rBr,
-                                            rBl,
-                                            fast = state.inTransition,
-                                        )
+                                        // 正文画成一张图，弹出时只移动它；圆角在下面的 drawWithContent 里擦掉四个角，
+                                        // 不用每帧跟着面板重算裁切路径。这里只按矩形裁，两侧空隙仍能点到遮罩。
+                                        compositingStrategy = CompositingStrategy.Offscreen
+                                        shape = SheetRectClipShape(surface)
                                         clip = true
                                         // 不加系统高度投影，避免轮廓后面出现另一道偏灰的圆角硬边。
                                         shadowElevation = 0f
@@ -1365,6 +1352,19 @@ public fun MochiSheet(
                                             translationY = preDrawTop - state.height
                                             alpha = PreDrawAlpha
                                         }
+                                    }.drawWithContent {
+                                        drawContent()
+                                        val surface = surfaceRect(size)
+                                        val gap = surface.left
+                                        // 首次停稳后保留直达底边的同一表面，上拉回弹不重新裁出圆角和空隙
+                                        val fill = state.fillsBottom
+                                        drawG2CornerMasks(
+                                            surface,
+                                            (maxOf(corners.topLeft, fallback) - gap).coerceIn(0f, topMaximum),
+                                            (maxOf(corners.topRight, fallback) - gap).coerceIn(0f, topMaximum),
+                                            if (fill) 0f else (maxOf(corners.bottomRight, fallback) - gap).coerceAtLeast(0f),
+                                            if (fill) 0f else (maxOf(corners.bottomLeft, fallback) - gap).coerceAtLeast(0f),
+                                        )
                                     }
                                 },
                             )
