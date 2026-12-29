@@ -663,8 +663,8 @@ internal fun MochiNavHostImpl(
                                     try {
                                         val staged = e.stagedBuild?.takeIf { it.fraction < 1f }
                                         staged?.grow(framePeriod) { navigator.entries.any { it !== e && it.inTransition } }
-                                        // 最重的活已经摊开，补齐后再看一帧就够
-                                        val minFrames = if (staged?.attached == true) 1 else NavSettleMinFrames
+                                        // 搭建时已经一起预画过，补齐后再看一帧就够，点按后不多等
+                                        val minFrames = if (staged != null) 1 else NavSettleMinFrames
                                         // 来源变形的时钟自己不跳帧，等一帧回稳即可；侧推按墙上时间走，要多等一会儿
                                         if (slide) {
                                             awaitNavFrameSettle(framePeriod, minFrames)

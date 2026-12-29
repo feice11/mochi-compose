@@ -1043,8 +1043,10 @@ public fun MochiSheet(
                             // 先等面板组合、排版、画完、帧率回稳（新建浮层、第一次打开时最重），再开始弹出，开头不掉帧
                             preDrawTop = target
                             try {
+                                // 搭建时已经一起预画过，补齐后再看一帧就够，点按后不多等
+                                val minFrames = if (stagedBuild.fraction < 1f) 1 else PreDrawMinFrames
                                 stagedBuild.grow(framePeriod)
-                                awaitFrameSettle(framePeriod, if (stagedBuild.attached) 1 else PreDrawMinFrames, PreDrawMaxNanos)
+                                awaitFrameSettle(framePeriod, minFrames, PreDrawMaxNanos)
                             } finally {
                                 preDrawTop = Float.NaN
                             }

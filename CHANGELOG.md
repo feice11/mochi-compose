@@ -26,6 +26,8 @@
   页面和底部面板起步前，会先以看不见的方式把内容画一遍，动画途中内容第一次进屏幕时不再卡一下。
 - New pages, sheets and long menus are built over several frames before they become visible, instead of all at once. Pages below a pushed page are no longer redrawn, and moving a page no longer recalculates the position of everything in it. Pushing several pages in a row is much smoother.
   新页面、底部面板和长菜单在看得见之前分几帧搭好，不再挤在一帧里。推入新页时，下面的页面不再跟着重画；页面移动时，也不再逐个重算里面控件的位置。连续切页明显更顺。
+- `MochiTabScaffold` no longer fills the whole screen with the same background color twice when glass is off, so scrolling uses less GPU time.
+  不开玻璃时，`MochiTabScaffold` 不再把同一个底色整屏铺两遍，滚动时显卡更省。
 - Reworked blur to cost less. Large blurs are computed at a lower resolution, gradient and per-character blur use fewer layers, and blur in animations is recomputed less often. Top bars and frosted surfaces now carry a very faint grain that hides colour banding.
   重做模糊，开销更低。大面积模糊用更低的分辨率计算，渐变模糊和逐字模糊少叠几层，动画途中的模糊少重算。顶栏和毛玻璃表面加了一层很淡的细噪点，盖住颜色过渡里的色带。
 

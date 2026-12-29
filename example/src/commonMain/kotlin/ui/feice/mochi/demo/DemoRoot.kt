@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.demo
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +19,6 @@ import ui.feice.mochi.basic.LocalMochiSheetPresentation
 import ui.feice.mochi.basic.MochiSheetPresentation
 import ui.feice.mochi.demo.onboarding.OnboardingLayer
 import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
-import ui.feice.mochi.theme.MochiDefaults
 
 @Composable
 internal fun DemoRoot(startRoute: String? = null, blurSection: Int = -1) {
@@ -38,7 +36,8 @@ internal fun DemoRoot(startRoute: String? = null, blurSection: Int = -1) {
         }
         // 换主题时整屏（含引导层）一起过渡
         DemoTheme(appearance, reveal) {
-            Box(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground())) {
+            // 每个页面自己铺满底色，这里不再整屏多画一层
+            Box(Modifier.fillMaxSize()) {
                 key(DemoLanguage.locale) {
                     var dismissed by rememberSaveable { mutableStateOf(false) }
                     val showNotice = !dismissed && !appearance.hideNotice && !appearance.onboarding

@@ -71,6 +71,7 @@ internal fun <T : Any> MochiTabPageTransition(
     link: TabBarLink? = null,
     linkIndex: (T) -> Int = { -1 },
     savedPages: Set<T>? = null,
+    paintBackground: Boolean = true,
     content: @Composable (T) -> Unit,
 ) {
     val retained = remember { LinkedHashSet<T>() }
@@ -290,8 +291,8 @@ internal fun <T : Any> MochiTabPageTransition(
                 // 多页景深切换或横滑期间读取在场层实时进度，驱动同节点的外层玻璃背景源逐帧重录，避免底栏玻璃停留在旧页快照并在收尾帧突变
                 for (i in layers.indices) layers[i].progress
             }
-            // 外层始终铺满主题底色：中点两页各自淡至 ~13.5% 时柔和透出主题背景（消除跨标签闪白与单页橡皮筋露底，并为底部玻璃采样源保底）
-            drawRect(background)
+            // 外层铺满主题底色（调用方已经铺了同色底时不重复画）：中点两页各自淡至 ~13.5% 时柔和透出主题背景（消除跨标签闪白与单页橡皮筋露底，并为底部玻璃采样源保底）
+            if (paintBackground) drawRect(background)
         },
     ) {
         val shown = if (savedPages == null) {
