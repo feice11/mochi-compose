@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
 import kotlinx.coroutines.CompletableDeferred
+import ui.feice.mochi.anim.StagedBuild
 import ui.feice.mochi.utils.smoothstep
 
 /**
@@ -882,6 +883,12 @@ internal class MochiNavEntry(
 
     /** 正在等待起步，内容以看不见的不透明度预画（[PreDrawAlpha]） */
     var preDrawing by mutableStateOf(false)
+
+    /** 刚推入、还没开始动。 */
+    val awaitsOpening: Boolean get() = !closing && !started && progress.value == 0f
+
+    /** 起步前分帧搭建页面，见 [StagedBuild]。 */
+    var stagedBuild: StagedBuild? = null
 
     var contentCoords: LayoutCoordinates? by mutableStateOf(null)
 

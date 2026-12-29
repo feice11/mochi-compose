@@ -44,6 +44,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import ui.feice.mochi.effect.content.blurDownsampleFor
 import ui.feice.mochi.effect.content.drawBlurGrain
+import ui.feice.mochi.effect.content.prepareBlurGrain
 import ui.feice.mochi.effect.glass.BackdropScrollNode
 import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.MochiLayerBackdrop
@@ -144,6 +145,11 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 
     override val capturesBackdrop: Boolean get() = currentTarget() != null
     override val refreshesOnScroll: Boolean get() = true
+
+    override fun onAttach() {
+        super.onAttach()
+        coroutineScope.prepareBlurGrain()
+    }
 
     override fun bindBackdrop(target: MochiLayerBackdrop) {
         if (boundBackdrop === target) {

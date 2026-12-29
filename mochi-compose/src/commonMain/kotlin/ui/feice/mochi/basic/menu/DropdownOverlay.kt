@@ -1451,6 +1451,7 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
                                 onSelect = { if (rootActive) callbacks.select(it) },
                                 scroll = { controller.scroll },
                                 window = ((target.height + px.rubberMax) / itemH).toInt() + 2,
+                                deferRows = !reduceMotion,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(style.panelPadding)

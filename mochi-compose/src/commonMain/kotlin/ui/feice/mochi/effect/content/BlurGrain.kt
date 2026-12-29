@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.effect.content
 
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -16,6 +15,9 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.abs
 import kotlin.random.Random
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** 噪点贴图的边长（px），平铺使用 */
 private const val GrainTile = 64
@@ -23,8 +25,15 @@ private const val GrainTile = 64
 /** 噪点最多把颜色改动几个 8 位色阶 */
 private const val GrainLevels = 3
 
+private val GrainLevelMap = lazy(LazyThreadSafetyMode.PUBLICATION) { grainLevels() }
+
 private val GrainBrush by lazy(LazyThreadSafetyMode.NONE) {
-    ShaderBrush(ImageShader(grainTile(), TileMode.Repeated, TileMode.Repeated))
+    ShaderBrush(ImageShader(grainTile(GrainLevelMap.value), TileMode.Repeated, TileMode.Repeated))
+}
+
+/** 提前在后台算好噪点，第一次模糊时只剩画贴图。 */
+internal fun CoroutineScope.prepareBlurGrain() {
+    if (!GrainLevelMap.isInitialized()) launch(Dispatchers.Default) { GrainLevelMap.value }
 }
 
 /**
@@ -50,15 +59,18 @@ internal fun grainLevels(): IntArray {
         for (dy in -1..1) for (dx in -1..1) sum += white[((y + dy + n) % n) * n + (x + dx + n) % n]
         white[i] - sum / 9f
     }
-    val order = (0 until n * n).sortedBy { high[it] }
+    // 首次模糊那一帧就要用到，所以只排一次基本类型数组，再按各级的分界值归级
+    val sorted = high.copyOf().apply { sort() }
     val steps = GrainLevels * 2 + 1
-    val out = IntArray(n * n)
-    order.forEachIndexed { rank, i -> out[i] = rank * steps / (n * n) - GrainLevels }
-    return out
+    val bounds = FloatArray(steps - 1) { k -> sorted[((k + 1) * n * n + steps - 1) / steps] }
+    return IntArray(n * n) { i ->
+        var level = 0
+        while (level < bounds.size && high[i] >= bounds[level]) level++
+        level - GrainLevels
+    }
 }
 
-private fun grainTile(): ImageBitmap {
-    val levels = grainLevels()
+private fun grainTile(levels: IntArray): ImageBitmap {
     val image = ImageBitmap(GrainTile, GrainTile)
     val canvas = Canvas(image)
     val paint = Paint().apply {
@@ -67,9 +79,15 @@ private fun grainTile(): ImageBitmap {
     }
     for (level in -GrainLevels..GrainLevels) {
         if (level == 0) continue
-        val points = levels.indices.filter { levels[it] == level }.map { Offset(it % GrainTile + 0.5f, it / GrainTile + 0.5f) }
+        val points = FloatArray(levels.count { it == level } * 2)
+        var next = 0
+        for (i in levels.indices) {
+            if (levels[i] != level) continue
+            points[next++] = i % GrainTile + 0.5f
+            points[next++] = i / GrainTile + 0.5f
+        }
         paint.color = (if (level > 0) Color.White else Color.Black).copy(alpha = abs(level) / 255f)
-        canvas.drawPoints(PointMode.Points, points, paint)
+        canvas.drawRawPoints(PointMode.Points, points, paint)
     }
     return image
 }

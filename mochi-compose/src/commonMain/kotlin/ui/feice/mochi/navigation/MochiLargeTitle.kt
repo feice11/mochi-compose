@@ -85,6 +85,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.anim.stagedViewport
 import ui.feice.mochi.basic.MochiRefreshIndicator
 import ui.feice.mochi.basic.MochiRefreshState
 import ui.feice.mochi.basic.MochiSheetDefaults
@@ -561,7 +562,7 @@ private fun LazyBody(state: LazyListState, b: TitleBodyParams, content: LazyList
     }
     CompositionLocalProvider(LocalMochiListItemSpacing provides b.spacing) {
         LazyColumn(
-            b.modifier.then(b.hold),
+            b.modifier.then(b.hold).stagedViewport(),
             state = state,
             // 末尾补位那一项也占一段项间距：底部留白要减掉这段
             contentPadding = PaddingValues(
@@ -646,7 +647,7 @@ private fun TitleGrid(
         LazyVerticalGrid(
             columns = columns,
             state = state,
-            modifier = modifier,
+            modifier = modifier.stagedViewport(),
             contentPadding = PaddingValues.Absolute(
                 left = MochiDefaults.PageHorizontalPadding,
                 right = MochiDefaults.PageHorizontalPadding + extraWidth,

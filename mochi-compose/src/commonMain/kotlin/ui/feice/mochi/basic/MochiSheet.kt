@@ -105,15 +105,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.LocalStagedBuild
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.PreDrawAlpha
 import ui.feice.mochi.anim.PreDrawMaxNanos
 import ui.feice.mochi.anim.PreDrawMinFrames
+import ui.feice.mochi.anim.StagedBuild
 import ui.feice.mochi.anim.animateToSteady
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
 import ui.feice.mochi.anim.snapToSteady
+import ui.feice.mochi.anim.stagedViewport
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.effect.glass.GlassMotionWhile
@@ -790,6 +793,7 @@ public fun MochiSheet(
         val focusManager = LocalFocusManager.current
         // 等待弹出时面板在这个位置预画一遍（看不见），不在等待时为 NaN
         var preDrawTop by remember(state) { mutableFloatStateOf(Float.NaN) }
+        val stagedBuild = remember(state) { StagedBuild(if (state.top.value.isNaN() && !reduceMotion) 0f else 1f) }
         val snapTop = remember(state) { Channel<Float>(Channel.CONFLATED) }
         LaunchedEffect(state, snapTop) {
             for (y in snapTop) {
@@ -1019,6 +1023,7 @@ public fun MochiSheet(
                 if (on) {
                     val target = state.topOf(detent)
                     if (reduceMotion) {
+                        stagedBuild.finish()
                         state.pendingResetTop = false
                         state.currentVelocity = 0f
                         state.back.snapTo(0f)
@@ -1038,7 +1043,8 @@ public fun MochiSheet(
                             // 先等面板组合、排版、画完、帧率回稳（新建浮层、第一次打开时最重），再开始弹出，开头不掉帧
                             preDrawTop = target
                             try {
-                                awaitFrameSettle(framePeriod, PreDrawMinFrames, PreDrawMaxNanos)
+                                stagedBuild.grow(framePeriod)
+                                awaitFrameSettle(framePeriod, if (stagedBuild.attached) 1 else PreDrawMinFrames, PreDrawMaxNanos)
                             } finally {
                                 preDrawTop = Float.NaN
                             }
@@ -1058,6 +1064,7 @@ public fun MochiSheet(
                         state.endAnimating()
                     }
                 } else {
+                    stagedBuild.finish()
                     sheetScroll.resetDrag()
                     // 清空拖拽尾帧残留，避免关闭动画启动后被积压的 snapTop 打断
                     while (snapTop.tryReceive().isSuccess) {}
@@ -1506,13 +1513,16 @@ public fun MochiSheet(
                                 },
                         ) {
                             CompositionLocalProvider(
+                                LocalStagedBuild provides stagedBuild,
                                 LocalMochiSheetCorner provides sheetMetrics,
                                 LocalMochiNavSurface provides navSurface,
                                 LocalMochiElevated provides true,
                                 LocalMochiSheetGlass provides (glass != null),
                             ) {
-                                ProvideMochiSheetBodyOverscroll {
-                                    this@Column.content()
+                                if (stagedBuild.mounted) {
+                                    ProvideMochiSheetBodyOverscroll {
+                                        this@Column.content()
+                                    }
                                 }
                             }
                         }
@@ -1754,7 +1764,7 @@ public fun MochiLazySheetScaffold(
     SheetScaffoldLayout(header, MochiScrollEdgeDefaults.progress(listState), contentPadding, modifier) { body, padding ->
         CompositionLocalProvider(LocalMochiListItemSpacing provides verticalArrangement.spacing) {
             LazyColumn(
-                modifier = body,
+                modifier = body.stagedViewport(),
                 state = listState,
                 contentPadding = padding,
                 verticalArrangement = verticalArrangement,

@@ -25,8 +25,10 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -35,6 +37,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import ui.feice.mochi.effect.glass.GlassBackdropStripCapture
 import ui.feice.mochi.shape.addG2RoundRect
@@ -237,7 +240,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
         if ((selfTr == null || selfTr == MochiPageTransition.IosPush) &&
             (aboveTr == null || aboveTr == MochiPageTransition.IosPush)
         ) {
-            layer.translationX = slideX(e)
+            // 横向位移由 slidePlacementX 负责，不放在图层里
             // 整页画成一张图，切换时只移动它；圆角由 EntryLayer 擦掉四个角，不用每帧跟着页面重算全屏裁切路径
             if (clipsSlide(e)) layer.compositingStrategy = CompositingStrategy.Offscreen
             val opaque = glassOpaque ?: return
@@ -448,6 +451,47 @@ internal class NavGeometry(val nav: MochiNavigator) {
             if (hidesAtRest && !higher.inTransition && !higher.closing && !higher.callerTargetLost) return true
         }
         return false
+    }
+
+    /**
+     * 整页侧推时页面该摆放到的横向位置，取整到像素。其他转场为 0，位移由 [applyLayer] 设置。
+     *
+     * 用摆放位置而不是图层位移：图层带位移时，Compose 每一帧都会把页面里每个控件的位置重算一遍，
+     * 改摆放位置只需整体平移一次。
+     */
+    fun slidePlacementX(e: MochiNavEntry): Int {
+        val top = top() ?: return 0
+        if (size.width <= 0f || e.preDrawing || isSourceMorphing(e)) return 0
+        val sliding = (top.source == null && nav.under(top) != null) || (e.source == null && nav.under(e) != null && e.inTransition)
+        if (!sliding) return 0
+        if (nav.under(e) != null && e.source == null && nav.effectiveTransition(e) != MochiPageTransition.IosPush) return 0
+        val above = nav.above(e)?.takeIf { it.source == null }
+        if (above != null && nav.effectiveTransition(above) != MochiPageTransition.IosPush) return 0
+        return slideX(e).roundToInt()
+    }
+
+    /**
+     * 侧推时，被上面的页面盖住的部分不用画。返回还看得见的部分的右边界（屏幕坐标，多留出圆角的宽度），
+     * 没有遮挡时返回 `null`。
+     */
+    fun slideStripRight(e: MochiNavEntry): Float? {
+        if (glassOpaque != null || inPanel || size.width <= 0f) return null
+        val entries = nav.entries
+        val idx = entries.indexOf(e)
+        if (idx < 0) return null
+        if (e.source != null || (nav.under(e) != null && nav.effectiveTransition(e) != MochiPageTransition.IosPush)) return null
+        var edge = Float.POSITIVE_INFINITY
+        for (i in idx + 1 until entries.size) {
+            val higher = entries[i]
+            if (higher.source != null || nav.effectiveTransition(higher) != MochiPageTransition.IosPush) break
+            val bg = higher.pageBackground.takeOrElse { spec.pushBackdrop }
+            if (bg.isSpecified && bg.alpha < 0.999f) continue
+            edge = min(edge, slideX(higher))
+        }
+        if (edge == Float.POSITIVE_INFINITY) return null
+        val c = activeCorners
+        val corner = max(max(c.topLeft, c.bottomLeft), fallbackCorner)
+        return (edge.coerceAtLeast(0f) + corner * 2f).takeIf { it < size.width }
     }
 
     /** 侧推里这一页此刻的横向位置（屏幕坐标） */

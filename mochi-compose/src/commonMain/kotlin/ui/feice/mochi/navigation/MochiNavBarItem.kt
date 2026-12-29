@@ -12,6 +12,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -217,6 +218,17 @@ private class NavBarNode(val handle: BarHandle) :
     }
     private val readBarDarkAmount: () -> Float = { resolveBarDarkAmount() }
 
+    // 绘制只订阅这三个结果。直接在绘制里读导航栈，每推入一页，下面所有页面都会被整页重画
+    private val sliding = derivedStateOf { nav?.hasSlideTransition == true }
+    private val transitioning = derivedStateOf { nav?.isTransitioning == true }
+    private val carriedResult = derivedStateOf { nav?.isBarCarried(handle) == true }
+
+    /** 页面坐标不是状态，所以每次绘制都现算；和订阅到的结果对不上时改为直接订阅，避免漏掉之后的变化。 */
+    private fun isCarried(n: MochiNavigator): Boolean {
+        val now = Snapshot.withoutReadObservation { n.isBarCarried(handle) }
+        return if (now == carriedResult.value) now else n.isBarCarried(handle)
+    }
+
     private fun flushSuppressedWakeups() {
         if (suppressedWakeups.isEmpty()) return
         val pending = suppressedWakeups.toList()
@@ -328,10 +340,10 @@ private class NavBarNode(val handle: BarHandle) :
             drawContent()
             return
         }
-        if (!n.hasSlideTransition) {
+        if (!sliding.value) {
             // 脱离侧推转场立即复位录制标记，确保下次进入接管态重新采集最新图标/文字与颜色
             resetRecording()
-            if (!n.isTransitioning && handle.layer != null) {
+            if (!transitioning.value && handle.layer != null) {
                 requireGraphicsContext().releaseGraphicsLayer(handle.layer!!)
                 handle.layer = null
             }
@@ -344,12 +356,12 @@ private class NavBarNode(val handle: BarHandle) :
             drawContent()
             return
         }
-        val carried = n.isBarCarried(handle)
+        val carried = isCarried(n)
         if (handle is BarShapeHandle) {
             handle.shadow = currentValueOf(LocalMochiGlassShadow)
             handle.size = size
             if (!carried || size.width < 1f || size.height < 1f) {
-                if (!carried && !n.isTransitioning) {
+                if (!carried && !transitioning.value) {
                     handle.layer?.let {
                         requireGraphicsContext().releaseGraphicsLayer(it)
                         handle.layer = null
