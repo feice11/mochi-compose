@@ -79,6 +79,9 @@ import kotlinx.coroutines.withContext
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.MochiSprings
+import ui.feice.mochi.anim.PreDrawAlpha
+import ui.feice.mochi.anim.PreDrawMaxNanos
+import ui.feice.mochi.anim.PreDrawMinFrames
 import ui.feice.mochi.anim.animateToSteady
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
@@ -639,7 +642,16 @@ internal fun MochiNavHostImpl(
                             if (!e.closing) {
                                 if (e.progress.value == 0f && !e.started && !reduceMotion) {
                                     // 来源变形的时钟自己不跳帧，等一帧回稳即可；侧推按墙上时间走，要多等一会儿
-                                    if (slide) awaitNavFrameSettle(framePeriod) else awaitFrameSettle(framePeriod)
+                                    e.preDrawing = true
+                                    try {
+                                        if (slide) {
+                                            awaitNavFrameSettle(framePeriod)
+                                        } else {
+                                            awaitFrameSettle(framePeriod, PreDrawMinFrames, PreDrawMaxNanos)
+                                        }
+                                    } finally {
+                                        e.preDrawing = false
+                                    }
                                 }
                                 if (e.closing) return@LaunchedEffect
                                 if (useSharedBar) {
@@ -1257,6 +1269,11 @@ private fun EntryLayer(
                 } else {
                     compositingStrategy = CompositingStrategy.Auto
                     geo.applyLayer(e, this)
+                    if (e.preDrawing) {
+                        translationX = 0f
+                        translationY = 0f
+                        alpha = PreDrawAlpha
+                    }
                 }
             }
             .drawWithContent {
@@ -1269,6 +1286,16 @@ private fun EntryLayer(
                     val pageAlpha = f.pageAlpha.coerceIn(0f, 1f)
                     val opaqueCover = f.srcColor.alpha >= 0.999f || surface?.glass == null
                     clipRect(0f, 0f, localBounds.width, localBounds.height) {
+                        if (e.preDrawing && pageAlpha <= 0.001f) {
+                            drawIntoCanvas { canvas ->
+                                canvas.saveLayer(localBounds, Paint().apply { alpha = PreDrawAlpha })
+                                try {
+                                    this@drawWithContent.drawContent()
+                                } finally {
+                                    canvas.restore()
+                                }
+                            }
+                        }
                         val destFillColor: Color
                         val destBaseAlpha: Float
                         if (surface != null) {

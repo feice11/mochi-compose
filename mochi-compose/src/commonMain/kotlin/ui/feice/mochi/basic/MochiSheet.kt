@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,6 +106,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.PreDrawAlpha
+import ui.feice.mochi.anim.PreDrawMaxNanos
+import ui.feice.mochi.anim.PreDrawMinFrames
 import ui.feice.mochi.anim.animateToSteady
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
@@ -784,6 +788,8 @@ public fun MochiSheet(
         val haptics = rememberMochiHaptics()
         val currentHaptics by rememberUpdatedState(haptics)
         val focusManager = LocalFocusManager.current
+        // 等待弹出时面板在这个位置预画一遍（看不见），不在等待时为 NaN
+        var preDrawTop by remember(state) { mutableFloatStateOf(Float.NaN) }
         val snapTop = remember(state) { Channel<Float>(Channel.CONFLATED) }
         LaunchedEffect(state, snapTop) {
             for (y in snapTop) {
@@ -1030,7 +1036,12 @@ public fun MochiSheet(
                             state.currentVelocity = 0f
                             state.top.snapToSteady(state.height)
                             // 先等面板组合、排版、画完、帧率回稳（新建浮层、第一次打开时最重），再开始弹出，开头不掉帧
-                            awaitFrameSettle(framePeriod)
+                            preDrawTop = target
+                            try {
+                                awaitFrameSettle(framePeriod, PreDrawMinFrames, PreDrawMaxNanos)
+                            } finally {
+                                preDrawTop = Float.NaN
+                            }
                         }
                         val initVel = if (freshOpen) 0f else state.currentVelocity
                         val expandingToLarge = detent == MochiSheetDetent.Large
@@ -1350,6 +1361,10 @@ public fun MochiSheet(
                                         clip = true
                                         // 不加系统高度投影，避免轮廓后面出现另一道偏灰的圆角硬边。
                                         shadowElevation = 0f
+                                        if (preDrawTop.isFinite()) {
+                                            translationY = preDrawTop - state.height
+                                            alpha = PreDrawAlpha
+                                        }
                                     }
                                 },
                             )

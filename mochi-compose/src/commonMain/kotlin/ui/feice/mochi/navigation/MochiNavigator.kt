@@ -880,6 +880,9 @@ internal class MochiNavEntry(
 
     var started = false
 
+    /** 正在等待起步，内容以看不见的不透明度预画（[PreDrawAlpha]） */
+    var preDrawing by mutableStateOf(false)
+
     var contentCoords: LayoutCoordinates? by mutableStateOf(null)
 
     var coverReaderCount by mutableIntStateOf(0)
