@@ -16,6 +16,8 @@
   某一帧卡住时（例如切换途中又推入一页），侧推的页面不再往前跳一大段，页面和共享顶栏保持同一节奏。
 - Page pushes and bottom sheets are much cheaper to animate. Their content is drawn into one image that only moves, instead of being redrawn and clipped to a full-screen rounded path on every frame.
   侧推和底部面板的动画开销大幅降低。内容先画成一张图，动画时只移动它，不再每帧重画整页、重算全屏圆角裁切。
+- List cards no longer clip to their rounded outline on every frame. They clip only when a row actually draws into a corner, such as while pressed or swiped, so scrolling long lists costs less. The rounded corners look the same.
+  列表卡片不再每帧按圆角轮廓裁切，只在有行画到圆角上（例如按下、左滑）时才裁，长列表滚动更省。圆角外观不变。
 - Pages and sheets now draw their content once, invisibly, right before they start moving. This removes the stutter when new content first appears on screen during the animation.
   页面和底部面板起步前，会先以看不见的方式把内容画一遍，动画途中内容第一次进屏幕时不再卡一下。
 - Reworked blur to cost less. Large blurs are computed at a lower resolution, gradient and per-character blur use fewer layers, and blur in animations is recomputed less often. Top bars and frosted surfaces now carry a very faint grain that hides colour banding.

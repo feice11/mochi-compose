@@ -35,8 +35,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.AlignmentLine
@@ -46,6 +48,7 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -252,6 +255,15 @@ internal class ListItemInfo(inset: Dp, var leading: Boolean = false, var end: Dp
     /** 这一行正在画铺满整行的底色（例如左滑露出操作时），需要卡片按圆角裁切。 */
     var paintsEdges by mutableStateOf(false)
 
+    /** 这一行除了按下高亮，不会画到卡片圆角上：由标准行在没有外加修饰符时设置，此时卡片不用按圆角裁切。 */
+    var rowPlain by mutableStateOf(false)
+    var shellPlain by mutableStateOf(true)
+
+    /** 此刻是否需要卡片按圆角裁切。 */
+    val needsCornerClip: Boolean
+        get() = paintsEdges || pressValue > 0f ||
+            ((roundTop || roundBottom) && (!rowPlain || !shellPlain || (heightScale != null && heightScale.invoke() < 1f)))
+
     // The visible option includes shell whitespace. Move its entire content together,
     // never an individual control; read during placement after the card resolves its edges.
     fun contentCenterOffset(): Float = (extraBottom - extraTop) / 2f
@@ -457,14 +469,23 @@ internal fun ListCardImpl(
                     // 每行的底色在下面单独画。拖动排序时浮起的行会超出卡片，这时不裁切
                     segmented -> when {
                         !showDividers && !animateHeight -> Modifier
-                        outerShape === RectangleShape -> Modifier.clipToBounds()
+
+                        // 有行会画到圆角上时，下面按每一行的轮廓裁切
+                        outerShape === RectangleShape || showDividers -> Modifier.clipToBounds()
+
                         else -> Modifier.clip(outerShape)
                     }
 
                     shape === RectangleShape -> Modifier.clipToBounds().background(container)
 
-                    // 底色按圆角画，裁切只管行里的内容
-                    else -> Modifier.background(container, shape).clip(shape)
+                    // 底色按圆角画。按圆角轮廓裁切每帧都要重算遮罩，所以只在有行会画到圆角上时才裁
+                    else -> Modifier.background(container, shape).clipToBounds().drawWithContent {
+                        if (!showDividers || lines.rows.any { it == null || it.needsCornerClip }) {
+                            clipPath(lines.cardPath(shape, size, layoutDirection, this)) { this@drawWithContent.drawContent() }
+                        } else {
+                            drawContent()
+                        }
+                    }
                 },
             )
             // 高度用这一层的转场（默认 Settle），和展开箭头等同一次变化的参与者同起同停
@@ -474,7 +495,7 @@ internal fun ListCardImpl(
                 if (segmented) {
                     lines.segmentsPath.drawRows(this, lines.segments, container)
                     // 行里的内容平时不会碰到行间的小圆角，只在左滑露出整行底色、按下整行变色，或放了自定义内容时才按行裁切
-                    if (showDividers && lines.rows.any { it == null || it.paintsEdges || it.pressValue > 0f }) {
+                    if (showDividers && lines.rows.any { it == null || it.needsCornerClip }) {
                         clipPath(lines.segmentsPath.union(lines.segments, size.width)) { this@drawWithContent.drawContent() }
                     } else {
                         drawContent()
@@ -567,7 +588,7 @@ internal fun ListCardImpl(
         }
         val infos = List(n) { measurables[it].layoutId as? ListItemInfo }
         for (info in infos) info?.segmented = segmented
-        lines.rows = infos
+        if (infos != lines.rows) lines.rows = infos
 
         val top: Int
         val bottom: Int
@@ -824,7 +845,24 @@ private class DividerLines {
     /** 每行单独成块时，各行的范围和圆角 */
     var segments by mutableStateOf(emptyList<ListSegment>())
     val segmentsPath = ListSegmentsPath()
-    var rows: List<ListItemInfo?> = emptyList()
+
+    private val cardPath = Path()
+    private var cardShape: Shape? = null
+    private var cardSize = Size.Unspecified
+    private var cardDirection: LayoutDirection? = null
+
+    /** 整张卡片的轮廓，形状和大小不变时复用。 */
+    fun cardPath(shape: Shape, size: Size, direction: LayoutDirection, density: Density): Path {
+        if (shape != cardShape || size != cardSize || direction != cardDirection) {
+            cardShape = shape
+            cardSize = size
+            cardDirection = direction
+            cardPath.rewind()
+            cardPath.addOutline(shape.createOutline(size, direction, density))
+        }
+        return cardPath
+    }
+    var rows by mutableStateOf(emptyList<ListItemInfo?>())
 
     /** 最后一行（懒加载分组画段间分隔线用） */
     var last: ListItemInfo? = null

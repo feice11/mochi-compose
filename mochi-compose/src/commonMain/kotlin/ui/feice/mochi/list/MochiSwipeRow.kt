@@ -140,6 +140,7 @@ public fun MochiSwipeRow(
     // armT / collapse / pulse 按需懒初始化：未发生全滑、删除或点击按钮前零额外 Animatable 分配
     val anims = remember { SwipeRowAnims() }
     val itemInfo = remember(dividerInset, anims) { ListItemInfo(dividerInset, heightScale = { anims.collapseValue }) }
+    itemInfo.shellPlain = modifier === Modifier
     // 触发反馈：那颗按钮轻轻鼓一下（0 → 1 → 0）；pulsed 记是哪一颗（右侧第 i 个 = −(i + 1)，左侧 = i + 1）
     var pulsed by remember { mutableIntStateOf(0) }
     val widthHolder = remember { IntArray(1) }

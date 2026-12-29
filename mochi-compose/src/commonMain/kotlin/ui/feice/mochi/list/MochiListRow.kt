@@ -302,6 +302,7 @@ internal fun ListRowImpl(
     val info = sectionInfo ?: ownInfo
     info.inset = inset
     info.leading = leading != null
+    info.rowPlain = modifier === Modifier
     val host = LocalMochiHostControls.current != null
     val previewOnly = LocalMochiPreviewOnly.current
     val clickable = onClick != null && enabled && !previewOnly
@@ -621,6 +622,7 @@ public fun MochiListButton(
     val info = sectionInfo ?: ownInfo
     info.inset = MochiListDefaults.TextRowPadding
     info.leading = false
+    info.rowPlain = modifier === Modifier
     info.ownsVerticalInsets = true
     val host = LocalMochiHostControls.current != null
     val previewOnly = LocalMochiPreviewOnly.current

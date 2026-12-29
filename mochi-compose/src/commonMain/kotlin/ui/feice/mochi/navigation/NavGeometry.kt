@@ -90,6 +90,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
     private val sharedScratch = SharedFlightScratch()
     private val placedLayers = ArrayList<GraphicsLayer>(4)
     private val placedRects = ArrayList<Rect>(4)
+    private val overlayScrimPath = Path()
+    private var overlayScrimOutline: NavPageOutline? = null
     private val slideScrimPath = Path()
     private var cachedScrimSize = Size.Unspecified
     private var cachedScrimX = Float.NaN
@@ -479,10 +481,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
 
         when (tr) {
             MochiPageTransition.IosPush -> {
-                // 压暗的形状只画一次，深浅由图层不透明度控制
                 layer.translationX = slideX(e)
-                layer.alpha = (spec.scrim.alpha * nav.slideCoverOf(e).coerceIn(0f, 1f)).coerceIn(0f, 1f)
-                layer.compositingStrategy = CompositingStrategy.ModulateAlpha
             }
 
             else -> {
@@ -517,13 +516,20 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val tr = nav.effectiveTransition(above)
         if (!tr.usesUnderScrimOverlay || (!above.inTransition && tr.hidesUnderlyingAtRest)) return
         if (tr == MochiPageTransition.IosPush) {
-            val color = spec.scrim.copy(alpha = 1f)
+            val p = nav.slideCoverOf(e).coerceIn(0f, 1f)
+            if (p <= 0.001f) return
+            val color = spec.scrim.copy(alpha = spec.scrim.alpha * p)
             val outline = slideOutline(e)
             if (outline == null || outline.isRectangular) {
                 scope.drawRect(color)
             } else {
-                val path = Path().apply { addG2RoundRect(full, outline.tl, outline.tr, outline.br, outline.bl) }
-                scope.drawPath(path, color)
+                // 直接画圆角形状，不用全屏裁切；页面尺寸和圆角不变时轮廓只算一次
+                if (outline != overlayScrimOutline) {
+                    overlayScrimOutline = outline
+                    overlayScrimPath.rewind()
+                    overlayScrimPath.addG2RoundRect(full, outline.tl, outline.tr, outline.br, outline.bl)
+                }
+                scope.drawPath(overlayScrimPath, color)
             }
             return
         }
