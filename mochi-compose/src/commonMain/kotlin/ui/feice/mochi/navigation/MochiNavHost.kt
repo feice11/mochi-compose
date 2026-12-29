@@ -895,7 +895,6 @@ internal fun MochiNavHostImpl(
             val barPaths = remember { BarPathCache() }
             Spacer(
                 Modifier.fillMaxSize().drawBehind {
-                    geo.drawShared(this)
                     geo.drawOccluders(this)
                     drawSharedBarFrame(barFrameState.value, barPaths, glass = true)
                 },
@@ -1330,6 +1329,8 @@ private fun EntryLayer(
                                 }
                             }
                         }
+
+                        geo.drawShared(e, f, this)
 
                         if (!f.outline.isRectangular) {
                             drawG2CornerMasks(localBounds, f.tl, f.tr, f.br, f.bl)

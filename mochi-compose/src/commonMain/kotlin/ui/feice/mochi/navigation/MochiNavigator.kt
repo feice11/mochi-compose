@@ -477,6 +477,8 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
             if (morph.source == null || !morph.inTransition || morph.callerTargetLost || morph.callerSideExit != null) {
                 continue
             }
+            // 上面又打开了一页时，这一页不再按来源卡片变形，元素回到原位自己画
+            if (above(morph) != null) continue
             val under = under(morph) ?: continue
             val other = when (ownerEntry) {
                 morph -> under

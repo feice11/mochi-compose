@@ -620,94 +620,52 @@ internal class NavGeometry(val nav: MochiNavigator) {
     fun underScale(top: MochiNavEntry): Float = openUnderScale(top)
 
     /**
-     * 从来源打开的转场里，下层页和目标页同 key 的共享元素（[mochiNavSharedElement]）绘制为连续飞行的元素：
-     * - 去掉二次缓出，直接对齐容器的 `move` 与 `progress` 通道并叠加以对称抛物线微弧度 `dip`；
-     * - 当 `followCaller` 激活时同步应用相同的 2D 仿射呈现矩阵；
-     * - 在单次离屏层内使用真 G2 圆角遮罩裁切，消除多共享元素全局缓存互踩。
+     * 从来源打开的转场里，下层页和目标页同 key 的共享元素（[mochiNavSharedElement]）绘制为连续飞行的元素。
+     * 画在 [morph] 自己的容器里（局部坐标，[f] 是它此刻的位置）：四角裁切、跟随来源卡片和压暗都由容器完成，
+     * 后打开的页面也会盖住正在收回的这一页，封面不会浮到它上面。
      */
-    fun drawShared(scope: DrawScope) {
+    fun drawShared(morph: MochiNavEntry, f: TopFrame, scope: DrawScope) {
         val handles = nav.sharedHandles
-        val entries = nav.entries
-        if (size.width <= 0f) return
-        for (eIdx in entries.indices) {
-            val morph = entries[eIdx]
-            if (morph.source == null || !morph.inTransition || morph.callerTargetLost || morph.callerSideExit != null) {
-                continue
-            }
-            val moveP = morph.move.value.coerceAtMost(1f)
-            val scaleClamped = morph.progress.value.coerceIn(0f, 1f)
-            if (handles.isEmpty()) continue
-            val under = nav.under(morph) ?: continue
-            val f = frame(morph)
-            val src = f.source ?: continue
-            val topRoot = morph.contentCoords?.takeIf { it.isAttached } ?: continue
-            val underRoot = under.contentCoords?.takeIf { it.isAttached } ?: continue
-            val snap = morph.callerSnapshot
-            val pres = snap?.presentation(f.rect.topLeft)
-            val s = (f.rect.width / size.width).coerceAtLeast(1e-3f)
-            val u = f.underScale
-            val moveClamped = moveP.coerceIn(0f, 1f)
-            val containerLocalBounds = Rect(Offset.Zero, f.rect.size)
-            if (containerLocalBounds.width <= 0.5f || containerLocalBounds.height <= 0.5f) continue
+        if (handles.isEmpty() || size.width <= 0f || morph.callerTargetLost || morph.callerSideExit != null) return
+        val src = f.source ?: return
+        val under = nav.under(morph) ?: return
+        val topRoot = morph.contentCoords?.takeIf { it.isAttached } ?: return
+        val underRoot = under.contentCoords?.takeIf { it.isAttached } ?: return
+        val bounds = Rect(Offset.Zero, f.rect.size)
+        if (bounds.width <= 0.5f || bounds.height <= 0.5f) return
+        val moveP = morph.move.value.coerceAtMost(1f)
+        val moveClamped = moveP.coerceIn(0f, 1f)
+        val scaleClamped = morph.progress.value.coerceIn(0f, 1f)
+        val s = (f.rect.width / size.width).coerceAtLeast(1e-3f)
+        val u = f.underScale
 
-            for (idx in 0 until handles.size) {
-                val a = handles[idx]
-                if (a.entry !== under || !a.placed) continue
-                val b = nav.sharedFor(a.key, morph)?.takeIf { it.placed } ?: continue
-                val ac = a.coords?.takeIf { it.isAttached } ?: continue
-                val bc = b.coords?.takeIf { it.isAttached } ?: continue
-                val from = mapUnder(underRoot.localBoundingBoxOf(ac, clipBounds = false), u)
-                val local = topRoot.localBoundingBoxOf(bc, clipBounds = false)
-                val relFrom = Offset(from.left - src.rect.left, from.top - src.rect.top)
-                val relTo = Offset(local.left * s, local.top * s)
+        for (idx in 0 until handles.size) {
+            val a = handles[idx]
+            if (a.entry !== under || !a.placed) continue
+            val b = nav.sharedFor(a.key, morph)?.takeIf { it.placed } ?: continue
+            val ac = a.coords?.takeIf { it.isAttached } ?: continue
+            val bc = b.coords?.takeIf { it.isAttached } ?: continue
+            val from = mapUnder(underRoot.localBoundingBoxOf(ac, clipBounds = false), u)
+            val local = topRoot.localBoundingBoxOf(bc, clipBounds = false)
+            val relFrom = Offset(from.left - src.rect.left, from.top - src.rect.top)
+            val relTo = Offset(local.left * s, local.top * s)
 
-                // 对齐容器 move 线性插值，并加入 Cirro 风格轻量对称抛物线微弧度 dip
-                val arcAmp = minOf(
-                    abs(relTo.x - relFrom.x) * 0.08f + abs(relTo.y - relFrom.y) * 0.03f,
-                    size.height * 0.025f,
-                )
-                val dip = arcAmp * 4f * moveClamped * (1f - moveClamped)
-                val elemTopLeft = Offset(
-                    lerp(relFrom.x, relTo.x, moveP),
-                    lerp(relFrom.y, relTo.y, moveP) + dip,
-                )
-                val elemSize = Size(
-                    lerp(from.width, local.width * s, scaleClamped).coerceAtLeast(1f),
-                    lerp(from.height, local.height * s, scaleClamped).coerceAtLeast(1f),
-                )
-                val localElemRect = Rect(elemTopLeft, elemSize)
-                if (!localElemRect.overlaps(containerLocalBounds)) continue
-
-                val tx = pres?.position?.x ?: f.rect.left
-                val ty = pres?.position?.y ?: f.rect.top
-                val sx = pres?.scaleX ?: 1f
-                val sy = pres?.scaleY ?: 1f
-                val rz = pres?.rotationZ ?: 0f
-
-                scope.translate(tx, ty) {
-                    rotate(rz, pivot = Offset.Zero) {
-                        scale(sx, sy, pivot = Offset.Zero) {
-                            clipRect(0f, 0f, containerLocalBounds.width, containerLocalBounds.height) {
-                                if (f.outline.isRectangular) {
-                                    drawSharedFlight(a, b, localElemRect, u, s, moveClamped, sharedScratch)
-                                } else {
-                                    drawIntoCanvas { canvas ->
-                                        layerPaint.alpha = 1f
-                                        layerPaint.blendMode = BlendMode.SrcOver
-                                        canvas.saveLayer(containerLocalBounds, layerPaint)
-                                        try {
-                                            drawSharedFlight(a, b, localElemRect, u, s, moveClamped, sharedScratch)
-                                            drawG2CornerMasks(containerLocalBounds, f.tl, f.tr, f.br, f.bl)
-                                        } finally {
-                                            canvas.restore()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            // 跟容器一起直线移动，再叠加一点对称的弧度
+            val arcAmp = minOf(
+                abs(relTo.x - relFrom.x) * 0.08f + abs(relTo.y - relFrom.y) * 0.03f,
+                size.height * 0.025f,
+            )
+            val dip = arcAmp * 4f * moveClamped * (1f - moveClamped)
+            val elemTopLeft = Offset(
+                lerp(relFrom.x, relTo.x, moveP),
+                lerp(relFrom.y, relTo.y, moveP) + dip,
+            )
+            val elemSize = Size(
+                lerp(from.width, local.width * s, scaleClamped).coerceAtLeast(1f),
+                lerp(from.height, local.height * s, scaleClamped).coerceAtLeast(1f),
+            )
+            val elem = Rect(elemTopLeft, elemSize)
+            if (elem.overlaps(bounds)) scope.drawSharedFlight(a, b, elem, u, s, moveClamped, sharedScratch)
         }
     }
 
@@ -757,7 +715,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val clipP = (if (side != null) side.clipProgress else effectiveClip(top)).coerceIn(0f, 1f)
         val t = top.fade.value.coerceIn(0f, 1f)
         return if (top.fadeClosing) {
-            lerp(top.fadeFromOccluder, 1f, smoothstep(0f, 1f, t))
+            // 页面退场的同时栏就补齐，卡片随后才淡入，图标和标题不会透过半透明的栏叠在一起
+            lerp(top.fadeFromOccluder, 1f, smoothstep(0f, ClosePageOutTo, t))
         } else {
             lerp(top.fadeFromOccluder, 1f - smoothstep(0f, OccluderFadeTo, clipP), t)
         }
@@ -1245,7 +1204,7 @@ internal fun desktopVerticalLayerVisibility(nav: MochiNavigator, e: MochiNavEntr
     return vis.coerceIn(0f, 1f)
 }
 
-private const val OccluderFadeTo = 0.5f
+private const val OccluderFadeTo = CallerRevealSwitch
 
 /** 从卡片展开时，兜底圆角从这个进度开始收掉，铺满时正好是直角，不会跳一下 */
 private const val MorphFallbackFadeFrom = 0.88f
