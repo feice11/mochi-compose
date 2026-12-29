@@ -1440,7 +1440,10 @@ private fun EntryLayer(
                     val f = if (morphing) geo.frame(e) else null
                     val translucentMorph = f != null && f.srcColor.alpha < 0.999f && surface?.glass != null
                     val slideContentAlpha = if (morphing) 1f else geo.slideContentAlpha(e)
+                    // 展开途中页面只是跟着容器缩放：画成一张图来缩放，不用每帧重画整页。快铺满时换回直接绘制，文字保持清晰。
+                    val opening = f != null && !e.closing && e.back.value == 0f && f.rect.width < size.width * 0.99f
                     val needOffscreen = translucentMorph ||
+                        opening ||
                         slideContentAlpha < 0.999f ||
                         (above != null && above.source != null && above.inTransition)
                     compositingStrategy = if (needOffscreen) CompositingStrategy.Offscreen else CompositingStrategy.Auto
