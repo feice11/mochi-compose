@@ -220,6 +220,13 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     MochiButton(tap, style = MochiButtonStyle.ProminentGlass, behavior = behavior) { Text(tr("玻璃填充")) }
                     MochiButton(tap, style = MochiButtonStyle.Glass, behavior = behavior) { Text(tr("玻璃")) }
                 }
+                if (MochiTheme.materials.controlGlass != null) {
+                    Text(
+                        tr("按住玻璃按钮来回拖动，观察光斑和边缘的变化。"),
+                        style = MochiTheme.textStyles.subhead,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         panel {

@@ -45,6 +45,7 @@ import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlinx.collections.immutable.ImmutableList
 import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.menu.AnchorTracker
 import ui.feice.mochi.basic.menu.Overlay
 import ui.feice.mochi.basic.menu.rememberMochiEngine
@@ -409,6 +410,7 @@ internal fun DropdownCore(
         }
     }
     flex.unit = LocalDensity.current.density
+    flex.reduceMotion = mochiReduceMotion()
     val barFlex = if (group == null) LocalBarFlex.current else null
     if (barFlex != null) {
         barFlex.visual = if (buttonGlass != null) flex else null

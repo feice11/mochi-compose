@@ -526,7 +526,8 @@ MochiBarIconDropdown(
 玻璃按钮的按压动画是固定的，不受 `MochiButtonBehavior` 的 `pressScale`、`maxGrow` 和 `follow` 影响：
 
 - 按下时整体放大，小按钮放大得更明显。
-- 拖动时朝手指方向轻微拉长和移动。松手是否算点击仍由 `cancelSlop` 决定。
+- 光斑跟随手指。拖动超过 50 dp 后，光斑变宽、变淡，松手后逐渐消失。
+- 按钮朝拖动方向轻微拉长和移动。按钮本身加速或减速时也会短暂形变。松手是否算点击仍由 `cancelSlop` 决定。
 
 ### 浮在滚动内容上的按钮
 

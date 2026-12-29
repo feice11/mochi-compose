@@ -68,8 +68,8 @@ import ui.feice.mochi.effect.elastic.MochiFollowSpring
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.GlassSurface
+import ui.feice.mochi.effect.glass.engine.GlassFlexMotion
 import ui.feice.mochi.effect.glass.engine.glassFlexSpec
-import ui.feice.mochi.effect.glass.engine.glassFlexTarget
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
 import ui.feice.mochi.effect.glass.glassFor
 import ui.feice.mochi.effect.glass.rememberSolidBackdrop
@@ -169,7 +169,7 @@ internal fun ButtonCore(
     val group = LocalMochiButtonGroup.current
     // 栏里的按钮（MochiBarButton 等）在有玻璃材质和背景来源时画成玻璃；按钮组里的由组统一画（纯色，或组的玻璃层）
     val glass = LocalBarControlGlass.current.takeIf { group == null }
-    val glassGlow = if (glass != null) rememberGlassGlowState() else null
+    val glassGlow = if (glass != null) rememberGlassGlowState(button = true) else null
     val groupGlass = glassSpec.takeIf { group != null && group.glassOn }
     val visual = remember { ButtonVisual() }
     val barFlex = LocalBarFlex.current
@@ -629,11 +629,15 @@ internal class ButtonVisual {
     private suspend fun runFlex() {
         val f = MochiFollowSpring(1f, 1f)
         val o = MochiFollowSpring(1f, 1f)
+        val motion = GlassFlexMotion()
         f.snapTo(Offset(flexX, flexY))
         o.snapTo(shift)
         while (true) {
             val dt = f.awaitFrameDelta()
             if (reduceMotion) {
+                motion.reset()
+                f.snapTo(Offset(1f, 1f))
+                o.snapTo(Offset.Zero)
                 flexX = 1f
                 flexY = 1f
                 shift = Offset.Zero
@@ -650,7 +654,19 @@ internal class ButtonVisual {
             f.dampingRatio = damping
             o.response = response
             o.dampingRatio = damping
-            val t = if (held) glassFlexTarget(spec, w, h, down, finger, unit) else null
+            val t = if (held) {
+                val layout = coords
+                if (layout != null && layout.isAttached) {
+                    val center = layout.localToWindow(Offset(w, h) * 0.5f + shift)
+                    if (center.x.isFinite() && center.y.isFinite()) motion.sample(center / unit, dt) else motion.reset()
+                } else {
+                    motion.reset()
+                }
+                motion.target(spec, w, h, down, finger, unit)
+            } else {
+                motion.reset()
+                null
+            }
             // 不带放大时减掉按下放大的那部分，只剩拉伸
             val liftOff = if (lift) 0f else flexLift - 1f
             val s = f.step(if (t == null) Offset(1f, 1f) else Offset(t.scaleX - liftOff, t.scaleY - liftOff), dt)

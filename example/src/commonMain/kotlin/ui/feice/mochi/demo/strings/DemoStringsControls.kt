@@ -23,6 +23,8 @@ internal val demoStringsControls = mapOf(
     "样式" to "Styles",
     "填充" to "Filled",
     "描边" to "Outlined",
+    "按住玻璃按钮来回拖动，观察光斑和边缘的变化。" to
+        "Hold a glass button and drag back and forth to see the highlight and edges move.",
     "玻璃填充" to "Tinted",
     "玻璃" to "Glass",
     "新建备忘录" to "New Note",

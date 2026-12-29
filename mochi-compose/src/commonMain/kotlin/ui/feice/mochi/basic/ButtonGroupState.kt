@@ -126,7 +126,7 @@ internal fun BoxScope.GroupGlassLayer(group: ButtonGroupState, material: MochiGl
         }
         remember(material, canvas) { GlassFill(material, GlassSource(canvas, canvas)) }
     }
-    val glow = rememberGlassGlowState()
+    val glow = rememberGlassGlowState(button = true)
     DisposableEffect(group, material, glow) {
         group.glows[material] = glow
         onDispose { if (group.glows[material] === glow) group.glows.remove(material) }

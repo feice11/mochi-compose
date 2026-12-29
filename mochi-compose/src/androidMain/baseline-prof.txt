@@ -2782,8 +2782,16 @@ HSPLui/feice/mochi/effect/glass/engine/FixedOutlineShape;->**(**)**
 Lui/feice/mochi/effect/glass/engine/FixedOutlineShape;
 HSPLui/feice/mochi/effect/glass/engine/GlassBodyKt;->**(**)**
 Lui/feice/mochi/effect/glass/engine/GlassBodyKt;
+HSPLui/feice/mochi/effect/glass/engine/GlassButtonGlow;->**(**)**
+Lui/feice/mochi/effect/glass/engine/GlassButtonGlow;
+HSPLui/feice/mochi/effect/glass/engine/GlassButtonGlow$Companion;->**(**)**
+Lui/feice/mochi/effect/glass/engine/GlassButtonGlow$Companion;
+HSPLui/feice/mochi/effect/glass/engine/GlassButtonGlowKt;->**(**)**
+Lui/feice/mochi/effect/glass/engine/GlassButtonGlowKt;
 HSPLui/feice/mochi/effect/glass/engine/GlassFlexKt;->**(**)**
 Lui/feice/mochi/effect/glass/engine/GlassFlexKt;
+HSPLui/feice/mochi/effect/glass/engine/GlassFlexMotion;->**(**)**
+Lui/feice/mochi/effect/glass/engine/GlassFlexMotion;
 HSPLui/feice/mochi/effect/glass/engine/GlassFlexSpec;->**(**)**
 Lui/feice/mochi/effect/glass/engine/GlassFlexSpec;
 HSPLui/feice/mochi/effect/glass/engine/GlassFlexTarget;->**(**)**

@@ -7,6 +7,30 @@
 
 The liquid glass shaders, recipe constants, press feedback curves, and morph trajectories in `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/effect/glass/engine/` (`LiquidShaders.kt`, `LiquidRecipe.kt`, `LiquidPress.kt`, `LiquidTracks.kt`) and the bloom choreography in `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/effect/glass/MochiGlassGroup.kt` are ported from the publicly deployed WebGL implementation at https://liquid.refract.im/launch/ (`GLASS_FS`, `DOWN_FS`, `recipe()`, `tintMatrix()`, `cornerK()`, `PRESS`, `PGLOW`, `TRACKS`, `MORPH_BLUR`), whose author derived the parameters from macOS 27 QuartzCore.
 
+## Glass button motion and highlights
+
+MIT License
+
+Copyright (c) 2026 ktiays
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ## Kyant Capsule
 
 [Capsule](https://github.com/Kyant0/Capsule) by Kyant is distributed under the [Apache License 2.0](LICENSE). Android uses the published `io.github.kyant0:capsule:2.1.3` AAR.
