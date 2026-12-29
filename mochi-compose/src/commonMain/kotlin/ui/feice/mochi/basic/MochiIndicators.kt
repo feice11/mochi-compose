@@ -52,6 +52,16 @@ public fun MochiActivityIndicator(
     color: Color = MochiProgressDefaults.activityColor(),
     reveal: (() -> Float)? = null,
 ) {
+    val style = LocalMochiControlStyle.current
+    if (style != null) {
+        style.ActivityIndicator(modifier, size, color.unlessDefault(MochiProgressDefaults.activityColor()), reveal)
+        return
+    }
+    PlainActivityIndicator(size, color, modifier, reveal)
+}
+
+@Composable
+internal fun PlainActivityIndicator(size: Dp, color: Color, modifier: Modifier = Modifier, reveal: (() -> Float)? = null) {
     val reduce = mochiReduceMotion()
     val phase = if (reveal == null && !reduce) {
         val transition = rememberInfiniteTransition(label = "activity")
@@ -143,7 +153,55 @@ public fun MochiProgressBar(
     trackColor: Color = color.copy(alpha = color.alpha * MochiProgressDefaults.TrackAlpha),
     height: Dp = MochiProgressDefaults.BarHeight,
 ) {
-    val cleanProgress = progress.takeUnless(Float::isNaN)?.coerceIn(0f, 1f) ?: 0f
+    StyledProgressBar(cleanProgress(progress), color, trackColor, height, modifier)
+}
+
+/** 有外观时交给它画，没有时画 Mochi 自己的。[progress] 已经收进 `0f..1f`，`null` 表示进度未知。 */
+@Composable
+private fun StyledProgressBar(progress: Float?, color: Color, trackColor: Color, height: Dp, modifier: Modifier = Modifier) {
+    val style = LocalMochiControlStyle.current
+    if (style != null) {
+        style.ProgressBar(
+            progress = progress,
+            modifier = modifier,
+            color = color.unlessDefault(MochiTheme.colorScheme.primary),
+            trackColor = trackColor.unlessDefault(progressTrack(color)),
+            height = height,
+        )
+    } else {
+        PlainProgressBar(progress, color, trackColor, height, modifier)
+    }
+}
+
+@Suppress("DEPRECATION")
+@Composable
+internal fun PlainProgressBar(progress: Float?, color: Color, trackColor: Color, height: Dp, modifier: Modifier = Modifier) {
+    if (progress == null) {
+        MochiWavyProgressBar(
+            progress = null,
+            modifier = modifier,
+            color = color,
+            trackColor = trackColor,
+            strokeWidth = height,
+            amplitude = 0.dp,
+            gap = 0.dp,
+        )
+    } else {
+        SolidProgressBar(progress, color, trackColor, height, modifier)
+    }
+}
+
+/** 进度收进 `0f..1f`，不是数字时按 0 处理。 */
+internal fun cleanProgress(progress: Float): Float = if (progress.isNaN()) 0f else progress.coerceIn(0f, 1f)
+
+/** 没有指定轨道颜色时，使用变淡的进度色。 */
+internal fun progressTrack(color: Color): Color = color.copy(alpha = color.alpha * MochiProgressDefaults.TrackAlpha)
+
+/** 调用方没有改过颜色时返回 [Color.Unspecified]，让外观使用自己的默认颜色。 */
+internal fun Color.unlessDefault(default: Color): Color = if (this == default) Color.Unspecified else this
+
+@Composable
+private fun SolidProgressBar(cleanProgress: Float, color: Color, trackColor: Color, height: Dp, modifier: Modifier = Modifier) {
     val pState = animateFloatAsState(cleanProgress, if (mochiReduceMotion()) snap() else MochiMotionTokens.Page, label = "progress")
     val bar = remember { G2PathCache() }
     Spacer(
@@ -181,20 +239,11 @@ public fun MochiProgressBar(
  * @param height 进度条粗细。
  */
 @Composable
-@Suppress("DEPRECATION")
 public fun MochiProgressBar(
     modifier: Modifier = Modifier,
     color: Color = MochiTheme.colorScheme.primary,
     trackColor: Color = color.copy(alpha = color.alpha * MochiProgressDefaults.TrackAlpha),
     height: Dp = MochiProgressDefaults.BarHeight,
 ) {
-    MochiWavyProgressBar(
-        progress = null,
-        modifier = modifier,
-        color = color,
-        trackColor = trackColor,
-        strokeWidth = height,
-        amplitude = 0.dp,
-        gap = 0.dp,
-    )
+    StyledProgressBar(null, color, trackColor, height, modifier)
 }

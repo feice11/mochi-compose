@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.basic.parts.LocalDisabledAlphaApplied
 import ui.feice.mochi.basic.parts.controlAlpha
 import ui.feice.mochi.effect.glow.mochiPressIndication
 import ui.feice.mochi.shape.LocalMochiPreviewOnly
@@ -45,6 +46,29 @@ public fun MochiRadioButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: MochiRadioButtonColors = MochiRadioButtonDefaults.colors(),
+) {
+    val style = LocalMochiControlStyle.current
+    if (style != null) {
+        style.RadioButton(
+            selected = selected,
+            onClick = if (onClick != null && LocalMochiPreviewOnly.current) ({}) else onClick,
+            modifier = if (onClick == null) modifier.checkboxFootprint() else modifier,
+            // 整行已经变淡时，里面的标记不再变淡一次
+            enabled = enabled || (onClick == null && LocalDisabledAlphaApplied.current),
+            colors = colors.takeUnless { it == MochiRadioButtonDefaults.colors() },
+        )
+        return
+    }
+    PlainRadioButton(selected, onClick, enabled, colors, modifier)
+}
+
+@Composable
+internal fun PlainRadioButton(
+    selected: Boolean,
+    onClick: (() -> Unit)?,
+    enabled: Boolean,
+    colors: MochiRadioButtonColors,
+    modifier: Modifier = Modifier,
 ) {
     val fraction = animateFloatAsState(
         if (selected) 1f else 0f,

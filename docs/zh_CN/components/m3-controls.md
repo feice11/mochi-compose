@@ -5,6 +5,7 @@
 - `M3Switch`：Material 3 风格的开关，切换后立即生效。
 - `M3Checkbox`：Material 3 风格的勾选框，从一组选项里选多个。
 - `M3TriStateCheckbox`：一组选项的「全选」，可以表示只选了一部分。
+- `M3RadioButton`：Material 3 风格的单选按钮，从几个选项里只选一个。
 - `M3Slider`：Material 3 风格的滑块，在连续或离散的区间里取一个值。
 - `M3RangeSlider`：Material 3 风格的范围滑块，用两个手柄圈出一段范围。
 - `M3WavyProgressBar`、`M3WavyProgressRing`：已完成部分带波浪的进度条和进度环。
@@ -32,7 +33,7 @@ M3Switch(
 
 ## 一次换成 Material 3 样式
 
-已经用 Mochi 控件写好的页面，不用逐个改名。在主题里换一项，开关、滑块和勾选框就都换成 Material 3 样式：
+已经用 Mochi 控件写好的页面，不用逐个改名。在主题里换一项，开关、勾选框、单选按钮、滑块、进度条、加载图标和输入框就都换成 Material 3 样式：
 
 ```kotlin
 val look = MochiLooks.Mochi.customize { controls = M3ControlStyle }
@@ -41,7 +42,7 @@ MochiTheme(look = look) { App() }
 
 连配色和列表也想要 Material 3 的样子，直接用 `MochiLooks.Material`，见 [随心配](../guide/looks.md)。
 
-只换一个页面时，在外面包一层。某一块想保持 Mochi 的样子，在那里提供 `null`：
+只换一个页面时，在外面包一层：
 
 ```kotlin
 CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
@@ -53,16 +54,44 @@ CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
 |---|---|
 | `MochiSwitch` | `M3Switch` |
 | `MochiCheckbox`、`MochiTriStateCheckbox` | `M3Checkbox`、`M3TriStateCheckbox` |
+| `MochiRadioButton` | `M3RadioButton` |
 | `MochiSlider`、`MochiVerticalSlider`、`MochiStepSlider`、`MochiListSliderRow` | `M3Slider` |
+| `MochiProgressBar` | `M3WavyProgressBar` |
+| `MochiProgressRing`，包括下载按钮里的 | `M3WavyProgressRing` |
+| `MochiActivityIndicator`，包括加载按钮、列表行和下拉刷新里的 | `M3LoadingIndicator` |
+| `MochiTextField`、`MochiIntField`、`MochiSuggestionField`、`MochiDialogTextField` | `M3TextField` 的底色、圆角和底部指示线 |
 
-其他控件不替换。强度滑块、单选按钮和输入框保持 Mochi 的样子，需要 Material 3 输入框时直接用 [`M3TextField`](#m3textfield)。
+应用开着时也能换，正在输入的文字、选区和焦点都不受影响。
 
 - 从中间开始填充（`origin`）、吸附点（`detents`）和调用处传入的颜色照常有效。`gel` 只影响 Mochi 外观，替换后不起作用。
-- 滑块和勾选框替换后占位不变，开关也不会撑高列表行。滑块不显示数值气泡。
+- 除了输入框，替换后占位不变，开关也不会撑高列表行。滑块不显示数值气泡。
+- 直径小于 `40dp` 的进度环不画波浪，只用留有空隙的圆弧，更清楚。
+- 输入框按 Material 3 高 `56dp`，比原来高 `8dp`；放在列表卡片里时保持原来的 `48dp`。文字大小、按钮、清除、密码和校验照旧。
 - 按钮、列表和配色不受影响，可以和其他外观选项[随心搭配](../guide/looks.md)。
 - 配色自带开关颜色时，换样式后仍跟着用，例如 iOS 配色的绿色开关。
 
-想用自己的外观时，实现 `MochiControlStyle` 接口的 `Switch`、`Slider` 和 `Checkbox`，再用同样的方式提供。
+### 让某一块保持 Mochi 的样子
+
+在那一块外面提供 `null`，里面的控件就回到 Mochi 自己的外观：
+
+```kotlin
+CompositionLocalProvider(LocalMochiControlStyle provides null) {
+    MochiProgressBar(progress = 0.6f)
+}
+```
+
+### 不替换的控件
+
+| 控件 | 原因 |
+|---|---|
+| 仪表盘、带开口的进度环 | Material 3 没有对应的样式 |
+| 验证码、原地改名 | Material 3 没有对应的样式 |
+| 列表里的输入行 | 属于列表的一行，加底色和指示线会变成框中框 |
+| 搜索栏、强度滑块、撤销提示的倒计时环 | 用途和尺寸不同，保持 Mochi 的样子 |
+
+### 用自己的外观
+
+实现 `MochiControlStyle` 接口，再用同样的方式提供。`Switch`、`Checkbox` 和 `Slider` 必须写，`RadioButton`、`ProgressBar`、`ProgressRing`、`ActivityIndicator` 和 `textFieldStyle` 不写就保持 Mochi 的样子。
 
 ## 交互与配色细节
 
@@ -101,7 +130,7 @@ CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
 
 ## M3Checkbox
 
-Material 3 的 18dp 方盒勾选框，圆角以 G2 连续曲线绘制。切换时框体先压扁再用回弹弹簧冲回（不超出原尺寸），对勾从一半大小描画进入、以回弹弹簧到位；取消时先轻微回顶再加速缩出，标记整体以模糊过渡进出。只能选一个时用 [`MochiRadioButton`](radio-button.md)。
+Material 3 的 18dp 方盒勾选框，圆角以 G2 连续曲线绘制。切换时框体先压扁再用回弹弹簧冲回（不超出原尺寸），对勾从一半大小描画进入、以回弹弹簧到位；取消时先轻微回顶再加速缩出，标记整体以模糊过渡进出。只能选一个时用 [`M3RadioButton`](#m3radiobutton)。
 
 ```kotlin
 import androidx.compose.runtime.getValue
@@ -170,6 +199,39 @@ fun SelectAllFiles(total: Int, selected: Int, onSelectAll: (Boolean) -> Unit) {
 | `CornerRadius` | `2.dp` | 盒子圆角半径（G2 连续曲线） |
 | `StrokeWidth` | `2.dp` | 描边与对勾线宽 |
 | `TouchSize` | `44.dp` | 独立操作时的最小触控区域 |
+
+## M3RadioButton
+
+从几个选项里只选一个，每个选项放一个。选中时圆点弹出来，外圈同时换色；系统关闭动画时直接到位。
+
+<!-- snippet: m3-radio-button -->
+```kotlin
+var bitrate by rememberSaveable { mutableIntStateOf(256) }
+
+Row(Modifier.selectableGroup()) {
+    listOf(128, 256, 320).forEach { rate ->
+        M3RadioButton(
+            selected = bitrate == rate,
+            onClick = { bitrate = rate },
+            modifier = Modifier.semantics { contentDescription = "$rate kbps" },
+        )
+    }
+}
+```
+
+放在 `MochiListRow` 的 `trailing` 里时让整行可点，做法与 [`MochiRadioButton`](radio-button.md) 相同。
+
+### M3RadioButton 参数
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `selected` | `Boolean` | 必填 | 当前选项是否选中 |
+| `onClick` | `(() -> Unit)?` | 必填 | 点击时调用；传 `null` 时只显示状态，点击交给外层 |
+| `modifier` | `Modifier` | `Modifier` | 作用于最外层 |
+| `enabled` | `Boolean` | `true` | 为 `false` 时变灰且不能点击 |
+| `colors` | `M3RadioButtonColors` | `M3RadioButtonDefaults.colors()` | 选中、未选中和禁用时的颜色 |
+
+圆圈直径 `20.dp`，圆点 `10.dp`，线宽 `2.dp`，可以点击时至少占 `44.dp`。这些尺寸在 `M3RadioButtonDefaults` 里。
 
 ## M3Slider
 

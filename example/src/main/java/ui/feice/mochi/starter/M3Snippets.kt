@@ -11,15 +11,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -31,6 +35,7 @@ import ui.feice.mochi.icons.rememberMochiLucideIcon
 import ui.feice.mochi.m3.M3ContainedLoadingIndicator
 import ui.feice.mochi.m3.M3LoadingIndicator
 import ui.feice.mochi.m3.M3OutlinedTextField
+import ui.feice.mochi.m3.M3RadioButton
 import ui.feice.mochi.m3.M3Slider
 import ui.feice.mochi.m3.M3Switch
 import ui.feice.mochi.m3.M3TextField
@@ -48,6 +53,23 @@ internal fun M3SwitchSnippet() {
         checked = wifi,
         onCheckedChange = { wifi = it },
     )
+    // end snippet
+}
+
+@Composable
+internal fun M3RadioButtonSnippet() {
+    // snippet: m3-radio-button
+    var bitrate by rememberSaveable { mutableIntStateOf(256) }
+
+    Row(Modifier.selectableGroup()) {
+        listOf(128, 256, 320).forEach { rate ->
+            M3RadioButton(
+                selected = bitrate == rate,
+                onClick = { bitrate = rate },
+                modifier = Modifier.semantics { contentDescription = "$rate kbps" },
+            )
+        }
+    }
     // end snippet
 }
 

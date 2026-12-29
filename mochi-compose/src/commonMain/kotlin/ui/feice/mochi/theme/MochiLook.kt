@@ -31,7 +31,7 @@ public class MochiLook internal constructor(
     public val textStyles: MochiTextStyles?,
     /** 列表样式。 */
     public val lists: MochiListStyle,
-    /** 开关、滑块和勾选框的外观。`null` 表示使用 Mochi 自己的。 */
+    /** 开关、滑块、进度条和输入框等控件的外观。`null` 表示使用 Mochi 自己的。 */
     public val controls: MochiControlStyle?,
     /** 栏、菜单、对话框和面板使用的玻璃。`null` 表示不用玻璃。 */
     public val glass: MochiGlass?,
@@ -77,7 +77,7 @@ public class MochiLook internal constructor(
  * @property pureBlackDark 深色时背景是否使用纯黑。`null` 表示由 [colors] 决定。
  * @property textStyles 文字样式。`null` 表示使用默认样式。
  * @property lists 列表是一整张卡片，还是每行分开。
- * @property controls 开关、滑块和勾选框的外观。`null` 表示使用 Mochi 自己的。
+ * @property controls 开关、滑块、进度条和输入框等控件的外观，完整范围见 [MochiControlStyle]。`null` 表示使用 Mochi 自己的。
  * @property glass 栏、菜单、对话框和面板使用的玻璃。`null` 表示不用玻璃。
  * @property topBar 内容滚到顶栏后面时的样式。`null` 表示没有效果。
  */

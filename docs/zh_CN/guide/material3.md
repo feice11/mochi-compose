@@ -91,6 +91,7 @@ fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
 | `TriStateCheckbox` | [`MochiTriStateCheckbox`](../components/switch.md) | 传入 `ToggleableState` 与 `onClick`，部分选中显示短横线。 |
 | `TriStateCheckbox` | [`M3TriStateCheckbox`](../components/m3-controls.md) | 传入 `ToggleableState` 与 `onClick`，部分选中显示居中横线。 |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
+| `RadioButton` | [`M3RadioButton`](../components/m3-controls.md#m3radiobutton) | `selected`、`onClick`、`enabled` 相同，保留 Material 3 的外形。 |
 | `HorizontalDivider`, `VerticalDivider` | [`MochiHorizontalDivider`, `MochiVerticalDivider`](../components/surface.md) | `thickness`, `color` |
 | `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |
 | `Slider` | [`M3Slider`](../components/m3-controls.md) | `value`、`onValueChange`、`valueRange`、`steps`、`onValueChangeFinished` 相同。M3 Expressive 原生几何（16dp 轨道、按住收窄的 4×44dp 手柄、停点、值气泡）。另有 `M3SliderState` 状态重载。 |

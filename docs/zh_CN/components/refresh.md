@@ -150,6 +150,8 @@ MochiEmptyState(
 
 ## 加载与进度指示
 
+换成 Material 3 外观后，转圈图标、进度条和整圈的进度环会一起换，占位不变。带开口的圆环保持原样。见 [一次换成 Material 3 样式](m3-controls.md#一次换成-material-3-样式)。
+
 ### 转圈加载（MochiActivityIndicator）
 
 不知道要等多久时使用的转圈图标。系统减弱动态效果时不转动，读屏会读出正在加载。

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +43,7 @@ import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.m3.M3Checkbox
 import ui.feice.mochi.m3.M3OutlinedTextField
+import ui.feice.mochi.m3.M3RadioButton
 import ui.feice.mochi.m3.M3RangeSlider
 import ui.feice.mochi.m3.M3Slider
 import ui.feice.mochi.m3.M3Switch
@@ -122,6 +124,20 @@ fun M3ControlsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     role = Role.Checkbox,
                     trailing = { M3Checkbox(true, onCheckedChange = null, enabled = false) },
                 )
+            }
+        }
+        panel {
+            var bitrateIndex by rememberSaveable { mutableIntStateOf(1) }
+            MochiListSection(Modifier.selectableGroup(), header = tr("音频码率")) {
+                listOf("128 kbps", "256 kbps", "320 kbps").forEachIndexed { index, bitrate ->
+                    MochiListRow(
+                        title = bitrate,
+                        onClick = { bitrateIndex = index },
+                        selected = bitrateIndex == index,
+                        role = Role.RadioButton,
+                        trailing = { M3RadioButton(bitrateIndex == index, onClick = null) },
+                    )
+                }
             }
         }
         panel {

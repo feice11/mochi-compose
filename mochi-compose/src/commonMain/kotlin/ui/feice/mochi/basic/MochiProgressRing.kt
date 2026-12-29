@@ -53,9 +53,37 @@ public fun MochiProgressRing(
     sweep: Float = 360f,
     content: (@Composable () -> Unit)? = null,
 ) {
+    val style = LocalMochiControlStyle.current
+    // 带开口的圆环没有对应的样式，保持原样
+    if (style != null && sweep >= 360f) {
+        style.ProgressRing(
+            progress = progress?.let(::cleanProgress),
+            modifier = modifier,
+            size = size,
+            strokeWidth = strokeWidth,
+            color = color.unlessDefault(MochiTheme.colorScheme.primary),
+            trackColor = trackColor.unlessDefault(progressTrack(color)),
+            content = content,
+        )
+        return
+    }
+    PlainProgressRing(progress, size, strokeWidth, color, trackColor, sweep, modifier, content)
+}
+
+@Composable
+internal fun PlainProgressRing(
+    progress: Float?,
+    size: Dp,
+    strokeWidth: Dp,
+    color: Color,
+    trackColor: Color,
+    sweep: Float,
+    modifier: Modifier = Modifier,
+    content: (@Composable () -> Unit)? = null,
+) {
     val indeterminate = progress == null
     val reduce = mochiReduceMotion()
-    val cleanProgress = progress?.takeUnless(Float::isNaN)?.coerceIn(0f, 1f) ?: 0f
+    val cleanProgress = progress?.let(::cleanProgress) ?: 0f
     val pState = animateFloatAsState(cleanProgress, if (reduce) snap() else MochiMotionTokens.Page, label = "ring")
     val angle = if (indeterminate && !reduce) {
         val spin = rememberInfiniteTransition(label = "ring-spin")

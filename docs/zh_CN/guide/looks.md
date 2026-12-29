@@ -14,7 +14,7 @@ MochiTheme(look = MochiLooks.Ios) { App() }
 | 外观 | 模块 | 样子 |
 |---|---|---|
 | `MochiLooks.Mochi` | `mochi-compose` | 从壁纸取色，白色卡片列表，与直接写 `MochiTheme { }` 相同 |
-| `MochiLooks.Material` | `mochi-m3` | 从壁纸取色，表面带主题色调，列表每行分开，Material 3 的开关、滑块和勾选框 |
+| `MochiLooks.Material` | `mochi-m3` | 从壁纸取色，表面带主题色调，列表每行分开，Material 3 的开关、进度条和输入框等[控件](../components/m3-controls.md#一次换成-material-3-样式) |
 | `MochiLooks.Ios` | `mochi-ios` | iOS 系统颜色，分组卡片列表，液态玻璃 |
 | `MochiLooks.Nothing` | `mochi-nothing` | 黑白灰，用红色表示选中 |
 
@@ -29,7 +29,7 @@ MochiTheme(look = MochiLooks.Ios) { App() }
 private val MyLook = MochiLooks.Ios.customize {
     colors = MochiLookColors.Wallpaper // 从壁纸取色
     lists = MochiListStyle.Separate // 列表每行分开
-    controls = M3ControlStyle // Material 3 的开关、滑块和勾选框
+    controls = M3ControlStyle // Material 3 的开关、进度条和输入框等
     glass = null // 不用液态玻璃
 }
 ```
@@ -47,6 +47,7 @@ private val MyLook = MochiLooks.Ios.customize {
 | `pureBlackDark` | 深色背景是否纯黑，`null` 由配色决定 |
 
 - 平滑圆角、弹簧动效和手势每套都一样，不在这里切换。
+- `controls` 管开关、勾选框、单选按钮、滑块、进度条、加载图标和输入框。某一块想保持 Mochi 的样子，[在那里提供 `null`](../components/m3-controls.md#让某一块保持-mochi-的样子)。
 - 颜色成组更换。iOS 外观换成壁纸取色后，开关也不再是绿色，不会混用两套颜色。
 - 想让卡片带主题色调，用 `MochiLookColors.wallpaper(tonalSurfaces = true)` 或 `seed(color, tonalSurfaces = true)`。
 - 菜单、面板需要各用一种玻璃时，给 `MochiTheme` 传 `materials`。
