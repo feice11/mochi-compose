@@ -61,6 +61,7 @@ example/              Android 示例与共享源码
   src/main/java/ui/feice/mochi/
     demo/             Android 入口、WebView 页与平台实现
     starter/          独立可复制的应用骨架
+stress/               真机压测应用，不发布
 example-desktop/      Windows 示例入口、窗口与平台实现
 native-win/           Windows 原生移植：Skia 桥接、Compose 模块与窗口宿主（不发布，仅 Windows 可构建）
 example-native/       Windows 原生示例入口与自检，页面与其他端共用
@@ -178,6 +179,7 @@ KDoc 是使用者在编辑器里看到的说明，写给正在调用这个接口
 | 外观 | `./gradlew :mochi-compose:testDebugUnitTest -Proborazzi.test.verify=true --tests "*ScreenshotTestClass*"` |
 | 共享演示页 | `./gradlew :example:compileDebugKotlin :example-desktop:compileKotlin` |
 | Android 演示或骨架 | `./gradlew :example:compileDebugKotlin`，要安装时才运行 `:example:assembleDebug` |
+| 动画与滚动性能 | 在真机上装 `:stress:assembleRelease`，点「开始压测」。它会连续滚动、切页、开合卡片、面板和选择列表，最后列出超过 16 毫秒的帧 |
 | 桌面演示 | `./gradlew :example-desktop:compileKotlin`，调界面时用 `:example-desktop:hotRunDesktop -Pmochi.startPage=<页面>` |
 | 公开 API | 再加 `./gradlew apiCheck`（新增接口后先 `apiDump`）与 `python .github/scripts/check_api_compat.py` |
 | Lint 规则 | `./gradlew :mochi-lint:test` |

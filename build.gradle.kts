@@ -111,6 +111,7 @@ apiValidation {
     ignoredProjects +=
         listOf(
             "example",
+            "stress",
             "example-desktop",
             "example-native",
             "mochi-keyboard",

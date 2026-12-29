@@ -61,6 +61,7 @@ example/              Android catalog and shared demo sources
   src/main/java/ui/feice/mochi/
     demo/             MainActivity, WebView page and Android adapters
     starter/          MochiAppStarter, self-contained copyable app skeleton
+stress/               On-device stress test app, not published
 example-desktop/      Windows catalog, window and desktop adapters
 native-win/           Windows Kotlin/Native port: Skia bridge, Compose modules, window host (not published, Windows only)
 example-native/       native Windows entry point and self-checks; pages are shared
@@ -178,6 +179,7 @@ Check only what the change can affect; every push runs the full suite in CI (`.g
 | Visible appearance | `./gradlew :mochi-compose:testDebugUnitTest -Proborazzi.test.verify=true --tests "*ScreenshotTestClass*"` |
 | Shared demo page | `./gradlew :example:compileDebugKotlin :example-desktop:compileKotlin` |
 | Android demo or starter | `./gradlew :example:compileDebugKotlin` (use `:example:assembleDebug` when you need to install it) |
+| Animation and scrolling performance | Install `:stress:assembleRelease` on a real phone and tap 开始压测 (Start). It scrolls, pushes pages and opens cards, sheets and menus back to back, then lists every frame over 16 ms |
 | Desktop demo | `./gradlew :example-desktop:compileKotlin` (`:example-desktop:hotRunDesktop -Pmochi.startPage=<Page>` for live UI checks) |
 | Public API | Add `./gradlew apiCheck` (`apiDump` after adding APIs) and `python .github/scripts/check_api_compat.py` |
 | Lint rules | `./gradlew :mochi-lint:test` |
