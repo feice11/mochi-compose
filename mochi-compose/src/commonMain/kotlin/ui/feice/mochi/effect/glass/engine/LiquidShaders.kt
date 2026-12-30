@@ -29,8 +29,8 @@ internal class DirectShaderSlot(agsl: String) {
  * 因此多个节点可以复用同一个着色器来创建各自的图层效果。
  */
 internal object SharedLiquidShaders {
-    private val downPool = object : ThreadLocal<MochiRuntimeShader>() {
-        override fun initialValue(): MochiRuntimeShader = MochiRuntimeShader(LIQUID_DOWN_AGSL)
+    private val stripPool = object : ThreadLocal<MochiRuntimeShader>() {
+        override fun initialValue(): MochiRuntimeShader = MochiRuntimeShader(LIQUID_STRIP_AGSL)
     }
     private val facePool = object : ThreadLocal<MochiRuntimeShader>() {
         override fun initialValue(): MochiRuntimeShader = MochiRuntimeShader(LIQUID_FACE_AGSL)
@@ -43,7 +43,7 @@ internal object SharedLiquidShaders {
     }
     private val directSolidPool = ThreadLocal<DirectShaderSlot>()
 
-    fun down(): MochiRuntimeShader = downPool.get()!!
+    fun strip(): MochiRuntimeShader = stripPool.get()!!
 
     fun face(): MochiRuntimeShader = facePool.get()!!
 
@@ -63,6 +63,30 @@ uniform shader content;
 uniform float2 uValid;
 float4 s(float2 c, float2 off) { return float4(content.eval(clamp(c + off, float2(0.5), uValid))); }
 half4 main(float2 c) {
+    float4 r = s(c, float2(0.0)) * 0.10546875
+        + (s(c, float2(-1.0, 0.0)) + s(c, float2(1.0, 0.0)) + s(c, float2(0.0, -1.0)) + s(c, float2(0.0, 1.0))) * 0.0902099609375
+        + (s(c, float2(-1.0, -1.0)) + s(c, float2(-1.0, 1.0)) + s(c, float2(1.0, -1.0)) + s(c, float2(1.0, 1.0))) * 0.07708740234375
+        + (s(c, float2(-2.0, 0.0)) + s(c, float2(2.0, 0.0)) + s(c, float2(0.0, -2.0)) + s(c, float2(0.0, 2.0))) * 0.05633544921875;
+    r.rgb *= step(float3(1e-4), abs(r.rgb));
+    return half4(r);
+}
+"""
+
+/**
+ * [MipStrip] 用的逐级下采样，取样核和 [LIQUID_DOWN_AGSL] 相同。
+ * 新的一级写在 [uAt] 处，其余位置原样保留；步长为 2 时正好落在四个像素的交点，线性取样得到它们的平均值。
+ */
+internal const val LIQUID_STRIP_AGSL = """
+uniform shader content;
+uniform float2 uValid;
+uniform float3 uAt;    // 新一级的左边缘、宽、高
+uniform float2 uFrom;  // 上一级的左边缘、步长
+float4 s(float2 c, float2 off) {
+    return float4(content.eval(float2(uFrom.x, 0.0) + clamp(c + off, float2(0.5), uValid) * uFrom.y));
+}
+half4 main(float2 p) {
+    float2 c = float2(p.x - uAt.x, p.y);
+    if (c.x < 0.0 || c.x >= uAt.y || c.y >= uAt.z) return content.eval(p);
     float4 r = s(c, float2(0.0)) * 0.10546875
         + (s(c, float2(-1.0, 0.0)) + s(c, float2(1.0, 0.0)) + s(c, float2(0.0, -1.0)) + s(c, float2(0.0, 1.0))) * 0.0902099609375
         + (s(c, float2(-1.0, -1.0)) + s(c, float2(-1.0, 1.0)) + s(c, float2(1.0, -1.0)) + s(c, float2(1.0, 1.0))) * 0.07708740234375

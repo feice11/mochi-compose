@@ -1,0 +1,14 @@
+name: Tmp APK
+on: { push: { branches: ['tmp/apk'] } }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: GOO_VERSION_CODE=479 ./gradlew --no-daemon :example:assembleRelease
+      - run: python3 .github/scripts/check_dex.py example/build/outputs/apk/release/*.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: example/build/outputs/apk/release/*.apk }
