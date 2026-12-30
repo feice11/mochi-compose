@@ -66,6 +66,8 @@ Each `MochiOverscrollEffect` locks onto its primary axis (vertical or horizontal
 
 While the list is moving, rounding differences of up to half a pixel between requested and consumed distance do not start a bounce. An inward drag or fling first covers the visible stretch. Any remaining distance scrolls the list in the same frame. If the fling ends before reaching the edge, a spring settles the remaining stretch.
 
+When catching a fling with a single finger, movement that never reaches touch slop does not start another weak fling on release. A deliberate drag past touch slop keeps the same deceleration curve. Multi-touch, mouse, trackpad, wheel, programmatic, and nested flings bypass this suppression.
+
 Scrollable dropdown menus (such as long `MochiDropdown` lists) share the same Cresto overscroll and velocity model: pressing during fast fling motion brakes the menu, while pressing during the low-speed tail halts residual drift and selects the tapped item immediately.
 
 ## Nested scroll containment & component integration

@@ -22,12 +22,16 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.PointerInputModifierNode
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
@@ -94,6 +98,7 @@ internal class OffsetOverscrollEffect(
         springJob?.cancel()
         springJob = null
         flingToScrollOffset = Offset.Zero
+        touchGesture = null
         axis = Axis.None
         updateOffset(Offset.Zero)
     }
@@ -116,6 +121,7 @@ internal class OffsetOverscrollEffect(
     private var axis by mutableStateOf(Axis.None)
     private var springJob: Job? = null
     private var wheelSettleJob: Job? = null
+    private var touchGesture: TouchGesture? = null
     private var userInputActive = false
     private var localWheelActive = false
     private var localDiscreteWheel = false
@@ -127,10 +133,52 @@ internal class OffsetOverscrollEffect(
     private val isDiscreteWheelInput: Boolean
         get() = node.isAttached && (localDiscreteWheel || WheelScrollTracker.discreteWheelActive)
 
+    private class TouchGesture(val slop: Float) {
+        val pointerIds = mutableSetOf<PointerId>()
+        var eligible = true
+        var immediateStart = false
+        var sawScroll = false
+        var sawTouchMove = false
+        var ended = false
+        var travel = Offset.Zero
+        var maxAxisTravel = 0f
+    }
+
     /** 仅在越界位移非零时才挂载硬件图层，静止与正常滚动时零 RenderNode 开销 */
     private val hasVisibleOffset by derivedStateOf { visibleOffset != Offset.Zero }
 
     override val isInProgress: Boolean = false
+
+    private fun trackScrollForFlingGate(delta: Offset, source: NestedScrollSource) {
+        val gesture = touchGesture ?: return
+        if (!gesture.eligible || gesture.ended || source != NestedScrollSource.UserInput || isWheelInput) return
+        if (!gesture.sawScroll) {
+            gesture.sawScroll = true
+            gesture.immediateStart = delta == Offset.Zero && !gesture.sawTouchMove
+        }
+        if (gesture.immediateStart) {
+            gesture.travel += delta
+            gesture.maxAxisTravel = maxOf(
+                gesture.maxAxisTravel,
+                abs(gesture.travel.x),
+                abs(gesture.travel.y),
+            )
+        }
+    }
+
+    private fun applyFlingGestureGate(velocity: Velocity): Velocity {
+        val gesture = touchGesture ?: return velocity
+        if (!gesture.ended) {
+            if (gesture.sawScroll) gesture.eligible = false
+            return velocity
+        }
+        touchGesture = null
+        return if (gesture.eligible && gesture.immediateStart && gesture.maxAxisTravel < gesture.slop) {
+            Velocity.Zero
+        } else {
+            velocity
+        }
+    }
 
     override fun applyToScroll(delta: Offset, source: NestedScrollSource, performScroll: (Offset) -> Offset): Offset {
         if (!delta.x.isFinite() || !delta.y.isFinite()) return Offset.Zero
@@ -141,6 +189,7 @@ internal class OffsetOverscrollEffect(
         val discreteWheel = source == NestedScrollSource.UserInput && isDiscreteWheelInput
         val continuousWheel = source == NestedScrollSource.UserInput && !discreteWheel && isWheelInput
         val isUserInput = source == NestedScrollSource.UserInput && !discreteWheel
+        trackScrollForFlingGate(delta, source)
         if (isUserInput) {
             userInputActive = !continuousWheel
             springJob?.cancel()
@@ -194,6 +243,7 @@ internal class OffsetOverscrollEffect(
     }
 
     override suspend fun applyToFling(velocity: Velocity, performFling: suspend (Velocity) -> Velocity) {
+        val gatedVelocity = applyFlingGestureGate(velocity)
         userInputActive = false
         wheelSettleJob?.cancel()
         wheelSettleJob = null
@@ -213,8 +263,8 @@ internal class OffsetOverscrollEffect(
             return
         }
         val safeVelocity = Velocity(
-            if (velocity.x.isFinite()) velocity.x else 0f,
-            if (velocity.y.isFinite()) velocity.y else 0f,
+            if (gatedVelocity.x.isFinite()) gatedVelocity.x else 0f,
+            if (gatedVelocity.y.isFinite()) gatedVelocity.y else 0f,
         )
         try {
             if ((axis == Axis.None || offset == Offset.Zero) && safeVelocity != Velocity.Zero) {
@@ -309,6 +359,46 @@ internal class OffsetOverscrollEffect(
         }
     }
 
+    private fun trackTouchGesture(pointerEvent: PointerEvent) {
+        val touches = pointerEvent.changes.filter { it.type == PointerType.Touch }
+        val pressedIds = touches.filter { it.pressed }.map { it.id }
+        val current = touchGesture
+        when (pointerEvent.type) {
+            PointerEventType.Press -> {
+                if (touches.isEmpty()) {
+                    current?.eligible = false
+                    return
+                }
+                if (current == null || current.ended) {
+                    val configuration = (node as CompositionLocalConsumerModifierNode).currentValueOf(LocalViewConfiguration)
+                    val gesture = TouchGesture(configuration.touchSlop)
+                    gesture.pointerIds += pressedIds
+                    gesture.eligible = gesture.pointerIds.size == 1
+                    touchGesture = gesture
+                } else {
+                    // 多指或 lead pointer 切换后，位移和速度不再属于同一个单指手势
+                    current.pointerIds += pressedIds
+                    current.eligible = false
+                }
+            }
+
+            PointerEventType.Move -> if (current != null && pressedIds.isNotEmpty()) {
+                current.sawTouchMove = true
+                if (pressedIds.any { it !in current.pointerIds }) {
+                    current.pointerIds += pressedIds
+                    current.eligible = false
+                }
+            }
+
+            PointerEventType.Release -> if (current != null) {
+                current.pointerIds -= touches.filter { !it.pressed }.map { it.id }.toSet()
+                if (current.pointerIds.isEmpty()) current.ended = true
+            }
+
+            PointerEventType.Scroll -> current?.eligible = false
+        }
+    }
+
     private fun currentFrameNanos(): Long {
         if (node.isAttached) {
             val hz = runCatching {
@@ -333,6 +423,7 @@ internal class OffsetOverscrollEffect(
 
         override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
             if (pass != PointerEventPass.Initial) return
+            trackTouchGesture(pointerEvent)
             WheelScrollTracker.onPointerEvent(pointerEvent)
             when {
                 pointerEvent.type == PointerEventType.Scroll -> {
@@ -353,7 +444,13 @@ internal class OffsetOverscrollEffect(
             }
         }
 
-        override fun onCancelPointerInput() {}
+        override fun onCancelPointerInput() {
+            touchGesture = null
+        }
+
+        override fun onDetach() {
+            touchGesture = null
+        }
 
         override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
             val placeable = measurable.measure(constraints)
