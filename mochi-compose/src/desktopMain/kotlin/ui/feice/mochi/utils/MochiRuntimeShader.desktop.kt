@@ -24,6 +24,7 @@ import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 import ui.feice.mochi.effect.content.blurSigma
 import ui.feice.mochi.effect.glass.engine.LIQUID_COMBINED_AGSL
+import ui.feice.mochi.effect.glass.engine.LIQUID_STRIP_AGSL
 
 internal actual fun Modifier.systemGestureExclusion(): Modifier = this
 
@@ -32,6 +33,7 @@ internal actual fun DrawScope.canDrawRuntimeShader(): Boolean = true
 internal actual class MochiRuntimeShader actual constructor(source: String) {
     private val builder = RuntimeEffect.makeForShader(source).use { RuntimeShaderBuilder(it) }
     private val atlas = if (source == LIQUID_COMBINED_AGSL) LiquidAtlasBounds() else null
+    private val strip = if (source == LIQUID_STRIP_AGSL) LiquidStripBounds() else null
     private var snapshot: Shader? = null
 
     actual val shader: Shader
@@ -51,6 +53,7 @@ internal actual class MochiRuntimeShader actual constructor(source: String) {
 
     actual fun setFloatUniform(name: String, v0: Float, v1: Float, v2: Float) {
         builder.uniform(name, v0, v1, v2)
+        if (name == "uAt") strip?.update(v0, v1, v2)
         snapshot = null
     }
 
@@ -89,7 +92,7 @@ internal actual class MochiRuntimeShader actual constructor(source: String) {
     }
 
     actual fun renderEffect(child: String): RenderEffect =
-        ImageFilter.makeRuntimeShader(builder, child, atlas?.input()).asComposeRenderEffect()
+        ImageFilter.makeRuntimeShader(builder, child, atlas?.input() ?: strip?.input()).asComposeRenderEffect()
 }
 
 // 面板从底边滑入时，Skia 会按可见输出裁掉输入图集的第二行，玻璃就采到了透明黑。
@@ -136,12 +139,37 @@ internal class LiquidAtlasBounds {
             return existing
         }
         existing?.close()
-        return ImageFilter.makeTile(0f, 0f, w, h, 0f, 0f, w + 1f, h + 1f, null).also {
+        return wholeInput(w, h).also {
             cachedW = w
             cachedH = h
             cachedFilter = it
         }
     }
+}
+
+/**
+ * 横排的模糊级别里，新一级要读左边的上一级。只画出右边一部分时，Skia 会把左边裁掉，读到透明黑，玻璃就发灰。
+ * 和 [LiquidAtlasBounds] 一样用平铺滤镜请求整条横排。
+ */
+internal class LiquidStripBounds {
+    private var width = 0f
+    private var height = 0f
+
+    /** 参数与着色器的 `uAt` 相同：新一级的左边缘、宽、高。 */
+    fun update(at: Float, levelWidth: Float, levelHeight: Float) {
+        width = at + levelWidth
+        // 每级宽高减半、间隔 2px，由左边缘反推这是第几级；横排的高度等于第 1 级的高度
+        var x = 0f
+        var step = levelWidth
+        height = levelHeight
+        while (x + 0.5f < at && step > 0f) {
+            step *= 2f
+            x += step + 2f
+            height *= 2f
+        }
+    }
+
+    fun input(): ImageFilter = wholeInput(width, height)
 }
 
 private const val SaturatedBlurCacheLimit = 64
@@ -205,3 +233,11 @@ internal actual fun DrawScope.drawGlGlass(
     generation: Int,
     blurRadius: Float,
 ): Boolean = error("Desktop uses Skia filters")
+
+/**
+ * 让滤镜拿到 (0, 0) 到 ([width], [height]) 的整张输入，不随可见范围裁剪。
+ *
+ * 平铺范围要向四周多出一圈：输出只落在一个周期内时，Skia 会把平铺简化成按可见范围裁剪，图集里看不见的部分就成了透明黑。
+ */
+private fun wholeInput(width: Float, height: Float): ImageFilter =
+    ImageFilter.makeTile(0f, 0f, width, height, -width, -height, width * 2f, height * 2f, null)

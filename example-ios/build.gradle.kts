@@ -79,6 +79,7 @@ kotlin {
             baseName = "MochiDemo"
             isStatic = true
             binaryOption("bundleId", "ui.feice.mochi.demo.shared")
+            providers.gradleProperty("mochi.kotlinArgs").orNull?.split(";")?.let { freeCompilerArgs += it }
         }
     }
     sourceSets {

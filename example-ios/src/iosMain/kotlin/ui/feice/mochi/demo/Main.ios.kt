@@ -22,6 +22,8 @@ fun MainViewController(): UIViewController {
         exit(0)
     }
     val startRoute = arguments.stringForKey("start_route")
+    // 只供模拟器截图诊断
+    arguments.stringForKey("glass_check")?.let { return ui.feice.mochi.demo.nativelab.glassCheck(parallel = it != "serial") }
     return MochiViewController {
         LaunchedEffect(Unit) { MochiLucide.preload() }
         DemoRoot(startRoute)
