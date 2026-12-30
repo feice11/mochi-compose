@@ -940,6 +940,7 @@ private class LiquidGlassNode(
                     }
                     pyramidBase = pyr.baseLayer
                     pyramidStrip = pyr.strip
+                    println("PROBE node whole=$useSharedAtlas crop $cropX0 $cropY0 b $bw $bh pyr ${pyr.pyrW} ${pyr.pyrH} valid $validW $validH lod $maxLod/${pyr.pyrMaxLod} alloc $allocFinW $allocFinH")
                     shaderUnderTint = underTint
                 }
             }

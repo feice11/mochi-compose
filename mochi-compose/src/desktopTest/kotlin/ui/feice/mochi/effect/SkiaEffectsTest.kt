@@ -24,6 +24,7 @@ import org.jetbrains.skia.Paint
 import org.jetbrains.skia.Rect as SkRect
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.Surface
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ui.feice.mochi.basic.EDIT_MENU_LENS_AGSL
@@ -142,6 +143,31 @@ class SkiaEffectsTest {
                 }
             }
         }
+    }
+
+    /** 只画出最右边一级时，左边的上一级在画面外，也必须取得到。 */
+    @Test
+    fun clippedStripStillSamplesPreviousLevel() {
+        val bw = 64
+        val at = mipStripX(bw, 3)
+        val strip = effect(LIQUID_STRIP_AGSL) {
+            setFloatUniform("uValid", 7.5f, 3.5f)
+            setFloatUniform("uAt", at.toFloat(), 8f, 4f)
+            setFloatUniform("uFrom", mipStripX(bw, 2).toFloat(), 2f)
+        }
+        val image = Surface.makeRasterN32Premul(8, 4).use { surface ->
+            Paint().use { paint ->
+                surface.canvas.translate(-at.toFloat(), 0f)
+                paint.imageFilter = strip
+                surface.canvas.saveLayer(null, paint)
+                paint.imageFilter = null
+                paint.color = 0xFFFF0000.toInt()
+                surface.canvas.drawRect(SkRect.makeWH(at.toFloat(), 16f), paint)
+                surface.canvas.restore()
+            }
+            surface.makeImageSnapshot()
+        }
+        assertEquals(0xFFFF0000.toInt(), Bitmap.makeFromImage(image).getColor(4, 2))
     }
 
     private fun effect(source: String, uniforms: MochiRuntimeShader.() -> Unit): ImageFilter =
