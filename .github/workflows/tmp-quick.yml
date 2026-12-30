@@ -1,0 +1,56 @@
+name: Tmp Quick
+on: { push: { branches: ['tmp/quick'] } }
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon --continue :mochi-compose:desktopTest --tests '*.navigation.*' --tests '*.effect.*' --tests '*.basic.*' --tests '*Blur*' --tests '*Sheet*' --tests '*.list.*' --tests '*.theme.*'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: "mochi-compose/build/blur-quality\nmochi-compose/build/reports/tests" }
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: python3 .github/scripts/check_docs.py && python3 .github/scripts/check_kdoc.py && python3 .github/scripts/check_api_compat.py
+      - run: ./gradlew --no-daemon --continue spotlessCheck apiCheck :example:compileDebugKotlin
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon --continue :mochi-compose:verifyRoborazziDebug --tests '*.navigation.*' --tests '*.glass.*' --tests '*Blur*' --tests '*Privacy*' --tests '*.basic.*' --tests '*Sheet*' --tests '*.list.*'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: android-reports, path: "mochi-compose/build/reports\nmochi-compose/build/outputs/roborazzi" }
+  m3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon --continue :mochi-m3:desktopTest :mochi-m3:verifyRoborazziDebug
+      - if: always()
+        run: ./gradlew --no-daemon --continue :mochi-m3:recordRoborazziDebug --tests "*Slider*Screenshot*" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: m3shots, path: "mochi-m3/src/androidUnitTest/screenshots" }
+  exdesk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon --continue :example-desktop:test --tests '*DemoSettings*' --tests '*TitleBarInset*' --tests '*SidebarMotion*'
