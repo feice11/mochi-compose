@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -125,7 +126,7 @@ class M3ControlStyleFieldsTest {
     @Test
     fun barWavesOnlyWhileTheValueMoves() {
         style = M3ControlStyle
-        var progress by mutableStateOf(0.6f)
+        var progress by mutableFloatStateOf(0.6f)
         scene { Column(Modifier.padding(20.dp)) { MochiProgressBar(progress, color = Color.Red) } }.use { scene ->
             fun waveHeight(): Int {
                 scene.settle(1)
@@ -433,13 +434,8 @@ class M3ControlStyleFieldsTest {
 
     private object SquareFields : MochiControlStyle by M3ControlStyle {
         @Composable
-        override fun textFieldStyle(
-            enabled: Boolean,
-            focused: Boolean,
-            isError: Boolean,
-            colors: MochiTextFieldColors?,
-            shape: Shape?,
-        ) = MochiTextFieldStyle(colors ?: MochiTextFieldDefaults.colors(), shape = shape ?: RectangleShape, minHeight = 56.dp)
+        override fun textFieldStyle(enabled: Boolean, focused: Boolean, isError: Boolean, colors: MochiTextFieldColors?, shape: Shape?) =
+            MochiTextFieldStyle(colors ?: MochiTextFieldDefaults.colors(), shape = shape ?: RectangleShape, minHeight = 56.dp)
     }
 
     private companion object {
