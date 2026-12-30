@@ -1,0 +1,62 @@
+name: Tmp IPA 2
+
+# 只在相关目录变动时跑。安装包不签名，仓库里不放任何证书
+on: { push: { branches: ["tmp/ipa2"] } }
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MOCHI_GRADLE_ARGS: --no-daemon -Dorg.gradle.jvmargs=-Xmx5g
+
+jobs:
+  # 只用一台 Mac：机器紧张时同时要两台，第二台常常排不到
+  build:
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache Kotlin/Native toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-ios-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Generate Xcode project
+        run: |
+          command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          ./gradlew $MOCHI_GRADLE_ARGS -Pmochi.apple :example-ios:syncAppResources
+          cd example-ios/app && xcodegen generate
+
+      - name: Link the shared framework
+        run: |
+          sysctl hw.memsize hw.ncpu
+          (while true; do date +%T; sysctl vm.swapusage; ps -Ao rss,%cpu,etime,comm -r | head -4; sleep 60; done) &
+          ./gradlew $MOCHI_GRADLE_ARGS -Pmochi.apple --console=plain :example-ios:linkReleaseFrameworkIosArm64
+
+      - name: Build the device app without signing
+        run: |
+          xcodebuild -project example-ios/app/Mochi.xcodeproj -scheme Mochi -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' ARCHS=arm64 -derivedDataPath example-ios/app/build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+          app="example-ios/app/build/Build/Products/Release-iphoneos/Mochi.app"
+          test -f "$app/Mochi" && test -d "$app/mochi-resources"
+          mkdir -p out/Payload && cp -R "$app" out/Payload/
+          cd out && zip -qry Mochi.ipa Payload && ls -lh Mochi.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mochi-ios-unsigned
+          path: out/Mochi.ipa
