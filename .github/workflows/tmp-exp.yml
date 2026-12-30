@@ -1,0 +1,28 @@
+name: Tmp iOS link timing
+on: { push: { branches: ["tmp/ios-exp"] } }
+jobs:
+  link:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: heap5, heap: 5g, task: linkReleaseFrameworkIosArm64, args: "" }
+          - { name: heap3, heap: 3g, task: linkReleaseFrameworkIosArm64, args: "" }
+          - { name: small, heap: 4g, task: linkReleaseFrameworkIosArm64, args: "-Pkotlin.native.binary.smallBinary=true" }
+          - { name: nodevirt, heap: 4g, task: linkReleaseFrameworkIosArm64, args: "-Pkn.args=-Xdisable-phases=DevirtualizationAnalysis" }
+          - { name: debug, heap: 4g, task: linkDebugFrameworkIosArm64, args: "" }
+    name: ${{ matrix.name }}
+    runs-on: macos-26
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile
+        run: ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4g -Pmochi.apple --console=plain :example-ios:compileKotlinIosArm64
+      - name: Link
+        run: |
+          (while true; do echo "MEM $(date +%T) $(sysctl -n vm.swapusage | awk '{print $6}') $(ps -Ao rss,%cpu,comm -r | sed -n 2p | awk '{print int($1/1024)"MB",$2,$3}' | sed 's#/.*/##')"; sleep 30; done) &
+          time ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx${{ matrix.heap }} -Pmochi.apple ${{ matrix.args }} --console=plain :example-ios:${{ matrix.task }}
+          find example-ios/build/bin -name MochiDemo -type f -exec ls -l {} +
