@@ -1,6 +1,6 @@
 # Changelog / 更新日志
 
-## Unreleased
+## 0.8.8 — 2026-12-29
 
 - `M3ControlStyle` now also changes radio buttons, progress bars, progress rings and loading icons, not just switches, sliders and checkboxes. Text fields keep the Mochi look; use `M3TextField` where you want the Material 3 one. **Apps that already use `M3ControlStyle` or `MochiLooks.Material` will see these controls change after upgrading.** To keep the Mochi look in one area, wrap it in `CompositionLocalProvider(LocalMochiControlStyle provides null) { … }`. Text, selection and focus stay when you switch looks while typing. Without a control style nothing changes. See [Switch to Material 3 at once](docs/components/m3-controls.md#switch-to-material-3-at-once).
   `M3ControlStyle` 除了开关、滑块和勾选框，现在还会换单选按钮、进度条、进度环和加载图标。输入框保持 Mochi 的样子，需要 Material 3 的输入框时直接用 `M3TextField`。**已经在用 `M3ControlStyle` 或 `MochiLooks.Material` 的应用，升级后这些控件会跟着变样。** 某一块想保持 Mochi 的样子，用 `CompositionLocalProvider(LocalMochiControlStyle provides null) { … }` 包住它。输入到一半时换外观，文字、选区和焦点都还在。没有使用控件外观的应用没有变化。见 [一次换成 Material 3 样式](docs/zh_CN/components/m3-controls.md#一次换成-material-3-样式)。
