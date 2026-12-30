@@ -47,7 +47,11 @@ import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.basic.menu.AnchorTracker
 import ui.feice.mochi.basic.menu.Overlay
+import ui.feice.mochi.basic.menu.SystemMenuRequest
+import ui.feice.mochi.basic.menu.fitsSystemMenu
 import ui.feice.mochi.basic.menu.rememberMochiEngine
+import ui.feice.mochi.basic.menu.systemMenuGesture
+import ui.feice.mochi.basic.menu.systemMenuHost
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.GlassSurface
 import ui.feice.mochi.effect.glass.MochiGlassContent
@@ -355,13 +359,15 @@ internal fun DropdownCore(
             }
         }
     val menuMotion = liquidMotion(liquid, motion)
+    // 开了玻璃且系统自带玻璃菜单时交给系统，装不下的内容仍自己画
+    val systemMenu = systemMenuHost().takeIf { liquid && remember(items) { items.fitsSystemMenu() } }
     val trigger = behavior.trigger
     val view = LocalView.current
     // 锚点位置平时不进可观察状态（转场里每帧都变），浮层打开期间才跟踪
     val anchor = remember { AnchorTracker() }
     // 开关动画、发光、触感、滑选、返回键都在引擎里：和长按预览、返回历史菜单是同一套
     val engine = rememberMochiEngine(
-        expanded = expanded,
+        expanded = expanded && systemMenu == null,
         onExpandedChange = onExpandedChange,
         items = items,
         onItemClick = onItemClick,
@@ -437,7 +443,13 @@ internal fun DropdownCore(
                     Modifier
                 },
             )
-            .then(if (enabled) Modifier.mochiButtonGesture(trigger, controller, { anchor.rect.topLeft }, callbacks) else Modifier)
+            .then(
+                when {
+                    !enabled -> Modifier
+                    systemMenu != null -> Modifier.systemMenuGesture(trigger, callbacks)
+                    else -> Modifier.mochiButtonGesture(trigger, controller, { anchor.rect.topLeft }, callbacks)
+                },
+            )
             .mochiKeyboardActivation(enabled = enabled && !previewOnly) {
                 val c = currentOnClick
                 if (c != null) {
@@ -541,22 +553,32 @@ internal fun DropdownCore(
             LocalMochiButtonGroup provides null,
             LocalButtonGroupRowHeight provides null,
         ) {
-            engine.Overlay(
-                anchorOnScreen = { anchor.observed() },
-                trigger = trigger,
-                items = items,
-                selectedIndex = selectedIndex,
-                motion = menuMotion,
-                anchorShape = buttonShape,
-                anchorPadding = buttonPadding,
-                header = header,
-                content = content,
-                contentPadding = contentPadding,
-                group = group,
-                // 选择列表（选项菜单，含操作确认）：面板最终不盖住入口时入口留原位；弹出层与提示气泡保持原编排
-                keepAnchorWhenApart = content == null && group == null,
-                anchorContent = buttonContent,
-            )
+            if (systemMenu != null) {
+                systemMenu.Present(
+                    request = if (expanded) SystemMenuRequest(items, selectedIndex, header, { anchor.observed() }, onItemClick) else null,
+                    onPresented = {
+                        onExpandedChange(false)
+                        onDismissComplete?.invoke()
+                    },
+                )
+            } else {
+                engine.Overlay(
+                    anchorOnScreen = { anchor.observed() },
+                    trigger = trigger,
+                    items = items,
+                    selectedIndex = selectedIndex,
+                    motion = menuMotion,
+                    anchorShape = buttonShape,
+                    anchorPadding = buttonPadding,
+                    header = header,
+                    content = content,
+                    contentPadding = contentPadding,
+                    group = group,
+                    // 选择列表（选项菜单，含操作确认）：面板最终不盖住入口时入口留原位；弹出层与提示气泡保持原编排
+                    keepAnchorWhenApart = content == null && group == null,
+                    anchorContent = buttonContent,
+                )
+            }
         }
     }
 }

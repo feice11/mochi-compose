@@ -44,7 +44,9 @@ import kotlin.math.max
 import kotlin.math.min
 import ui.feice.mochi.effect.glass.LocalMochiGlassDark
 import ui.feice.mochi.effect.glass.LocalMochiGlassShadow
+import ui.feice.mochi.effect.glass.LocalSystemGlassRegion
 import ui.feice.mochi.effect.glass.MochiGlassContent
+import ui.feice.mochi.effect.glass.SystemGlassSpec
 import ui.feice.mochi.effect.glass.hasLiveSource
 import ui.feice.mochi.effect.glass.mochiBackdropBlur
 import ui.feice.mochi.shape.MochiCapsule
@@ -159,6 +161,22 @@ internal fun GlassBody(
 ) {
     val themeDark = MochiTheme.colorScheme.isDark
     val density = LocalDensity.current.density
+    val systemRegion = LocalSystemGlassRegion.current
+    if (systemRegion != null && merge == null) {
+        val spec = remember(systemRegion, glass, themeDark, cornerRadius, cornerRadiusPx, density) {
+            SystemGlassSpec(
+                glass = glass,
+                dark = themeDark,
+                cornerRadius = cornerRadiusPx ?: cornerRadius?.let { { it.value * density } },
+                scaleX = scaleX,
+                scaleY = scaleY,
+                alpha = alpha,
+                fill = fillMerge,
+            )
+        }
+        systemRegion.Glass(spec, modifier, contentAlignment, content)
+        return
+    }
     // 图形档位关闭着色器（如 Mid）时直接回落纯色底，不运行任何 AGSL 着色器或背景模糊
     if (MochiGraphics.level < MochiGraphicsLevel.High) {
         val explicitAmount = darkAmount?.invoke()

@@ -47,6 +47,7 @@ import ui.feice.mochi.effect.glass.LocalGlassSources
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.LocalMochiGlassShadow
 import ui.feice.mochi.effect.glass.MochiBackdrop
+import ui.feice.mochi.effect.glass.SystemGlassRegion
 import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.rememberSolidBackdrop
 import ui.feice.mochi.effect.glass.rememberUnderTintBackdrop
@@ -253,17 +254,22 @@ public fun MochiTitleBar(
             .then(edgeFade)
             .windowInsetsPadding(horizontalSafeInsets()),
     ) {
+        val overSystemGlass = glassOn(GlassRole.Control) || MochiTheme.materials.scrollEdge?.style?.blurs == true
         // 栏里玻璃的外阴影跟着背景渐隐走：内容停在顶部、栏后面只有纯色底时没有阴影，内容滚进栏下面时渐渐出来
-        if (hasControls) {
-            CompositionLocalProvider(
-                LocalTitleBarCounterShiftY provides counterShiftY,
-                LocalGlassSources provides providedGlassSources,
-                LocalMochiGlassShadow provides backgroundProgress,
-            ) {
-                TitleBarRow(title, subtitle, navigationIcon, actions, barHeight, titleProgress, desktopVis, textColor, subColor)
+        SystemGlassRegion(overSystemGlass) { region ->
+            Box(region.fillMaxWidth()) {
+                if (hasControls) {
+                    CompositionLocalProvider(
+                        LocalTitleBarCounterShiftY provides counterShiftY,
+                        LocalGlassSources provides providedGlassSources,
+                        LocalMochiGlassShadow provides backgroundProgress,
+                    ) {
+                        TitleBarRow(title, subtitle, navigationIcon, actions, barHeight, titleProgress, desktopVis, textColor, subColor)
+                    }
+                } else {
+                    TitleBarRow(title, subtitle, null, null, barHeight, titleProgress, desktopVis, textColor, subColor)
+                }
             }
-        } else {
-            TitleBarRow(title, subtitle, null, null, barHeight, titleProgress, desktopVis, textColor, subColor)
         }
     }
 }

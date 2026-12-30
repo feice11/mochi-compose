@@ -53,6 +53,7 @@ import ui.feice.mochi.anim.rememberFramePeriodNanos
 import ui.feice.mochi.basic.TabBarLink
 import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.elastic.rubberBand
+import ui.feice.mochi.effect.glass.LocalSystemGlassFade
 import ui.feice.mochi.utils.smoothstep
 
 /**
@@ -346,7 +347,14 @@ internal fun <T : Any> MochiTabPageTransition(
                             // 切走、留在组合里的页不算在场：它登记的遮挡物、来源、顶栏不参与导航转场
                             val outer = LocalMochiTabPageShown.current
                             val shown = remember(outer) { { outer() && layers.any { it.key == k } } }
-                            CompositionLocalProvider(LocalMochiTabPageShown provides shown) {
+                            val outerFade = LocalSystemGlassFade.current
+                            val fade = remember(outerFade) {
+                                {
+                                    val layer = layers.firstOrNull { it.key == k }
+                                    if (layer == null) 0f else outerFade() * tabPageDepthAlpha(layer.progress.coerceIn(0f, 1f))
+                                }
+                            }
+                            CompositionLocalProvider(LocalMochiTabPageShown provides shown, LocalSystemGlassFade provides fade) {
                                 holder.SaveableStateProvider(k) { content(k) }
                             }
                         }

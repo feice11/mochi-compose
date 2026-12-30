@@ -1,0 +1,34 @@
+name: Tmp glass check
+on: { push: { branches: ["tmp/glass-check"] } }
+jobs:
+  shot:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-26, macos-15, xcode-27] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      MOCHI_GRADLE_ARGS: --no-daemon -Dorg.gradle.jvmargs=-Xmx5g
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - if: matrix.os == 'macos-15'
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+      - run: |
+          command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          ./gradlew $MOCHI_GRADLE_ARGS -Pmochi.apple :example-ios:syncAppResources
+          cd example-ios/app && xcodegen generate
+      - run: |
+          set +e
+          mkdir -p out; u=$(python3 example-ios/scripts/simulator.py "Mochi UI")
+          [ -z "$u" ] && u=$(xcrun simctl list devices available | grep iPhone | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1)
+          [ -z "$u" ] && exit 1
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/out" xcodebuild test -project example-ios/app/Mochi.xcodeproj -scheme Mochi -configuration Debug \
+            -destination "id=$u" -derivedDataPath example-ios/app/build -only-testing:MochiUITests/NativeTests > out/test.log 2>&1
+          cp ~/Library/Logs/DiagnosticReports/Mochi* out/ 2>/dev/null
+          xcrun simctl boot $u 2>/dev/null; xcrun simctl spawn $u log show --last 15m --predicate 'eventMessage CONTAINS "MOCHI" OR (process == "Mochi" AND messageType >= 16)' --style compact > out/app.log 2>&1
+          grep -E "^e:|Test Case|error:|Uncaught|Exception|\*\* TEST" out/test.log | tail -60 > out/summary.txt; cat out/summary.txt; true
+      - uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ matrix.os }}", path: out }

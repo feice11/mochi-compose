@@ -46,10 +46,14 @@ import ui.feice.mochi.effect.content.blurDownsampleFor
 import ui.feice.mochi.effect.content.drawBlurGrain
 import ui.feice.mochi.effect.content.prepareBlurGrain
 import ui.feice.mochi.effect.glass.BackdropScrollNode
+import ui.feice.mochi.effect.glass.LocalSystemGlassFade
+import ui.feice.mochi.effect.glass.LocalSystemGlassHost
 import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.MochiLayerBackdrop
 import ui.feice.mochi.effect.glass.ScrollEdgeBlurHost
 import ui.feice.mochi.effect.glass.ScrollEdgeBlurHostKey
+import ui.feice.mochi.effect.glass.SystemGlassHost
+import ui.feice.mochi.theme.LocalMochiColorScheme
 import ui.feice.mochi.theme.LocalMochiMaterials
 import ui.feice.mochi.theme.MochiTopBarStyle
 import ui.feice.mochi.utils.MochiRuntimeShader
@@ -140,6 +144,10 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 
     private var boundBackdrop: MochiLayerBackdrop? = null
     private var lastCoordinates: LayoutCoordinates? = null
+    private var systemHost: SystemGlassHost? = null
+
+    /** 顶栏此刻的显示程度，所在标签页淡出时跟着淡。 */
+    private fun currentAlpha(): Float = if (isAttached) alpha().coerceIn(0f, 1f) * currentValueOf(LocalSystemGlassFade)() else 0f
 
     private fun currentTarget(): MochiLayerBackdrop? = (explicitBackdrop?.layer as? MochiLayerBackdrop) ?: boundBackdrop
 
@@ -244,6 +252,8 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 
     override fun onDetach() {
         super.onDetach()
+        systemHost?.removeEdge(this)
+        systemHost = null
         clearPublishedFrom(currentTarget())
         releaseAllLayers()
         boundBackdrop = null
@@ -284,6 +294,23 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
             drawContent()
             return
         }
+        val system = currentValueOf(LocalSystemGlassHost)
+        if (system != null && (canBlur || styleBlurs)) {
+            systemHost = system
+            val line = min(size.height, max(0f, linePx?.invoke() ?: top.toPx()))
+            system.edge(
+                owner = this@ScrollEdgeBlurNode,
+                coordinates = lastCoordinates,
+                height = line,
+                alpha = { currentAlpha() },
+                gradient = edge.style == MochiTopBarStyle.GradientBlur,
+                dark = currentValueOf(LocalMochiColorScheme).isDark,
+            )
+            drawContent()
+            return
+        }
+        systemHost?.removeEdge(this@ScrollEdgeBlurNode)
+        systemHost = null
         if (!canBlur && target == null) {
             if (!styleBlurs) releaseAllLayers()
             drawContent()

@@ -314,6 +314,25 @@ internal fun MochiNavHostImpl(
     content: @Composable (route: String) -> Unit,
 ) {
     val holder = rememberSaveableStateHolder()
+    val systemHost = LocalSystemNavHost.current
+    if (systemHost != null && LocalMochiNavSurface.current == null && LocalMochiNavigator.current == null) {
+        navigator.hostDefaultTransition = defaultTransition
+        navigator.hostPageTransition = pageTransition
+        NavOrphanStateCleaner(navigator, holder)
+        CompositionLocalProvider(LocalMochiNavigator provides navigator, LocalMochiPredictiveBack provides predictiveBack) {
+            systemHost.Host(navigator, modifier, onRemoved = { holder.removeState(it.id) }) { e ->
+                holder.SaveableStateProvider(e.id) {
+                    CompositionLocalProvider(LocalMochiNavEntry provides e) {
+                        SystemPageBackdrop(windowGlass) {
+                            val pageKey = e.pageKey
+                            if (keyedContent != null && pageKey != null) keyedContent(pageKey) else content(e.route)
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     val screenCorners = rememberMochiScreenCorners()
     val surface = LocalMochiNavSurface.current
     val scope = rememberCoroutineScope()
@@ -936,6 +955,19 @@ internal fun MochiNavHostImpl(
                 },
             )
         }
+    }
+}
+
+/** 系统切换页面时，每页录自己的画面给从里面打开的菜单和面板取样。 */
+@Composable
+private fun SystemPageBackdrop(windowGlass: Boolean, content: @Composable () -> Unit) {
+    val backdrop = if (windowGlass && MochiTheme.materials.anyGlass) rememberMochiBackdrop(MochiDefaults.groupedBackground()) else null
+    val demand = remember(backdrop) { WindowBackdropDemand() }
+    val source = remember(backdrop, demand) { backdrop?.let { GlassSource(it.layer, it.face, demand) } }
+    val current = LocalGlassSources.current
+    val sources = remember(current, source) { current.copy(window = source ?: current.window) }
+    Box(Modifier.fillMaxSize().mochiWindowBackdropSource(backdrop, capture = backdrop != null && demand.hasReaders)) {
+        CompositionLocalProvider(LocalGlassSources provides sources) { content() }
     }
 }
 

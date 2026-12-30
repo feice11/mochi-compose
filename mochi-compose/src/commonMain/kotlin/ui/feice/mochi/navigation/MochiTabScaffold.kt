@@ -74,6 +74,7 @@ import ui.feice.mochi.basic.TabBarLink
 import ui.feice.mochi.basic.rememberMochiTabBarScrollBehavior
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.glassOn
+import ui.feice.mochi.effect.glass.SystemGlassRegion
 import ui.feice.mochi.effect.glass.mochiBottomBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.theme.LocalMochiReflowSpec
@@ -509,28 +510,30 @@ public fun MochiTabScaffold(
         }
         if (!showBottom) return@BoxWithConstraints
         CompositionLocalProvider(LocalTabBarLink provides link) {
-            MochiTabBar(
-                selectedIndex = selected,
-                enabled = !useRail,
-                onSelect = select,
-                items = items,
-                colors = colors,
-                behavior = behavior,
-                backdrop = backdrop,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .then(if (useRail) Modifier.clearAndSetSemantics {} else Modifier)
-                    .graphicsLayer {
-                        alpha = 1f - railOpacity()
-                        translationY = size.height * fraction()
-                    }
-                    // 量的是含留白的整块高度；收起、推入新页时的位移不影响它，正文底部不跟着跳
-                    .onSizeChanged { barPx = it.height }
-                    .mochiHideWhenCovered()
-                    .padding(horizontal = 24.dp, vertical = TabBarVerticalPadding),
-                scrollBehavior = if (collapseOnScroll) scrollBehavior else null,
-                onReselect = reselect,
-            )
+            SystemGlassRegion(backdrop != null) { region ->
+                MochiTabBar(
+                    selectedIndex = selected,
+                    enabled = !useRail,
+                    onSelect = select,
+                    items = items,
+                    colors = colors,
+                    behavior = behavior,
+                    backdrop = backdrop,
+                    modifier = region
+                        .align(Alignment.BottomCenter)
+                        .then(if (useRail) Modifier.clearAndSetSemantics {} else Modifier)
+                        .graphicsLayer {
+                            alpha = 1f - railOpacity()
+                            translationY = size.height * fraction()
+                        }
+                        // 量的是含留白的整块高度；收起、推入新页时的位移不影响它，正文底部不跟着跳
+                        .onSizeChanged { barPx = it.height }
+                        .mochiHideWhenCovered()
+                        .padding(horizontal = 24.dp, vertical = TabBarVerticalPadding),
+                    scrollBehavior = if (collapseOnScroll) scrollBehavior else null,
+                    onReselect = reselect,
+                )
+            }
         }
     }
 }
