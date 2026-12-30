@@ -653,7 +653,7 @@ private fun Modifier.m3RangeHandleDrag(
         if (down.isConsumed) return@awaitEachGesture
         val hold = scope.launchHold(down.type) { onHeldChange(true) }
         val slop = viewConfiguration.touchSlop
-        val downProgress = (down.position.x / geom.trackWidth).let { if (rtl) 1f - it else it }.coerceIn(0f, 1f)
+        val downProgress = geom.progressAt(down.position.x, rtl)
         // 就近拾取：两侧距离差不超过阈值时先不定，等拖动方向定夺
         val startDist = abs(down.position.x - geom.handleCenter(shownStart(), rtl))
         val endDist = abs(down.position.x - geom.handleCenter(shownEnd(), rtl))

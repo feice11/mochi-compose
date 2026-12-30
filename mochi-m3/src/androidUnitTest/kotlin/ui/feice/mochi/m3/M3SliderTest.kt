@@ -477,6 +477,7 @@ class M3SliderTest {
             assertEquals(0.5f, value.value.start, 0.001f)
             assertEquals(0.7f, value.value.endInclusive, 0.02f)
         }
+        val end = value.value.endInclusive
         // 往左拖取起点手柄
         rule.onNodeWithTag("range").performTouchInput {
             down(Offset(trackPx * 0.5f, centerY))
@@ -486,7 +487,7 @@ class M3SliderTest {
         }
         rule.runOnIdle {
             assertEquals(0.3f, value.value.start, 0.02f)
-            assertEquals(0.7f, value.value.endInclusive, 0.001f)
+            assertEquals(end, value.value.endInclusive, 0.001f)
         }
     }
 

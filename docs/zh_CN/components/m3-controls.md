@@ -59,14 +59,13 @@ CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
 | `MochiProgressBar` | `M3WavyProgressBar` |
 | `MochiProgressRing`，包括下载按钮里的 | `M3WavyProgressRing` |
 | `MochiActivityIndicator`，包括加载按钮、列表行和下拉刷新里的 | `M3LoadingIndicator` |
-| `MochiTextField`、`MochiIntField`、`MochiSuggestionField`、`MochiDialogTextField` | `M3TextField` 的底色、圆角和底部指示线 |
 
-应用开着时也能换，正在输入的文字、选区和焦点都不受影响。
+应用开着时也能换。
 
 - 从中间开始填充（`origin`）、吸附点（`detents`）和调用处传入的颜色照常有效。`gel` 只影响 Mochi 外观，替换后不起作用。
-- 除了输入框，替换后占位不变，开关也不会撑高列表行。滑块不显示数值气泡。
+- 替换后占位不变，开关也不会撑高列表行。滑块不显示数值气泡。
+- 有具体进度时，只有数值在变才起波浪，停住约 2 秒后变平，刚开始和快完成时也是平的。存储占用这类不会走的数值一直是平的。进度未知时始终有波浪。
 - 直径小于 `40dp` 的进度环不画波浪，只用留有空隙的圆弧，更清楚。
-- 输入框按 Material 3 高 `56dp`，比原来高 `8dp`；放在列表卡片里时保持原来的 `48dp`。文字大小、按钮、清除、密码和校验照旧。
 - 按钮、列表和配色不受影响，可以和其他外观选项[随心搭配](../guide/looks.md)。
 - 配色自带开关颜色时，换样式后仍跟着用，例如 iOS 配色的绿色开关。
 
@@ -86,12 +85,34 @@ CompositionLocalProvider(LocalMochiControlStyle provides null) {
 |---|---|
 | 仪表盘、带开口的进度环 | Material 3 没有对应的样式 |
 | 验证码、原地改名 | Material 3 没有对应的样式 |
-| 列表里的输入行 | 属于列表的一行，加底色和指示线会变成框中框 |
+| 输入框 | Material 3 的方框和底部指示线与旁边的圆形按钮、胶囊不搭，所以不跟着换。需要时直接用 [`M3TextField`](#m3textfield) |
 | 搜索栏、强度滑块、撤销提示的倒计时环 | 用途和尺寸不同，保持 Mochi 的样子 |
 
 ### 用自己的外观
 
-实现 `MochiControlStyle` 接口，再用同样的方式提供。`Switch`、`Checkbox` 和 `Slider` 必须写，`RadioButton`、`ProgressBar`、`ProgressRing`、`ActivityIndicator` 和 `textFieldStyle` 不写就保持 Mochi 的样子。
+实现 `MochiControlStyle` 接口，再用同样的方式提供。只想在现成的一套上改一两项时，用 `by` 接过来，只写要改的：
+
+<!-- snippet: control-style -->
+```kotlin
+/** Material 3 的控件，再给输入框换一种外形。 */
+object MyControls : MochiControlStyle by M3ControlStyle {
+    @Composable
+    override fun textFieldStyle(enabled: Boolean, focused: Boolean, isError: Boolean, colors: MochiTextFieldColors?, shape: Shape?) =
+        MochiTextFieldStyle(
+            colors = colors ?: MochiTextFieldDefaults.colors(),
+            shape = shape ?: MochiRoundedRectangle(16.dp),
+            minHeight = 56.dp,
+        )
+}
+```
+
+```kotlin
+val look = MochiLooks.Material.customize { controls = MyControls }
+```
+
+- 参数里的 `colors`、`shape` 是页面明确指定的值，`null` 表示没有指定。先用它，没有时再用自己的默认值，这样页面里的设置不会失效。`ProgressBar` 等直接传颜色的方法，用 `Color.Unspecified` 表示没有指定。
+- 从头写时，`Switch`、`Checkbox` 和 `Slider` 必须写，其余不写就保持 Mochi 的样子。
+- 尺寸尽量与原控件接近，否则列表行会被撑高。
 
 ## 交互与配色细节
 

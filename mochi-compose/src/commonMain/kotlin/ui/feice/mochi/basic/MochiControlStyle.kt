@@ -188,7 +188,7 @@ public interface MochiControlStyle {
 }
 
 /**
- * 页面里的开关、滑块、进度条和输入框等控件使用哪套外观，完整范围见 [MochiControlStyle]。默认为 `null`，使用 Mochi 自己的外观。
+ * 页面里的开关、滑块和进度条等控件使用哪套外观，完整范围见 [MochiControlStyle]。默认为 `null`，使用 Mochi 自己的外观。
  *
  * 可以包住整个应用，也可以只包住一部分；想让某一块保持 Mochi 的样子，在那里提供 `null`：
  *

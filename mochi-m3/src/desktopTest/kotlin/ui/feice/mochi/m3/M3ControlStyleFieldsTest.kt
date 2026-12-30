@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -53,7 +55,9 @@ import ui.feice.mochi.basic.MochiRadioButton
 import ui.feice.mochi.basic.MochiSliderColors
 import ui.feice.mochi.basic.MochiSwitchColors
 import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.basic.MochiTextFieldColors
 import ui.feice.mochi.basic.MochiTextFieldDefaults
+import ui.feice.mochi.basic.MochiTextFieldStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.theme.MochiLook
@@ -87,13 +91,60 @@ class M3ControlStyleFieldsTest {
             "ring" to { MochiProgressRing(0.6f) },
             "waiting ring" to { MochiProgressRing(null) },
             "indicator" to { MochiActivityIndicator() },
-            "field" to { MochiTextField("Mochi", {}) },
         )
         for ((name, content) in controls) {
             style = null
             val plain = picture(content)
             style = M3ControlStyle
             assertTrue(plain.differsFrom(picture(content)), "$name should change with the style")
+        }
+    }
+
+    /** 输入框外形差别太大，不跟着一次换掉。 */
+    @Test
+    fun textFieldKeepsTheMochiLook() {
+        val content: @Composable () -> Unit = { MochiTextField("Mochi", {}, supportingText = "说明") }
+        style = null
+        val plain = picture(content)
+        style = M3ControlStyle
+        assertSamePixels(plain, picture(content))
+    }
+
+    /** 用 `by` 接过一套外观时，只有改写的那项不同，其余仍是 Material 3。 */
+    @Test
+    fun delegatedStyleChangesOnlyWhatItOverrides() {
+        style = M3ControlStyle
+        val radio = picture { MochiRadioButton(true, null) }
+        val field = picture { MochiTextField("Mochi", {}) }
+        style = SquareFields
+        assertSamePixels(radio, picture { MochiRadioButton(true, null) })
+        assertTrue(field.differsFrom(picture { MochiTextField("Mochi", {}) }), "the field should take the new shape")
+    }
+
+    /** 数值不动时进度条是平的，动起来才有波浪，停住一阵后变平。 */
+    @Test
+    fun barWavesOnlyWhileTheValueMoves() {
+        style = M3ControlStyle
+        var progress by mutableStateOf(0.6f)
+        scene { Column(Modifier.padding(20.dp)) { MochiProgressBar(progress, color = Color.Red) } }.use { scene ->
+            fun waveHeight(): Int {
+                scene.settle(1)
+                val pixels = scene.render(clock * 1_000_000L).toComposeImageBitmap().toPixelMap()
+                return (0 until pixels.height).count { y -> (0 until pixels.width).any { pixels[it, y] == Color.Red } }
+            }
+            scene.settle(60)
+            val flat = waveHeight()
+            assertTrue(flat <= 4, "a resting bar should be flat, was $flat px tall")
+            repeat(20) {
+                progress += 0.005f
+                scene.settle(6)
+            }
+            val waving = waveHeight()
+            assertTrue(waving >= flat + 3, "a moving bar should wave, was $waving px tall")
+            // 停住 2 秒才变平，这段计时走的是真实时间
+            Thread.sleep(2_300)
+            scene.settle(90)
+            assertEquals(flat, waveHeight(), "the wave should flatten after the value stops")
         }
     }
 
@@ -378,6 +429,17 @@ class M3ControlStyleFieldsTest {
             colors: MochiSliderColors?,
             hapticProfile: MochiHapticProfile,
         ) = Unit
+    }
+
+    private object SquareFields : MochiControlStyle by M3ControlStyle {
+        @Composable
+        override fun textFieldStyle(
+            enabled: Boolean,
+            focused: Boolean,
+            isError: Boolean,
+            colors: MochiTextFieldColors?,
+            shape: Shape?,
+        ) = MochiTextFieldStyle(colors ?: MochiTextFieldDefaults.colors(), shape = shape ?: RectangleShape, minHeight = 56.dp)
     }
 
     private companion object {

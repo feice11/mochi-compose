@@ -4,10 +4,13 @@
 package ui.feice.mochi.m3
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.layout
@@ -20,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import ui.feice.mochi.basic.MochiCheckboxColors
 import ui.feice.mochi.basic.MochiCheckboxDefaults
 import ui.feice.mochi.basic.MochiControlStyle
@@ -30,10 +34,6 @@ import ui.feice.mochi.basic.MochiSliderColors
 import ui.feice.mochi.basic.MochiSliderDefaults
 import ui.feice.mochi.basic.MochiSwitchColors
 import ui.feice.mochi.basic.MochiSwitchDefaults
-import ui.feice.mochi.basic.MochiTextFieldColors
-import ui.feice.mochi.basic.MochiTextFieldDefaults
-import ui.feice.mochi.basic.MochiTextFieldStyle
-import ui.feice.mochi.m3.parts.m3FieldIndicator
 import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
@@ -43,9 +43,10 @@ import ui.feice.mochi.utils.MochiHapticProfile
  *
  * - 开关、滑块、勾选框和单选按钮换成 [M3Switch]、[M3Slider]、[M3Checkbox] 和 [M3RadioButton]。
  * - 进度条和进度环换成 [M3WavyProgressBar] 和 [M3WavyProgressRing]，转圈图标换成 [M3LoadingIndicator]。
- * - 输入框换成 [M3TextField] 的底色、圆角和底部指示线。
  *
- * 按钮、搜索栏、列表里的输入行、验证码、仪表盘、列表和配色保持不变。
+ * 有具体进度时，只有数值在变才起波浪，停住约 2 秒后变平；刚开始和快完成时也是平的。
+ *
+ * 输入框、按钮、搜索栏、验证码、仪表盘、列表和配色保持不变。需要 Material 3 的输入框时直接用 [M3TextField]。
  *
  * ```kotlin
  * val look = MochiLooks.Mochi.customize { controls = M3ControlStyle }
@@ -190,6 +191,7 @@ public object M3ControlStyle : MochiControlStyle {
         M3WavyProgressBar(
             progress = progress,
             modifier = modifier.barFootprint(height),
+            active = progressIsMoving(progress),
             color = fill,
             trackColor = trackColor.takeOrElse { fill.copy(alpha = fill.alpha * MochiProgressDefaults.TrackAlpha) },
             strokeWidth = stroke,
@@ -215,6 +217,7 @@ public object M3ControlStyle : MochiControlStyle {
         M3WavyProgressRing(
             progress = progress,
             modifier = modifier,
+            active = progressIsMoving(progress),
             size = size,
             strokeWidth = strokeWidth,
             // 小圆环上的波浪会挤成一团，画成平滑的圆弧；线条越粗，波浪越浅、越少
@@ -236,69 +239,38 @@ public object M3ControlStyle : MochiControlStyle {
             M3LoadingIndicator(reveal, modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }, size, colors)
         }
     }
+}
 
-    @Composable
-    override fun textFieldStyle(
-        enabled: Boolean,
-        focused: Boolean,
-        isError: Boolean,
-        colors: MochiTextFieldColors?,
-        shape: Shape?,
-    ): MochiTextFieldStyle {
-        val own = M3TextFieldDefaults.colors()
-        val base = MochiTextFieldDefaults.colors()
-        val defaults = MochiTextFieldColors(
-            container = own.unfocusedContainer,
-            content = own.unfocusedText,
-            placeholder = own.unfocusedPlaceholder,
-            cursor = own.cursor,
-            icon = own.unfocusedLeadingIcon,
-            error = own.errorSupporting,
-            errorContainer = own.errorContainer,
-            supporting = own.unfocusedSupporting,
-        )
-        val palette = remember(defaults, colors, base) {
-            if (colors == null) {
-                defaults
-            } else {
-                val container = colors.container.unless(base.container, defaults.container)
-                MochiTextFieldColors(
-                    container = container,
-                    content = colors.content.unless(base.content, defaults.content),
-                    placeholder = colors.placeholder.unless(base.placeholder, defaults.placeholder),
-                    cursor = colors.cursor.unless(base.cursor, defaults.cursor),
-                    icon = colors.icon.unless(base.icon, defaults.icon),
-                    error = colors.error.unless(base.error, defaults.error),
-                    errorContainer = colors.errorContainer.unless(base.errorContainer, container),
-                    supporting = colors.supporting.unless(base.supporting, defaults.supporting),
-                )
-            }
+/**
+ * 这个进度该不该起波浪。进度未知时始终起；有具体进度时，数值在变才起，刚开始和快完成时不起。
+ * 存储占用这类不会走的数值因此一直是平的。
+ */
+@Composable
+private fun progressIsMoving(progress: Float?): Boolean {
+    val seen = remember { LastProgress(progress) }
+    var moving by remember { mutableStateOf(false) }
+    LaunchedEffect(progress) {
+        if (progress != seen.value) {
+            seen.value = progress
+            moving = true
         }
-        val outline = shape ?: M3TextFieldDefaults.Shape
-        val decoration = m3FieldIndicator(
-            enabled = enabled,
-            focused = focused,
-            isError = isError,
-            shape = outline,
-            restColor = own.unfocusedIndicator,
-            hoverColor = MochiTheme.colorScheme.onSurface,
-            focusColor = palette.cursor,
-            errorColor = palette.error,
-        )
-        return remember(palette, outline, decoration) {
-            MochiTextFieldStyle(
-                colors = palette,
-                shape = outline,
-                decoration = decoration,
-                minHeight = M3TextFieldDefaults.ContainerMinHeight,
-                horizontalPadding = M3TextFieldDefaults.ContentPadding,
-                leadingInset = M3TextFieldDefaults.ContentPadding,
-                leadingGap = M3TextFieldDefaults.IconTextGap,
-                supportingGap = M3TextFieldDefaults.SupportingTopPadding,
-            )
+        // 再次变化时这里会重新计时
+        if (moving) {
+            delay(WaveHoldMillis)
+            moving = false
         }
     }
+    return progress == null || (moving && progress > WaveFrom && progress < WaveUntil)
 }
+
+private class LastProgress(var value: Float?)
+
+/** 进度停住多久后波浪变平。下载通常每秒报一两次进度，太短会一起一伏。 */
+private const val WaveHoldMillis = 2_000L
+
+/** 有具体进度时，只在这个范围里起波浪。 */
+private const val WaveFrom = 0.1f
+private const val WaveUntil = 0.95f
 
 /** 波浪高度相对线条粗细的比例，与默认的 3dp 和 4dp 相同。 */
 private const val WaveToStroke = 0.75f

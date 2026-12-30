@@ -33,7 +33,7 @@ The icon overload takes `thumbContent` as the trailing slot (typically a check o
 
 ## Switch to Material 3 at once
 
-Pages already written with Mochi controls need no renaming. Change one part of the theme and every switch, checkbox, radio button, slider, progress bar, loading icon and text field takes the Material 3 look:
+Pages already written with Mochi controls need no renaming. Change one part of the theme and every switch, checkbox, radio button, slider, progress bar and loading icon takes the Material 3 look:
 
 ```kotlin
 val look = MochiLooks.Mochi.customize { controls = M3ControlStyle }
@@ -59,14 +59,13 @@ CompositionLocalProvider(LocalMochiControlStyle provides M3ControlStyle) {
 | `MochiProgressBar` | `M3WavyProgressBar` |
 | `MochiProgressRing`, including the one in download buttons | `M3WavyProgressRing` |
 | `MochiActivityIndicator`, including the one in loading buttons, list rows and pull to refresh | `M3LoadingIndicator` |
-| `MochiTextField`, `MochiIntField`, `MochiSuggestionField`, `MochiDialogTextField` | The container, corners and bottom line of `M3TextField` |
 
-You can switch while the app is running. Text being typed, the selection and focus all stay.
+You can switch while the app is running.
 
 - Filling from the middle (`origin`), snap points (`detents`) and the colors you pass still apply. `gel` only affects the Mochi look and is ignored.
-- Everything except text fields takes up the same space as before, and switches do not make list rows taller. Sliders show no value bubble.
+- Everything takes up the same space as before, and switches do not make list rows taller. Sliders show no value bubble.
+- With a known progress, the wave appears only while the value is changing. It flattens about 2 seconds after the value stops, and near the start and the end. A value that never moves, such as used storage, stays flat. With an unknown progress the wave is always on.
 - Progress rings smaller than `40dp` use a smooth arc with a gap instead of waves, which is easier to read.
-- Text fields are `56dp` tall as in Material 3, `8dp` more than before. Inside a list card they stay at `48dp`. Text size, buttons, clearing, passwords and validation work as before.
 - Buttons, lists and colors are unaffected, so you can [mix it with the other looks](../guide/looks.md).
 - If the color set has its own switch color, such as the iOS green, the Material 3 switch keeps using it.
 
@@ -91,7 +90,29 @@ CompositionLocalProvider(LocalMochiControlStyle provides null) {
 
 ### Use a look of your own
 
-Implement `MochiControlStyle` and provide it the same way. `Switch`, `Checkbox` and `Slider` are required. Leave out `RadioButton`, `ProgressBar`, `ProgressRing`, `ActivityIndicator` or `textFieldStyle` and that control keeps the Mochi look.
+Implement `MochiControlStyle` and provide it the same way. To change only a part or two of an existing style, take it over with `by` and write just those parts:
+
+<!-- snippet: control-style -->
+```kotlin
+/** Material 3 的控件，再给输入框换一种外形。 */
+object MyControls : MochiControlStyle by M3ControlStyle {
+    @Composable
+    override fun textFieldStyle(enabled: Boolean, focused: Boolean, isError: Boolean, colors: MochiTextFieldColors?, shape: Shape?) =
+        MochiTextFieldStyle(
+            colors = colors ?: MochiTextFieldDefaults.colors(),
+            shape = shape ?: MochiRoundedRectangle(16.dp),
+            minHeight = 56.dp,
+        )
+}
+```
+
+```kotlin
+val look = MochiLooks.Material.customize { controls = MyControls }
+```
+
+- `colors` and `shape` hold what the page set explicitly, and `null` means it set nothing. Use them first and fall back to your own defaults, so settings made in pages keep working. Members that take a color directly, such as `ProgressBar`, use `Color.Unspecified` for "not set".
+- When you start from scratch, `Switch`, `Checkbox` and `Slider` are required. Anything you leave out keeps the Mochi look.
+- Keep sizes close to the original controls, or list rows get taller.
 
 ## Interaction and colors
 

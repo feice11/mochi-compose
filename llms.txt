@@ -7,7 +7,7 @@
 
 - Docs site: https://mosky.cc/en/mochi/ (English), https://mosky.cc/mochi/ (简体中文). The files in this repository are the source and may be newer.
 - [Getting started](docs/guide/getting-started.md) / [快速开始](docs/zh_CN/guide/getting-started.md): a tutorial with complete, compiled code.
-- [Mix and match](docs/guide/looks.md) / [随心配](docs/zh_CN/guide/looks.md): `MochiTheme(look = MochiLooks.Ios)` picks a complete look (`Mochi`, `Material` from `mochi-m3`, `Ios` from `mochi-ios`, `Nothing` from `mochi-nothing`). `.customize { }` changes colors, lists, controls, glass or the top bar. Use `MochiLookScope` for part of a screen.
+- [Mix and match](docs/guide/looks.md) / [随心配](docs/zh_CN/guide/looks.md): `MochiTheme(look = MochiLooks.Ios)` picks a complete look (`Mochi`, `Material` from `mochi-m3`, `Ios` from `mochi-ios`, `Nothing` from `mochi-nothing`). `.customize { }` changes colors, lists, controls, glass or the top bar. Use `MochiLookScope` for part of a screen. Precedence: parameters passed to a control, then the nearest `MochiLookScope` or `LocalMochiControlStyle`, then `customize`, then the preset. If users can edit a look, store only what they changed and apply it with `customize`. `M3ControlStyle` leaves text fields alone; use `M3TextField` where you want the Material 3 one.
 - [API stability](docs/guide/api-stability.md) / [API 稳定性](docs/zh_CN/guide/api-stability.md): existing public APIs do not change in patch or minor releases.
 
 ## Targets

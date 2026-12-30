@@ -2,10 +2,16 @@
 
 ## Unreleased
 
-- `M3ControlStyle` now also changes radio buttons, progress bars, progress rings, loading icons and text fields, not just switches, sliders and checkboxes. **Apps that already use `M3ControlStyle` or `MochiLooks.Material` will see these controls change after upgrading.** To keep the Mochi look in one area, wrap it in `CompositionLocalProvider(LocalMochiControlStyle provides null) { … }`. Text, selection and focus stay when you switch looks while typing. Without a control style nothing changes. See [Switch to Material 3 at once](docs/components/m3-controls.md#switch-to-material-3-at-once).
-  `M3ControlStyle` 除了开关、滑块和勾选框，现在还会换单选按钮、进度条、进度环、加载图标和输入框。**已经在用 `M3ControlStyle` 或 `MochiLooks.Material` 的应用，升级后这些控件会跟着变样。** 某一块想保持 Mochi 的样子，用 `CompositionLocalProvider(LocalMochiControlStyle provides null) { … }` 包住它。输入到一半时换外观，文字、选区和焦点都还在。没有使用控件外观的应用没有变化。见 [一次换成 Material 3 样式](docs/zh_CN/components/m3-controls.md#一次换成-material-3-样式)。
+- `M3ControlStyle` now also changes radio buttons, progress bars, progress rings and loading icons, not just switches, sliders and checkboxes. Text fields keep the Mochi look; use `M3TextField` where you want the Material 3 one. **Apps that already use `M3ControlStyle` or `MochiLooks.Material` will see these controls change after upgrading.** To keep the Mochi look in one area, wrap it in `CompositionLocalProvider(LocalMochiControlStyle provides null) { … }`. Text, selection and focus stay when you switch looks while typing. Without a control style nothing changes. See [Switch to Material 3 at once](docs/components/m3-controls.md#switch-to-material-3-at-once).
+  `M3ControlStyle` 除了开关、滑块和勾选框，现在还会换单选按钮、进度条、进度环和加载图标。输入框保持 Mochi 的样子，需要 Material 3 的输入框时直接用 `M3TextField`。**已经在用 `M3ControlStyle` 或 `MochiLooks.Material` 的应用，升级后这些控件会跟着变样。** 某一块想保持 Mochi 的样子，用 `CompositionLocalProvider(LocalMochiControlStyle provides null) { … }` 包住它。输入到一半时换外观，文字、选区和焦点都还在。没有使用控件外观的应用没有变化。见 [一次换成 Material 3 样式](docs/zh_CN/components/m3-controls.md#一次换成-material-3-样式)。
 - Added `M3RadioButton` to `mochi-m3`. `MochiControlStyle` has new optional members for these controls, and `MochiTextFieldStyle` describes the shape and colors of a text field. Styles you already wrote work without changes. Existing public API signatures are unchanged.
   `mochi-m3` 新增 `M3RadioButton`。`MochiControlStyle` 为这些控件增加了可以不写的成员，`MochiTextFieldStyle` 用来描述输入框的外形和颜色。已经写好的外观不用改动。已有公开接口的签名无变化。
+- With `M3ControlStyle`, progress bars and rings show the wave only while the value is changing, and stay flat otherwise.
+  使用 `M3ControlStyle` 时，进度条和进度环只有数值在变才起波浪，其余时候是平的。
+- The handle of `M3Slider` and `M3RangeSlider` no longer sticks out past the track at either end, so it lines up with the content above and below.
+  `M3Slider` 和 `M3RangeSlider` 的手柄停在两端时不再伸出轨道，与上下内容对齐。
+- In the example app, each look now remembers the parts you changed. Switching to another look and back keeps them, and only the reset button clears them.
+  示例里每套外观各自记住改过的项，换到别的外观再换回来，改动还在，点恢复按钮才会清掉。
 - Fixed the same page opening twice when a button is tapped repeatedly while the next page slides in. The page underneath stops accepting taps as soon as the next one starts to open. The back button and the new page still respond right away. Reported by @jerry155756294.
   修复下一页滑进来时连续点按钮，同一页被打开两次的问题。新页一开始打开，下面那页就不再接收点击，返回按钮和新页仍然能马上点。由 @jerry155756294 反馈。
 - Fixed `MochiListCard`, `MochiListSection` and `MochiListRow` crashing when their width has no limit, for example inside `Modifier.width(IntrinsicSize.Max)` or a horizontally scrolling row. They now take the width of their widest content.

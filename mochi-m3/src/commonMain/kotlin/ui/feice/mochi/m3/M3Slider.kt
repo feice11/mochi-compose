@@ -421,7 +421,7 @@ internal fun M3SliderImpl(
                             val radius = th / 2f
                             if (originProgress != null) {
                                 // 从中间某个值开始填充：手柄两侧各是一段轨道，靠起点的部分涂成激活色
-                                val ox = size.width * (if (rtl) 1f - originProgress else originProgress)
+                                val ox = geom.restCenter(originProgress, rtl)
                                 val leftEnd = cx - handleW / 2f - gap
                                 val rightStart = cx + handleW / 2f + gap
                                 val active = colors.track(enabled, active = true)
@@ -498,7 +498,7 @@ internal fun M3SliderImpl(
                             }
                             for (tp in snapPoints) {
                                 // 两端已经有停点，填充的起点由颜色交界标出
-                                if (tp > 0f && tp < 1f && tp != originProgress) drawStop(size.width * (if (rtl) 1f - tp else tp), tp)
+                                if (tp > 0f && tp < 1f && tp != originProgress) drawStop(geom.restCenter(tp, rtl), tp)
                             }
                         }
                     },
@@ -622,7 +622,7 @@ private fun Modifier.m3HandleDrag(
         if (down.isConsumed) return@awaitEachGesture
         val hold = scope.launchHold(down.type) { onHeldChange(true) }
         val slop = viewConfiguration.touchSlop
-        val downProgress = (down.position.x / geom.trackWidth).let { if (rtl) 1f - it else it }.coerceIn(0f, 1f)
+        val downProgress = geom.progressAt(down.position.x, rtl)
         val hit = abs(down.position.x - geom.handleCenter(position.value, rtl)) <= geom.hitHalf
         val ticks = SliderTicks(steps)
         var dx = 0f
@@ -808,7 +808,7 @@ internal class SliderTicks(steps: Int) {
     }
 }
 
-/** 按密度与实测宽度换算一次的像素几何（16dp 轨道、4×44dp 手柄，中心行程覆盖整条轨道）。 */
+/** 按密度与实测宽度换算一次的像素几何（16dp 轨道、4×44dp 手柄，停在两端时手柄外缘与轨道对齐）。 */
 internal class SliderGeometry(density: Density, val trackWidth: Float) {
     val trackHeight: Float = with(density) { M3SliderDefaults.TrackHeight.toPx() }
     val handleWidth: Float = with(density) { M3SliderDefaults.HandleWidth.toPx() }
@@ -827,8 +827,14 @@ internal class SliderGeometry(density: Density, val trackWidth: Float) {
     /** 手柄命中窗口的一半：手柄半宽加一侧间隙。 */
     val hitHalf: Float = handleWidth / 2f + gap
 
-    /** 进度 0..1 映射到整条轨道宽度。 */
-    val travel: Float get() = trackWidth
+    /** 手柄中心从一端到另一端走过的距离，两头各让出半个手柄。 */
+    val travel: Float get() = (trackWidth - handleWidth).coerceAtLeast(1f)
+
+    /** 进度 [progress]（0..1）对应的手柄中心横坐标。 */
+    fun restCenter(progress: Float, rtl: Boolean): Float = handleWidth / 2f + travel * (if (rtl) 1f - progress else progress)
+
+    /** 横坐标 [x] 处的进度，两端以外按端点算。 */
+    fun progressAt(x: Float, rtl: Boolean): Float = ((x - handleWidth / 2f) / travel).coerceIn(0f, 1f).let { if (rtl) 1f - it else it }
 
     /** 手柄越过终点的距离，带方向（向右为正）。没有越界时为 0。 */
     fun overshoot(progress: Float, rtl: Boolean): Float {
@@ -850,10 +856,8 @@ internal class SliderGeometry(density: Density, val trackWidth: Float) {
 
     /** 手柄中心在轨道自身坐标里的位置，轨道的移动和拉伸由外层统一施加。 */
     fun handleCenter(progress: Float, rtl: Boolean): Float {
-        val p = progress.coerceIn(0f, 1f)
-        val base = trackWidth * (if (rtl) 1f - p else p)
         val over = overshoot(progress, rtl)
-        return base + over - pull(over)
+        return restCenter(progress.coerceIn(0f, 1f), rtl) + over - pull(over)
     }
 
     /** 手柄中心经越界拉伸后的实际屏幕位置（值气泡用，它不随轨道变形）。 */

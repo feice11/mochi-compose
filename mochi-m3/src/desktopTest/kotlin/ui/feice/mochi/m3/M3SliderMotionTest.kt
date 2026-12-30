@@ -83,6 +83,19 @@ class M3SliderMotionTest {
         )
     }
 
+    /** 停在两端时手柄外缘与轨道两头对齐，不伸到外面。 */
+    @Test
+    fun handleStaysInsideTheTrackAtBothEnds() = withScene { frame, _ ->
+        value = 0f
+        repeat(90) { frame() }
+        val left = frame().handle().left
+        assertTrue(abs(left - TrackLeft) <= 1f, "handle should start at the track edge, was ${(left - TrackLeft) / Scale} dp off")
+        value = 1f
+        repeat(90) { frame() }
+        val right = frame().handle().right + 1
+        assertTrue(abs(right - TrackLeft - TrackWidth) <= 1f, "handle should end at the track edge, right edge $right")
+    }
+
     @Test
     fun tapJumpsWithSpringOvershoot() = withScene { frame, scene ->
         repeat(5) { frame() }
@@ -140,9 +153,9 @@ class M3SliderMotionTest {
         repeat(120) { frame() }
         val settled = frame().track()
         assertEquals(rest.first, settled.first, "left edge must snap back after release")
-        // 手柄停在右端点上，轨道让出手柄半宽（2dp）与一侧间隙（6dp），不再有越界位移
+        // 手柄外缘贴着轨道右端，轨道让出整个手柄（4dp）与一侧间隙（6dp），不再有越界位移
         assertTrue(
-            abs(settled.last - (rest.last - 8 * Scale.toInt())) <= 3,
+            abs(settled.last - (rest.last - 10 * Scale.toInt())) <= 3,
             "track should settle at the end gap after release, right edge ${settled.last}",
         )
         assertEquals(1f, value, 0.001f)
@@ -171,7 +184,7 @@ class M3SliderMotionTest {
             },
             "should stay where the finger left ($expected), was ${centers.min()}..${centers.max()}",
         )
-        assertEquals((expected - TrackLeft) / TrackWidth, value, 0.01f)
+        assertEquals(progressAt((expected - TrackLeft) / Scale), value, 0.01f)
     }
 
     @Test
@@ -193,7 +206,7 @@ class M3SliderMotionTest {
         assertTrue(held.all { abs(it - fingerX) <= Scale }, "handle should follow the finger at $fingerX, was ${held.min()}..${held.max()}")
         send(PointerEventType.Release, startX + 80f)
         repeat(60) { frame() }
-        assertEquals(TrackLeft + TrackWidth * 0.75f, frame().handle().center, Scale, "should snap to the 0.75 tick after release")
+        assertEquals(TrackLeft + (2f + 96f * 0.75f) * Scale, frame().handle().center, Scale, "should snap to the 0.75 tick after release")
         assertEquals(0.75f, value, 0.001f)
     }
 
@@ -250,7 +263,7 @@ class M3SliderMotionTest {
     fun stepDotShrinksNextToARestingHandle() = withScene { frame, _ ->
         steps = 9
         // 中点刻度在轨道 50dp 处；手柄停在 38dp 时，点缩到一半大小，左右对称
-        value = 0.38f
+        value = progressAt(38f)
         repeat(90) { frame() }
         assertHalfSizedDot(frame(), TrackLeft + 50f * Scale)
     }
@@ -259,7 +272,7 @@ class M3SliderMotionTest {
     fun stepDotShrinksSmoothlyUnderThePassingHandle() = withScene { frame, scene ->
         steps = 9
         // 手柄从 35dp 起拖，慢速越过 50dp 处的中点刻度
-        value = 0.35f
+        value = progressAt(35f)
         repeat(90) { frame() }
         val dotL = TrackLeft + 47f * Scale
         val dotR = TrackLeft + 53f * Scale
@@ -288,7 +301,7 @@ class M3SliderMotionTest {
     fun pressedHandleLetsACoveredDotPeekOut() = withScene { frame, scene ->
         steps = 9
         // 手柄停在 41dp，距中点刻度（50dp）9dp：没按住时它不显示
-        value = 0.41f
+        value = progressAt(41f)
         repeat(90) { frame() }
         val dotL = TrackLeft + 47f * Scale
         val dotR = TrackLeft + 53f * Scale
@@ -304,7 +317,7 @@ class M3SliderMotionTest {
     }
 
     @Test
-    fun rangeStepDotShrinksNextToARestingHandle() = withRangeScene(0.3f..0.62f, steps = 9) { frame, _, _, _ ->
+    fun rangeStepDotShrinksNextToARestingHandle() = withRangeScene(0.3f..progressAt(62f), steps = 9) { frame, _, _, _ ->
         repeat(90) { frame() }
         // 中点刻度在 50dp 处；终点手柄停在 62dp，点缩到一半大小
         assertHalfSizedDot(frame(), TrackLeft + 50f * Scale)
@@ -315,7 +328,7 @@ class M3SliderMotionTest {
         repeat(5) { frame() }
         // 起点手柄从最左端弹到 0.98：弹簧过冲会冲到 1.1 左右，必须贴在 1.0 的终点手柄上，不能飞过去
         update(0.98f..1f)
-        val endRight = TrackLeft + TrackWidth + 2 * Scale
+        val endRight = TrackLeft + TrackWidth
         val frames = List(30) { frame().redRight() }
         val farthest = frames.max()
         // 撞上终点手柄的那一帧还带着运动模糊拖尾，最多超出一个模糊半径（3dp）
@@ -356,6 +369,9 @@ class M3SliderMotionTest {
         assertTrue(range.endInclusive < 1f, "drag should keep working, range $range")
         assertTrue(range.start <= range.endInclusive, "range must not invert: $range")
     }
+
+    /** 手柄中心停在轨道 [dp] 处时的进度：100dp 的轨道，两头各让出半个 4dp 手柄。 */
+    private fun progressAt(dp: Float): Float = (dp - 2f) / 96f
 
     private class Handle(val left: Int, val right: Int) {
         val width get() = right - left + 1

@@ -70,8 +70,6 @@ MochiTextField(
 - **在输入框里放按钮**：尾部的按钮用 `MochiTextFieldDefaults.TrailingButtonSize`。开头放区号菜单这类控件时，把 `leadingInset` 设为 `MochiTextFieldDefaults.LeadingControlInset`。
 - **清除和密码**：`clearButton = true` 时，输入内容后出现清除按钮。`secure = true` 时隐藏输入的内容，并提供显示密码的按钮。
 
-换成 Material 3 外观后，输入框会变成带底色和底部指示线的样子，高 `56dp`。应用开着时切换，正在输入的文字和焦点都不会丢。见 [一次换成 Material 3 样式](m3-controls.md#一次换成-material-3-样式)。
-
 ### 校验、字数限制与焦点
 
 - `error` 不为 `null` 时，输入框变红并在下方显示说明，同时轻轻抖动。同一个错误要再次抖动，改变 `shakeTrigger` 的值。
