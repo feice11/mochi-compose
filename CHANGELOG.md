@@ -36,6 +36,8 @@
   不开玻璃时，`MochiTabScaffold` 不再把同一个底色整屏铺两遍，滚动时显卡更省。
 - `MochiTabBar` keeps its shadow as an image while the bar is at rest, so scrolling content behind it no longer recomputes the shadow every frame.
   `MochiTabBar` 静止时把阴影存成图，后面的内容滚动时不再每帧重算阴影。
+- Liquid glass costs far less when glass sits on glass, such as a glass menu opened above a glass tab bar. The page behind is now walked a few times per frame instead of hundreds. The glass looks the same.
+  玻璃叠在玻璃上时开销大幅降低，例如在玻璃底栏的页面上打开玻璃菜单。背后的页面每帧只走几遍，不再是几百遍。玻璃的样子不变。
 - Reworked blur to cost less. Large blurs are computed at a lower resolution, gradient and per-character blur use fewer layers, and blur in animations is recomputed less often. Top bars and frosted surfaces now carry a very faint grain that hides colour banding.
   重做模糊，开销更低。大面积模糊用更低的分辨率计算，渐变模糊和逐字模糊少叠几层，动画途中的模糊少重算。顶栏和毛玻璃表面加了一层很淡的细噪点，盖住颜色过渡里的色带。
 

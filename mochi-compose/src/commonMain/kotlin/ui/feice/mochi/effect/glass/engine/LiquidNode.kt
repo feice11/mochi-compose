@@ -328,9 +328,7 @@ private class LiquidGlassNode(
 
     private var canvas: GraphicsLayer? = null
     private val levels = arrayOfNulls<GraphicsLayer>(LiquidMaxLod + 1)
-    private val downEffects = arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(LiquidMaxLod + 1)
-    private val downValidX = FloatArray(LiquidMaxLod + 1) { Float.NaN }
-    private val downValidY = FloatArray(LiquidMaxLod + 1) { Float.NaN }
+    private val localStrip = MipStrip()
 
     private var hasLastFrozenTheme = false
     private var lastFrozenDark = false
@@ -348,8 +346,6 @@ private class LiquidGlassNode(
     // 金字塔各级已录好的尺寸，尺寸未变无需重录
     private var levelInstanceEpoch = 0
     private var localCaptureEpoch = 0
-    private val recLevelW = IntArray(LiquidMaxLod + 1) { -1 }
-    private val recLevelH = IntArray(LiquidMaxLod + 1) { -1 }
     private var recLevelDens = -1f
     private var recLevelDir: LayoutDirection? = null
 
@@ -845,7 +841,8 @@ private class LiquidGlassNode(
         var bh = 0
         var maxLod = 1
         var shaderUnderTint = Color.Unspecified
-        var pyramidLayers: Array<GraphicsLayer?> = levels
+        var pyramidBase: GraphicsLayer? = null
+        var pyramidStrip = localStrip
 
         if (sharedCandidate != null) {
             val srcCoords = sharedCandidate.layerCoordinates?.takeIf { it.isAttached }
@@ -941,7 +938,8 @@ private class LiquidGlassNode(
                         validW = (pyr.pyrValidW - cropX0).coerceIn(1f, bw.toFloat())
                         validH = (pyr.pyrValidH - cropY0).coerceIn(1f, bh.toFloat())
                     }
-                    pyramidLayers = pyr.bakedLevels
+                    pyramidBase = pyr.baseLayer
+                    pyramidStrip = pyr.strip
                     shaderUnderTint = underTint
                 }
             }
@@ -1081,7 +1079,7 @@ private class LiquidGlassNode(
                 )
             }
 
-            // 本地金字塔：每一级（1..maxLod）单节点挂 13 点平滑高斯 LIQUID_DOWN_AGSL + Offscreen 烘焙，无裸盒式降采样与多余拷贝
+            // 本地金字塔：第 1 级到最后一级由 MipStrip 逐级算好
             if (!freezeHit && !usesGlsl) {
                 val localAtlasW = pyrAtlasWidth(bw, maxLod)
                 val localAtlasH = pyrAtlasHeight(bh, maxLod)
@@ -1100,55 +1098,21 @@ private class LiquidGlassNode(
                     }
                 }
                 if (!localPyramidBaked) {
-                    if (dens != recLevelDens || layoutDirection != recLevelDir) {
-                        recLevelW.fill(-1)
-                        recLevelH.fill(-1)
+                    val rebuild = l0Created ||
+                        l0ReRecorded ||
+                        dens != recLevelDens ||
+                        layoutDirection != recLevelDir ||
+                        !localStrip.matches(bw, bh, maxLod)
+                    if (rebuild) {
                         recLevelDens = dens
                         recLevelDir = layoutDirection
-                    }
-                    var prevUpdated = l0Created || l0ReRecorded
-                    for (i in 1..maxLod) {
-                        val lw = bw shr i
-                        val lh = bh shr i
-                        val sizeChanged = recLevelW[i] != lw || recLevelH[i] != lh
-                        var created = false
-                        val layer = levels[i] ?: context.createGraphicsLayer().also {
-                            it.clip = true
-                            it.compositingStrategy = LayerCompositingStrategy.Offscreen
-                            levels[i] = it
-                            levelInstanceEpoch++
-                            created = true
-                        }
-                        if (layer.compositingStrategy != LayerCompositingStrategy.Offscreen) {
-                            layer.compositingStrategy = LayerCompositingStrategy.Offscreen
-                        }
-                        val vx = if (i == 1 && validW < bw) max(0.5f, floor(validW * 0.5f) - 0.5f) else max(0.5f, lw - 0.5f)
-                        val vy = if (i == 1 && validH < bh) max(0.5f, floor(validH * 0.5f) - 0.5f) else max(0.5f, lh - 0.5f)
-                        if (downValidX[i] != vx || downValidY[i] != vy || downEffects[i] == null) {
-                            val sh = SharedLiquidShaders.down()
-                            sh.setFloatUniform("uValid", vx, vy)
-                            val eff = sh.renderEffect("content")
-                            downEffects[i] = eff
-                            layer.renderEffect = eff
-                            downValidX[i] = vx
-                            downValidY[i] = vy
-                        }
-                        val prev = levels[i - 1]!!
-                        if (created || prevUpdated || sizeChanged) {
-                            layer.recordClipped(d, layoutDirection, IntSize(lw, lh)) {
-                                scale(0.5f, 0.5f, Offset.Zero) { drawLayer(prev) }
-                            }
-                            prevUpdated = true
-                        }
-                        recLevelW[i] = lw
-                        recLevelH[i] = lh
-                    }
-                    if (!f.hasHold) {
-                        releaseExtraLevels(context, maxLod + 1)
+                        val before = localStrip.layer
+                        localStrip.record(context, d, layoutDirection, l0, bw, bh, validW, validH, maxLod)
+                        if (localStrip.layer !== before) levelInstanceEpoch++
                     }
                 }
             }
-            pyramidLayers = levels
+            pyramidBase = l0
         }
 
         val pyrAtlasW = if (useSharedAtlas) activePyramid!!.pyrAtlasW else pyrAtlasWidth(bw, maxLod)
@@ -1160,7 +1124,7 @@ private class LiquidGlassNode(
 
         if (usesGlsl) {
             // 同一来源只录第 0 层，GLES 在显存中生成并复用各级高斯取样。
-            val input = pyramidLayers[0] ?: return
+            val input = pyramidBase ?: return
             val epoch = activePyramid?.contentEpoch ?: if (isFrozen) localCaptureEpoch else 0
             if (sharedFrost) {
                 val blur = if (isFrozen) holdTargetRecipe ?: recipe else recipe
@@ -1232,7 +1196,7 @@ private class LiquidGlassNode(
                 } else if (!useShared && localPyramidBaked) {
                     localPyramidBaker?.draw(this)
                 } else {
-                    packPyramidAtOrigin(pyramidLayers, bw, bh, maxLod, cropX0, cropY0, cropped = useShared)
+                    packPyramidAtOrigin(pyramidBase, pyramidStrip, activePyramid?.pyrW ?: bw, bw, bh, maxLod, cropX0, cropY0)
                 }
             }
             faceRecEpoch = levelInstanceEpoch
@@ -1326,7 +1290,7 @@ private class LiquidGlassNode(
         val l0FullOriginY: Float
         if (useShared) {
             val pyr = activePyramid!!
-            l0Layer = pyr.bakedLevels[0]!!
+            l0Layer = pyr.baseLayer!!
             l0FullW = pyr.pyrW
             l0FullH = pyr.pyrH
             l0FullValidW = pyr.pyrValidW
@@ -1745,6 +1709,7 @@ private class LiquidGlassNode(
         }
         if (!f.hasHold) {
             releaseExtraLevels(context, if (nativeFrost) 2 else 1)
+            releaseLocalStrip(context)
         }
 
         if (lastLegacy) {
@@ -1994,7 +1959,7 @@ private class LiquidGlassNode(
         localPyramidBaker?.release()
         localPyramidBaker = null
         localPyramidBaked = false
-        var any = l0Recorded || !frostedBlurPx.isNaN()
+        var any = l0Recorded || !frostedBlurPx.isNaN() || localStrip.levels > 0
         if (!any) {
             for (i in 0..LiquidMaxLod) {
                 if (levels[i] != null) {
@@ -2005,6 +1970,7 @@ private class LiquidGlassNode(
         }
         if (!any) return
         releaseExtraLevels(context, 0)
+        releaseLocalStrip(context)
         l0Recorded = false
         l0Mode = -1
         l0Page = null
@@ -2018,17 +1984,18 @@ private class LiquidGlassNode(
         frostedBlurPx = Float.NaN
     }
 
+    private fun releaseLocalStrip(context: GraphicsContext) {
+        if (localStrip.levels == 0) return
+        localStrip.clear { context.releaseGraphicsLayer(it) }
+        levelInstanceEpoch++
+    }
+
     private fun releaseExtraLevels(context: GraphicsContext, fromIndex: Int) {
         for (i in fromIndex..LiquidMaxLod) {
             val extra = levels[i]
             if (extra != null) {
                 levels[i] = null
                 context.releaseGraphicsLayer(extra)
-                recLevelW[i] = -1
-                recLevelH[i] = -1
-                downValidX[i] = Float.NaN
-                downValidY[i] = Float.NaN
-                downEffects[i] = null
                 levelInstanceEpoch++
             }
         }
@@ -2052,38 +2019,35 @@ private class LiquidGlassNode(
      * `l0` 在 `(0, 0)`，`l1..lN` 横排在 `(x, bh + 2)`；命中共享金字塔时按 `2^maxLod` 整数对齐裁切，零子像素漂移。
      */
     private fun DrawScope.packPyramidAtOrigin(
-        layers: Array<GraphicsLayer?>,
+        l0: GraphicsLayer?,
+        strip: MipStrip,
+        fullW: Int,
         bw: Int,
         bh: Int,
         maxLod: Int,
         cropX0: Int,
         cropY0: Int,
-        cropped: Boolean,
     ) {
-        val l0 = layers[0] ?: return
-        if (cropped) {
-            clipRect(0f, 0f, bw.toFloat(), bh.toFloat()) {
-                translate(-cropX0.toFloat(), -cropY0.toFloat()) { drawLayer(l0) }
-            }
-        } else {
-            drawLayer(l0)
-        }
-        var x = 0
+        if (l0 == null) return
+        val levels = strip.layer
         val y = (bh + 2).toFloat()
+        if (cropX0 == 0 && cropY0 == 0 && fullW == bw) {
+            clipRect(0f, 0f, bw.toFloat(), bh.toFloat()) { drawLayer(l0) }
+            if (levels != null) translate(0f, y) { drawLayer(levels) }
+            return
+        }
+        clipRect(0f, 0f, bw.toFloat(), bh.toFloat()) {
+            translate(-cropX0.toFloat(), -cropY0.toFloat()) { drawLayer(l0) }
+        }
+        if (levels == null) return
         for (i in 1..maxLod) {
-            val layer = layers[i] ?: continue
-            val lw = bw shr i
-            val lh = bh shr i
-            translate(x.toFloat(), y) {
-                if (cropped) {
-                    clipRect(0f, 0f, lw.toFloat(), lh.toFloat()) {
-                        translate(-(cropX0 shr i).toFloat(), -(cropY0 shr i).toFloat()) { drawLayer(layer) }
-                    }
-                } else {
-                    drawLayer(layer)
+            val lw = (bw shr i).toFloat()
+            val lh = (bh shr i).toFloat()
+            translate(mipStripX(bw, i).toFloat(), y) {
+                clipRect(0f, 0f, lw, lh) {
+                    translate(-(mipStripX(fullW, i) + (cropX0 shr i)).toFloat(), -(cropY0 shr i).toFloat()) { drawLayer(levels) }
                 }
             }
-            x += lw + 2
         }
     }
 
@@ -2347,6 +2311,7 @@ private class LiquidGlassNode(
             levels[i]?.let { context.releaseGraphicsLayer(it) }
             levels[i] = null
         }
+        localStrip.clear { context.releaseGraphicsLayer(it) }
         canvas = null
         faceLayer = null
         faceEffectReady = false
@@ -2363,11 +2328,6 @@ private class LiquidGlassNode(
         faceRecH = -1
         faceRecDens = -1f
         faceRecDir = null
-        recLevelW.fill(-1)
-        recLevelH.fill(-1)
-        downValidX.fill(Float.NaN)
-        downValidY.fill(Float.NaN)
-        downEffects.fill(null)
         finishLayer = null
         finishEffectReady = false
         lastMode = -1
