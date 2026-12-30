@@ -242,8 +242,14 @@ private fun M3FieldContainer(
                 val strokeWidth = lerp(unfocusedWidth.toPx(), focusedWidth.toPx(), focusProgress)
                 val stroke = Stroke(strokeWidth)
                 if (labelFraction > SlotVisibilityThreshold) {
-                    // 描边以轮廓线为中心内外各画一半，缺口上下各让出半个线宽，外侧半根线也要挖掉
-                    clipRect(cutout.left, -strokeWidth / 2f, cutout.right, strokeWidth / 2f, clipOp = ClipOp.Difference) {
+                    // 描边以轮廓线为中心内外各画一半；抗锯齿还会越出半个线宽，上下各多裁一物理像素
+                    clipRect(
+                        cutout.left,
+                        -strokeWidth / 2f - 1f,
+                        cutout.right,
+                        strokeWidth / 2f + 1f,
+                        clipOp = ClipOp.Difference,
+                    ) {
                         drawOutline(outline, indicatorColor, style = stroke)
                     }
                 } else {

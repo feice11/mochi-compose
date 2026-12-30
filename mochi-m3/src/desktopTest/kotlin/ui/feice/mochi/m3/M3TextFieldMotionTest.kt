@@ -173,6 +173,26 @@ class M3TextFieldMotionTest {
     @Test
     fun notchBlursOpenWithTheLabelRtl() = assertNotchFade(rtl = true)
 
+    @Test
+    fun settledNotchHasNoBorderFringe() {
+        for (scale in listOf(1f, 1.5f, 2f, 2.5f, 3f, 3.5f)) {
+            withScene(
+                outlined = true,
+                densityScale = scale,
+                colors = { M3OutlinedTextFieldDefaults.colors(focusedIndicator = Color.Red, unfocusedIndicator = Color.Red) },
+            ) { frame, scene ->
+                value = "Ada"
+                repeat(40) { frame() }
+                assertEquals(0, frame().notchCorePixels(scale), "unfocused border must be completely cut out at ${scale}x")
+
+                scene.sendPointerEvent(PointerEventType.Press, Offset(Width / 2f, 120f), timeMillis = 10, type = PointerType.Touch)
+                scene.sendPointerEvent(PointerEventType.Release, Offset(Width / 2f, 120f), timeMillis = 80, type = PointerType.Touch)
+                val focused = List(40) { frame().notchCorePixels(scale) }
+                assertEquals(0, focused.takeLast(5).max(), "focused border must not flash at ${scale}x, counts $focused")
+            }
+        }
+    }
+
     private fun assertNotchFade(rtl: Boolean) = withScene(
         outlined = true,
         rtl = rtl,
@@ -192,6 +212,21 @@ class M3TextFieldMotionTest {
         val peakAt = counts.indexOf(peak)
         val troughAt = peakAt + counts.subList(peakAt, counts.size).indexOfFirst { it <= before * 1.1f }
         assertTrue(troughAt - peakAt >= 2, "notch should fade over several frames, not cut instantly, counts $counts")
+    }
+
+    // 缺口左侧留白始终位于标签外；稳定后这里不应剩任何描边或抗锯齿边线
+    private fun PixelMap.notchCorePixels(scale: Float): Int {
+        val left = (20 * scale).toInt() + 1
+        val right = (24 * scale).toInt() - 1
+        val top = height / 2f - 28 * scale
+        val radius = (2 * scale).toInt() + 1
+        var count = 0
+        for (y in (top - radius).toInt()..(top + radius).toInt()) {
+            for (x in left..right) {
+                if (isRed(this[x, y])) count++
+            }
+        }
+        return count
     }
 
     // 缺口区（容器顶边一带、标签下方）的红色描边像素数；RTL 时标签贴右
@@ -317,10 +352,11 @@ class M3TextFieldMotionTest {
         outlined: Boolean = false,
         rtl: Boolean = false,
         baseline: Boolean = false,
+        densityScale: Float = Scale,
         colors: @Composable () -> M3TextFieldColors,
         block: (frame: () -> PixelMap, scene: ImageComposeScene) -> Unit,
     ) {
-        val scene = ImageComposeScene(width = Width, height = Height, density = Density(Scale)) {
+        val scene = ImageComposeScene(width = Width, height = Height, density = Density(densityScale)) {
             CompositionLocalProvider(
                 LocalMochiReduceMotion provides false,
                 LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
