@@ -333,8 +333,10 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                             "Teñir páginas y tarjetas en modo claro y colorear los títulos de sección",
                                         ),
                                         trailing = {
-                                            MochiSwitch(controller.tonalSurfaces, { on ->
-                                                reveal.crossfadeOrChange { controller.tonalSurfaces = on }
+                                            MochiSwitch(appearance?.tonalSurfaces ?: controller.tonalSurfaces, { on ->
+                                                reveal.crossfadeOrChange {
+                                                    if (appearance != null) appearance.tonalSurfaces = on else controller.tonalSurfaces = on
+                                                }
                                             })
                                         },
                                     )
@@ -429,7 +431,7 @@ private fun LookSection(settings: DemoAppearance) {
     }
 }
 
-/** 在整套外观的基础上逐项修改，各项互不影响。改过以后，下方出现恢复原样的按钮。 */
+/** 在整套外观的基础上逐项修改，各项互不影响。改动跟着这一套保存，下方出现恢复原样的按钮。 */
 @Composable
 private fun MixSection(settings: DemoAppearance) {
     val reveal = settings.reveal
@@ -452,7 +454,7 @@ private fun MixSection(settings: DemoAppearance) {
     MochiRoomVisibility(settings.customized, axis = MochiRoomAxis.Vertical) {
         val name = settings.preset.label
         MochiButton(
-            onClick = { settings.reveal.crossfadeOrChange { settings.select(settings.preset) } },
+            onClick = { settings.reveal.crossfadeOrChange { settings.resetPreset() } },
             modifier = Modifier.padding(top = 12.dp),
             style = MochiButtonStyle.Tonal,
         ) {

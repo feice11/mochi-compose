@@ -26,16 +26,12 @@ import ui.feice.mochi.effect.content.MochiThemeRevealState
 import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
 import ui.feice.mochi.ios.Ios
 import ui.feice.mochi.list.MochiListPickerRow
-import ui.feice.mochi.m3.M3ControlStyle
 import ui.feice.mochi.m3.Material
 import ui.feice.mochi.navigation.MochiNavigationPlacement
 import ui.feice.mochi.nothing.Nothing
 import ui.feice.mochi.theme.ColorSchemeMode
 import ui.feice.mochi.theme.DefaultKeyColor
 import ui.feice.mochi.theme.MochiGlass
-import ui.feice.mochi.theme.MochiGlassDefaults
-import ui.feice.mochi.theme.MochiGlassStyle
-import ui.feice.mochi.theme.MochiListStyle
 import ui.feice.mochi.theme.MochiLook
 import ui.feice.mochi.theme.MochiLookColors
 import ui.feice.mochi.theme.MochiLooks
@@ -49,7 +45,7 @@ import ui.feice.mochi.theme.ThemeController
 import ui.feice.mochi.theme.isDark
 import ui.feice.mochi.theme.mochiGlassMaterials
 
-/** 整套外观。选中后把下面各项一次设好，之后仍可单独修改。 */
+/** 现成的整套外观。用户在它上面改过的项记在 [EditableLook] 里。 */
 internal enum class DemoLook(val label: String, val colors: DemoColors) {
     Mochi("Mochi", DemoColors.Theme),
     Material("Material", DemoColors.Theme),
@@ -171,7 +167,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
 
     private val legacyStyle = prefs.getString("style", null)
 
-    /** 最近选的整套外观。单独改过某些项以后仍记着它，用来恢复原样。 */
+    /** 现在用的预设。在它上面单独改过某些项以后，仍然是这一套。 */
     var preset by mutableStateOf(
         enumValue(
             prefs.getString("look", null),
@@ -184,41 +180,86 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
     )
         private set
 
-    var colors by mutableStateOf(enumValue(prefs.getString("colors", null), preset.colors))
-    var frosted by mutableStateOf(prefs.getBoolean("frostedGlass", false))
+    /** 每套预设各自的改动。 */
+    private val looks = DemoLook.entries.map { EditableLook(it).apply { load(prefs) } }
+    private val current: EditableLook get() = looks[preset.ordinal]
 
-    // 没有设置过时由配色决定（iOS 默认纯黑，其余默认深灰）；拨动开关后以选择为准
-    private var pureBlackOverride by mutableStateOf<Boolean?>(
-        if (prefs.contains("pureBlackDark")) prefs.getBoolean("pureBlackDark", false) else null,
-    )
-    val pureBlackDark: Boolean
-        get() = pureBlackOverride ?: (colors == DemoColors.Ios)
-
-    fun setPureBlackDark(enabled: Boolean) {
-        pureBlackOverride = enabled
-        controller.pureBlackDark = enabled
+    init {
+        if (OldLookKeys.any { prefs.contains(it) }) adoptOldChoices()
     }
 
-    // 旧版本其他键里的玻璃开关（或用的是 iOS 外观）沿用为打开
-    private val wasIos = legacyStyle == "Ios"
-    var glass by mutableStateOf(prefs.getBoolean("glass", prefs.getBoolean("mochiGlass", prefs.getBoolean("liquidGlass", wasIos))))
+    /** 旧版本只有一份外观设置，不分预设。把它当成对当前这一套的改动，没保存过的项跟着预设走。 */
+    private fun adoptOldChoices() = with(current) {
+        colors = enumValue(prefs.getString("colors", null), colors)
+        listOf("glass", "mochiGlass", "liquidGlass").firstOrNull { prefs.contains(it) }?.let { glass = prefs.getBoolean(it, glass) }
+        frosted = prefs.getBoolean("frostedGlass", frosted)
+        tonalSurfaces = prefs.getBoolean("tonalSurfaces", tonalSurfaces)
+        separateLists = prefs.getBoolean("segmentedLists", separateLists)
+        materialControls = prefs.getBoolean("materialControls", materialControls)
+        topBar = enumValue(
+            prefs.getString("topBarStyle", null),
+            if (prefs.getBoolean("topBarBlur", false)) MochiTopBarStyle.Frosted else topBar,
+        )
+        if (prefs.contains("pureBlackDark")) pureBlack = prefs.getBoolean("pureBlackDark", false)
+    }
 
-    /** 栏和控件的玻璃；选择列表、警告框用库默认的厚实玻璃（见 mochiGlassMaterials） */
-    val glassMaterial: MochiGlass get() = if (frosted) FrostedBarGlass else MochiGlassDefaults.Regular
+    var colors: DemoColors
+        get() = current.colors
+        set(value) {
+            current.colors = value
+            syncController()
+        }
+
+    var tonalSurfaces: Boolean
+        get() = current.tonalSurfaces
+        set(value) {
+            current.tonalSurfaces = value
+            syncController()
+        }
+
+    val pureBlackDark: Boolean get() = current.pureBlack
+
+    fun setPureBlackDark(enabled: Boolean) {
+        current.pureBlack = enabled
+        syncController()
+    }
+
+    var glass: Boolean
+        get() = current.glass
+        set(value) {
+            current.glass = value
+        }
+
+    var frosted: Boolean
+        get() = current.frosted
+        set(value) {
+            current.frosted = value
+        }
+
+    /** 栏和控件的玻璃 */
+    val glassMaterial: MochiGlass get() = current.glassMaterial
 
     /** 列表每行单独成块，与配色互不影响 */
-    var segmentedLists by mutableStateOf(prefs.getBoolean("segmentedLists", false))
+    var segmentedLists: Boolean
+        get() = current.separateLists
+        set(value) {
+            current.separateLists = value
+        }
 
     /** 开关和滑块使用 Material 3 样式 */
-    var materialControls by mutableStateOf(prefs.getBoolean("materialControls", false))
+    var materialControls: Boolean
+        get() = current.materialControls
+        set(value) {
+            current.materialControls = value
+        }
+
     var predictiveBack by mutableStateOf(prefs.getBoolean("predictiveBack", true))
 
-    var topBarStyle by mutableStateOf(
-        enumValue(
-            prefs.getString("topBarStyle", null),
-            if (prefs.getBoolean("topBarBlur", false)) MochiTopBarStyle.Frosted else MochiTopBarStyle.SolidFade,
-        ),
-    )
+    var topBarStyle: MochiTopBarStyle
+        get() = current.topBar
+        set(value) {
+            current.topBar = value
+        }
 
     var serif by mutableStateOf(prefs.getBoolean("mochiSerif", false))
 
@@ -240,7 +281,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
 
     private val initialMode = enumValue(prefs.getString("mochiMode", null), ColorSchemeMode.MonetSystem).let {
         // 旧版本的 iOS 外观单独保存明暗
-        val shade = if (wasIos) enumValue(prefs.getString("nothingMode", null), it.shade) else it.shade
+        val shade = if (legacyStyle == "Ios") enumValue(prefs.getString("nothingMode", null), it.shade) else it.shade
         colorSchemeMode(shade, wallpaper = supportsWallpaperColors && it.usesWallpaper)
     }
 
@@ -250,36 +291,28 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         enumValue(prefs.getString("mochiPalette", null), PaletteStyle.TonalSpot),
         Double.fromBits(prefs.getLong("mochiContrastBits", 0L)),
         pureBlackDark = pureBlackDark,
-    ).apply { tonalSurfaces = prefs.getBoolean("tonalSurfaces", false) }
+    ).apply { tonalSurfaces = current.tonalSurfaces }
 
-    /** 换成一整套外观。明暗、主题色和字体保持不变。 */
+    /** 换成另一套预设。上次在那一套上改过的项还在；明暗、主题色和字体不受影响。 */
     fun select(choice: DemoLook) {
-        val look = choice.look
         preset = choice
-        colors = choice.colors
-        controller.tonalSurfaces = look.colors.tonalSurfaces
-        segmentedLists = look.lists == MochiListStyle.Separate
-        materialControls = look.controls != null
-        glass = look.glass != null
-        frosted = false
-        look.topBar?.let { topBarStyle = it }
-        pureBlackOverride = null
-        controller.pureBlackDark = false
+        syncController()
     }
 
-    /** 选了整套以后又单独改过。 */
-    val customized: Boolean
-        get() {
-            val look = preset.look
-            return colors != preset.colors ||
-                (colors == DemoColors.Theme && controller.tonalSurfaces != look.colors.tonalSurfaces) ||
-                segmentedLists != (look.lists == MochiListStyle.Separate) ||
-                materialControls != (look.controls != null) ||
-                glass != (look.glass != null) ||
-                (glass && frosted) ||
-                topBarStyle != look.topBar ||
-                pureBlackOverride != null
-        }
+    /** 清掉在当前预设上改过的项。 */
+    fun resetPreset() {
+        current.reset()
+        syncController()
+    }
+
+    /** 当前预设有没有改过。 */
+    val customized: Boolean get() = current.edited
+
+    /** 色板和颜色展示直接读 [controller]，这两项要跟上。 */
+    private fun syncController() {
+        controller.tonalSurfaces = current.tonalSurfaces
+        controller.pureBlackDark = current.pureBlack
+    }
 
     private fun lookColors(source: DemoColors, tonalSurfaces: Boolean): MochiLookColors = when (source) {
         DemoColors.Ios -> MochiLookColors.Ios
@@ -295,32 +328,17 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         }
     }
 
-    /** 当前各项合起来的外观。 */
-    fun look(text: MochiTextStyles): MochiLook = MochiLooks.Mochi.customize {
-        val settings = this@DemoAppearance
-        colors = lookColors(settings.colors, controller.tonalSurfaces)
-        pureBlackDark = pureBlackOverride
-        textStyles = text
-        lists = if (segmentedLists) MochiListStyle.Separate else MochiListStyle.Grouped
-        controls = if (materialControls) M3ControlStyle else null
-        glass = if (settings.glass) glassMaterial else null
-        topBar = topBarStyle
+    /** 预设加上用户的改动，得到最终的外观。 */
+    fun look(text: MochiTextStyles): MochiLook = preview(preset, text)
+
+    /** 换成 [choice] 以后会是什么样，包括上次在那一套上改过的项。 */
+    fun preview(choice: DemoLook, text: MochiTextStyles): MochiLook = with(looks[choice.ordinal]) {
+        build(lookColors(colors, tonalSurfaces), text)
     }
 
-    /** 预览用的整套外观，沿用当前的主题色和字体。 */
-    fun preview(choice: DemoLook, text: MochiTextStyles): MochiLook = choice.look.customize {
-        colors = lookColors(choice.colors, choice.look.colors.tonalSurfaces)
-        textStyles = text
-    }
-
-    fun snapshot(): List<Any> = listOf(
+    fun snapshot(): List<Any?> = listOf(
         preset,
-        colors,
-        pureBlackOverride ?: "auto",
-        frosted,
-        glass,
         predictiveBack,
-        topBarStyle,
         serif,
         onboarded,
         hideNotice,
@@ -328,18 +346,15 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         controller.keyColor,
         controller.paletteStyle,
         controller.contrastLevel,
-        controller.tonalSurfaces,
-        segmentedLists,
-        materialControls,
-    )
+    ) + looks.flatMap { it.stored().values }
 
     private var dirty = false
 
     init {
-        if (LegacyPrefKeys.any { prefs.contains(it) }) {
-            val editor = prefs.edit()
-            for (k in LegacyPrefKeys) editor.remove(k)
-            editor.apply()
+        // 旧设置已经读进来，换成新的保存方式
+        if ((LegacyPrefKeys + OldLookKeys).any { prefs.contains(it) }) {
+            dirty = true
+            persist()
         }
     }
 
@@ -352,11 +367,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         dirty = false
         val editor = prefs.edit()
             .putString("look", preset.name)
-            .putString("colors", colors.name)
             .putBoolean("predictiveBack", predictiveBack)
-            .putBoolean("glass", glass)
-            .putBoolean("frostedGlass", frosted)
-            .putString("topBarStyle", topBarStyle.name)
             .putBoolean("onboarded", onboarded)
             .putBoolean("hideNotice", hideNotice)
             .putBoolean("mochiSerif", serif)
@@ -364,20 +375,35 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
             .putInt("mochiSeed", controller.keyColor.toArgb())
             .putString("mochiPalette", controller.paletteStyle.name)
             .putLong("mochiContrastBits", controller.contrastLevel.toBits())
-            .putBoolean("tonalSurfaces", controller.tonalSurfaces)
-            .putBoolean("segmentedLists", segmentedLists)
-            .putBoolean("materialControls", materialControls)
-        val explicitPureBlack = pureBlackOverride
-        if (explicitPureBlack != null) {
-            editor.putBoolean("pureBlackDark", explicitPureBlack)
-        } else {
-            editor.remove("pureBlackDark")
+        for ((key, value) in looks.flatMap { it.stored().entries }) {
+            when (value) {
+                null -> editor.remove(key)
+                is Boolean -> editor.putBoolean(key, value)
+                else -> editor.putString(key, value.toString())
+            }
         }
+        for (key in LegacyPrefKeys + OldLookKeys) editor.remove(key)
         editor.apply()
     }
 }
 
-private val FrostedBarGlass = MochiGlass(style = MochiGlassStyle.Frosted)
+/** 按预设分开保存之前的外观设置。 */
+private val OldLookKeys = arrayOf(
+    "style",
+    "nothingMode",
+    "nothingPalette",
+    "colors",
+    "glass",
+    "mochiGlass",
+    "liquidGlass",
+    "frostedGlass",
+    "tonalSurfaces",
+    "segmentedLists",
+    "materialControls",
+    "topBarStyle",
+    "topBarBlur",
+    "pureBlackDark",
+)
 
 private val LegacyPrefKeys = arrayOf(
     "liquidStyle",

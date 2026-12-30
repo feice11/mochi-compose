@@ -10,6 +10,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import ui.feice.mochi.theme.ColorSchemeMode
+import ui.feice.mochi.theme.MochiTopBarStyle
 
 class DemoSettingsTest {
     @get:Rule
@@ -25,7 +26,7 @@ class DemoSettingsTest {
         first.serif = true
         first.controller.colorSchemeMode = ColorSchemeMode.Dark
         first.controller.contrastLevel = 0.25
-        first.controller.tonalSurfaces = true
+        first.tonalSurfaces = true
         first.segmentedLists = true
         first.materialControls = true
         first.finishOnboarding()
@@ -35,7 +36,7 @@ class DemoSettingsTest {
         assertFalse(saved.contains("soundVolume"))
         val restored = DemoAppearance(saved)
         assertEquals(first.snapshot(), restored.snapshot())
-        assertTrue(restored.controller.tonalSurfaces)
+        assertTrue(restored.tonalSurfaces && restored.controller.tonalSurfaces)
         assertTrue(restored.segmentedLists)
         assertTrue(restored.materialControls)
         assertFalse(restored.onboarding)
@@ -56,7 +57,50 @@ class DemoSettingsTest {
         }
         appearance.segmentedLists = true
         assertTrue(appearance.customized)
-        appearance.select(appearance.preset)
+        appearance.resetPreset()
+        assertFalse(appearance.customized)
+    }
+
+    /** 改动跟着各自的预设走：切走不丢，也不会带到别的预设上。 */
+    @Test
+    fun editsStayWithTheirLook() {
+        val first = DemoAppearance(settings("appearance"))
+        first.select(DemoLook.Ios)
+        first.glass = false
+        first.select(DemoLook.Material)
+        assertFalse(first.customized)
+        first.topBarStyle = MochiTopBarStyle.GradientBlur
+        first.markDirty()
+        first.persist()
+        val restored = DemoAppearance(settings("appearance"))
+        assertEquals(DemoLook.Material, restored.preset)
+        assertEquals(MochiTopBarStyle.GradientBlur, restored.topBarStyle)
+        restored.select(DemoLook.Ios)
+        assertFalse(restored.glass)
+        assertTrue(restored.customized)
+        // 改回预设原来的值就等于没改
+        restored.glass = true
+        assertFalse(restored.customized)
+        restored.select(DemoLook.Material)
+        restored.resetPreset()
+        assertEquals(DemoLook.Material.look.topBar, restored.topBarStyle)
+    }
+
+    /** 旧版本保存的设置算作对当前预设的改动，没保存过的项跟着预设走。 */
+    @Test
+    fun oldSettingsBecomeEditsOfTheCurrentLook() {
+        settings("appearance").edit()
+            .putString("look", "Material")
+            .putBoolean("materialControls", false)
+            .putBoolean("segmentedLists", true)
+            .apply()
+        val appearance = DemoAppearance(settings("appearance"))
+        assertFalse(appearance.materialControls)
+        assertTrue(appearance.segmentedLists)
+        assertTrue(appearance.tonalSurfaces)
+        assertFalse(settings("appearance").contains("materialControls"))
+        assertFalse(DemoAppearance(settings("appearance")).materialControls)
+        appearance.select(DemoLook.Mochi)
         assertFalse(appearance.customized)
     }
 
