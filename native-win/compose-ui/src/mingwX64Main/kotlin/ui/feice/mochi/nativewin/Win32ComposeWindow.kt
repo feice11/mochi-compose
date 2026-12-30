@@ -25,6 +25,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.Win32CursorIcon
 import androidx.compose.ui.input.pointer.isAltPressed
 import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.platform.DefaultArchitectureComponentsOwner
 import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
@@ -91,7 +92,6 @@ import platform.windows.DefWindowProcW
 import platform.windows.DeleteDC
 import platform.windows.DeleteObject
 import platform.windows.DestroyWindow
-import platform.windows.DispatchMessageW
 import platform.windows.EndPaint
 import platform.windows.GetClientRect
 import platform.windows.GetDC
@@ -101,25 +101,22 @@ import platform.windows.GetMonitorInfoW
 import platform.windows.GetWindowRect
 import platform.windows.HWND
 import platform.windows.IDC_ARROW
+import platform.windows.IsWindowVisible
 import platform.windows.KillTimer
 import platform.windows.LPARAM
 import platform.windows.LRESULT
 import platform.windows.LoadCursorW
 import platform.windows.LoadIconW
+import platform.windows.MA_NOACTIVATE
 import platform.windows.MINMAXINFO
 import platform.windows.MONITORINFO
 import platform.windows.MONITOR_DEFAULTTONEAREST
-import platform.windows.MSG
 import platform.windows.MonitorFromWindow
-import platform.windows.MsgWaitForMultipleObjects
 import platform.windows.PAINTSTRUCT
-import platform.windows.PM_REMOVE
 import platform.windows.POINT
-import platform.windows.PeekMessageW
 import platform.windows.PostMessageW
 import platform.windows.PostQuitMessage
 import platform.windows.PrintWindow
-import platform.windows.QS_ALLINPUT
 import platform.windows.RECT
 import platform.windows.RegisterClassExW
 import platform.windows.ReleaseCapture
@@ -128,7 +125,11 @@ import platform.windows.SC_MAXIMIZE
 import platform.windows.SC_MINIMIZE
 import platform.windows.SC_RESTORE
 import platform.windows.SWP_NOACTIVATE
+import platform.windows.SWP_NOSIZE
 import platform.windows.SWP_NOZORDER
+import platform.windows.SW_HIDE
+import platform.windows.SW_SHOW
+import platform.windows.SW_SHOWNOACTIVATE
 import platform.windows.SW_SHOWNORMAL
 import platform.windows.ScreenToClient
 import platform.windows.SelectObject
@@ -140,7 +141,6 @@ import platform.windows.ShowWindow
 import platform.windows.TME_LEAVE
 import platform.windows.TRACKMOUSEEVENT
 import platform.windows.TrackMouseEvent
-import platform.windows.TranslateMessage
 import platform.windows.UINT
 import platform.windows.UpdateWindow
 import platform.windows.VREFRESH
@@ -159,17 +159,18 @@ import platform.windows.WM_LBUTTONDOWN
 import platform.windows.WM_LBUTTONUP
 import platform.windows.WM_MBUTTONDOWN
 import platform.windows.WM_MBUTTONUP
+import platform.windows.WM_MOUSEACTIVATE
 import platform.windows.WM_MOUSEMOVE
 import platform.windows.WM_MOUSEWHEEL
 import platform.windows.WM_NCCREATE
 import platform.windows.WM_NCDESTROY
 import platform.windows.WM_NULL
 import platform.windows.WM_PAINT
-import platform.windows.WM_QUIT
 import platform.windows.WM_RBUTTONDOWN
 import platform.windows.WM_RBUTTONUP
 import platform.windows.WM_SETCURSOR
 import platform.windows.WM_SETFOCUS
+import platform.windows.WM_SHOWWINDOW
 import platform.windows.WM_SIZE
 import platform.windows.WM_SYSCOMMAND
 import platform.windows.WM_SYSKEYDOWN
@@ -179,7 +180,12 @@ import platform.windows.WM_XBUTTONDOWN
 import platform.windows.WM_XBUTTONUP
 import platform.windows.WNDCLASSEXW
 import platform.windows.WPARAM
+import platform.windows.WS_EX_LAYERED
+import platform.windows.WS_EX_NOACTIVATE
+import platform.windows.WS_EX_TOOLWINDOW
+import platform.windows.WS_EX_TOPMOST
 import platform.windows.WS_OVERLAPPEDWINDOW
+import platform.windows.WS_POPUP
 import ui.feice.mochi.window.WheelSmoothingAccumulator
 
 /**
@@ -211,6 +217,9 @@ private const val SIZE_MINIMIZED = 1
 private const val SIZE_MAXIMIZED = 2
 private const val WHEEL_DELTA = 120f
 private const val WheelResetDistancePx = 36f
+
+/** 竖向滚动停下多久之后，滚轮才可以转去滚横向内容。 */
+private const val WheelTurnDelayNanos = 500_000_000L
 private const val XBUTTON1 = 0x0001
 
 private fun signedLowWord(value: Long): Int = (value.toInt() and 0xFFFF).toShort().toInt()
@@ -284,6 +293,8 @@ class Win32ComposeWindow(
     private val preferredRenderer: Win32RendererKind = Win32RendererKind.OpenGL,
     private val integratedTitleBar: Boolean = false,
     private val onAfterFrame: ((frameIndex: Int, scope: Win32WindowScope) -> Unit)? = null,
+    /** 外观与行为选项（无边框、透明、置顶、隐藏关闭等），默认是普通应用窗口。 */
+    val options: Win32WindowOptions = Win32WindowOptions(),
     private val content: @Composable Win32WindowScope.() -> Unit,
 ) : Win32WindowScope {
     override val window: Win32ComposeWindow get() = this
@@ -306,6 +317,44 @@ class Win32ComposeWindow(
 
     /** 一体式标题栏的命中判定，坐标为客户区像素；边缘缩放由窗口自己处理。 */
     var hitTester: ((x: Float, y: Float) -> Win32HitArea)? = null
+
+    /**
+     * 窗口消息钩子，先于默认处理调用；返回非 null 表示已处理，该值作为消息结果。
+     * 用来接托盘回调、热键等应用自定义消息。
+     */
+    var messageHook: ((msg: UInt, wParam: ULong, lParam: Long) -> Long?)? = null
+
+    /** 窗口当前是否可见（未隐藏、未最小化到不可见）。 */
+    val isVisible: Boolean get() = _hwnd?.let { IsWindowVisible(it) != 0 } ?: false
+
+    /** 显示窗口；[activate] 为 false 时不抢前台焦点。 */
+    fun show(activate: Boolean = !options.noActivate) {
+        val handle = _hwnd ?: return
+        ShowWindow(handle, if (activate) SW_SHOW else SW_SHOWNOACTIVATE)
+        markDirty()
+    }
+
+    /** 隐藏窗口，场景与状态保留，之后可再 [show]。 */
+    fun hide() {
+        _hwnd?.let { ShowWindow(it, SW_HIDE) }
+    }
+
+    /** 按屏幕像素移动窗口左上角，不改大小、不改层级、不抢焦点。 */
+    fun moveToPx(x: Int, y: Int) {
+        val handle = _hwnd ?: return
+        SetWindowPos(handle, null, x, y, 0, 0, (SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE).toUInt())
+    }
+
+    /** 按像素设置窗口外框位置与大小。 */
+    fun setBoundsPx(x: Int, y: Int, width: Int, height: Int) {
+        val handle = _hwnd ?: return
+        SetWindowPos(handle, null, x, y, width.coerceAtLeast(1), height.coerceAtLeast(1), (SWP_NOZORDER or SWP_NOACTIVATE).toUInt())
+    }
+
+    /** 真正销毁窗口（不受 [Win32WindowOptions.hideOnClose] 影响）。 */
+    fun destroy() {
+        _hwnd?.let { PostMessageW(it, WM_APP_DESTROY, 0u, 0L) }
+    }
 
     /** 窗口级按键回调：先于焦点节点，与在没有节点消费之后。 */
     var onPreviewKeyEvent: ((KeyEvent) -> Boolean)? = null
@@ -346,6 +395,7 @@ class Win32ComposeWindow(
     private var wheelPosition = Offset.Zero
     private var wheelButtons = PointerButtons()
     private var wheelNanos = 0L
+    private var verticalWheelNanos = 0L
     private var lastFrameNanos = 0L
     private val prefetch = Win32PrefetchScheduler()
 
@@ -546,10 +596,23 @@ class Win32ComposeWindow(
             "gl", "opengl" -> true
             else -> preferredRenderer == Win32RendererKind.OpenGL
         }
-        backend = (if (wantGl) WglOpenGlBackend.tryCreate(handle) else null) ?: SoftwareDibBackend(handle)
+        backend = if (options.transparent) {
+            LayeredDibBackend(handle)
+        } else {
+            (if (wantGl) WglOpenGlBackend.tryCreate(handle) else null) ?: SoftwareDibBackend(handle)
+        }
     }
 
-    private fun style(): UInt = WS_OVERLAPPEDWINDOW.toUInt()
+    private fun style(): UInt = if (options.frameless) WS_POPUP.toUInt() else WS_OVERLAPPEDWINDOW.toUInt()
+
+    private fun exStyle(): UInt {
+        var ex = 0u
+        if (options.toolWindow) ex = ex or WS_EX_TOOLWINDOW.toUInt()
+        if (options.topmost) ex = ex or WS_EX_TOPMOST.toUInt()
+        if (options.transparent) ex = ex or WS_EX_LAYERED.toUInt()
+        if (options.noActivate) ex = ex or WS_EX_NOACTIVATE.toUInt()
+        return ex
+    }
 
     /** 按窗口所在显示器的 DPI 设定初始客户区大小并居中到该显示器工作区。 */
     private fun placeInitialWindow(handle: HWND) {
@@ -565,14 +628,18 @@ class Win32ComposeWindow(
                 right = clientW
                 bottom = clientH
             }
-            if (!integratedTitleBar) Win32Dpi.adjustWindowRect(rect.ptr, style(), 0u, windowDpi)
+            if (!integratedTitleBar && !options.frameless) Win32Dpi.adjustWindowRect(rect.ptr, style(), exStyle(), windowDpi)
             var winW = rect.right - rect.left
             var winH = rect.bottom - rect.top
             var x = 0
             var y = 0
             val monitor = MonitorFromWindow(handle, MONITOR_DEFAULTTONEAREST.toUInt())
             val info = alloc<MONITORINFO>().apply { cbSize = sizeOf<MONITORINFO>().toUInt() }
-            if (monitor != null && GetMonitorInfoW(monitor, info.ptr) != 0) {
+            val fixed = options.initialPositionPx
+            if (fixed != null) {
+                x = fixed.x
+                y = fixed.y
+            } else if (monitor != null && GetMonitorInfoW(monitor, info.ptr) != 0) {
                 val area = info.rcWork
                 winW = winW.coerceAtMost(area.right - area.left)
                 winH = winH.coerceAtMost(area.bottom - area.top)
@@ -583,7 +650,18 @@ class Win32ComposeWindow(
         }
     }
 
+    /** 创建窗口并运行消息循环，直到收到退出消息（单窗口应用用）。 */
     fun run() {
+        open()
+        Win32EventLoop.run(dispatcher)
+    }
+
+    /**
+     * 只创建并（按 [Win32WindowOptions.initiallyVisible]）显示窗口，不进入消息循环。
+     * 多窗口应用先逐个 open，再调用一次 [Win32EventLoop.run]。
+     */
+    fun open() {
+        check(_hwnd == null && !isClosed) { "Win32ComposeWindow 只能打开一次" }
         ensureWindowClassRegistered()
 
         archOwner.enableSavedStateHandles()
@@ -592,7 +670,7 @@ class Win32ComposeWindow(
         val selfRef = StableRef.create(this)
         val createdHwnd = try {
             CreateWindowExW(
-                dwExStyle = 0u,
+                dwExStyle = exStyle(),
                 lpClassName = WINDOW_CLASS_NAME,
                 lpWindowName = title,
                 dwStyle = style(),
@@ -621,52 +699,47 @@ class Win32ComposeWindow(
         archOwner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
         archOwner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
 
-        ShowWindow(createdHwnd, SW_SHOWNORMAL)
-        UpdateWindow(createdHwnd)
-        renderAndPresent()
-
-        memScoped {
-            val msg = alloc<MSG>()
-            while (!isClosed) {
-                while (PeekMessageW(msg.ptr, null, 0u, 0u, PM_REMOVE.toUInt()) != 0) {
-                    if (msg.message == WM_QUIT.toUInt()) {
-                        isClosed = true
-                        break
-                    }
-                    TranslateMessage(msg.ptr)
-                    DispatchMessageW(msg.ptr)
-                }
-                if (isClosed) break
-
-                val nextTimerMs = dispatcher.drainPending()
-                if (renderDirty && !isClosed && !isMinimized) {
-                    renderAndPresent()
-                    prefetch.runUntil(lastFrameNanos + refreshPeriodNanos() - expectedWorkNanos)
-                } else if (prefetch.hasWork && !isClosed && !isMinimized) {
-                    prefetch.runIdle()
-                }
-                if (isClosed) break
-
-                val vsynced = backend?.kind == Win32RendererKind.OpenGL
-                val waitMs: UInt = when {
-                    // GL 后端开了垂直同步，SwapBuffers 已经按刷新率节流；CPU 后端按约 120Hz 节流。
-                    renderDirty && !isMinimized -> if (vsynced) 0u else 8u
-
-                    prefetch.hasWork && !isMinimized -> 0u
-
-                    nextTimerMs == Long.MAX_VALUE -> 0xFFFFFFFFu
-
-                    // INFINITE：空闲 0% CPU
-                    else -> nextTimerMs.coerceIn(0L, 60_000L).toUInt()
-                }
-                if (waitMs > 0u) {
-                    // 界面里常驻的小定时器会让等待提前返回，所以空闲按上一帧的时间算，不看这次等待有没有超时。
-                    val untilTrim = memory.onIdle(Win32MonotonicClock.nanoTime())
-                    MsgWaitForMultipleObjects(0u, null, 0, minOf(waitMs, untilTrim), QS_ALLINPUT.toUInt())
-                }
-            }
+        Win32EventLoop.register(this)
+        if (options.initiallyVisible) {
+            ShowWindow(createdHwnd, if (options.noActivate) SW_SHOWNOACTIVATE else SW_SHOWNORMAL)
+            UpdateWindow(createdHwnd)
+            renderAndPresent()
         }
+    }
 
+    internal val isOpenAndAlive: Boolean get() = _hwnd != null && !isClosed
+
+    private val canRender: Boolean get() = !isClosed && !isMinimized && isVisible
+
+    /** 事件循环每轮调用：有脏区就出一帧，空档跑预取。 */
+    internal fun serviceFrame() {
+        if (renderDirty && canRender) {
+            renderAndPresent()
+            prefetch.runUntil(lastFrameNanos + refreshPeriodNanos() - expectedWorkNanos)
+        } else if (prefetch.hasWork && canRender) {
+            prefetch.runIdle()
+        }
+    }
+
+    /** 这个窗口希望事件循环最多等多久（毫秒）；null 表示不在乎。 */
+    internal fun desiredWaitMs(): UInt? {
+        if (!canRender) return null
+        val vsynced = backend?.kind == Win32RendererKind.OpenGL
+        return when {
+            // GL 后端开了垂直同步，SwapBuffers 已经按刷新率节流；CPU 后端按约 120Hz 节流。
+            renderDirty -> if (vsynced) 0u else 8u
+
+            prefetch.hasWork -> 0u
+
+            else -> null
+        }
+    }
+
+    /** 空闲时归还显存的倒计时（毫秒）。 */
+    internal fun idleTrimWaitMs(nowNanos: Long): UInt = memory.onIdle(nowNanos)
+
+    internal fun disposeIfAbandoned() {
+        isClosed = true
         disposeResources()
     }
 
@@ -677,6 +750,20 @@ class Win32ComposeWindow(
     private val offscreenOnCpu = getenv("MOCHI_NATIVE_OFFSCREEN")?.toKString() == "cpu"
 
     internal fun handleMessage(hwnd: HWND, msg: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT? {
+        messageHook?.invoke(msg, wParam, lParam)?.let { return it }
+        when (msg.toInt()) {
+            WM_APP_DESTROY.toInt() -> {
+                DestroyWindow(hwnd)
+                return 0L
+            }
+
+            WM_SHOWWINDOW -> {
+                if (wParam != 0uL) markDirty()
+                return null
+            }
+
+            WM_MOUSEACTIVATE -> if (options.noActivate) return MA_NOACTIVATE.toLong()
+        }
         if (integratedTitleBar) {
             frame.handleMessage(hwnd, msg, wParam, lParam)?.let { return it }
         }
@@ -918,7 +1005,7 @@ class Win32ComposeWindow(
             }
 
             WM_CLOSE -> {
-                DestroyWindow(hwnd)
+                if (options.hideOnClose) ShowWindow(hwnd, SW_HIDE) else DestroyWindow(hwnd)
                 0L
             }
 
@@ -926,7 +1013,8 @@ class Win32ComposeWindow(
                 isClosed = true
                 // 窗口与 HDC 还有效时先放掉 GPU 资源；再晚 wglMakeCurrent 会失败，纹理无法归还。
                 disposeResources()
-                PostQuitMessage(0)
+                Win32EventLoop.unregister(this)
+                if (options.quitOnDestroy) PostQuitMessage(0)
                 0L
             }
 
@@ -954,15 +1042,17 @@ class Win32ComposeWindow(
             ScreenToClient(hwnd, pt.ptr)
             Offset(pt.x.toFloat(), pt.y.toFloat())
         }
+        val modifiers = currentKeyboardModifiers()
+        // 按住 Shift 转滚轮是横向滚动，Windows 程序的通行做法。
+        val sideways = horizontal || modifiers.isShiftPressed
         if (wheel.isActive &&
-            (wheelHorizontal != horizontal || (position - wheelPosition).getDistance() > WheelResetDistancePx)
+            (wheelHorizontal != sideways || (position - wheelPosition).getDistance() > WheelResetDistancePx)
         ) {
             wheel.reset()
         }
-        wheelHorizontal = horizontal
+        wheelHorizontal = sideways
         wheelPosition = position
         wheelButtons = pointerButtonsFromWParam(wParam)
-        val modifiers = currentKeyboardModifiers()
         if (notches != notches.roundToInt().toFloat() || modifiers.isCtrlPressed || modifiers.isAltPressed) {
             wheel.reset()
             dispatchWheel(notches)
@@ -986,8 +1076,17 @@ class Win32ComposeWindow(
     }
 
     private fun dispatchWheel(notches: Float) {
-        val delta = if (wheelHorizontal) Offset(notches, 0f) else Offset(0f, notches)
-        sendPointer(PointerEventType.Scroll, wheelPosition, wheelButtons, null, delta)
+        if (wheelHorizontal) {
+            sendPointer(PointerEventType.Scroll, wheelPosition, wheelButtons, null, Offset(notches, 0f))
+            return
+        }
+        val now = Win32MonotonicClock.nanoTime()
+        if (sendPointer(PointerEventType.Scroll, wheelPosition, wheelButtons, null, Offset(0f, notches))) {
+            verticalWheelNanos = now
+        } else if (now - verticalWheelNanos > WheelTurnDelayNanos) {
+            // 指针下面没有能上下滚的内容，就拿来滚横向的。刚把长页面滚到头时不转，免得末尾的横排突然跑起来。
+            sendPointer(PointerEventType.Scroll, wheelPosition, wheelButtons, null, Offset(notches, 0f))
+        }
     }
 
     private fun sendPointer(
@@ -996,10 +1095,10 @@ class Win32ComposeWindow(
         buttons: PointerButtons,
         button: PointerButton?,
         scrollDelta: Offset = Offset.Zero,
-    ) {
-        if (isClosed) return
+    ): Boolean {
+        if (isClosed) return false
         lastPointerPosition = position
-        scene.sendPointerEvent(
+        val result = scene.sendPointerEvent(
             eventType = type,
             position = position,
             scrollDelta = scrollDelta,
@@ -1009,6 +1108,7 @@ class Win32ComposeWindow(
             button = button,
         )
         markDirty()
+        return result.anyChangeConsumed
     }
 
     private fun updateClientSizeFromHwnd(hwnd: HWND) {
@@ -1090,7 +1190,8 @@ class Win32ComposeWindow(
     private fun disposeResources() {
         if (resourcesDisposed) return
         resourcesDisposed = true
-        dispatcher.attachWindow(null)
+        // 多窗口时把调度器的唤醒目标交给还活着的窗口；都没了就退回线程消息。
+        dispatcher.attachWindow(Win32EventLoop.anyOtherHwnd(this))
         runCatching {
             if (archOwner.lifecycle.currentState != Lifecycle.State.DESTROYED) {
                 archOwner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
@@ -1145,6 +1246,7 @@ fun win32ComposeApplication(
     renderer: Win32RendererKind = Win32RendererKind.OpenGL,
     integratedTitleBar: Boolean = false,
     onAfterFrame: ((frameIndex: Int, scope: Win32WindowScope) -> Unit)? = null,
+    options: Win32WindowOptions = Win32WindowOptions(),
     content: @Composable Win32WindowScope.() -> Unit,
 ) {
     // 必须在创建任何窗口之前声明 DPI 感知。
@@ -1159,7 +1261,57 @@ fun win32ComposeApplication(
             preferredRenderer = renderer,
             integratedTitleBar = integratedTitleBar,
             onAfterFrame = onAfterFrame,
+            options = options,
             content = content,
         ).run()
+    }
+}
+
+/** [win32MultiWindowApplication] 里开窗口、退出程序用的入口。 */
+class Win32ApplicationScope internal constructor(val dispatcher: Win32MainDispatcher) {
+    /** 新建并打开一个 Compose 窗口；可以在启动时调用，也可以之后在界面线程随时调用。 */
+    fun openWindow(
+        title: String = "Mochi",
+        size: DpSize = DpSize(520.dp, 420.dp),
+        minimumSize: DpSize = DpSize(160.dp, 120.dp),
+        renderer: Win32RendererKind = Win32RendererKind.OpenGL,
+        integratedTitleBar: Boolean = false,
+        options: Win32WindowOptions = Win32WindowOptions(quitOnDestroy = false),
+        content: @Composable Win32WindowScope.() -> Unit,
+    ): Win32ComposeWindow = Win32ComposeWindow(
+        dispatcher = dispatcher,
+        title = title,
+        initialSize = size,
+        minimumSize = minimumSize,
+        preferredRenderer = renderer,
+        integratedTitleBar = integratedTitleBar,
+        options = options,
+        content = content,
+    ).also { it.open() }
+
+    /** 结束消息循环，程序随之退出。 */
+    fun exit() = Win32EventLoop.quit()
+}
+
+/**
+ * 多窗口原生应用的入口：在 [setup] 里用 [Win32ApplicationScope.openWindow] 开任意个窗口
+ * （普通窗口、透明浮窗、隐藏的设置窗口……），所有窗口共用一个消息循环。
+ *
+ * ```
+ * win32MultiWindowApplication(exitWhenNoWindows = false) {
+ *     val menu = openWindow(options = Win32WindowOptions(frameless = true, transparent = true, initiallyVisible = false)) { … }
+ *     openWindow(title = "设置", options = Win32WindowOptions(hideOnClose = true)) { … }
+ * }
+ * ```
+ *
+ * @param exitWhenNoWindows 为 true 时所有 Compose 窗口都销毁后自动退出；托盘类常驻程序传 false，
+ *   用 [Win32ApplicationScope.exit] 退出。
+ */
+fun win32MultiWindowApplication(exitWhenNoWindows: Boolean = true, setup: Win32ApplicationScope.() -> Unit) {
+    Win32Dpi.enablePerMonitorV2()
+    loadUnicodeData()
+    withWin32MainDispatcher { dispatcher ->
+        Win32ApplicationScope(dispatcher).setup()
+        Win32EventLoop.run(dispatcher, exitWhenNoWindows)
     }
 }

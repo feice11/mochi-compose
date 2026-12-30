@@ -1,6 +1,8 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("DEPRECATION")
+
 package ui.feice.mochi.basic
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -68,6 +70,7 @@ private const val MaxRingWaveSegments: Int = 160
  * @param wavelength 相邻两个波峰的距离。
  * @param gap 已完成和未完成部分之间的空隙。
  */
+@Deprecated("Moved to the mochi-m3 module as M3WavyProgressBar")
 @Composable
 public fun MochiWavyProgressBar(
     progress: Float?,
@@ -226,6 +229,7 @@ public fun MochiWavyProgressBar(
  * @param trackColor 未完成部分的颜色。
  * @param content 圆环中间的内容。
  */
+@Deprecated("Moved to the mochi-m3 module as M3WavyProgressRing")
 @Composable
 public fun MochiWavyProgressRing(
     progress: Float?,

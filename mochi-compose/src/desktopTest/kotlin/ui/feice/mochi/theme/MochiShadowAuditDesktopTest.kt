@@ -119,6 +119,7 @@ class MochiShadowAuditDesktopTest {
 
         val shadowAllowlist = setOf(
             "MochiShadow.kt",
+            "ShadowLayerCache.kt",
             "MochiMetaball.kt",
             "MetaballShaders.kt",
             "MochiTabBar.kt",
@@ -155,7 +156,7 @@ class MochiShadowAuditDesktopTest {
             "ColorPickerParts.kt",
         )
 
-        val shadowDrawCall = Regex("""\b(drawMochiShadow|drawRoundRectShadow)\s*\(""")
+        val shadowDrawCall = Regex("""\b(drawMochiShadow|drawRoundRectShadow|ShadowLayerCache)\s*\(""")
         val hardcodedMetaballCtor = Regex("""(?<!fun\s)(?<!class\s)\bMochiMetaballShadow\s*\(""")
         val hardcodedLevelCtor = Regex("""(?<!class\s)\bMochiShadowLevel\s*\(""")
         val shadowElevationAssign = Regex("""\bshadowElevation\s*=\s*([^\s;,)}]+)""")

@@ -1,6 +1,8 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("DEPRECATION")
+
 package ui.feice.mochi.basic
 
 import androidx.compose.runtime.Composable
@@ -20,6 +22,7 @@ import ui.feice.mochi.theme.MochiTheme
 /**
  * [MochiMorphIndicator] 与 [MochiContainedMorphIndicator] 的前景色与容器底色配置。
  */
+@Deprecated("Moved to the mochi-m3 module as M3LoadingIndicatorColors")
 @Immutable
 public class MochiMorphIndicatorColors(public val indicatorColor: Color, public val containerColor: Color) {
     override fun equals(other: Any?): Boolean = other is MochiMorphIndicatorColors &&
@@ -32,6 +35,7 @@ public class MochiMorphIndicatorColors(public val indicatorColor: Color, public 
 /**
  * 多边形变形加载指示器的默认尺寸、形状序列与主题配色。
  */
+@Deprecated("Moved to the mochi-m3 module as M3LoadingIndicatorDefaults")
 public object MochiMorphIndicatorDefaults {
     /** 无底托独立变形指示器的默认宽高 */
     public val Size: Dp = 38.dp

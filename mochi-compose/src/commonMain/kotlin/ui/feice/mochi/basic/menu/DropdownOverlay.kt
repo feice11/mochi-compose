@@ -119,7 +119,10 @@ import ui.feice.mochi.effect.metaball.proximityFuse
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.gesture.MochiCallbacks
 import ui.feice.mochi.gesture.MochiController
+import ui.feice.mochi.gesture.dismissOnSecondaryClick
+import ui.feice.mochi.gesture.keepOnSecondaryClick
 import ui.feice.mochi.gesture.mochiButtonGesture
+import ui.feice.mochi.gesture.secondaryClickAsBlank
 import ui.feice.mochi.shape.G2RectClipShape
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
@@ -360,6 +363,7 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
         Modifier
             .fillMaxSize()
             .menuPointerInput(interactive, submenus) { detectTapGestures { closeTopLevel() } }
+            .then(if (interactive) Modifier.dismissOnSecondaryClick(closeTopLevel) else Modifier)
             .then(
                 if (interactive) {
                     Modifier.semantics {
@@ -744,7 +748,7 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
                             panel,
                             radius,
                             neck,
-                            m.settled,
+                            detachedPanelTint(m.settled),
                             currentPress,
                             0f,
                         )
@@ -922,8 +926,8 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
                             val faded = base.b.copy(alpha = base.b.alpha * shown)
                             base.copy(a = if (separated) faded.copy(alpha = 0f) else faded, b = faded)
                         } else if (separated) {
-                            // 入口始终是自己的颜色，面板从入口色融到面板色，收起末尾在入口里淡掉
-                            val c = androidx.compose.ui.graphics.lerp(base.a, base.b, m.settled)
+                            // 入口始终是自己的颜色，面板离开入口时换成面板色，收起末尾在入口里淡掉
+                            val c = androidx.compose.ui.graphics.lerp(base.a, base.b, detachedPanelTint(m.settled))
                             base.copy(b = c.copy(alpha = c.alpha * (1f - m.absorbed)))
                         } else if (liquidGlass) {
                             val c = if (glassButton ||
@@ -1115,6 +1119,7 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
                     Modifier
                         .offset { button.topLeft.round() }
                         .size(button.width.toDp(), button.height.toDp())
+                        .secondaryClickAsBlank()
                         .then(
                             if (rootActive) {
                                 Modifier.mochiButtonGesture(trigger, controller, { button.topLeft + o }, callbacks)
@@ -1219,6 +1224,7 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
                             },
                         )
                         .menuWheelScroll(rootActive && !hasContent, controller, scroller)
+                        .then(if (rootActive) Modifier.keepOnSecondaryClick() else Modifier)
                         .menuPointerInput(rootActive, controller, scroller, hasContent, o) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
@@ -1445,6 +1451,7 @@ internal fun MochiOverlay(args: MochiOverlayArgs) {
                                 onSelect = { if (rootActive) callbacks.select(it) },
                                 scroll = { controller.scroll },
                                 window = ((target.height + px.rubberMax) / itemH).toInt() + 2,
+                                deferRows = !reduceMotion,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(style.panelPadding)
@@ -1636,7 +1643,7 @@ internal fun solidShadowVisibilityUnderGlass(
 internal fun morphBlur(sigma: Float): androidx.compose.ui.graphics.RenderEffect? {
     if (sigma < 0.6f || !ui.feice.mochi.utils.supportsBlur) return null
     val r = (sigma - 0.5f) / 0.57735f
-    return ui.feice.mochi.effect.content.layerBlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
+    return ui.feice.mochi.effect.content.decalBlurEffect(r)
 }
 
 /** 两块矩形是否实际交叠（交叠宽高都超过半个像素，贴边不算） */
@@ -1699,6 +1706,7 @@ private fun AccessoryLayer(
                 scaleY = s
                 alpha = smoothstep(0.05f, 0.45f, v)
                 transformOrigin = TransformOrigin(if (align == MochiAlign.End) 0.9f else 0.1f, if (below[0]) 0f else 1f)
-            },
+            }
+            .keepOnSecondaryClick(),
     ) { accessory() }
 }

@@ -25,17 +25,16 @@ import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.MochiSearchBar
+import ui.feice.mochi.demo.DemoColors
 import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.DemoNavigationButtons
-import ui.feice.mochi.demo.DemoStyle
 import ui.feice.mochi.demo.LocalDemoAppearance
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.common.catalogIconColors
 import ui.feice.mochi.demo.rememberDemoNavigation
 import ui.feice.mochi.demo.searchAliases
 import ui.feice.mochi.demo.supportsWallpaperColors
@@ -106,7 +105,6 @@ private class SearchDestination(
     val title: String,
     groupKey: String,
     val icon: DemoIcon,
-    val tone: Tone,
     titleAliases: List<String>,
     sectionKeys: List<String>,
     aliases: String,
@@ -140,7 +138,7 @@ private class SearchDestination(
     fun routeFor(section: String?): String = route
 }
 
-private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: DemoStyle?): List<SearchDestination> = buildList {
+private fun buildDestinations(visibleThemeSections: List<ThemeSection>, colors: DemoColors?): List<SearchDestination> = buildList {
     for (entry in catalog) {
         add(
             SearchDestination(
@@ -148,7 +146,6 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
                 entry.title,
                 entry.group.originalTitle,
                 entry.glyph,
-                entry.tone,
                 searchAliases(entry.originalTitle),
                 sectionKeys[entry.id].orEmpty(),
                 synonyms[entry.id].orEmpty(),
@@ -162,13 +159,13 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
                 section.title,
                 "主题",
                 DemoIcons.PALETTE,
-                Tone.Primary,
                 searchAliases(section.originalTitle),
-                sectionKeys[section.name].orEmpty() + if (section == ThemeSection.Colors && (style == null || style == DemoStyle.Mochi)) {
-                    listOf("Tonal", "Expressive", "Vibrant", "Neutral")
-                } else {
-                    emptyList()
-                },
+                sectionKeys[section.name].orEmpty() +
+                    if (section == ThemeSection.Colors && (colors == null || colors == DemoColors.Theme)) {
+                        listOf("Tonal", "Expressive", "Vibrant", "Neutral")
+                    } else {
+                        emptyList()
+                    },
                 synonyms[section.name].orEmpty(),
             ),
         )
@@ -179,7 +176,6 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
             tr("玻璃样式"),
             "主题",
             DemoIcons.PALETTE,
-            Tone.Primary,
             searchAliases("玻璃样式"),
             listOf("液态玻璃", "标准", "毛玻璃", "厚实"),
             "glass optics liquid glass tint frosted vidrio cristal tinte 玻璃 染色",
@@ -196,7 +192,6 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
                 tr(label),
                 "首页",
                 icon,
-                Tone.Primary,
                 searchAliases(label) + searchAliases(keyword),
                 listOf("布局"),
                 "catalog layout view mode diseño vista disposición mostrar cambiar 布局 视图 切换",
@@ -209,7 +204,6 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
             tr("关于"),
             "关于",
             DemoIcons.GROUP,
-            Tone.Secondary,
             searchAliases("关于"),
             listOf("开发者", "文档与社区", "鸣谢", "其他开源项目", "加入交流群"),
             "feice11 telegram docs documentation website community credits license contributors créditos licencia 社区 许可 贡献者",
@@ -224,10 +218,9 @@ internal fun CatalogSearchPage(onCatalogView: (Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
     val appearance = LocalDemoAppearance.current
-    val style = appearance?.style
-    val nothingPalette = appearance?.nothingPalette == true
-    val sections = remember(appearance, style, nothingPalette) { ThemeSection.visible(appearance != null, style, nothingPalette) }
-    val destinations = remember(DemoLanguage.locale, sections, style) { buildDestinations(sections, style) }
+    val colors = appearance?.colors
+    val sections = remember(appearance, colors) { ThemeSection.visible(appearance != null, colors) }
+    val destinations = remember(DemoLanguage.locale, sections, colors) { buildDestinations(sections, colors) }
     var query by rememberSaveable { mutableStateOf("") }
     val normalized = remember(query) { normalize(query) }
     val results = remember(destinations, normalized) {
@@ -318,7 +311,7 @@ internal fun CatalogSearchPage(onCatalogView: (Boolean) -> Unit) {
                             leading = {
                                 AppIcon(
                                     item.icon,
-                                    item.tone.tile(),
+                                    catalogIconColors(),
                                     MochiListDefaults.LeadingSize,
                                     corner = MochiListDefaults.LeadingCorner,
                                 )
@@ -338,6 +331,7 @@ private val sectionKeys = mapOf(
     "segmented" to listOf("分段选择器", "页内标签", "跟着文字宽", "列表", "网格", "画廊"),
     "switch" to listOf("开关", "单选按钮", "音频码率"),
     "slider" to listOf("带标题的滑块", "调整条"),
+    "m3-selection" to listOf("开关", "多选", "波浪进度", "加载指示器", "输入框"),
     "stepper" to listOf("步进器", "打印份数", "同行人数", "专注时长"),
     "textinput" to listOf("多行与字数", "对话框里的输入框", "搜索栏", "原地更改", "输入框", "表单", "备注", "验证码", "消息输入栏", "密码", "邮箱", "昵称", "新建文件夹", "加入 Wi-Fi（密码）"),
     "dropdown" to listOf("长列表", "交互", "选择列表", "打开方式", "按压反馈", "拷贝链接", "新建笔记"),
@@ -398,11 +392,12 @@ private val sectionKeys = mapOf(
     "blur-fx" to listOf("运动模糊", "模糊转场", "看图", "文字渐显", "图片渐显", "放大镜"),
     "privacy" to listOf("隐私保护", "后台自动打码"),
     "vibrancy" to listOf("对照"),
-    "Display" to listOf("自动识别", "手机", "平板", "全屏", "最小宽度", "iPad mini"),
+    "Display" to listOf("预测性返回", "自动识别", "手机", "平板", "全屏", "最小宽度", "iPad mini"),
     "Language" to listOf("选择界面语言", "English", "Español", "简体中文"),
-    "Appearance" to listOf("Mochi", "Nothing", "iOS", "衬线体标题", "预测性返回"),
-    "Materials" to listOf("液态玻璃", "玻璃样式", "玻璃光学", "折射", "毛玻璃", "顶栏样式", "渐变模糊", "实色渐隐", "半透明渐隐"),
-    "Colors" to listOfNotNull("模式", "取色算法", "跟随系统", if (supportsWallpaperColors) "系统取色" else null, "浅", "深"),
+    "Appearance" to listOf("Mochi", "Material", "iOS", "Nothing"),
+    "Mix" to listOf("配色", "列表", "控件", "液态玻璃", "顶栏样式", "渐变模糊", "实色渐隐", "半透明渐隐", "衬线体标题"),
+    "Materials" to listOf("玻璃样式", "玻璃光学", "折射", "毛玻璃"),
+    "Colors" to listOfNotNull("模式", "取色算法", "跟随系统", if (supportsWallpaperColors) "从壁纸取色" else null, "带色表面", "纯黑背景", "浅", "深"),
     "Seed" to listOf("主题色", "颜色选择"),
     "Palette" to listOf("主色", "辅助色", "第三色"),
     "Surfaces" to listOf("表面层级"),
@@ -416,6 +411,8 @@ private val synonyms = mapOf(
     "segmented" to "segments tabs selector rango control segmentos 时间范围 分段",
     "switch" to "radio checkbox casilla toggle on off interruptor activar desactivar 开启 关闭",
     "slider" to "range adjustment intensity brightness deslizador intensidad brillo 范围 调整 亮度",
+    "m3-selection" to "material material3 md3 m3 switch checkbox slider wavy progress loading indicator text field interruptor casilla " +
+        "progreso ondulado carga campo 谷歌 勾选框 滑块 波浪 进度 加载",
     "stepper" to "counter increase decrease contador incremento copias 加减 数量",
     "textinput" to
         "keyboard text field search bar placeholder password validation email message composer teclado campo entrada buscar correo contraseña 键盘 输入 密码 搜索",
@@ -461,10 +458,13 @@ private val synonyms = mapOf(
         "privacy spoiler particles mosaic redacted mask background recents privacidad partículas mosaico ocultar 点云 打码 剧透 马赛克 模糊 涂抹 后台 隐私",
     "vibrancy" to "vibrancy vibrant text contrast blend texto vibrancia contraste mezcla 混合字 对比度",
     "Display" to
-        "auto detect display mode phone tablet simulated fullscreen smallest width ancho mínimo teléfono tableta simular pantalla 设备 布局",
+        "predictive back 返回 auto detect display mode phone tablet simulated fullscreen smallest width ancho mínimo teléfono tableta simular pantalla 设备 布局",
     "Language" to "language settings English Spanish Chinese español inglés chino idioma lenguajes idiomas 中文 英语 西班牙语 语言",
     "Appearance" to
-        "theme settings system iOS Nothing font typography serif predictive back apariencia fuente tipografía ajustes 主题 字体 返回",
+        "theme look preset material md3 iOS Nothing apariencia aspecto tema ajustes 主题 外观 整套",
+    "Mix" to
+        "theme mix match customize lists controls glass top bar material md3 font typography serif combinar listas controles fuente " +
+        "tipografía vidrio 主题 搭配 字体 玻璃 顶栏",
     "Materials" to
         "theme glass blur refraction frosted liquid tint translucency vidrio cristal desenfoque refracción esmerilado tinte 玻璃 模糊 折射 染色",
     "Colors" to "theme colors dark light mode esquema modo oscuro claro 主题 配色 深色 浅色" +

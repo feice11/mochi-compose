@@ -51,8 +51,6 @@ internal val demoStringsAbout = mapOf(
     "开始使用" to "Get Started",
     "欢迎使用 Mochi" to "Welcome to Mochi",
     "Jetpack Compose 组件库。\n先选一套外观。" to "A Jetpack Compose component library.\nFirst, choose an appearance.",
-    "选择主题" to "Choose a Theme",
-    "主题决定配色和控件样式。" to "The theme determines colors and control styles.",
     "选择明暗和材质。" to "Choose light or dark mode and materials.",
     "选择明暗、主题色和材质。" to "Choose light or dark mode, an accent color, and materials.",
     "跟随壁纸取色" to "Use Wallpaper Colors",

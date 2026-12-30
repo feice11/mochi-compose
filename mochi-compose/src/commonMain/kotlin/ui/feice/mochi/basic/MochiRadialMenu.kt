@@ -109,6 +109,7 @@ import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.overlay.InWindowOverlay
 import ui.feice.mochi.theme.LocalContentColor
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.BackHandler
 import ui.feice.mochi.utils.LocalView
@@ -771,7 +772,7 @@ private fun RadialDisk(state: MochiRadialMenuState, items: List<MochiRadialItem>
         }
     } else {
         val shadows = MochiTheme.shadows
-        val panel = if (cs.isDark) cs.surfaceContainerHigh else cs.surfaceContainerLowest
+        val panel = MochiDefaults.floatingContainer()
         Box(
             Modifier
                 .fillMaxSize()

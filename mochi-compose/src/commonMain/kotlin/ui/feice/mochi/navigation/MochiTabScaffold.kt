@@ -389,6 +389,8 @@ public fun MochiTabScaffold(
                         background = background,
                         link = link,
                         linkIndex = { it },
+                        // 骨架已经铺了同色底。玻璃标签栏要从这一层取样，半透明底色叠两次颜色会变，这两种情况照旧再铺
+                        paintBackground = backdrop != null || background.alpha < 1f,
                     ) { page ->
                         if (page !in items.indices) return@MochiTabPageTransition
                         val slot = remember(state, page) { TabPageSlot().also { state.pages[page] = it } }

@@ -32,6 +32,7 @@ Match button size and form to the action's role and the screen's visual focal po
 | Single in-page primary action (play / pause, start recording, shutter, cast connect) | `MochiHeroIconButton` (`64.dp` `IconSizeLarge` and `Filled` by default; pass `72.dp` `IconSizeHero` on full-screen stages) | The large circular icon-only button is the visual anchor, placed directly on the page background; flanking secondary actions use `48.dp` (`IconSize`) or `36.dp` (`IconSizeSmall`) icon-only buttons to set the size hierarchy |
 | Floating primary action over scrolling content (compose note, add photo) | `MochiFloatingActionButton` (`56.dp` `FloatingActionSize` default) | Place in the `toolbar` slot of `MochiToolbarScaffold`; refracts live scrolling content when `controlGlass` is enabled and draws a dual-layer elevated shadow in solid mode |
 | Universal single-action glyph (close, add, send, share, refresh, favorite) | `MochiIconButton` (`48.dp` default) or top-bar `MochiBarIconButton` (`44.dp`) | Prefer icon-only with `contentDescription` rather than pairing an icon and text |
+| Several common actions side by side (share, download, more) | `MochiLabeledIconButton`, and `MochiLabeledIconDropdown` for the one that opens a menu | Keep each label to one or two words and split the width with `weight` |
 | Specific action that needs words (`"Save track"`, `"Export logs"`, `"Retry"`) | Text-only `MochiButton` | Write a concrete `"Verb + Object"` label without a leading icon by default; wrap natural content width (centered or start-aligned), reserving `fillMaxWidth()` for bottom form submissions |
 | Paired controls acting on the same target (undo / redo, decrement / increment, text formatting) | `MochiButtonGroup` (or `MochiBarGroup` for adjacent bar items) | Group only semantically paired actions that need metaball fusion; independent primary and secondary actions keep their natural widths instead of equal-width twin capsules |
 
@@ -132,6 +133,59 @@ Buttons provide their active foreground color through `LocalContentColor`, which
 
 Buttons read their enabled and disabled foregrounds from `MochiButtonColors.content` and `disabledContent`. When you change the background, check label and icon contrast in both states. For hold-to-confirm buttons, also check the label against the progress fill.
 
+## Labeled icon buttons
+
+When several common actions sit side by side, `MochiLabeledIconButton` adds a short label below the circular icon. If the last one, such as "More", opens a menu, use `MochiLabeledIconDropdown`.
+
+```kotlin
+Row(Modifier.fillMaxWidth()) {
+    MochiLabeledIconButton(
+        onClick = { onShare() },
+        label = "Share",
+        modifier = Modifier.weight(1f),
+    ) { MochiLucideIcon("share", size = MochiButtonDefaults.IconGlyphMedium) }
+    MochiLabeledIconButton(
+        onClick = { onDownload() },
+        label = "Download original",
+        modifier = Modifier.weight(1f),
+    ) { MochiLucideIcon("download", size = MochiButtonDefaults.IconGlyphMedium) }
+    MochiLabeledIconDropdown(
+        expanded = moreOpen,
+        onExpandedChange = { moreOpen = it },
+        items = persistentListOf(MochiItem("Copy link"), MochiItem("Delete", destructive = true)),
+        onItemClick = { index -> onMenuAction(index) },
+        label = "More",
+        modifier = Modifier.weight(1f),
+    ) { MochiLucideIcon("ellipsis", size = MochiButtonDefaults.IconGlyphMedium) }
+}
+```
+
+Give every button the same `weight` to split the width evenly. Keep the default top alignment of `Row`, so icons stay level even when labels wrap differently.
+
+A label takes up to two lines and then ends with an ellipsis. Tapping the icon or the label does the same thing. Screen readers read only `label`, so the icon needs no `contentDescription`.
+
+The label color follows `LocalContentColor`. Provide a light color there when the buttons sit on a photo or camera view.
+
+## Destructive buttons
+
+For actions that are hard to undo, such as deleting or signing out, `MochiButtonDefaults.destructiveColors()` gives them the error color. Pass the same style you give the button.
+
+```kotlin
+MochiButton(onClick = { onDelete() }, colors = MochiButtonDefaults.destructiveColors()) {
+    Text("Delete photo")
+}
+
+MochiIconButton(
+    onClick = { onDelete() },
+    style = MochiButtonStyle.Tonal,
+    colors = MochiButtonDefaults.destructiveColors(MochiButtonStyle.Tonal),
+) {
+    MochiLucideIcon("trash", size = MochiButtonDefaults.IconGlyphMedium, contentDescription = "Delete")
+}
+```
+
+Use `Filled` for the main destructive action on a page, and `Tonal` or `Text` otherwise. Dialogs and menus don't need these colors: use `MochiDialogActionRole.Destructive` and `MochiItem(destructive = true)`.
+
 ## Parameters
 
 ### MochiButton
@@ -162,6 +216,35 @@ Buttons read their enabled and disabled foregrounds from `MochiButtonColors.cont
 | `size` | `Dp` | `MochiButtonDefaults.IconSize` | Width and height of the button (`48.dp` by default; sizes below `44.dp` automatically expand touch bounds to `44.dp`) |
 | `behavior` | `MochiButtonBehavior` | `MochiButtonDefaults.behavior()` | Press and group fusion parameters |
 | `content` | `@Composable () -> Unit` | Required | Centered icon content |
+
+### MochiLabeledIconButton
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `onClick` | `() -> Unit` | Required | Called when the icon or label is tapped |
+| `label` | `String` | Required | Text below the icon, also read by screen readers |
+| `modifier` | `Modifier` | `Modifier` | Modifier for the icon and label together |
+| `enabled` | `Boolean` | `true` | Whether the button is enabled; the icon and label both fade when `false` |
+| `style` | `MochiButtonStyle` | `MochiButtonStyle.Tonal` | Style of the circular button |
+| `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(style)` | Colors of the circular button |
+| `size` | `Dp` | `MochiButtonDefaults.IconSize` | Diameter of the circular button, excluding the label |
+| `icon` | `@Composable () -> Unit` | Required | Centered icon |
+
+### MochiLabeledIconDropdown
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `expanded` | `Boolean` | Required | Whether the menu is open |
+| `onExpandedChange` | `(Boolean) -> Unit` | Required | Called when the menu should open or close |
+| `items` | `ImmutableList<MochiItem>` | Required | Menu items |
+| `onItemClick` | `(Int) -> Unit` | Required | Called with the index of the chosen item |
+| `label` | `String` | Required | Text below the icon, also read by screen readers |
+| `modifier` | `Modifier` | `Modifier` | Modifier for the icon and label together |
+| `enabled` | `Boolean` | `true` | Whether the button is enabled; an open menu closes when this becomes `false` |
+| `style` | `MochiButtonStyle` | `MochiButtonStyle.Tonal` | Style of the circular button |
+| `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(style)` | Colors of the circular button |
+| `size` | `Dp` | `MochiButtonDefaults.IconSize` | Diameter of the circular button, excluding the label |
+| `icon` | `@Composable () -> Unit` | Required | Centered icon |
 
 ### MochiHeroIconButton
 
@@ -269,6 +352,7 @@ Create an instance with `MochiButtonDefaults.groupBehavior(...)`:
 | `BarHorizontalPadding` | `16.dp` | Horizontal bar inset aligning outer button edges with list cards below |
 | `BarContentPadding` | `PaddingValues(horizontal = 16.dp)` | Horizontal padding for `MochiBarButton` |
 | `colors(style: MochiButtonStyle = MochiButtonStyle.Filled)` | `MochiButtonColors` | Default body button colors for a `MochiButtonStyle` |
+| `destructiveColors(style: MochiButtonStyle = MochiButtonStyle.Filled)` | `MochiButtonColors` | Colors for destructive actions: `error` / `onError` for `Filled` and `ProminentGlass`, and `error` text on the usual container for the other styles |
 | `barColors()` | `MochiButtonColors` | Top-bar button colors (`surfaceContainerLowest` in light mode, `surfaceContainerHigh` in dark mode), opaque on every top-bar style, including frosted, gradient blur and translucent fade |
 | `behavior(...)` / `heroBehavior(...)` | `MochiButtonBehavior` | Factory functions for standard and large hero button press physics |
 | `groupBehavior(fuseRadius = 20.dp, reach = 20.dp, attraction = 3.dp, fuseAcrossKinds = false)` | `MochiButtonGroupBehavior` | Factory function for button-group metaball fusion, reach, and neighbor attraction |
@@ -401,7 +485,7 @@ Declared as `RowScope.MochiBarGroupItem` for use inside `MochiBarGroup`:
 
 ### MochiBarGroupDropdownItem
 
-With `onClick`, a tap runs the action and a long press opens the menu. Omit it or pass `null` to open the menu on press.
+With `onClick`, a tap runs the action and a long press or right-click opens the menu. Omit it or pass `null` to open the menu on press.
 
 Use the overload with `onDismissComplete` to update the items after the menu closes and returns control to the button group. Reopening during the closing animation cancels the previous dismissal callback.
 

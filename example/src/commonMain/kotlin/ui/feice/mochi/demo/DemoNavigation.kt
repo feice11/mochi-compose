@@ -4,7 +4,9 @@
 package ui.feice.mochi.demo
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.staticCompositionLocalOf
 import ui.feice.mochi.basic.LocalMochiSheetPresentation
 import ui.feice.mochi.basic.MochiSheetPresentation
 import ui.feice.mochi.demo.tablet.LocalTabletNavigation
@@ -19,6 +21,15 @@ internal interface DemoNavigation {
     fun open(route: String, from: String? = null)
 
     fun back()
+}
+
+/** 应用建好导航后回调一次，供入口在界面外面控制页面。 */
+internal val LocalDemoNavigationListener = staticCompositionLocalOf<((DemoNavigation) -> Unit)?> { null }
+
+@Composable
+internal fun ReportDemoNavigation(navigation: DemoNavigation) {
+    val listener = LocalDemoNavigationListener.current ?: return
+    LaunchedEffect(navigation) { listener(navigation) }
 }
 
 @Composable

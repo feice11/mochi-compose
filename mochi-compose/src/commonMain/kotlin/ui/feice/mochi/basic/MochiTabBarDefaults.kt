@@ -173,7 +173,7 @@ public object MochiTabBarDefaults {
     /** 创建标签栏的配色。没有传入的颜色按当前主题和材质选择。 */
     @Composable
     public fun colors(
-        container: Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else surfaceContainerLowest },
+        container: Color = MochiDefaults.floatingContainer(),
         indicator: Color = MochiDefaults.selectedIndicator(),
         selectedContent: Color = MochiDefaults.selectedContent(glass = glassOn(GlassRole.Bar)),
         // 玻璃标签栏（iOS）的未选中项用正文色，纯色底栏用次要色

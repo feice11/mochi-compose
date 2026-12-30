@@ -65,7 +65,7 @@ public fun MochiTipCard(
 }
 
 /**
- * 自带功能提示的图标按钮，提示会从按钮处展开。适合介绍新功能，或在长按时说明按钮的作用。
+ * 自带功能提示的图标按钮，提示会从按钮处展开。适合介绍新功能，或在长按、鼠标右键点击时说明按钮的作用。
  * 只需要一句简短说明时用 [MochiTooltip]。
  *
  * @param title 提示标题。
@@ -73,7 +73,7 @@ public fun MochiTipCard(
  * @param onVisibleChange 需要显示或关闭提示时调用，把新值写回 [visible]。
  * @param message 补充说明。
  * @param icon 提示里的图标。
- * @param onClick 轻点按钮时执行的操作，此时长按才显示提示。传 `null` 时轻点就显示提示。
+ * @param onClick 轻点按钮时执行的操作，此时长按或用鼠标右键点击才显示提示。传 `null` 时轻点就显示提示。
  * @param align 提示与按钮哪一侧对齐。
  * @param size 按钮直径。
  * @param buttonContent 按钮图标，需要自己设置 `contentDescription`。

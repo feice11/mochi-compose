@@ -135,7 +135,7 @@ public fun darkColorScheme(
     contrastLevel: Double = 0.0,
 ): MochiColorScheme = darkColorScheme(keyColor, style, contrastLevel, pureBlackDark = false)
 
-private data class SchemeKey(val argb: Int, val isDark: Boolean, val style: PaletteStyle, val contrast: Double)
+private data class SchemeKey(val argb: Int, val isDark: Boolean, val style: PaletteStyle, val contrast: Double, val tonal: Boolean)
 
 private const val SchemeCacheMaxSize = 64
 
@@ -144,12 +144,19 @@ private val schemeCache = object : LinkedHashMap<SchemeKey, MochiColorScheme>(32
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<SchemeKey, MochiColorScheme>?): Boolean = size > SchemeCacheMaxSize
 }
 
-internal fun generateColorScheme(keyColor: Color, isDark: Boolean, style: PaletteStyle, contrastLevel: Double): MochiColorScheme {
-    val key = SchemeKey(keyColor.toArgb(), isDark, style, contrastLevel)
+/** [tonalSurfaces] 为 `true` 时，浅色的容器色阶保持 Material 3 原值，不为白色卡片提亮。 */
+internal fun generateColorScheme(
+    keyColor: Color,
+    isDark: Boolean,
+    style: PaletteStyle,
+    contrastLevel: Double,
+    tonalSurfaces: Boolean = false,
+): MochiColorScheme {
+    val key = SchemeKey(keyColor.toArgb(), isDark, style, contrastLevel, tonalSurfaces && !isDark)
     synchronized(schemeCache) {
         schemeCache[key]?.let { return it }
     }
-    val computed = buildScheme(key).toMochiColorScheme()
+    val computed = buildScheme(key).toMochiColorScheme(key.tonal)
     synchronized(schemeCache) {
         return schemeCache.getOrPut(key) { computed }
     }
@@ -178,12 +185,12 @@ private fun buildScheme(k: SchemeKey): DynamicScheme {
 
 /**
  * 直接构建最终 Mochi 配色（消除二次/三次 copy 与无用的浅色容器色求值）：
- * - 浅色模式的分组底色提亮：照 iOS 分组底色（F2F2F7，色调约 95）取中性色板的 95，surfaceContainerLow 提到 97；
+ * - 浅色模式的分组底色提亮（[tonal] 时不提亮，保持 Material 3 原值）：照 iOS 分组底色（F2F2F7，色调约 95）取中性色板的 95，surfaceContainerLow 提到 97；
  * - 深色模式按 MD3 标准表面色调阶梯（Lowest 4 / 画布 6 / Low 10 / Container 12 / High 17 / Highest 22 / Bright 24）从种子色中性色板派生，
  *   避免 SPEC_2025 将深色画布压至近似纯黑的色调 4；
  * - 副标题、说明文字（onSurfaceVariant）改从中性色板取，色调降 4。
  */
-private fun DynamicScheme.toMochiColorScheme(): MochiColorScheme {
+private fun DynamicScheme.toMochiColorScheme(tonal: Boolean): MochiColorScheme {
     val neutral = neutralPalette
     val variantTone = (lstarFromArgb(onSurfaceVariant) - VariantToneDrop).roundToInt().coerceIn(0, 100)
     fun darkSurfaceColor(md3Tone: Int, specArgb: Int): Color {
@@ -230,8 +237,16 @@ private fun DynamicScheme.toMochiColorScheme(): MochiColorScheme {
         surfaceBright = if (isDark) darkSurfaceColor(24, surfaceBright) else Color(surfaceBright),
         surfaceDim = if (isDark) darkCanvas else Color(surfaceDim),
         surfaceContainerLowest = if (isDark) darkSurfaceColor(4, surfaceContainerLowest) else Color(surfaceContainerLowest),
-        surfaceContainerLow = if (isDark) darkSurfaceColor(10, surfaceContainerLow) else Color(neutral.tone(97)),
-        surfaceContainer = if (isDark) darkSurfaceColor(12, surfaceContainer) else Color(neutral.tone(95)),
+        surfaceContainerLow = when {
+            isDark -> darkSurfaceColor(10, surfaceContainerLow)
+            tonal -> Color(surfaceContainerLow)
+            else -> Color(neutral.tone(97))
+        },
+        surfaceContainer = when {
+            isDark -> darkSurfaceColor(12, surfaceContainer)
+            tonal -> Color(surfaceContainer)
+            else -> Color(neutral.tone(95))
+        },
         surfaceContainerHigh = if (isDark) darkSurfaceColor(17, surfaceContainerHigh) else Color(surfaceContainerHigh),
         surfaceContainerHighest = if (isDark) darkSurfaceColor(22, surfaceContainerHighest) else Color(surfaceContainerHighest),
     )

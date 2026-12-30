@@ -90,6 +90,18 @@ public fun MochiCheckbox(
     enabled: Boolean = true,
     colors: MochiCheckboxColors = MochiCheckboxDefaults.colors(),
 ) {
+    val style = LocalMochiControlStyle.current
+    if (style != null) {
+        val change = onCheckedChange.takeUnless { LocalMochiPreviewOnly.current }
+        style.Checkbox(
+            state = ToggleableState(checked),
+            onClick = if (change != null) ({ change(!checked) }) else null,
+            modifier = modifier.checkboxFootprint(),
+            enabled = enabled,
+            colors = colors.takeUnless { it == MochiCheckboxDefaults.colors() },
+        )
+        return
+    }
     val haptics = rememberMochiHaptics()
     val currentHaptics by rememberUpdatedState(haptics)
     val target = if (checked) 1f else 0f

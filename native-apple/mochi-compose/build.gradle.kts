@@ -31,7 +31,16 @@ val desktopOnlySources = listOf(
     "ui/feice/mochi/utils/OffscreenSurface.desktop.kt",
 )
 
-val libraryModules = listOf("mochi-compose", "mochi-icons", "mochi-nothing", "mochi-ios", "mochi-nav-typed")
+val libraryModules = listOf(
+    "mochi-compose",
+    "mochi-icons",
+    "mochi-nothing",
+    "mochi-ios",
+    "mochi-m3",
+    "mochi-nav-typed",
+    "mochi-markdown",
+    "mochi-navigation3",
+)
 
 fun Sync.mirror(sourceSet: String, target: String) {
     libraryModules.forEach { from(repository.dir("$it/src/$sourceSet/kotlin")) }
@@ -40,8 +49,14 @@ fun Sync.mirror(sourceSet: String, target: String) {
     filteringCharset = "UTF-8"
     val imports = nativeImports
     inputs.property("nativeImports", imports)
-    // 接在 package 同一行，行号与原文件保持一致
-    filter { line: String -> if (line.startsWith("package ")) line + imports else line }
+    // 接在 package 同一行，行号与原文件保持一致。文件自己导入过的留空行，否则重名报错
+    filter { line: String ->
+        when {
+            line.startsWith("package ") -> line + imports
+            line == "import kotlin.concurrent.Volatile" -> ""
+            else -> line
+        }
+    }
 }
 
 val syncLibraryCommon by tasks.registering(Sync::class) { mirror("commonMain", "common") }
@@ -90,6 +105,8 @@ kotlin {
                 implementation(libs.kotlinx.serialization.json)
                 api(libs.cmp.ui)
                 api(libs.cmp.foundation)
+                api(libs.androidx.navigation3.runtime)
+                implementation(libs.jetbrains.markdown)
                 implementation(libs.androidx.graphics.shapes)
                 implementation(libs.materialkolor.utilities)
                 implementation("org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.0")

@@ -503,7 +503,7 @@ public fun RowScope.MochiBarGroupDropdownItem(
  * @param onExpandedChange 菜单需要打开或关闭时调用，把新值写回 [expanded]。
  * @param items 菜单项。
  * @param onItemClick 选中一项时调用，参数是它在 [items] 里的序号。
- * @param onClick 轻点时执行的操作。传 `null` 时轻点直接打开菜单。
+ * @param onClick 轻点时执行的操作，此时长按或用鼠标右键点击打开菜单。传 `null` 时轻点直接打开菜单。
  * @param selectedIndex 当前选中的序号，对应项会打勾。`-1` 表示没有选中项。
  * @param navId 切换页面时用来识别同一个图标。
  * @param contentKey 图标的标识，见 [MochiBarIconButton]。
@@ -549,7 +549,7 @@ public fun RowScope.MochiBarGroupDropdownItem(
  * @param onExpandedChange 菜单需要打开或关闭时调用，把新值写回 [expanded]。
  * @param items 菜单项。
  * @param onItemClick 选中一项时调用，参数是它在 [items] 里的序号。
- * @param onClick 轻点时执行的操作。传 `null` 时轻点直接打开菜单。
+ * @param onClick 轻点时执行的操作，此时长按或用鼠标右键点击打开菜单。传 `null` 时轻点直接打开菜单。
  * @param onDismissComplete 收起动画结束后调用。收起途中又重新打开时不会调用。
  * @param selectedIndex 当前选中的序号，对应项会打勾。`-1` 表示没有选中项。
  * @param navId 切换页面时用来识别同一个图标。

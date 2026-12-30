@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import ui.feice.mochi.demo.catalog.DesktopWindowShortcuts
 import ui.feice.mochi.demo.onboarding.OnboardingLayer
-import ui.feice.mochi.effect.content.MochiThemeRevealHost
 import ui.feice.mochi.effect.content.MochiThemeRevealState
 import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
 import ui.feice.mochi.icons.MochiLucide
@@ -61,14 +60,10 @@ internal fun demoWindowLabels(): MochiWindowControlLabels = key(DemoLanguage.loc
     )
 }
 
-/** 揭开转场包在主题与窗口外壳最外层，换主题时整窗（含标题栏、红绿灯与引导层）同步揭开。 */
+/** 主题包在窗口外壳最外层，换主题时整窗（含标题栏、红绿灯与引导层）一起过渡。 */
 @Composable
 internal fun DemoShellDecorator(shell: DemoShellState, content: @Composable () -> Unit) {
-    MochiThemeRevealHost(shell.reveal, Modifier.fillMaxSize()) {
-        DemoTheme(shell.appearance) {
-            content()
-        }
-    }
+    DemoTheme(shell.appearance, shell.reveal, content)
 }
 
 @Composable

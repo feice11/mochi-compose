@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
@@ -78,6 +79,7 @@ import ui.feice.mochi.effect.content.MochiRoomAxis
 import ui.feice.mochi.effect.content.MochiRoomVisibility
 import ui.feice.mochi.effect.content.mochiAnimateHeight
 import ui.feice.mochi.effect.mask.mochiScrollFadeMask
+import ui.feice.mochi.list.LocalMochiSegmentedLists
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSectionHeader
@@ -89,6 +91,7 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.shape.MochiSuperellipse
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.LocalMochiContentMaxWidth
+import ui.feice.mochi.theme.LocalMochiTonalSurfaces
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
@@ -212,7 +215,9 @@ internal fun DemoSection(
                 Text(
                     title,
                     Modifier.padding(bottom = MochiListDefaults.HeaderGap),
-                    color = MochiTheme.colorScheme.onSurfaceVariant,
+                    color = MochiTheme.colorScheme.run {
+                        if (LocalMochiTonalSurfaces.current) primary else onSurfaceVariant
+                    },
                     style = MochiTheme.textStyles.navTitle,
                 )
             }
@@ -296,9 +301,9 @@ internal val CatalogIconShape: Shape = MochiSuperellipse(5f)
 @Immutable
 internal class IconColors(val container: Color, val content: Color)
 
-/** 菜单导航类用主色调、控件类用次色调、效果类用第三色调 */
+/** 目录里的图标块统一用次色调：第三色调在深色动态取色下接近白色，混在一列里会跳出来 */
 @Composable
-internal fun CatalogEntry.iconColors(): IconColors = tone.tile()
+internal fun catalogIconColors(): IconColors = Tone.Secondary.tile()
 
 /** 图标块：连续曲率圆角方块 + 实心图标（形状和实心图标学 iOS，颜色用 MD3 的容器色） */
 @Composable
@@ -310,13 +315,15 @@ internal fun AppIcon(
     corner: Dp = size * 0.3f,
     shape: Shape? = null,
 ) {
-    val resolvedShape = shape ?: remember(corner) { MochiRoundedRectangle(corner) }
+    // 列表每行分开时，行首图标跟着换成更大的圆形
+    val round = LocalMochiSegmentedLists.current && size == MochiListDefaults.LeadingSize && corner == MochiListDefaults.LeadingCorner
+    val resolvedShape = shape ?: remember(corner, round) { if (round) CircleShape else MochiRoundedRectangle(corner) }
     Box(
         modifier
-            .size(size)
+            .size(if (round) 40.dp else size)
             .background(colors.container, resolvedShape),
         contentAlignment = Alignment.Center,
-    ) { Glyph(glyph, colors.content, size = (size.value * 0.6f).toInt(), filled = true) }
+    ) { Glyph(glyph, colors.content, size = if (round) 22 else (size.value * 0.6f).toInt(), filled = true) }
 }
 
 @Composable

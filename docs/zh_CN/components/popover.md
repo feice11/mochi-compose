@@ -212,7 +212,7 @@ MochiTipPopover(
 ```
 
 - **`MochiTipCard`**：放在页面里的提示卡片，关闭后下方内容会移上来。
-- **`MochiTipPopover`**：带提示的图标按钮。传入 `onClick` 时，点击执行操作，长按显示提示；没有传时，点击显示提示。也可以把 `visible` 设为 `true` 主动显示。关闭时调用 `onVisibleChange(false)`。
+- **`MochiTipPopover`**：带提示的图标按钮。传入 `onClick` 时，点击执行操作，长按或用鼠标右键点击显示提示；没有传时，点击显示提示。也可以把 `visible` 设为 `true` 主动显示。关闭时调用 `onVisibleChange(false)`。
 
 ### MochiTipCard
 
@@ -235,7 +235,7 @@ MochiTipPopover(
 | `modifier` | `Modifier` | `Modifier` | 作用于触发按钮的修饰符 |
 | `message` | `String?` | `null` | 标题下方的补充说明文本 |
 | `icon` | `(@Composable () -> Unit)?` | `null` | 气泡内容左侧图标插槽（`LocalContentColor` 为 `primary`） |
-| `onClick` | `(() -> Unit)?` | `null` | 按钮轻点回调；非空时轻点执行该回调、长按展开气泡，为 `null` 时轻点直接展开气泡 |
+| `onClick` | `(() -> Unit)?` | `null` | 按钮轻点回调；非空时轻点执行该回调、长按或鼠标右键点击展开气泡，为 `null` 时轻点直接展开气泡 |
 | `enabled` | `Boolean` | `true` | 是否启用触发按钮 |
 | `colors` | `MochiDropdownColors` | `MochiDropdownDefaults.iconDropdownColors()` | 圆形按钮与气泡面板配色 |
 | `align` | `MochiAlign` | `MochiAlign.Start` | 气泡相对按钮的水平对齐方式 |

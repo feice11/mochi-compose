@@ -42,6 +42,9 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import ui.feice.mochi.effect.content.blurDownsampleFor
+import ui.feice.mochi.effect.content.drawBlurGrain
+import ui.feice.mochi.effect.content.prepareBlurGrain
 import ui.feice.mochi.effect.glass.BackdropScrollNode
 import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.MochiLayerBackdrop
@@ -142,6 +145,11 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 
     override val capturesBackdrop: Boolean get() = currentTarget() != null
     override val refreshesOnScroll: Boolean get() = true
+
+    override fun onAttach() {
+        super.onAttach()
+        coroutineScope.prepareBlurGrain()
+    }
 
     override fun bindBackdrop(target: MochiLayerBackdrop) {
         if (boundBackdrop === target) {
@@ -421,7 +429,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
         val capH = min(h, max(eb, lineInt + barMargin)).coerceAtLeast(lineInt)
         val ew = w.toFloat()
         val eh = eb.toFloat()
-        val downsample = uniformDownsample(maxSigma)
+        val downsample = blurDownsampleFor(maxSigma)
         val lw = ceil(ew / downsample).toInt().coerceAtLeast(1)
         val lh = ceil(eh / downsample).toInt().coerceAtLeast(1)
         val sx = lw.toFloat() / ew
@@ -521,6 +529,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
             blurPart.recordClipped(safeDensity, dir, IntSize(w, lineInt)) {
                 clipRect(0f, 0f, ew, lineInt.toFloat()) {
                     if (downsample == 1) drawLayer(blurLayer) else scale(invSx, invSy, Offset.Zero) { drawLayer(blurLayer) }
+                    drawBlurGrain(Size(ew, lineInt.toFloat()))
                 }
             }
             val comp = fadeCompLayer ?: ctx.createGraphicsLayer().also {
@@ -555,6 +564,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
                 } else {
                     scale(invSx, invSy, Offset.Zero) { drawLayer(blurLayer) }
                 }
+                drawBlurGrain(Size(ew, lineInt.toFloat()))
             }
             activeTopBand = blurLayer
         }
@@ -776,12 +786,6 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
     }
 }
 
-private fun uniformDownsample(sigma: Float): Int = when {
-    sigma >= 16f -> 4
-    sigma >= 6f -> 2
-    else -> 1
-}
-
 /**
  * 分级高斯渐进模糊条带（清晰原图加上 [OctaveScales] 几级模糊）：
  * - 小半径的级数排得密：清晰原图只和很轻的一级混合，字边不会同时露出清晰和模糊两层影子；
@@ -870,7 +874,7 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
                 continue
             }
 
-            val downsample = uniformDownsample(octSigma)
+            val downsample = blurDownsampleFor(octSigma)
             val lw = ceil(ew / downsample).toInt().coerceAtLeast(1)
             val lh = ceil(eh / downsample).toInt().coerceAtLeast(1)
             val sx = lw.toFloat() / ew
@@ -936,6 +940,7 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
                         scale(invSx, invSy, Offset.Zero) { drawFilteredLayer(bLayer, cachedEffects[i]) }
                     }
                 }
+                if (i == BlurLevels - 1) drawBlurGrain(visSize)
                 drawRect(brush = masks[i + 1], size = visSize, blendMode = BlendMode.DstIn)
             }
         }
@@ -998,8 +1003,8 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
 }
 
 /** 各级模糊的半径，相对于最大 sigma。相邻两级差得越小，混在一起越像一次真正的变半径模糊 */
-private val OctaveScales = floatArrayOf(0.08f, 0.22f, 0.5f, 1f)
-private const val BlurLevels = 4
+private val OctaveScales = floatArrayOf(0.1f, 0.38f, 1f)
+private const val BlurLevels = 3
 
 /** 目标半径 [uRaw]（0..1，相对于最大 sigma）落在哪两级之间，就按方差插值混这两级；[out] 之和恒为 1 */
 private fun evaluateOctaveWeights(uRaw: Float, out: FloatArray) {

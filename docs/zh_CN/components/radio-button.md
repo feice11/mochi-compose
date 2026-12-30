@@ -6,6 +6,8 @@
 
 放在 `MochiListRow` 里时让整行可点：给行传 `onClick`、`selected` 和 `role = Role.RadioButton`，按钮的 `onClick` 传 `null`。单独使用时，给外层加 `Modifier.selectableGroup()`，并为每个按钮设置读屏名称。
 
+换成 Material 3 外观后，它会自动变成 `M3RadioButton` 的样子，见 [一次换成 Material 3 样式](m3-controls.md#一次换成-material-3-样式)。
+
 ## 基本用法
 
 ```kotlin

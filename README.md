@@ -5,22 +5,38 @@
 <p align="center">Android UI components for Jetpack Compose</p>
 
 <p align="center">
-  <a href="README.zh-CN.md">简体中文</a> &nbsp; <a href="https://mosky.cc/en/mochi/">Docs</a> &nbsp; <a href="#installation">Installation</a> &nbsp; <a href="#components">Components</a> &nbsp; <a href="#guides">Guides</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">Demo APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
+  <a href="README.zh-CN.md">简体中文</a> &nbsp; <a href="https://feice11.github.io/mochi-compose/?lang=en">Live demo (Alpha)</a> &nbsp; <a href="https://mosky.cc/en/mochi/">Docs</a> &nbsp; <a href="#installation">Installation</a> &nbsp; <a href="#components">Components</a> &nbsp; <a href="#guides">Guides</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">Demo APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
 </p>
 
 <p align="center">
   <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-en.svg" alt="Sponsor Mochi on afdian" height="68"></a>
 </p>
 
-Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-style grouped lists, collapsing titles and menus that expand from their triggers. The core module works without a `material3` dependency.
+With Mochi you mix and match how your app looks. Switch between the Mochi, Material 3, iOS and Nothing looks with one line, or change colors, lists, controls, liquid glass and top bars one by one:
 
-Mochi targets Jetpack Compose (AndroidX) first. The Compose Multiplatform desktop target is in Alpha. Its API and behavior may change in any release. The Maven Central artifacts include the desktop variant.
+<!-- snippet: look-customize -->
+```kotlin
+private val MyLook = MochiLooks.Ios.customize {
+    colors = MochiLookColors.Wallpaper // 从壁纸取色
+    lists = MochiListStyle.Separate // 列表每行分开
+    controls = M3ControlStyle // Material 3 的开关、滑块和进度条等
+    glass = null // 不用液态玻璃
+}
+```
 
-**See it first.** Install the [demo APK](https://github.com/feice11/mochi-compose/releases/latest), which shows every component. The Windows version is on the same page.
+- **Smooth corners**: every corner has continuous curvature and stays concentric with its container, in every look.
+- **Wallpaper colors**: follows the Android wallpaper by default, or uses your brand color.
+- **Liquid glass (optional)**: iOS 27 style. It bends what is behind it, and nearby buttons and menus melt together.
+- **No Google `material3` dependency**: Mochi draws every component itself, including the Material 3 look. [Public APIs are added, never changed](docs/guide/api-stability.md), so upgrades do not break your code.
+
+Mochi targets Jetpack Compose (AndroidX) first. The Compose Multiplatform desktop target is in Alpha. Its API and behavior may change in any release. The Maven Central artifacts include the desktop variant. The web version is also in Alpha and is only for trying components.
+
+**See it first.** [Try every component in your browser](https://feice11.github.io/mochi-compose/?lang=en), with nothing to install. For haptics and real device performance, install the [demo APK](https://github.com/feice11/mochi-compose/releases/latest). The Windows version is on the same page.
 
 | I want to… | Start here |
 |---|---|
 | Use Mochi for the first time | [Getting started](docs/guide/getting-started.md), a tutorial that builds a small app |
+| Choose a look or mix styles | [Mix and match](docs/guide/looks.md) |
 | Look up a component | [Component list](#components) |
 | Move a Material 3 app over screen by screen | [Material 3](docs/guide/material3.md) |
 | Check what an upgrade affects | [API stability](docs/guide/api-stability.md) and the [changelog](CHANGELOG.md) |
@@ -31,7 +47,7 @@ Add `mavenCentral()` to `repositories` in `settings.gradle.kts`. Then add Mochi 
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.7.0")
+    implementation("io.github.feice11:mochi-compose:0.8.8")
 }
 ```
 
@@ -40,11 +56,13 @@ You need `minSdk` 23 or higher, `compileSdk` 36 and Kotlin 2.3. Add the modules 
 | Module | Use it for |
 |---|---|
 | `io.github.feice11:mochi-icons` | Lucide icons |
+| `io.github.feice11:mochi-m3` | Material 3 look without Google's `material3` library |
 | `io.github.feice11:mochi-ios` | iOS appearance |
 | `io.github.feice11:mochi-nothing` | Nothing appearance |
-| `io.github.feice11:mochi-material3` | Keeping an existing Material 3 theme while you migrate |
+| `io.github.feice11:mochi-material3` | Moving an app off Google's Material 3, screen by screen |
 | `io.github.feice11:mochi-navigation3` | Showing a Navigation 3 back stack with Mochi transitions |
 | `io.github.feice11:mochi-nav-typed` | Typed `@Serializable` routes for `MochiNavHost`, saved for you |
+| `io.github.feice11:mochi-markdown` | Markdown changelogs, agreements and READMEs with the Mochi theme |
 
 ## Usage
 
@@ -79,22 +97,22 @@ fun PlaybackScreen() {
 }
 ```
 
-For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/getting-started.md). For a new project you can also copy the [app starter](https://github.com/feice11/mochi-compose/blob/v0.7.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt).
+For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/getting-started.md). For a new project you can also copy the [app starter](https://github.com/feice11/mochi-compose/blob/v0.8.8/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt).
 
 ## Components
 
 | Category | Reference |
 |---|---|
 | Navigation | [Titles and search](docs/components/navbar.md), [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md), [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md), [Desktop window](docs/components/desktop-window.md), [List and detail](docs/components/list-detail.md), [Guided actions](docs/components/guide-host.md), [Toolbars](docs/components/toolbar.md) |
-| Lists | [Groups, editing and index](docs/components/list.md), [Editable grids](docs/components/editable-grid.md), [Refresh and progress](docs/components/refresh.md), [Task progress](docs/components/task-progress-card.md), [Marquee text](docs/components/marquee-text.md), [Scroll effects](docs/components/scroll-effects.md) |
-| Actions | [Buttons and groups](docs/components/button.md), [Chips](docs/components/chip.md), [Segmented control](docs/components/segmented.md), [Switches and tri-state checkboxes](docs/components/switch.md), [Radio button](docs/components/radio-button.md) |
+| Lists | [Groups, editing and index](docs/components/list.md), [Load more](docs/components/load-more.md), [Editable grids](docs/components/editable-grid.md), [Refresh and progress](docs/components/refresh.md), [Task progress](docs/components/task-progress-card.md), [Marquee text](docs/components/marquee-text.md), [Scroll effects](docs/components/scroll-effects.md) |
+| Actions | [Buttons and groups](docs/components/button.md), [Loading button](docs/components/loading-button.md), [Chips](docs/components/chip.md), [Segmented control](docs/components/segmented.md), [Switches and tri-state checkboxes](docs/components/switch.md), [Radio button](docs/components/radio-button.md), [M3 controls](docs/components/m3-controls.md) |
 | Values | [Horizontal and vertical sliders](docs/components/slider.md), [Intensity slider](docs/components/intensity-slider.md), [Stepper](docs/components/stepper.md) |
-| Input | [Text field](docs/components/textfield.md), [Integer field](docs/components/int-field.md), [Suggestion field](docs/components/suggestion-field.md), [Composer and attachments](docs/components/composer-bar.md), [Edit menu](docs/components/edit-menu.md) |
+| Input | [Text field](docs/components/textfield.md), [Integer field](docs/components/int-field.md), [Suggestion field](docs/components/suggestion-field.md), [Composer and attachments](docs/components/composer-bar.md), [Message bubble](docs/components/message-bubble.md), [Edit menu](docs/components/edit-menu.md) |
 | Menus | [Dropdown](docs/components/dropdown.md), [Context menu and preview](docs/components/context-menu.md), [Popovers and radial menus](docs/components/popover.md) |
 | Feedback | [Dialogs](docs/components/dialog.md), [Toast queues, undo and banners](docs/components/toast.md), [Tooltip](docs/components/tooltip.md), [Notification stack](docs/components/card-stack.md) |
 | Sheets | [Bottom sheets and lazy lists](docs/components/sheet.md), [Sharing](docs/components/share-sheet.md), [Browser](docs/components/browser-sheet.md) |
-| Pickers | [Wheels, date and time](docs/components/picker.md), [Calendar](docs/components/calendar.md), [Color](docs/components/color-picker.md), [Selection cards](docs/components/select-frame.md) |
-| Display | [Carousel](docs/components/pager.md), [Lightbox and lens](docs/components/spotlight.md), [Badges, avatars and gauges](docs/components/badge.md), [Log view](docs/components/log-view.md), [Charts](docs/components/chart.md) |
+| Pickers | [Wheels, date and time](docs/components/picker.md), [Date range](docs/components/date-range-field.md), [Calendar](docs/components/calendar.md), [Color](docs/components/color-picker.md), [Selection cards](docs/components/select-frame.md) |
+| Display | [Carousel](docs/components/pager.md), [Lightbox and lens](docs/components/spotlight.md), [Badges, avatars and gauges](docs/components/badge.md), [Log view](docs/components/log-view.md), [Stat](docs/components/stat.md), [Expandable text](docs/components/expandable-text.md), [Markdown](docs/components/markdown.md), [Charts](docs/components/chart.md) |
 | Graphics | [Icons](docs/components/icons.md), [Symbol effects](docs/components/symbol-effects.md), [Privacy masking](docs/components/privacy.md), [Shapes and morphing](docs/components/shapes.md), [Surface and dividers](docs/components/surface.md) |
 
 ## Guides
@@ -105,11 +123,11 @@ You can also read these on the [docs site](https://mosky.cc/en/mochi/), with sea
 |---|---|
 | Start | [Getting started](docs/guide/getting-started.md), [Integration guide](docs/guide/application-integration.md), [Use Mochi in an existing Material 3 app](docs/guide/material3.md), [Android support](docs/guide/compatibility.md) |
 | Design | [Design philosophy](docs/guide/philosophy.md), [Design principles](docs/guide/design-principles.md), [Layout from content](docs/guide/layout-patterns.md), [Wide screens and landscape](docs/guide/wide-screens.md), [Draft mode](docs/guide/draft-mode.md) |
-| Style | [Theme and materials](docs/guide/theme.md), [iOS](docs/guide/ios-theme.md), [Nothing](docs/guide/nothing-theme.md) |
+| Style | [Mix and match](docs/guide/looks.md), [Theme and materials](docs/guide/theme.md), [iOS](docs/guide/ios-theme.md), [Nothing](docs/guide/nothing-theme.md) |
 | Navigation | [Transitions and predictive back](docs/guide/navigation.md), [Typed navigation](docs/guide/typed-navigation.md), [Typed pages, nested stacks and Navigation 3](docs/guide/navigation3.md) |
 | Animate | [Spring system](docs/guide/spring-system.md), [Effects](docs/guide/effects.md), [Content transitions and streaming text](docs/guide/content-transitions.md), [Overscroll](docs/guide/overscroll.md) |
 | Build your own | [Custom controls](docs/guide/custom-controls.md), [Lint checks](docs/guide/lint.md) |
-| Maintain | [API stability](docs/guide/api-stability.md), [Run the example app](docs/guide/running-examples.md), [Adding a component](docs/guide/adding-components.md), [Windows native build](docs/guide/windows-native.md), [iOS native build](docs/guide/ios-native.md) |
+| Maintain | [API stability](docs/guide/api-stability.md), [Run the example app](docs/guide/running-examples.md), [Adding a component](docs/guide/adding-components.md), [Windows native build](docs/guide/windows-native.md), [Web version](docs/guide/web.md), [iOS native build](docs/guide/ios-native.md) |
 
 Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draft mode` to agree on the focal point, navigation and omissions in a wireframe before implementation.
 
@@ -189,6 +207,12 @@ Mochi is maintained by one person in spare time. You can sponsor it on [afdian](
     <td align="center"><img src="https://pic1.afdiancdn.com/user/user_upload_osl/3bc7017a97de308a0d5ea7a9c56aa46a_w100_h100_s3.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="袖珍"><br><sub>袖珍</sub></td>
     <td align="center"><img src="https://pic1.afdiancdn.com/user/2e3eeafaf70e11f1963a52540083324c/avatar/faef6f557f96a32716a5617be17a9ed4_w1424_h1424_s159.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="Hyemylover"><br><sub>Hyemylover</sub></td>
     <td align="center"><img src="https://pic1.afdiancdn.com/user/05de504aaabf11ed814a52540025c377/avatar/139016c0d1f5d70834f4b729c839c522_w600_h600_s572.png?imageView2/1/w/120/h/120" width="64" height="64" alt="墨北MovTery"><br><sub>墨北MovTery</sub></td>
+    <td align="center"><img src="https://pic1.afdiancdn.com/user/4c270a7234dd11ed8ca652540025c377/avatar/bcf95d611ff4ad742a84135404083fda_w4032_h3024_s4799.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="te💥at"><br><sub>te💥at</sub></td>
+    <td align="center"><img src="https://pic1.afdiancdn.com/default/avatar/avatar-yellow.png?imageView2/1/w/120/h/120" width="64" height="64" alt="lht"><br><sub>lht</sub></td>
+    <td align="center"><img src="https://pic1.afdiancdn.com/user/0c7ea12012a111ef906d52540025c377/avatar/30ebde4af7e6fc7aa1d5341b8a946cf5_w1256_h1256_s685.png?imageView2/1/w/120/h/120" width="64" height="64" alt="酶游明 Enzymeym"><br><sub>酶游明 Enzymeym</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://pic1.afdiancdn.com/default/avatar/avatar-yellow.png?imageView2/1/w/120/h/120" width="64" height="64" alt="鳕烩"><br><sub>鳕烩</sub></td>
   </tr>
 </table>
 <!-- sponsors:end -->

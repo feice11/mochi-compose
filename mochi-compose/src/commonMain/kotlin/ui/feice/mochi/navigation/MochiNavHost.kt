@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -27,9 +28,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -39,6 +42,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -62,6 +68,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -71,9 +78,14 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ui.feice.mochi.anim.LocalStagedBuild
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.MochiSprings
+import ui.feice.mochi.anim.PreDrawAlpha
+import ui.feice.mochi.anim.PreDrawMaxNanos
+import ui.feice.mochi.anim.PreDrawMinFrames
+import ui.feice.mochi.anim.StagedBuild
 import ui.feice.mochi.anim.animateToSteady
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
@@ -566,11 +578,22 @@ internal fun MochiNavHostImpl(
                                     )
                                 }
                             }
+                            val stagedBuild = remember(e) {
+                                val unseen = Snapshot.withoutReadObservation { e.awaitsOpening || geo.isHidden(e) }
+                                StagedBuild(if (unseen && !reduceMotion) 0f else 1f)
+                            }
+                            e.stagedBuild = stagedBuild
                             EntryLayer(e, geo, surface, framePeriod, pushBackdrop) {
                                 holder.SaveableStateProvider(e.id) {
-                                    CompositionLocalProvider(LocalMochiNavEntry provides e, LocalNavPageActive provides pageActive) {
+                                    CompositionLocalProvider(
+                                        LocalMochiNavEntry provides e,
+                                        LocalNavPageActive provides pageActive,
+                                        LocalStagedBuild provides stagedBuild,
+                                    ) {
                                         val pageKey = e.pageKey
-                                        if (keyedContent != null && pageKey != null) keyedContent(pageKey) else content(e.route)
+                                        if (rememberPageMounted(e, geo)) {
+                                            if (keyedContent != null && pageKey != null) keyedContent(pageKey) else content(e.route)
+                                        }
                                     }
                                 }
                             }
@@ -581,6 +604,7 @@ internal fun MochiNavHostImpl(
                                 Spacer(
                                     Modifier
                                         .fillMaxSize()
+                                        .slideStrip(e, geo)
                                         .graphicsLayer { geo.applySlideScrimLayer(e, this) }
                                         .drawBehind { geo.drawSlideScrimOverlay(e, this) },
                                 )
@@ -631,11 +655,27 @@ internal fun MochiNavHostImpl(
                                 else -> geo.spec.close
                             }
 
+                            if (e.closing) e.stagedBuild?.finish()
                             if (!e.closing) {
-                                if (e.progress.value == 0f && !e.started && !reduceMotion) {
-                                    // 来源变形的时钟自己不跳帧，等一帧回稳即可；侧推按墙上时间走，要多等一会儿
-                                    if (slide) awaitNavFrameSettle(framePeriod) else awaitFrameSettle(framePeriod)
+                                if (e.awaitsOpening && !reduceMotion) {
+                                    // 边搭边预画：每一帧只需要画新增的几行，不会等搭完再一口气画整页
+                                    e.preDrawing = true
+                                    try {
+                                        val staged = e.stagedBuild?.takeIf { it.fraction < 1f }
+                                        staged?.grow(framePeriod) { navigator.entries.any { it !== e && it.inTransition } }
+                                        // 搭建时已经一起预画过，补齐后再看一帧就够，点按后不多等
+                                        val minFrames = if (staged != null) 1 else NavSettleMinFrames
+                                        // 来源变形的时钟自己不跳帧，等一帧回稳即可；侧推按墙上时间走，要多等一会儿
+                                        if (slide) {
+                                            awaitNavFrameSettle(framePeriod, minFrames)
+                                        } else {
+                                            awaitFrameSettle(framePeriod, minFrames, PreDrawMaxNanos)
+                                        }
+                                    } finally {
+                                        e.preDrawing = false
+                                    }
                                 }
+                                e.stagedBuild?.finish()
                                 if (e.closing) return@LaunchedEffect
                                 if (useSharedBar) {
                                     e.beginBarMotion(returning = false)
@@ -891,7 +931,6 @@ internal fun MochiNavHostImpl(
             val barPaths = remember { BarPathCache() }
             Spacer(
                 Modifier.fillMaxSize().drawBehind {
-                    geo.drawShared(this)
                     geo.drawOccluders(this)
                     drawSharedBarFrame(barFrameState.value, barPaths, glass = true)
                 },
@@ -939,7 +978,10 @@ internal suspend fun reopenIfKept(
 
 private const val KeptPageWaitFrames = 3
 
-/** 按墙钟时间推进原生 [Animatable.animateTo]（不限单帧步长，掉帧不变慢），同时支持 [durationMultiplier] 慢放倍率。 */
+/**
+ * 推进原生 [Animatable.animateTo]，同时支持 [durationMultiplier] 慢放倍率。平时按墙钟时间走；
+ * 某一帧卡住（例如又推入一页）时，那一帧最多算 [NavMaxFrameStepNanos]，页面不会突然跳出一大段。
+ */
 internal suspend fun Animatable<Float, AnimationVector1D>.animateWallClock(
     targetValue: Float,
     animationSpec: AnimationSpec<Float>,
@@ -954,18 +996,30 @@ internal suspend fun Animatable<Float, AnimationVector1D>.animateWallClock(
         snapTo(targetValue)
         return
     }
-    if (mult == 1f) {
+    val clock = NavFrameClock(checkNotNull(currentCoroutineContext()[MonotonicFrameClock]))
+    withContext(if (mult == 1f) clock else clock + NavWallClockDurationScale(effectiveScale)) {
         animateTo(targetValue, animationSpec, initialVelocity = safeVel)
-    } else {
-        withContext(NavWallClockDurationScale(effectiveScale)) {
-            animateTo(targetValue, animationSpec, initialVelocity = safeVel)
-        }
+    }
+}
+
+/** 页面切换时一帧最多前进的时间。40fps 以上都按真实时间走，更长的停顿不计入动画。 */
+internal const val NavMaxFrameStepNanos = 25_000_000L
+
+/** 把过长的帧间隔截短后再交给动画。 */
+private class NavFrameClock(private val source: MonotonicFrameClock) : MonotonicFrameClock {
+    private var last = Long.MIN_VALUE
+    private var time = 0L
+
+    override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R = source.withFrameNanos { now ->
+        time = if (last == Long.MIN_VALUE) now else time + (now - last).coerceIn(0L, NavMaxFrameStepNanos)
+        last = now
+        onFrame(time)
     }
 }
 
 private class NavWallClockDurationScale(override val scaleFactor: Float) : MotionDurationScale
 
-private suspend fun awaitNavFrameSettle(framePeriodNanos: Long) {
+private suspend fun awaitNavFrameSettle(framePeriodNanos: Long, minFrames: Int = NavSettleMinFrames) {
     if ((currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f) <= 0f) return
     val steady = framePeriodNanos * 3 / 2
     val start = withFrameNanos { it }
@@ -976,7 +1030,7 @@ private suspend fun awaitNavFrameSettle(framePeriodNanos: Long) {
         frames++
         val dt = t - last
         last = t
-        if (frames >= NavSettleMinFrames && (dt <= steady || t - start >= NavSettleMaxNanos)) return
+        if (frames >= minFrames && (dt <= steady || t - start >= NavSettleMaxNanos)) return
     }
 }
 
@@ -1094,6 +1148,45 @@ private fun WindowBackdropHost(
     }
 }
 
+/**
+ * 返回时，更底下那一页会提前备好，供接着返回时露出来。它此刻看不见，所以错开几帧再分批搭建，不和返回起步挤在同一帧。
+ * 一旦要露出来就立刻补齐。
+ */
+@Composable
+private fun rememberPageMounted(e: MochiNavEntry, geo: NavGeometry): Boolean {
+    val build = LocalStagedBuild.current ?: return true
+    // 刚推入的页由打开流程搭建，这里只管提前备好的那一页
+    val prepared = remember(e) { build.fraction < 1f && !e.awaitsOpening }
+    if (prepared) {
+        val hidden by remember(e, geo) { derivedStateOf { geo.isHidden(e) } }
+        if (!hidden) build.finish()
+        val framePeriod = rememberFramePeriodNanos()
+        LaunchedEffect(e) { build.grow(framePeriod, HiddenPageDelayFrames) { true } }
+    }
+    return build.mounted
+}
+
+/** 看不见的页面晚这么多帧再开始搭建，让返回先起步。 */
+private const val HiddenPageDelayFrames = 3
+
+/** 侧推时只画没被上面的页面盖住的那一条，见 [NavGeometry.slideStripRight]。 */
+private fun Modifier.slideStrip(e: MochiNavEntry, geo: NavGeometry): Modifier = graphicsLayer {
+    val right = geo.slideStripRight(e)
+    clip = right != null
+    shape = if (right != null) StripShape(right) else RectangleShape
+}
+
+private class StripShape(private val right: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rectangle(Rect(0f, 0f, right, size.height))
+}
+
+/** 整页侧推的横向位移，见 [NavGeometry.slidePlacementX]。 */
+private fun Modifier.slidePlacement(e: MochiNavEntry, geo: NavGeometry): Modifier = layout { measurable, constraints ->
+    val page = measurable.measure(constraints)
+    layout(page.width, page.height) { page.place(geo.slidePlacementX(e), 0) }
+}
+
 @Composable
 private fun EntryLayer(
     e: MochiNavEntry,
@@ -1119,6 +1212,11 @@ private fun EntryLayer(
         }
     }
     val cover = if (hasCoverReaders && glassOn(GlassRole.Bar)) rememberGraphicsLayer() else null
+    // 绘制时只看这几个结果有没有变。直接在绘制里读导航栈的话，每推入一页，下面所有页面都会被整页重画一遍
+    val hidden by remember(e, geo) { derivedStateOf { geo.isHidden(e) } }
+    val morphing by remember(e, geo) { derivedStateOf { geo.isSourceMorphing(e) } }
+    val sliding by remember(e, geo) { derivedStateOf { geo.clipsSlide(e) } }
+    val cornerOutline by remember(e, geo, density) { derivedStateOf { geo.slideG2CornerOutline(e, density) } }
     val hasHiddenBars by remember(e, geo) { derivedStateOf { geo.nav.hasHiddenHandlesFor(e) } }
     val showOverLayer by remember(e, geo) {
         derivedStateOf {
@@ -1219,6 +1317,8 @@ private fun EntryLayer(
                     drawContent()
                 }
             }
+            .slideStrip(e, geo)
+            .slidePlacement(e, geo)
             .graphicsLayer {
                 if (geo.isSourceMorphing(e)) {
                     val f = geo.frame(e)
@@ -1238,11 +1338,16 @@ private fun EntryLayer(
                 } else {
                     compositingStrategy = CompositingStrategy.Auto
                     geo.applyLayer(e, this)
+                    if (e.preDrawing) {
+                        translationX = 0f
+                        translationY = 0f
+                        alpha = PreDrawAlpha
+                    }
                 }
             }
             .drawWithContent {
-                if (geo.isHidden(e)) return@drawWithContent
-                if (geo.isSourceMorphing(e)) {
+                if (hidden) return@drawWithContent
+                if (morphing) {
                     val f = geo.frame(e)
                     val localBounds = Rect(Offset.Zero, f.rect.size)
                     if (localBounds.width <= 0f || localBounds.height <= 0f) return@drawWithContent
@@ -1250,6 +1355,16 @@ private fun EntryLayer(
                     val pageAlpha = f.pageAlpha.coerceIn(0f, 1f)
                     val opaqueCover = f.srcColor.alpha >= 0.999f || surface?.glass == null
                     clipRect(0f, 0f, localBounds.width, localBounds.height) {
+                        if (e.preDrawing && pageAlpha <= 0.001f) {
+                            drawIntoCanvas { canvas ->
+                                canvas.saveLayer(localBounds, Paint().apply { alpha = PreDrawAlpha })
+                                try {
+                                    this@drawWithContent.drawContent()
+                                } finally {
+                                    canvas.restore()
+                                }
+                            }
+                        }
                         val destFillColor: Color
                         val destBaseAlpha: Float
                         if (surface != null) {
@@ -1264,7 +1379,20 @@ private fun EntryLayer(
                         val destSolid = destFillColor.copy(alpha = (destFillColor.alpha * destBaseAlpha).coerceIn(0f, 1f))
                         val srcSolid = if (f.srcColor.alpha > 0f) f.srcColor else destSolid
 
-                        if (opaqueCover) {
+                        val snap = if (sourceAlpha > 0.004f) e.callerSnapshot ?: geo.ensureCallerSnapshot(e) else null
+                        val srcLayer = if (sourceAlpha > 0.004f) {
+                            snap?.activeLayer ?: e.source?.let { geo.nav.source(it)?.layer }
+                        } else {
+                            null
+                        }
+                        val srcSize = snap?.activeLayerSize ?: e.source?.let { geo.nav.source(it)?.size } ?: Size.Zero
+                        // 已经缩回原尺寸：来源图层自带底色。手指按住时卡片还会在图层里缩小，再铺一层原尺寸底色就会露出一圈边。
+                        val sourceOnly = srcLayer != null && sourceAlpha >= 0.999f && pageAlpha <= 0.001f &&
+                            abs(localBounds.width - srcSize.width) <= 1f && abs(localBounds.height - srcSize.height) <= 1f
+
+                        if (sourceOnly) {
+                            Unit
+                        } else if (opaqueCover) {
                             if (destSolid.alpha > 0f) {
                                 drawRect(destSolid, size = localBounds.size)
                             }
@@ -1284,9 +1412,6 @@ private fun EntryLayer(
                         }
 
                         if (sourceAlpha > 0.004f) {
-                            val snap = e.callerSnapshot ?: geo.ensureCallerSnapshot(e)
-                            val srcLayer = snap?.activeLayer ?: e.source?.let { geo.nav.source(it)?.layer }
-                            val srcSize = snap?.activeLayerSize ?: e.source?.let { geo.nav.source(it)?.size } ?: Size.Zero
                             if (srcLayer == null) {
                                 geo.nav.overlayLayerVersion
                             } else if (srcSize.width > 0f && srcSize.height > 0f) {
@@ -1317,11 +1442,13 @@ private fun EntryLayer(
                             }
                         }
 
+                        geo.drawShared(e, f, this)
+
                         if (!f.outline.isRectangular) {
                             drawG2CornerMasks(localBounds, f.tl, f.tr, f.br, f.bl)
                         }
                     }
-                } else if (geo.clipsSlide(e)) {
+                } else if (sliding) {
                     clipRect {
                         if (surface != null && showOverLayer) {
                             val a = if (surface.glass == null) 1f else surface.opaque()
@@ -1331,7 +1458,7 @@ private fun EntryLayer(
                             if (bg.alpha > 0f) drawRect(bg)
                         }
                         this@drawWithContent.drawContent()
-                        val maskOutline = geo.slideG2CornerOutline(e, this@drawWithContent)
+                        val maskOutline = cornerOutline
                         if (maskOutline != null) {
                             drawG2CornerMasks(maskOutline.rect, maskOutline.tl, maskOutline.tr, maskOutline.br, maskOutline.bl)
                         }
@@ -1345,7 +1472,7 @@ private fun EntryLayer(
                         if (bg.alpha > 0f) drawRect(bg)
                     }
                     drawContent()
-                    val maskOutline = geo.slideG2CornerOutline(e, this)
+                    val maskOutline = cornerOutline
                     if (maskOutline != null) {
                         drawG2CornerMasks(maskOutline.rect, maskOutline.tl, maskOutline.tr, maskOutline.br, maskOutline.bl)
                     }
@@ -1382,7 +1509,10 @@ private fun EntryLayer(
                     val f = if (morphing) geo.frame(e) else null
                     val translucentMorph = f != null && f.srcColor.alpha < 0.999f && surface?.glass != null
                     val slideContentAlpha = if (morphing) 1f else geo.slideContentAlpha(e)
+                    // 展开途中页面只是跟着容器缩放：画成一张图来缩放，不用每帧重画整页。快铺满时换回直接绘制，文字保持清晰。
+                    val opening = f != null && !e.closing && e.back.value == 0f && f.rect.width < size.width * 0.99f
                     val needOffscreen = translucentMorph ||
+                        opening ||
                         slideContentAlpha < 0.999f ||
                         (above != null && above.source != null && above.inTransition)
                     compositingStrategy = if (needOffscreen) CompositingStrategy.Offscreen else CompositingStrategy.Auto
@@ -1449,16 +1579,44 @@ private fun EntryLayer(
             Spacer(
                 hit
                     .fillMaxSize()
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val ev = awaitPointerEvent()
-                                for (ch in ev.changes) ch.consume()
-                            }
-                        }
-                    },
+                    .consumeAllPointers(),
             )
         }
+
+        // 新页一开始打开，下层页露出的部分就不再接收点击，连点不会把同一页推两次。
+        // 返回按钮例外：转场刚开始时手指点到的是下层页上的那个，挡住就没法中途返回
+        val covered by remember(e, geo) { derivedStateOf { geo.nav.isCoveredByOpenPage(e) } }
+        if (covered) {
+            Spacer(
+                Modifier
+                    .fillMaxSize()
+                    .clip(remember(e, geo) { AroundRectsShape(geo.nav.backButtonRects(e)) })
+                    .consumeAllPointers(),
+            )
+        }
+    }
+}
+
+private fun Modifier.consumeAllPointers(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val ev = awaitPointerEvent()
+            for (ch in ev.changes) ch.consume()
+        }
+    }
+}
+
+/** 整块区域挖掉 [holes]，裁切后挖掉的地方不参与触摸命中。 */
+private class AroundRectsShape(private val holes: List<Rect>) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val bounds = Rect(Offset.Zero, size)
+        if (holes.isEmpty()) return Outline.Rectangle(bounds)
+        val path = Path().apply {
+            fillType = PathFillType.EvenOdd
+            addRect(bounds)
+            holes.forEach { addRect(it.intersect(bounds)) }
+        }
+        return Outline.Generic(path)
     }
 }
 

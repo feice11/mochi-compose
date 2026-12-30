@@ -57,17 +57,19 @@ public fun MochiTheme(
     shadows: MochiShadows = LocalMochiShadows.current,
     content: @Composable () -> Unit,
 ) {
-    MochiTheme(
-        colors = animateMochiColorScheme(controller.currentColorScheme().withPureBlackDark(pureBlackDark)),
-        textStyles = textStyles,
-        shapes = shapes,
-        motionScheme = motionScheme,
-        systemBarAppearance = systemBarAppearance,
-        pureBlackDark = false,
-        materials = materials,
-        shadows = shadows,
-        content = content,
-    )
+    CompositionLocalProvider(LocalMochiTonalSurfaces provides (controller.tonalSurfaces || LocalMochiTonalSurfaces.current)) {
+        MochiTheme(
+            colors = animateMochiColorScheme(controller.currentColorScheme().withPureBlackDark(pureBlackDark)),
+            textStyles = textStyles,
+            shapes = shapes,
+            motionScheme = motionScheme,
+            systemBarAppearance = systemBarAppearance,
+            pureBlackDark = false,
+            materials = materials,
+            shadows = shadows,
+            content = content,
+        )
+    }
 }
 
 @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)

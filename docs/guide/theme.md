@@ -8,6 +8,8 @@ In `ui.feice.mochi.theme`. For optional appearance modules, see [Nothing appeara
 
 ## Usage
 
+To use a ready-made look or mix a few styles, see [Mix and match](looks.md). This page covers each part in detail.
+
 Mount `MochiTheme` at the root with a `ThemeController` to observe runtime changes to the seed color, palette algorithm, and light/dark mode:
 
 ```kotlin
@@ -170,6 +172,7 @@ Use `ThemeController` below to adjust the palette algorithm and contrast. Its Mo
 | `paletteStyle` | `PaletteStyle` | `PaletteStyle.TonalSpot` | Dynamic scheme variant: `TonalSpot`, `Expressive`, `Vibrant`, `Content`, `Fidelity`, `Neutral` |
 | `contrastLevel` | `Double` | `0.0` | Contrast level from `-1.0` to `1.0` |
 | `pureBlackDark` | `Boolean` | `false` | Whether dark mode uses a pure black canvas (`#000000`); toggling interpolates smoothly in Oklab over `420ms` |
+| `tonalSurfaces` | `Boolean` | `false` | Whether pages, lists and cards use tinted Material 3 surfaces in light mode, and section headers use the primary color. See [Tinted surfaces](#tinted-surfaces) |
 
 | `ColorSchemeMode` | Description |
 |---|---|
@@ -191,6 +194,27 @@ MochiThemeRevealHost(reveal) {
     }
 }
 ```
+
+### Tinted surfaces
+
+Light mode uses white cards on a light gray page by default. For lists and cards that carry the theme hue, as in Material 3, turn on `tonalSurfaces`:
+
+```kotlin
+val controller = remember { ThemeController().apply { tonalSurfaces = true } }
+MochiTheme(controller) { App() }
+```
+
+The page takes on the theme hue, lists, cards and popups use a brighter step of it, and section headers use the primary color. In dark mode only the section headers change. When you pass your own colors or use `MochiMaterialTheme`, provide `LocalMochiTonalSurfaces` around the theme:
+
+```kotlin
+CompositionLocalProvider(LocalMochiTonalSurfaces provides true) {
+    MochiTheme(colors = colors) { App() }
+}
+```
+
+### Mix and match
+
+Colors, lists, controls, glass and top bars are independent. Combine them freely, or switch complete looks. See [Mix and match](looks.md).
 
 ### Saving the color scheme mode
 
@@ -287,7 +311,7 @@ All shapes in `MochiShapes` use the G2 continuous-curvature corner profile from 
 | `extraExtraLarge` | `48.dp` | Floating sheet top-corner cap |
 | `full` | `MochiCapsule` | Full capsule |
 
-For the normalized polygon library (`MochiExpressiveShapes` covering all 35 Material 3 Expressive shapes plus 5 Mochi extensions), custom polygon builders (`MochiPolygon`), continuous shape morphing (`MochiShapeMorph`, `rememberMochiMorphShape`), and morphing loading indicators (`MochiMorphIndicator`), see [Expressive Shapes and Morphing](../components/shapes.md).
+For the normalized polygon library (`MochiExpressiveShapes` covering all 35 Material 3 Expressive shapes plus 5 Mochi extensions), custom polygon builders (`MochiPolygon`), continuous shape morphing (`MochiShapeMorph`, `rememberMochiMorphShape`), and morphing loading indicators (`M3LoadingIndicator`), see [Expressive Shapes and Morphing](../components/shapes.md).
 
 ## Shadow levels (`MochiShadows`)
 

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
@@ -62,8 +63,8 @@ import ui.feice.mochi.demo.common.CatalogIconShape
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoItemPlacement
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.common.catalogIconColors
 import ui.feice.mochi.demo.common.gridPlacement
-import ui.feice.mochi.demo.common.iconColors
 import ui.feice.mochi.demo.tablet.LocalTabletSidebarController
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.mochiBlur
@@ -79,6 +80,7 @@ import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
 import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.list.mochiListSection
 import ui.feice.mochi.list.rows
 import ui.feice.mochi.navigation.MochiNavigator
@@ -89,6 +91,7 @@ import ui.feice.mochi.navigation.MochiTitleBar
 import ui.feice.mochi.navigation.MochiTitleBarDefaults
 import ui.feice.mochi.navigation.mochiNavSource
 import ui.feice.mochi.theme.LocalMochiContentMaxWidth
+import ui.feice.mochi.theme.LocalMochiTonalSurfaces
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.MochiWidthClass
@@ -209,7 +212,12 @@ private fun CatalogContents(
             ) {
                 item(key = "catalog-title") { if (!compactHeight) CatalogHeader(title, countSubtitle, largeTitleReveal) }
                 for (section in sections) {
-                    mochiListSection(key = section.title, header = section.title) {
+                    if (section.title.isNotEmpty()) {
+                        item(key = "section-title-${section.title}", contentType = "section") {
+                            CatalogListSectionTitle(section.title, first = section === sections.first())
+                        }
+                    }
+                    mochiListSection(key = section.title) {
                         rows(section.entries, key = { it.id }) { entry ->
                             val open: () -> Unit = { nav?.push(entry.id) }
                             MochiListRow(
@@ -219,7 +227,7 @@ private fun CatalogContents(
                                 leading = {
                                     AppIcon(
                                         entry.glyph,
-                                        entry.iconColors(),
+                                        catalogIconColors(),
                                         MochiListDefaults.LeadingSize,
                                         corner = MochiListDefaults.LeadingCorner,
                                     )
@@ -324,7 +332,18 @@ internal fun CatalogSectionTitle(title: String, modifier: Modifier = Modifier) {
         title,
         modifier = modifier.padding(top = 12.dp),
         style = MochiTheme.textStyles.titleMedium,
-        color = MochiTheme.colorScheme.onSurfaceVariant,
+        color = MochiTheme.colorScheme.run { if (LocalMochiTonalSurfaces.current) primary else onSurfaceVariant },
+    )
+}
+
+/** 列表里的分组标题。与页面大标题左对齐，离上一组远、离自己这组近。 */
+@Composable
+internal fun CatalogListSectionTitle(title: String, first: Boolean) {
+    MochiListSectionHeader(
+        title,
+        Modifier
+            .padding(top = if (first) 12.dp else MochiDefaults.SectionSpacing)
+            .offset(x = -MochiListDefaults.TextRowPadding),
     )
 }
 
@@ -396,8 +415,9 @@ private fun CatalogCard(entry: CatalogEntry, compactHeight: Boolean, modifier: M
     Column(
         modifier
             .fillMaxWidth()
-            .mochiNavSource(entry.id, radius, bg)
+            // 按压写在来源卡片外面：整张卡片一起缩小，页面也从按下后的大小展开
             .mochiPressDeform()
+            .mochiNavSource(entry.id, radius, bg)
             // 不裁切：G2 路径的抗锯齿裁切每次变形都要在 CPU 上重做遮罩，滚动和转场时很费电
             .background(bg, shape)
             .heightIn(min = if (compactHeight) 116.dp else 184.dp)
@@ -407,7 +427,7 @@ private fun CatalogCard(entry: CatalogEntry, compactHeight: Boolean, modifier: M
             .padding(MochiDefaults.PageHorizontalPadding),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        AppIcon(entry.glyph, entry.iconColors(), if (compactHeight) 44.dp else 56.dp, shape = CatalogIconShape)
+        AppIcon(entry.glyph, catalogIconColors(), if (compactHeight) 44.dp else 56.dp, shape = CatalogIconShape)
         Spacer(Modifier.height(8.dp))
         Text(entry.title, style = titleStyle, modifier = Modifier)
     }

@@ -41,9 +41,11 @@ mochi-compose/        核心组件库
   utils/              触感兼容层、窗口坐标、全屏边到边与预渲染
 mochi-ios/            可选 iOS 外观模块：系统色板、活力色与 iosMaterials
 mochi-nothing/        可选 Nothing 外观模块
+mochi-m3/             可选 Material 3 外观模块，不依赖 Google 的 material3
 mochi-material3/      可选的 Material 3 迁移模块
 mochi-navigation3/    可选的 Navigation 3 显示模块
 mochi-nav-typed/      MochiNavHost 的类型化路由模块
+mochi-markdown/       按主题显示 Markdown 的可选模块
 mochi-icons/          完整 Lucide 矢量图标模块
 mochi-lint/           随 mochi-compose AAR 发布的 Lint 检查
 example/              Android 示例与共享源码
@@ -59,11 +61,15 @@ example/              Android 示例与共享源码
   src/main/java/ui/feice/mochi/
     demo/             Android 入口、WebView 页与平台实现
     starter/          独立可复制的应用骨架
+stress/               真机压测应用，不发布
 example-desktop/      Windows 示例入口、窗口与平台实现
 native-win/           Windows 原生移植：Skia 桥接、Compose 模块与窗口宿主（不发布，仅 Windows 可构建）
 example-native/       Windows 原生示例入口与自检，页面与其他端共用
 native-apple/         用 Kotlin/Native 编译公共源码的 iOS 版（不发布，加 -Pmochi.apple 才参与构建）
 example-ios/          iOS 示例入口、平台实现与 Xcode 工程，页面与其他端共用
+web/                  网页版移植：Compose 模块与 Skiko 补丁（不发布，用 -Pmochi.web 开启）
+example-web/          网页示例入口，页面与其他端共用
+showcase/             介绍动画网页，用浏览器打开 index.html，不参与构建
 docs/                 英文文档，中文对应版本位于 docs/zh_CN/ 同名文件
 llms.txt              面向编程助手的精简接入索引
 spotless/             Apache-2.0 版权头模板
@@ -92,7 +98,7 @@ artifacts/            本地调试截图与对照资料（已忽略，不提交�
 
 ## 公开 API 与依赖
 
-`mochi-compose`、`mochi-ios`、`mochi-nothing`、`mochi-icons` 在两端都不引入 Compose Material 或 Material 3。控件基于 Compose Foundation。已有 Material 主题的迁移代码放在可选的 `mochi-material3`。评审时核对依赖变更。
+`mochi-compose`、`mochi-m3`、`mochi-ios`、`mochi-nothing`、`mochi-icons` 在两端都不引入 Compose Material 或 Material 3。控件基于 Compose Foundation。已有 Material 主题的迁移代码放在可选的 `mochi-material3`。评审时核对依赖变更。
 
 **已有的公开 API 不改。** 只在旁边新增，并保留旧签名。移除或改动之前必须先得到维护者同意。新增、废弃或改动的接口都要在 Pull Request 里逐项列出。`python .github/scripts/check_api_compat.py` 会与最近的发布版本比较，CI 也会运行。见 [API 稳定性](docs/zh_CN/guide/api-stability.md)。
 
@@ -178,6 +184,7 @@ KDoc 是使用者在编辑器里看到的说明，写给正在调用这个接口
 | 外观 | `./gradlew :mochi-compose:testDebugUnitTest -Proborazzi.test.verify=true --tests "*ScreenshotTestClass*"` |
 | 共享演示页 | `./gradlew :example:compileDebugKotlin :example-desktop:compileKotlin` |
 | Android 演示或骨架 | `./gradlew :example:compileDebugKotlin`，要安装时才运行 `:example:assembleDebug` |
+| 动画与滚动性能 | 在真机上装 `:stress:assembleRelease`，点「开始压测」。它会连续滚动、切页、开合卡片、面板和选择列表，最后列出超过 16 毫秒的帧 |
 | 桌面演示 | `./gradlew :example-desktop:compileKotlin`，调界面时用 `:example-desktop:hotRunDesktop -Pmochi.startPage=<页面>` |
 | 公开 API | 再加 `./gradlew apiCheck`（新增接口后先 `apiDump`）与 `python .github/scripts/check_api_compat.py` |
 | Lint 规则 | `./gradlew :mochi-lint:test` |
@@ -188,8 +195,8 @@ KDoc 是使用者在编辑器里看到的说明，写给正在调用这个接口
 - 构建发布产物：
   `./gradlew :mochi-compose:assembleRelease :example:assembleRelease`
 - 运行单元测试与 JVM 截图测试（需 JDK 21）：
-  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest`
-  主要组件的浅色与深色状态通过 Robolectric + Roborazzi 在 JVM 上直接渲染，并与 `mochi-compose/src/androidUnitTest/screenshots/` 中的基准图比对，无需启动模拟器。有意调整外观后，运行 `./gradlew :mochi-compose:recordRoborazziDebug` 重录基准图，逐张核对图像差异后再提交。
+  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-m3:verifyRoborazziDebug :mochi-m3:desktopTest :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest :mochi-markdown:verifyRoborazziDebug :mochi-markdown:desktopTest`
+  主要组件的浅色与深色状态通过 Robolectric + Roborazzi 在 JVM 上直接渲染，并与 `<模块>/src/androidUnitTest/screenshots/` 中的基准图比对（`mochi-compose`、`mochi-m3` 与 `mochi-markdown` 均如此），无需启动模拟器。有意调整外观后，运行 `./gradlew :mochi-compose:recordRoborazziDebug`（M3 控件用 `:mochi-m3:recordRoborazziDebug`，Markdown 用 `:mochi-markdown:recordRoborazziDebug`）重录基准图，逐张核对图像差异后再提交。
 - 编译设备端测试（CI 同步执行）：
   `./gradlew :mochi-compose:compileDebugAndroidTestKotlinAndroid :example:compileDebugAndroidTestKotlin`
 - 在示例应用中手动验证时，覆盖浅色与深色模式、系统大字号，以及「开发者选项」关闭动画的场景。
@@ -201,7 +208,7 @@ KDoc 是使用者在编辑器里看到的说明，写给正在调用这个接口
 
 ## 发布
 
-推送 `v<版本>` 标签（如 `v0.3.0`）会触发 `.github/workflows/publish.yml`：工作流先执行 `apiCheck` 与单元及截图测试，随后将 `mochi-compose`、`mochi-icons`、`mochi-ios`、`mochi-nothing`、`mochi-material3`、`mochi-navigation3`、`mochi-nav-typed` 发布至 Maven Central（坐标 `io.github.feice11:<模块>:<版本>`），并创建附带签名示例 APK 的同名 GitHub Release，发布说明自动提取自 [CHANGELOG.md](CHANGELOG.md) 对应版本章节。
+推送 `v<版本>` 标签（如 `v0.3.0`）会触发 `.github/workflows/publish.yml`：工作流先执行 `apiCheck` 与单元及截图测试，随后将 `mochi-compose`、`mochi-icons`、`mochi-ios`、`mochi-nothing`、`mochi-m3`、`mochi-material3`、`mochi-navigation3`、`mochi-nav-typed`、`mochi-markdown` 发布至 Maven Central（坐标 `io.github.feice11:<模块>:<版本>`），并创建附带签名示例 APK 的同名 GitHub Release，发布说明自动提取自 [CHANGELOG.md](CHANGELOG.md) 对应版本章节。
 
 打标签前，先将 `CHANGELOG.md` 中的 `## Unreleased / 未发布` 重命名为 `## <版本> — <日期>`（缺少对应版本标题时工作流会中止发布），并将 `gradle.properties` 中的 `VERSION_NAME` 更新为下一个 `-SNAPSHOT`。Maven 坐标与 POM 元数据定义在 `gradle.properties`；CI 发布依赖仓库 Secrets：`MAVEN_CENTRAL_USERNAME`、`MAVEN_CENTRAL_PASSWORD`（Central Portal 生成的 User Token）、`SIGNING_KEY` 与 `SIGNING_KEY_PASSWORD`。本地免签名验证可执行 `./gradlew publishToMavenLocal -PVERSION_NAME=0.3.0`。
 

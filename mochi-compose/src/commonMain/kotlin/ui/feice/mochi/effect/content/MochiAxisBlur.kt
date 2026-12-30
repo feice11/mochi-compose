@@ -88,8 +88,8 @@ internal class AxisBlurNode(var radiusX: () -> Dp, var radiusY: () -> Dp, var ov
         if (cachedDensity != d) cachedDensity = d
         return plan ?: derivedStateOf {
             if (!MochiGraphics.blur) return@derivedStateOf null
-            val dx = radiusX().value.let { if (it.isFinite()) it * cachedDensity * MochiGraphics.blurScale else 0f }
-            val dy = radiusY().value.let { if (it.isFinite()) it * cachedDensity * MochiGraphics.blurScale else 0f }
+            val dx = radiusX().value.let { if (it.isFinite()) steppedBlurRadius(it * cachedDensity * MochiGraphics.blurScale) else 0f }
+            val dy = radiusY().value.let { if (it.isFinite()) steppedBlurRadius(it * cachedDensity * MochiGraphics.blurScale) else 0f }
             if (dx < 0.75f && dy < 0.75f) return@derivedStateOf null
             val kx = axisDownsample(dx)
             val ky = axisDownsample(dy)

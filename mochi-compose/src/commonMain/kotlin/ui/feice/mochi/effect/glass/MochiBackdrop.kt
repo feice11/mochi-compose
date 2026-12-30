@@ -62,7 +62,7 @@ import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
 import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.LiquidMaxLod
-import ui.feice.mochi.effect.glass.engine.SharedLiquidShaders
+import ui.feice.mochi.effect.glass.engine.MipStrip
 import ui.feice.mochi.effect.glass.engine.createLayerRetirement
 import ui.feice.mochi.effect.glass.engine.registerSampleSource
 import ui.feice.mochi.theme.MochiDefaults
@@ -335,17 +335,15 @@ internal class SharedPyramidConsumer(val onLayoutInvalidated: () -> Unit) {
  * 按取样范围裁剪的共享背景模糊金字塔：
  * - 并集宽度小于来源 75% 时（单窄菜单或父子叠放菜单）横向与纵向均按 64px 带量化裁切并预留 24px 缓冲；
  *   更宽的多消费者（顶栏/底栏）横向锁定完整来源宽度，同帧加入绝不触发帧中偏移重建；
- * - 每一级（`1..maxLod`）均单节点挂 13 点平滑高斯 `LIQUID_DOWN_AGSL` + `Offscreen` 烘焙，
- *   消除裸盒式降采样与额外拷贝 FBO，并将全金字塔一次打包进单一 `atlasLayer`（`Offscreen`）；
+ * - 第 1 级到最后一级由 [MipStrip] 逐级算好，再和第 0 级一起放进 `atlasLayer`（`Offscreen`）；
  * - 尺寸或 ROI 重建时若旧图层已有本帧消费者引用，立即分配新图层并将旧图层放入延迟释放队列，彻底杜绝同帧原地覆写撕裂；
  * - 由来源绘制结束后的 [onSourceRedrawn] 同步驱动更新，全部消费者冻结时 0 重放、0 金字塔 pass；无消费者时自动释放全部图层。
  */
 internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
     private val consumers = ArrayList<SharedPyramidConsumer>(4)
-    val bakedLevels: Array<GraphicsLayer?> = arrayOfNulls(LiquidMaxLod + 1)
-    private val downEffects: Array<RenderEffect?> = arrayOfNulls(LiquidMaxLod + 1)
-    private val downValidX = FloatArray(LiquidMaxLod + 1) { Float.NaN }
-    private val downValidY = FloatArray(LiquidMaxLod + 1) { Float.NaN }
+    var baseLayer: GraphicsLayer? = null
+        private set
+    val strip: MipStrip = MipStrip()
 
     var atlasLayer: GraphicsLayer? = null
         private set
@@ -418,13 +416,9 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
     private fun retireAllActiveLayers(ctx: GraphicsContext?) {
         atlasLayer?.let { retireLayer(it, ctx) }
         atlasLayer = null
-        for (i in 0..LiquidMaxLod) {
-            bakedLevels[i]?.let { retireLayer(it, ctx) }
-            bakedLevels[i] = null
-            downEffects[i] = null
-            downValidX[i] = Float.NaN
-            downValidY[i] = Float.NaN
-        }
+        baseLayer?.let { retireLayer(it, ctx) }
+        baseLayer = null
+        strip.clear { retireLayer(it, ctx) }
     }
 
     private fun scheduleRetire() {
@@ -548,7 +542,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         }
 
         val canReuse = hasBuilt &&
-            bakedLevels[0] != null &&
+            baseLayer != null &&
             (usesGlsl == (atlasLayer == null)) &&
             pyrScale == uScale &&
             pyrMaxLod >= uMaxLod &&
@@ -620,7 +614,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
                 }
             }
         }
-        return bakedLevels[0] != null
+        return baseLayer != null
     }
 
     fun unregister(consumer: SharedPyramidConsumer, @Suppress("UNUSED_PARAMETER") context: GraphicsContext?) {
@@ -662,13 +656,9 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         lastBakedOnPlatform = false
         atlasLayer?.let { ctx?.releaseGraphicsLayer(it) }
         atlasLayer = null
-        for (i in 0..LiquidMaxLod) {
-            bakedLevels[i]?.let { ctx?.releaseGraphicsLayer(it) }
-            bakedLevels[i] = null
-            downEffects[i] = null
-            downValidX[i] = Float.NaN
-            downValidY[i] = Float.NaN
-        }
+        baseLayer?.let { ctx?.releaseGraphicsLayer(it) }
+        baseLayer = null
+        strip.clear { ctx?.releaseGraphicsLayer(it) }
         pyrGraphicsContext = null
         consumers.clear()
         hasBuilt = false
@@ -706,40 +696,13 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         srcW: Float,
         srcH: Float,
     ) {
-        val base = bakedLevels[0] ?: context.createGraphicsLayer().also {
+        val base = baseLayer ?: context.createGraphicsLayer().also {
             it.clip = true
-            bakedLevels[0] = it
+            baseLayer = it
         }
         // GLES 将这层单独重放到透明 Surface，无须由 HWUI 再合成一遍。
         val strategy = if (usesGlsl) LayerCompositingStrategy.Auto else LayerCompositingStrategy.Offscreen
         if (base.compositingStrategy != strategy) base.compositingStrategy = strategy
-        for (i in 1..(if (usesGlsl) 0 else pyrMaxLod)) {
-            val layer = bakedLevels[i] ?: context.createGraphicsLayer().also {
-                it.clip = true
-                it.compositingStrategy = LayerCompositingStrategy.Offscreen
-                bakedLevels[i] = it
-            }
-            val lw = pyrW shr i
-            val lh = pyrH shr i
-            val vx = if (i == 1 && pyrValidW < pyrW) max(0.5f, floor(pyrValidW * 0.5f) - 0.5f) else max(0.5f, lw - 0.5f)
-            val vy = if (i == 1 && pyrValidH < pyrH) max(0.5f, floor(pyrValidH * 0.5f) - 0.5f) else max(0.5f, lh - 0.5f)
-            if (downValidX[i] != vx || downValidY[i] != vy || downEffects[i] == null) {
-                val sh = SharedLiquidShaders.down()
-                sh.setFloatUniform("uValid", vx, vy)
-                val eff = sh.renderEffect("content")
-                downEffects[i] = eff
-                layer.renderEffect = eff
-                downValidX[i] = vx
-                downValidY[i] = vy
-            }
-        }
-        for (i in pyrMaxLod + 1..LiquidMaxLod) {
-            bakedLevels[i]?.let { retireLayer(it, context) }
-            bakedLevels[i] = null
-            downEffects[i] = null
-            downValidX[i] = Float.NaN
-            downValidY[i] = Float.NaN
-        }
         if (!usesGlsl && atlasLayer == null) {
             atlasLayer = context.createGraphicsLayer().also {
                 it.clip = true
@@ -750,7 +713,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
     }
 
     private fun recordAllLevels(density: Density, layoutDirection: LayoutDirection, srcW: Float, srcH: Float) {
-        val l0 = bakedLevels[0] ?: return
+        val l0 = baseLayer ?: return
         val bg = owner.currentBackgroundColor()
         val roiPxX = pyrOriginTexX / pyrScale
         val roiPxY = pyrOriginTexY / pyrScale
@@ -760,7 +723,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
             }
             scale(pyrScale, pyrScale, Offset.Zero) {
                 translate(-roiPxX, -roiPxY) {
-                    owner.drawBackdropContent(this, srcW, srcH, fillBackground = false)
+                    owner.drawBackdropContent(this, srcW, srcH, fillBackground = false, top = roiPxY, bottom = roiPxY + pyrH / pyrScale)
                 }
             }
         }
@@ -779,18 +742,16 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
             }
         }
         if (!bakedOnPlatform) {
-            for (i in 1..(if (usesGlsl) 0 else pyrMaxLod)) {
-                val lw = pyrW shr i
-                val lh = pyrH shr i
-                val prev = bakedLevels[i - 1] ?: return
-                val baked = bakedLevels[i] ?: return
-                baked.recordClipped(density, layoutDirection, IntSize(lw, lh)) {
-                    scale(0.5f, 0.5f, Offset.Zero) { drawLayer(prev) }
-                }
+            val context = pyrGraphicsContext
+            if (!usesGlsl && context != null) {
+                strip.record(context, density, layoutDirection, l0, pyrW, pyrH, pyrValidW, pyrValidH, pyrMaxLod)
             }
             if (!usesGlsl && atlas != null && pyrAtlasW > 0 && pyrAtlasH > 0) {
                 atlas.recordClipped(density, layoutDirection, IntSize(pyrAtlasW, pyrAtlasH)) {
-                    packPyramidLevelsIntoAtlas(bakedLevels, pyrW, pyrH, pyrMaxLod)
+                    drawLayer(l0)
+                    strip.layer?.let { levels ->
+                        translate(0f, pyrH + 2f) { drawLayer(levels) }
+                    }
                 }
             }
         }
@@ -801,21 +762,6 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         sourceDirty = false
         lastBackgroundColor = bg
         contentEpoch++
-    }
-
-    private fun DrawScope.packPyramidLevelsIntoAtlas(layers: Array<GraphicsLayer?>, bw: Int, bh: Int, maxLod: Int) {
-        val l0 = layers[0] ?: return
-        drawLayer(l0)
-        var x = 0
-        val y = (bh + 2).toFloat()
-        for (i in 1..maxLod) {
-            val layer = layers[i] ?: continue
-            val lw = bw shr i
-            translate(x.toFloat(), y) {
-                drawLayer(layer)
-            }
-            x += lw + 2
-        }
     }
 
     private fun alignUp(v: Int, a: Int): Int = ((v.coerceAtLeast(a) + a - 1) / a) * a
@@ -981,7 +927,15 @@ internal class MochiLayerBackdrop(internal val scope: CoroutineScope?, private v
         }
     }
 
-    internal fun drawBackdropContent(scope: DrawScope, srcW: Float, srcH: Float, fillBackground: Boolean = true) {
+    /** 只会看到 [top] 到 [bottom] 这一段时，跳过与它不相交的部分，少引用一次页面内容。 */
+    internal fun drawBackdropContent(
+        scope: DrawScope,
+        srcW: Float,
+        srcH: Float,
+        fillBackground: Boolean = true,
+        top: Float = 0f,
+        bottom: Float = srcH,
+    ) {
         val layer = graphicsLayer ?: return
         if (fillBackground) {
             val bg = background()
@@ -992,11 +946,12 @@ internal class MochiLayerBackdrop(internal val scope: CoroutineScope?, private v
         val band = topBandLayer
         val bb = min(topBandBottom, ceil(srcH).toInt())
         if (band != null && bb > 0) {
-            if (bb < srcH) {
+            if (bb < srcH && bottom > bb) {
                 scope.clipRect(0f, bb.toFloat(), srcW, srcH) {
                     drawLayer(layer)
                 }
             }
+            if (top >= bb) return
             scope.clipRect(0f, 0f, srcW, bb.toFloat()) {
                 translate(topBandEl, topBandEt) {
                     if (topBandInvSx == 1f && topBandInvSy == 1f) {

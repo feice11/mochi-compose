@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /**
@@ -129,10 +130,10 @@ public object MochiButtonDefaults {
     @Composable
     public fun barColors(): MochiButtonColors {
         val cs = MochiTheme.colorScheme
-        return remember(cs) {
+        val container = MochiDefaults.floatingContainer()
+        return remember(cs, container) {
             // 和分组样式的卡片同色（浅色下是白的）：浮在灰底上看得清，像 iOS 26 顶栏的圆按钮
             // 毛玻璃、渐变模糊、半透明渐隐顶栏上也是不透明的实色，不透出身后的内容
-            val container = if (cs.isDark) cs.surfaceContainerHigh else cs.surfaceContainerLowest
             MochiButtonColors(
                 container = container,
                 content = cs.onSurface,
@@ -223,6 +224,40 @@ public object MochiButtonDefaults {
                     glow = cs.primary.copy(alpha = 0.18f),
                     disabledContainer = Color.Transparent,
                     disabledContent = cs.onSurface.copy(alpha = 0.38f),
+                )
+            }
+        }
+    }
+
+    /**
+     * 返回危险按钮的配色，用于删除、退出登录等难以撤销的操作。把它传给 [MochiButton] 或 [MochiIconButton] 的 `colors`。
+     * 对话框和菜单里的危险操作不用它，分别设置 [MochiDialogActionRole.Destructive] 和 [MochiItem.destructive]。
+     *
+     * 页面上最主要的危险操作用 [MochiButtonStyle.Filled]，红色底最醒目。只是其中一个选项时用其他样式，底色不变，只有文字是红色。
+     *
+     * ```kotlin
+     * MochiButton(onClick = { delete() }, colors = MochiButtonDefaults.destructiveColors()) {
+     *     Text("删除照片")
+     * }
+     * ```
+     *
+     * @param style 与按钮的 `style` 传同一个值。
+     */
+    @Composable
+    public fun destructiveColors(style: MochiButtonStyle = MochiButtonStyle.Filled): MochiButtonColors {
+        val cs = MochiTheme.colorScheme
+        val base = colors(style)
+        return remember(style, cs, base) {
+            when (style) {
+                MochiButtonStyle.Filled, MochiButtonStyle.ProminentGlass -> base.copy(container = cs.error, content = cs.onError)
+
+                // 底色与普通按钮相同，只把文字换成红色，不和主操作抢眼
+                MochiButtonStyle.Tonal, MochiButtonStyle.Glass -> base.copy(content = cs.error)
+
+                MochiButtonStyle.Outlined, MochiButtonStyle.Text -> base.copy(
+                    content = cs.error,
+                    pressedContainer = cs.error.copy(alpha = 0.10f),
+                    glow = cs.error.copy(alpha = 0.18f),
                 )
             }
         }

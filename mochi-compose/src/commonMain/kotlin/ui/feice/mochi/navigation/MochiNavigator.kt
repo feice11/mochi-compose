@@ -21,12 +21,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
 import kotlinx.coroutines.CompletableDeferred
+import ui.feice.mochi.anim.StagedBuild
 import ui.feice.mochi.utils.smoothstep
 
 /**
@@ -476,6 +478,8 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
             if (morph.source == null || !morph.inTransition || morph.callerTargetLost || morph.callerSideExit != null) {
                 continue
             }
+            // 上面又打开了一页时，这一页不再按来源卡片变形，元素回到原位自己画
+            if (above(morph) != null) continue
             val under = under(morph) ?: continue
             val other = when (ownerEntry) {
                 morph -> under
@@ -561,6 +565,20 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
             if (p !== entry && p.source != null && p.inTransition && under(p) === entry) return true
         }
         return false
+    }
+
+    /** [entry] 上面有没有正在打开或已经打开的页；正在关闭的不算 */
+    internal fun isCoveredByOpenPage(entry: MochiNavEntry): Boolean {
+        val index = entries.indexOf(entry)
+        return index >= 0 && (index + 1 until entries.size).any { !entries[it].closing }
+    }
+
+    /** [entry] 页上返回按钮的位置，相对页面内容 */
+    internal fun backButtonRects(entry: MochiNavEntry): List<Rect> {
+        val page = entry.contentCoords?.takeIf { it.isAttached } ?: return emptyList()
+        return bars.mapNotNull { h ->
+            h.takeIf { it is BarShapeHandle && it.id == BackBarItemId && it.entry === entry && it.shown() }?.restRect(page)
+        }
     }
 
     internal fun isMovingOrCovered(entry: MochiNavEntry): Boolean = entry.inTransition || above(entry) != null
@@ -862,6 +880,15 @@ internal class MochiNavEntry(
     val steadyVel = FloatArray(3)
 
     var started = false
+
+    /** 正在等待起步，内容以看不见的不透明度预画（[PreDrawAlpha]） */
+    var preDrawing by mutableStateOf(false)
+
+    /** 刚推入、还没开始动。 */
+    val awaitsOpening: Boolean get() = !closing && !started && progress.value == 0f
+
+    /** 起步前分帧搭建页面，见 [StagedBuild]。 */
+    var stagedBuild: StagedBuild? = null
 
     var contentCoords: LayoutCoordinates? by mutableStateOf(null)
 

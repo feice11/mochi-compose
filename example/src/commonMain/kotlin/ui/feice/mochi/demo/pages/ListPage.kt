@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import ui.feice.mochi.anim.MochiMotions
@@ -56,6 +58,7 @@ import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListDisclosure
 import ui.feice.mochi.list.MochiListIconTile
+import ui.feice.mochi.list.MochiListInputRow
 import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -206,6 +209,7 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         demoItem {
             SymbolIconSection(boldText, onBoldChange = { boldText = it })
         }
+        demoItem { ProxySection() }
         demoItem {
             MochiListSection(header = tr("可展开")) {
                 MochiListDisclosure(tr("显示与亮度"), display, { display = it }, value = tr("自动")) {
@@ -400,6 +404,30 @@ private fun SymbolIconSection(boldText: Boolean, onBoldChange: (Boolean) -> Unit
         }
     } else {
         sectionContent(false)
+    }
+}
+
+@Composable
+private fun ProxySection() {
+    var host by rememberSaveable { mutableStateOf("192.168.1.20") }
+    var port by rememberSaveable { mutableIntStateOf(7890) }
+    val portError = tr("请输入 1 到 65535", "Enter 1 to 65535", "Introduce de 1 a 65535")
+    MochiListSection(header = tr("代理", "Proxy", "Proxy")) {
+        MochiListInputRow(
+            title = tr("服务器", "Server", "Servidor"),
+            value = host,
+            onConfirm = { host = it.trim() },
+            valueText = host.ifEmpty { tr("未设置", "Not set", "Sin definir") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        )
+        MochiListInputRow(
+            title = tr("端口", "Port", "Puerto"),
+            value = port.toString(),
+            onConfirm = { port = it.toInt() },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            inputFilter = { it.filter { c -> c in '0'..'9' }.take(5) },
+            validate = { if (it.toIntOrNull() in 1..65535) null else portError },
+        )
     }
 }
 

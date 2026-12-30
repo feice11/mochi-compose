@@ -1,5 +1,123 @@
 # Changelog / 更新日志
 
+## 0.8.8 — 2026-12-29
+
+- `M3ControlStyle` now also changes radio buttons, progress bars, progress rings and loading icons, not just switches, sliders and checkboxes. Text fields keep the Mochi look; use `M3TextField` where you want the Material 3 one. **Apps that already use `M3ControlStyle` or `MochiLooks.Material` will see these controls change after upgrading.** To keep the Mochi look in one area, wrap it in `CompositionLocalProvider(LocalMochiControlStyle provides null) { … }`. Text, selection and focus stay when you switch looks while typing. Without a control style nothing changes. See [Switch to Material 3 at once](docs/components/m3-controls.md#switch-to-material-3-at-once).
+  `M3ControlStyle` 除了开关、滑块和勾选框，现在还会换单选按钮、进度条、进度环和加载图标。输入框保持 Mochi 的样子，需要 Material 3 的输入框时直接用 `M3TextField`。**已经在用 `M3ControlStyle` 或 `MochiLooks.Material` 的应用，升级后这些控件会跟着变样。** 某一块想保持 Mochi 的样子，用 `CompositionLocalProvider(LocalMochiControlStyle provides null) { … }` 包住它。输入到一半时换外观，文字、选区和焦点都还在。没有使用控件外观的应用没有变化。见 [一次换成 Material 3 样式](docs/zh_CN/components/m3-controls.md#一次换成-material-3-样式)。
+- Added `M3RadioButton` to `mochi-m3`. `MochiControlStyle` has new optional members for these controls, and `MochiTextFieldStyle` describes the shape and colors of a text field. Styles you already wrote work without changes. Existing public API signatures are unchanged.
+  `mochi-m3` 新增 `M3RadioButton`。`MochiControlStyle` 为这些控件增加了可以不写的成员，`MochiTextFieldStyle` 用来描述输入框的外形和颜色。已经写好的外观不用改动。已有公开接口的签名无变化。
+- With `M3ControlStyle`, progress bars and rings show the wave only while the value is changing, and stay flat otherwise.
+  使用 `M3ControlStyle` 时，进度条和进度环只有数值在变才起波浪，其余时候是平的。
+- The handle of `M3Slider` and `M3RangeSlider` no longer sticks out past the track at either end, so it lines up with the content above and below.
+  `M3Slider` 和 `M3RangeSlider` 的手柄停在两端时不再伸出轨道，与上下内容对齐。
+- In the example app, each look now remembers the parts you changed. Switching to another look and back keeps them, and only the reset button clears them.
+  示例里每套外观各自记住改过的项，换到别的外观再换回来，改动还在，点恢复按钮才会清掉。
+- Fixed the same page opening twice when a button is tapped repeatedly while the next page slides in. The page underneath stops accepting taps as soon as the next one starts to open. The back button and the new page still respond right away. Reported by @jerry155756294.
+  修复下一页滑进来时连续点按钮，同一页被打开两次的问题。新页一开始打开，下面那页就不再接收点击，返回按钮和新页仍然能马上点。由 @jerry155756294 反馈。
+- Fixed `MochiListCard`, `MochiListSection` and `MochiListRow` crashing when their width has no limit, for example inside `Modifier.width(IntrinsicSize.Max)` or a horizontally scrolling row. They now take the width of their widest content.
+  修复 `MochiListCard`、`MochiListSection` 和 `MochiListRow` 在宽度没有上限时崩溃的问题，例如放在 `Modifier.width(IntrinsicSize.Max)` 或横向滚动的一排里。现在按最宽的内容来定宽度。
+- On the web, `MochiViewport` waits until the canvas has a size before showing its content.
+  网页版的 `MochiViewport` 等画布有了尺寸再显示内容。
+- Pages opened from a card keep their rounded corners while expanding and closing on phones that do not report their screen corners. The corners used to turn almost square halfway.
+  有些手机不提供屏幕圆角，从卡片打开页面时，展开和收回途中的圆角会变得接近直角。现在全程保持圆角。
+- Fixed the cover and title of a closing card floating above a page that was opened right after it. They are now drawn with their own page, so a newer page covers them. Closing a card also no longer shows its icon through the half-transparent top bar.
+  修复连续打开卡片时，正在收回的卡片封面和标题浮在新页面上面的问题。现在它们跟着自己的页面画，新页面会正常盖住。收回卡片时，图标也不会再透过半透明的顶栏叠在一起。
+- Page pushes no longer jump forward when a frame takes too long, for example when another page is pushed midway. The page and its shared top bar now keep the same pace.
+  某一帧卡住时（例如切换途中又推入一页），侧推的页面不再往前跳一大段，页面和共享顶栏保持同一节奏。
+- Page pushes and bottom sheets are much cheaper to animate. Their content is drawn into one image that only moves, instead of being redrawn and clipped to a full-screen rounded path on every frame.
+  侧推和底部面板的动画开销大幅降低。内容先画成一张图，动画时只移动它，不再每帧重画整页、重算全屏圆角裁切。
+- List cards no longer clip to their rounded outline on every frame. They clip only when a row actually draws into a corner, such as while pressed or swiped, so scrolling long lists costs less. The rounded corners look the same.
+  列表卡片不再每帧按圆角轮廓裁切，只在有行画到圆角上（例如按下、左滑）时才裁，长列表滚动更省。圆角外观不变。
+- Pages and sheets now draw their content once, invisibly, right before they start moving. This removes the stutter when new content first appears on screen during the animation.
+  页面和底部面板起步前，会先以看不见的方式把内容画一遍，动画途中内容第一次进屏幕时不再卡一下。
+- New pages, sheets and long menus are built over several frames before they become visible, instead of all at once. Pages below a pushed page are no longer redrawn, and moving a page no longer recalculates the position of everything in it. Pushing several pages in a row is much smoother.
+  新页面、底部面板和长菜单在看得见之前分几帧搭好，不再挤在一帧里。推入新页时，下面的页面不再跟着重画；页面移动时，也不再逐个重算里面控件的位置。连续切页明显更顺。
+- `MochiTabScaffold` no longer fills the whole screen with the same background color twice when glass is off, so scrolling uses less GPU time.
+  不开玻璃时，`MochiTabScaffold` 不再把同一个底色整屏铺两遍，滚动时显卡更省。
+- `MochiTabBar` keeps its shadow as an image while the bar is at rest, so scrolling content behind it no longer recomputes the shadow every frame.
+  `MochiTabBar` 静止时把阴影存成图，后面的内容滚动时不再每帧重算阴影。
+- Liquid glass costs far less when glass sits on glass, such as a glass menu opened above a glass tab bar. The page behind is now walked a few times per frame instead of hundreds. The glass looks the same.
+  玻璃叠在玻璃上时开销大幅降低，例如在玻璃底栏的页面上打开玻璃菜单。背后的页面每帧只走几遍，不再是几百遍。玻璃的样子不变。
+- Reworked blur to cost less. Large blurs are computed at a lower resolution, gradient and per-character blur use fewer layers, and blur in animations is recomputed less often. Top bars and frosted surfaces now carry a very faint grain that hides colour banding.
+  重做模糊，开销更低。大面积模糊用更低的分辨率计算，渐变模糊和逐字模糊少叠几层，动画途中的模糊少重算。顶栏和毛玻璃表面加了一层很淡的细噪点，盖住颜色过渡里的色带。
+
+## 0.8.5 — 2026-12-27
+
+- Tinted surfaces (`tonalSurfaces`, also used by the Material look) now color section headers with the primary color in dark mode too. Dark pages and cards are unchanged.
+  带色表面（`tonalSurfaces`，Material 外观也使用它）在深色模式下也会把分组标题改成主题色，页面和卡片的底色不变。
+- Added `M3WavyProgressBar`, `M3WavyProgressRing`, `M3LoadingIndicator` and `M3ContainedLoadingIndicator` to `mochi-m3`, next to the other Material 3 controls. They replace `MochiWavyProgressBar`, `MochiWavyProgressRing`, `MochiMorphIndicator` and `MochiContainedMorphIndicator`, which look the same, still work and are now deprecated. See [M3 controls](docs/components/m3-controls.md#m3wavyprogressbar).
+  `mochi-m3` 新增 `M3WavyProgressBar`、`M3WavyProgressRing`、`M3LoadingIndicator` 和 `M3ContainedLoadingIndicator`，与其他 Material 3 控件放在一起。它们取代 `MochiWavyProgressBar`、`MochiWavyProgressRing`、`MochiMorphIndicator` 和 `MochiContainedMorphIndicator`。旧的样子相同，仍能使用，已标为弃用。见 [M3 控件](docs/zh_CN/components/m3-controls.md#m3wavyprogressbar)。
+- `loadWebResource` retries twice when a download is interrupted, so one dropped connection no longer stops a web app from starting.
+  网页版下载文件中断时，`loadWebResource` 会再试两次，断一次线不再导致应用打不开。
+- In the example app, the switch and slider pages now follow the current look, including its Material 3 controls.
+  示例里的开关页和滑块页现在跟随当前外观，包括 Material 3 控件。
+- Existing public API signatures are unchanged.
+  已有公开接口的签名无变化。
+
+## 0.8.1 — 2026-12-27
+
+- Fixed text jumping to the top-left corner of `M3TextField` and `M3OutlinedTextField` after showing or hiding a password. On wide windows the same thing could happen to any custom content in `MochiListSection`, `MochiListCard` or `MochiSwipeRow` when a temporary effect, such as a fade, was removed from it.
+  修复 `M3TextField` 和 `M3OutlinedTextField` 切换显示或隐藏密码后，文字跳到左上角的问题。在宽屏上，放进 `MochiListSection`、`MochiListCard` 或 `MochiSwipeRow` 的自定义内容，在淡出等临时效果结束时也可能这样跳动，现已一并修复。
+- Existing public API signatures are unchanged.
+  已有公开接口的签名无变化。
+
+## 0.8.0 — 2026-12-27
+
+- Added looks. `MochiTheme(look = MochiLooks.Ios)` applies a complete look, `customize { }` changes its colors, lists, controls, glass or top bar one by one, and changing `look` while the app runs fades to the new one. `MochiLookScope` changes only part of a screen. Existing theme functions keep working. See [Mix and match](docs/guide/looks.md).
+  新增整套外观。`MochiTheme(look = MochiLooks.Ios)` 使用一整套，`customize { }` 逐项修改配色、列表、控件、玻璃和顶栏；应用开着时更换 `look`，画面会淡入新外观。`MochiLookScope` 只换一部分界面。原来的主题函数照常能用。见 [随心配](docs/zh_CN/guide/looks.md)。
+- Added the optional `mochi-m3` module with the Material 3 look and controls. Mochi draws them itself, so Google's `material3` library is not needed. `mochi-material3` is now only for apps that already use `MaterialTheme`.
+  新增可选模块 `mochi-m3`，提供 Material 3 外观和控件。它们由 Mochi 自己绘制，不需要 Google 的 `material3` 库。`mochi-material3` 只用于已经在用 `MaterialTheme` 的应用。
+- Fixed empty states jumping up for a single frame as they finish appearing. It depended on timing, so only some devices showed it. The same fix covers `MochiBlurVisibility`, `MochiBlurCrossfade` and `MochiBlurText`. Reported by @MovTery.
+  修复空状态出现动画快结束时，内容偶尔往上跳一帧的问题。它和时机有关，所以只在部分设备上出现。`MochiBlurVisibility`、`MochiBlurCrossfade` 和 `MochiBlurText` 也一并修复。由 @MovTery 反馈。
+- `MochiMorphGlassSurface` without glass now joins its two shapes under one shadow, as it already did with glass. Before, the second shape stayed separate and had no shadow.
+  `MochiMorphGlassSurface` 在没开玻璃时，两块形状也会融在一起并共用一层阴影，和开玻璃时一致。之前第二块是分开的，也没有阴影。
+- Native Windows build: small text no longer jitters while it moves or scales, and page transitions that zoom drop far fewer frames. Horizontal rows and pagers can be dragged with the mouse and scrolled with the wheel, and compiled shaders are kept between runs. See [Windows native build](docs/guide/windows-native.md).
+  Windows 原生版：小字在移动和缩放时不再抖动，带缩放的页面转场掉帧明显减少。横向内容和分页可以用鼠标拖动、用滚轮滚动，编译好的着色器会留到下次启动使用。见 [Windows 原生版](docs/zh_CN/guide/windows-native.md)。
+- Added an Alpha web version of the catalog that runs in the browser, for trying components [from a link](https://feice11.github.io/mochi-compose/). The web modules are not published to Maven Central. See [Web version](docs/guide/web.md).
+  新增网页版示例（Alpha），在浏览器里[打开链接](https://feice11.github.io/mochi-compose/)就能试用组件。网页模块不发布到 Maven Central。见 [网页版](docs/zh_CN/guide/web.md)。
+- Fixed a second, full-size background showing around a card that you press while its page is still closing back into it.
+  修复页面刚缩回卡片、动画还没收尾时按住卡片，卡片四周露出一圈原尺寸底色的问题。
+- IntelliJ IDEA and Android Studio can now resolve Compose in the shared code after you import the repository. Published dependencies are unchanged. Reported by @MovTery.
+  用 IntelliJ IDEA 或 Android Studio 导入仓库后，公共代码里的 Compose 不再标红。发布的依赖不变。由 @MovTery 反馈。
+- Rewrote the API comments shown in the IDE and the opening of each component page. They now say what a component is for, when to choose it and what each parameter does.
+  重写在 IDE 里看到的接口注释和每个组件文档的开头，说明组件做什么、什么时候用、每个参数有什么作用。
+- Menus that open beside a grey button, such as `MochiListPickerRow` and date fields, no longer turn grey halfway through opening and closing. The panel takes its own color as it leaves the button.
+  从灰色按钮旁边展开的菜单（例如 `MochiListPickerRow` 和日期选择），展开和收起途中不再是一片灰，面板一离开按钮就是自己的颜色。
+- Fixed supporting text and values in list rows being as dark as the title with iOS colors. They now use the secondary label color.
+  修复 iOS 配色下，列表行的说明文字和数值与标题一样深的问题，现在使用次要文字色。
+- Added `ThemeController.tonalSurfaces` and `LocalMochiTonalSurfaces`: in light mode, lists, cards, menus, dialogs and bars can use tinted Material 3 surfaces instead of white. Off by default.
+  新增 `ThemeController.tonalSurfaces` 和 `LocalMochiTonalSurfaces`：浅色模式下，列表、卡片、菜单、对话框和底栏可以用带主题色调的 Material 3 表面代替白色。默认关闭。
+- Added `LocalMochiSegmentedLists`: list rows can be separate blocks with a thin gap, taller rows and round icon backgrounds. Off by default.
+  新增 `LocalMochiSegmentedLists`：列表的每一行可以单独成块，中间留细缝，行更高，图标用圆形底色。默认关闭。
+- Added `LocalMochiControlStyle` and `M3ControlStyle`: provide it once and every Mochi switch, slider and checkbox inside takes the Material 3 look. Off by default. See [the docs](docs/components/m3-controls.md#switch-to-material-3-at-once).
+  新增 `LocalMochiControlStyle` 和 `M3ControlStyle`：提供一次，里面所有的 Mochi 开关、滑块和勾选框都换成 Material 3 样式。默认不替换。见 [文档](docs/zh_CN/components/m3-controls.md#一次换成-material-3-样式)。
+- Added `M3TextField` and `M3OutlinedTextField` to `mochi-m3`: Material 3 text fields whose label, indicator and error state use Mochi motion. By @MovTery.
+  `mochi-m3` 新增 `M3TextField` 和 `M3OutlinedTextField`：Material 3 外形的输入框，标签、指示线和出错提示使用 Mochi 动效。由 @MovTery 贡献。
+- Added `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` to `mochi-m3`, for apps that want Material 3 sizes and shapes with Mochi motion. See [the docs](docs/components/m3-controls.md). By @MovTery.
+  `mochi-m3` 新增 `M3Switch`、`M3Checkbox` 和 `M3TriStateCheckbox`，适合想要 Material 3 尺寸和外形、又想要 Mochi 动效的应用。见 [文档](docs/zh_CN/components/m3-controls.md)。由 @MovTery 贡献。
+- Added `M3Slider` and `M3RangeSlider` to `mochi-m3`: the M3 Expressive slider (16dp track, 4×44dp handle, stop indicators, value bubble) with Mochi springs and overshoot stretch. The M3 docs page is now [the M3 controls page](docs/components/m3-controls.md). By @MovTery.
+  `mochi-m3` 新增 `M3Slider` 和 `M3RangeSlider`：M3 Expressive 滑块（16dp 轨道、4×44dp 手柄、停点与值气泡），带 Mochi 弹簧与越界软弹。M3 文档页更名为 [M3 控件页](docs/zh_CN/components/m3-controls.md)。由 @MovTery 贡献。
+- The press highlight fades out smoothly, without faint rings on dark surfaces. This covers list rows, switches, segmented controls and anything using `mochiPressGlow` on Android 13+ and desktop.
+  按压高光现在平滑淡出，暗色表面上不再有一圈圈淡淡的台阶。列表行、开关、分段选择和使用 `mochiPressGlow` 的内容都已修复，适用于 Android 13 及以上和桌面。
+- Right-click now opens long-press menus on desktop, and with a mouse on Android. While a menu is open, right-clicking outside closes it. This covers `MochiContextMenu`, `MochiEditMenu` and long-press dropdowns.
+  用鼠标右键可以打开长按菜单，桌面和接了鼠标的安卓设备都支持；菜单打开后在外面点右键会收起。`MochiContextMenu`、`MochiEditMenu` 和长按触发的下拉菜单都已支持。
+- `MochiTabRow` accepts a `PagerState`: the underline and label colours follow your finger, and tapping a label turns the page.
+  **Behaviour change:** when the selection changes, the underline now slides to the new label instead of appearing there, and a scrollable row always centres the selected label. No code changes are needed.
+  `MochiTabRow` 可以直接接收 `PagerState`，左右翻页时下划线和文字颜色跟着手指走，点标签会翻到对应的页。
+  **行为变化：**切换标签时下划线会滑到新标签，不再原地出现；可滚动的标签行始终把选中的标签放在中间。不需要改代码。
+- Added the optional `mochi-markdown` module. `MochiMarkdown` renders tables, task lists and code blocks with your theme, and `LazyListScope.mochiMarkdown` loads long documents piece by piece. See [the docs](docs/components/markdown.md).
+  新增可选模块 `mochi-markdown`。`MochiMarkdown` 按主题显示 Markdown，支持表格、任务列表和代码块；长文用 `LazyListScope.mochiMarkdown` 逐段加载。见 [文档](docs/zh_CN/components/markdown.md)。
+- Added buttons: `MochiLoadingButton` keeps its size while work is in progress, `MochiLabeledIconButton` and `MochiLabeledIconDropdown` put a caption under a round icon button, and `MochiButtonDefaults.destructiveColors()` gives destructive actions their colours.
+  新增按钮：`MochiLoadingButton` 加载时保持原来的大小，`MochiLabeledIconButton` 和 `MochiLabeledIconDropdown` 在圆形图标按钮下方带一行文字，`MochiButtonDefaults.destructiveColors()` 提供危险操作的配色。
+- Added `MochiListInputRow`, a settings row that edits its value in a dialog, and `MochiLoadMore` with `MochiLoadMoreEffect` for lists that load the next page as you reach the end.
+  新增 `MochiListInputRow`，点一下在弹窗里改值的设置行；新增 `MochiLoadMore` 和 `MochiLoadMoreEffect`，滑到列表末尾时加载下一页。
+- Added `MochiStat` and `MochiStatRow` for readouts, `MochiExpandableText` for long text that folds, `MochiMessageRow` and `MochiMessageBubble` for chats, and `MochiDateRangeField` for picking a start and an end date.
+  新增显示读数的 `MochiStat` 和 `MochiStatRow`、可展开收起的长文字 `MochiExpandableText`、聊天用的 `MochiMessageRow` 和 `MochiMessageBubble`，以及选择起止日期的 `MochiDateRangeField`。
+- `MochiDialog` has a new overload whose `onDismiss` tells you whether a button, a tap outside or Back closed it.
+  `MochiDialog` 新增一个重载，`onDismiss` 会告诉你是按了按钮、点了外面还是按了返回关掉的。
+- Existing public API signatures are unchanged.
+  已有公开接口的签名无变化。
+
 ## 0.7.0 — 2026-12-24
 
 - Added `MochiNavDisplay`, where your app owns the list of open pages and pages can be any type instead of strings. The optional `mochi-navigation3` module adds `MochiNav3Display`, which replaces `NavDisplay` in apps that use Navigation 3. See [the guide](docs/guide/navigation3.md).

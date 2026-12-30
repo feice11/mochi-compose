@@ -27,10 +27,13 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -76,6 +79,9 @@ import ui.feice.mochi.shape.continuityFor
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
+/** 菜单超过这么多行时，打开时分两帧建。 */
+private const val DeferSplitRows = 6
+
 /** 按着选项时高亮块缩到多少 */
 private const val ItemPressScale = 0.96f
 
@@ -105,6 +111,7 @@ internal fun MochiList(
     modifier: Modifier = Modifier,
     scroll: () -> Float = { 0f },
     window: Int = items.size,
+    deferRows: Boolean = false,
     headerArrowProgress: () -> Float = { 1f },
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
@@ -233,7 +240,22 @@ internal fun MochiList(
             derivedStateOf { slots.firstMenuSlot(currentScroll()) }
         }
         val from = first.coerceIn(0, max(0, items.size - 1))
-        val until = min(items.size, from + window)
+        val end = min(items.size, from + window)
+        // 菜单刚弹出时内容还几乎全透明，各行晚一帧再建，行数多时再分两帧，不和面板外壳挤在同一帧
+        var mountedParts by remember {
+            mutableIntStateOf(if (!deferRows || Snapshot.withoutReadObservation { effects() > 0f }) 2 else 0)
+        }
+        if (mountedParts < 2) {
+            LaunchedEffect(Unit) {
+                withFrameNanos {}
+                if (end - from > DeferSplitRows) {
+                    mountedParts = 1
+                    withFrameNanos {}
+                }
+                mountedParts = 2
+            }
+        }
+        val until = from + (end - from) * mountedParts / 2
         Column(
             Modifier
                 .wrapContentHeight(Alignment.Top, unbounded = true)

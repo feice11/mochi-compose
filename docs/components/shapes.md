@@ -7,7 +7,7 @@ Smooth corners used by cards and buttons, plus shapes such as petals and stars t
 - Ordinary corners and capsules: `MochiRoundedRectangle` and `MochiCapsule`. Most of the time, use `MochiTheme.shapes`.
 - 40 ready-made shapes: `MochiExpressiveShapes`, which can clip images directly.
 - Animate between shapes: `rememberMochiMorphShape`. When you also need a background and clicks, use `MochiMorphBox`.
-- A morphing loading icon: `MochiMorphIndicator`.
+- A morphing loading icon: [`M3LoadingIndicator`](m3-controls.md#m3loadingindicator) in the `mochi-m3` module.
 
 ## Relationship with Theme Shapes
 
@@ -40,9 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import ui.feice.mochi.basic.MochiContainedMorphIndicator
 import ui.feice.mochi.basic.MochiMorphBox
-import ui.feice.mochi.basic.MochiMorphIndicator
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.shape.MochiExpressiveShapes
 import ui.feice.mochi.shape.MochiPolygon
@@ -93,11 +91,7 @@ val interactiveShape = rememberMochiInteractivePolygonShape(
 // 4. Animate corner radii with a spatial spring
 val cardShape = rememberMochiAnimatedCornerShape(radius = if (favorited) 28.dp else 12.dp)
 
-// 5. Morphing loading indicators and interactive morphing container
-MochiMorphIndicator()                                    // Indeterminate cycling morph
-MochiMorphIndicator(progress = { downloadProgress })     // Determinate morph across 0f..1f
-MochiContainedMorphIndicator()                           // Morph indicator inside a circular container
-
+// 5. Interactive morphing container
 MochiMorphBox(
     selected = favorited,
     onClick = { favorited = !favorited },
@@ -351,42 +345,7 @@ An outline shown only when focus moves with the keyboard, not on mouse clicks or
 | `padding` | `Dp` | Required | Uniform inset between the outer container and nested child surfaces. |
 | `content` | `@Composable () -> Unit` | Required | Child content receiving `MochiConcentric.inner(corner, padding)` via `MochiConcentric.current`. |
 
-### Morphing Indicators and Morph Box (`ui.feice.mochi.basic`)
-
-#### `MochiMorphIndicator`
-
-Loading and progress indicator that morphs continuously across a sequence of polygons while rotating, with indeterminate and determinate (`progress: () -> Float`) overloads:
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `progress` | `() -> Float` | Required for the version with progress | Current progress, `0f..1f` |
-| `modifier` | `Modifier` | `Modifier` | Modifier applied to the indicator canvas. |
-| `size` | `Dp` | `MochiMorphIndicatorDefaults.Size` | Overall width and height of the indicator. |
-| `color` | `Color` | `Color.Unspecified` | Single-color override for the indicator glyph; falls back to `colors.indicatorColor` when `Color.Unspecified`. |
-| `colors` | `MochiMorphIndicatorColors` | `MochiMorphIndicatorDefaults.colors()` | Foreground indicator color and container color pair. |
-| `containerShape` | `Shape` | `MochiMorphIndicatorDefaults.ContainerShape` | Clip shape applied when `colors.containerColor` has non-zero alpha. |
-| `polygons` | `ImmutableList<MochiPolygon>` | `MochiMorphIndicatorDefaults.IndeterminatePolygons` / `DeterminatePolygons` | Ordered polygon sequence (at least 2 items) traversed during cycling or progress mapping. |
-
-#### `MochiContainedMorphIndicator`
-
-Places `MochiMorphIndicator` inside a high-contrast circular backing container for legibility over imagery or busy cards, providing indeterminate and determinate overloads:
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `progress` | `() -> Float` | Required (determinate overload) | Lambda returning current progress in `0f..1f`. |
-| `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer container. |
-| `containerSize` | `Dp` | `MochiMorphIndicatorDefaults.ContainerSize` | Outer diameter of the backing container. |
-| `indicatorSize` | `Dp` | `MochiMorphIndicatorDefaults.ContainedIndicatorSize` | Inner width and height of the morphing glyph. |
-| `colors` | `MochiMorphIndicatorColors` | `MochiMorphIndicatorDefaults.containedColors()` | Foreground glyph and container colors (`onPrimaryContainer` on `primaryContainer` by default). |
-| `containerShape` | `Shape` | `MochiMorphIndicatorDefaults.ContainerShape` | Clip shape of the outer backing container (`MochiCapsule`). |
-| `polygons` | `ImmutableList<MochiPolygon>` | `MochiMorphIndicatorDefaults.IndeterminatePolygons` / `DeterminatePolygons` | Ordered polygon sequence used for morphing. |
-
-`MochiMorphIndicatorColors` fields (`MochiMorphIndicatorDefaults.colors(...)` / `containedColors(...)`):
-
-| Field | Default (`colors()` / `containedColors()`) | Description |
-|---|---|---|
-| `indicatorColor` | `colorScheme.primary` / `colorScheme.onPrimaryContainer` | Fill color of the morphing polygon glyph. |
-| `containerColor` | `Color.Transparent` / `colorScheme.primaryContainer` | Background fill color of the outer container. |
+### Morph Box (`ui.feice.mochi.basic`)
 
 #### `MochiMorphBox`
 
@@ -448,13 +407,6 @@ Three-state overload (`MochiMorphBox(selected = ..., ...)`):
 | `MochiShapeMorphDefaults.PressReleaseSpring` | `MochiMotionTokens.PressRelease` | Spring used when releasing from `pressedShape`. |
 | `MochiShapeMorphDefaults.SelectSpring` | `MochiMotionTokens.Control` | Spring used when toggling between `restShape` and `selectedShape`. |
 | `MochiShapeMorphDefaults.CornerSpring` | `spring(dampingRatio = 0.8f, stiffness = 380f)` | Default spatial spring for animated corner radii. |
-| `MochiMorphIndicatorDefaults.Size` | `38.dp` | Default width and height of standalone `MochiMorphIndicator`. |
-| `MochiMorphIndicatorDefaults.ContainerSize` | `48.dp` | Outer container diameter of `MochiContainedMorphIndicator` (alias: `ContainedSize`). |
-| `MochiMorphIndicatorDefaults.ContainedIndicatorSize` | `28.dp` | Inner morphing glyph size of `MochiContainedMorphIndicator`. |
-| `MochiMorphIndicatorDefaults.ActiveIndicatorScale` | `38f / 48f` | Inner glyph ratio when `MochiMorphIndicator` draws a non-transparent `containerColor`. |
-| `MochiMorphIndicatorDefaults.ContainerShape` | `MochiCapsule` | Default outer container clip shape for morphing indicators. |
-| `MochiMorphIndicatorDefaults.IndeterminatePolygons` | 7-polygon `ImmutableList` | Default cycle: `SoftBurst`, `Cookie9Sided`, `Pentagon`, `Pill`, `Sunny`, `Cookie4Sided`, `Oval`. |
-| `MochiMorphIndicatorDefaults.DeterminatePolygons` | 2-polygon `ImmutableList` | Default `0f..1f` progression from `Circle.rotated(18f)` to `SoftBurst`. |
 | `MochiMorphBoxDefaults.Size` | `56.dp` | Recommended default side length for `MochiMorphBox`. |
 | `MochiMorphBoxDefaults.RestShape` | `MochiExpressiveShapes.Circle` | Default resting contour in the three-state `MochiMorphBox`. |
 | `MochiMorphBoxDefaults.PressedShape` | `MochiExpressiveShapes.Cookie4Sided` | Default pressed contour in the three-state `MochiMorphBox`. |
@@ -481,4 +433,4 @@ Three-state overload (`MochiMorphBox(selected = ..., ...)`):
 
 - Do not replace `MochiTheme.shapes` on cards, grouped list sections (`MochiListSection`), dialogs, or bottom sheets with `MochiPolygon`: large scrolling surfaces rely on `MochiRoundedRectangle`'s strictly convex paths for fast GPU rasterization.
 - Do not clip multi-line body text directly to deeply concave star or cookie shapes (such as `Burst`, `VerySunny`, or `Clover8Leaf`), whose valleys truncate corner glyphs.
-- Do not place multiple continuously spinning indeterminate `MochiMorphIndicator` instances on the same screen; for single-row inline loading inside lists, continue using `MochiListRow(loading = true)` or `MochiActivityIndicator` (see [Pull to refresh, empty state, and loading](refresh.md)).
+- Do not place multiple continuously spinning indeterminate `M3LoadingIndicator` instances on the same screen; for single-row inline loading inside lists, continue using `MochiListRow(loading = true)` or `MochiActivityIndicator` (see [Pull to refresh, empty state, and loading](refresh.md)).

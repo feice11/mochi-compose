@@ -62,6 +62,37 @@ MochiDialog(
 
 Use a standard tap action for consent prompts (such as power or mobile-data notices); reserve `holdToConfirm = true` for irreversible destructive actions or notices that must be read before dismissing.
 
+## Tell How It Was Closed
+
+`onDismissRequest` runs for buttons, outside taps and Back alike. To handle them separately, use `onDismiss`, which receives the reason:
+
+<!-- snippet: dialog-dismiss -->
+```kotlin
+var asking by remember { mutableStateOf(true) }
+
+MochiDialog(
+    visible = asking,
+    title = "Save this draft?",
+    actions = persistentListOf(
+        MochiDialogAction("Don't save", MochiDialogActionRole.Destructive) { discard() },
+        MochiDialogAction("Save", MochiDialogActionRole.Primary) { save() },
+    ),
+    onDismiss = { reason ->
+        asking = false
+        if (reason != MochiDialogDismissReason.Action) keepEditing()
+    },
+    dismissOnOutsideTap = true,
+)
+```
+
+| `MochiDialogDismissReason` | When |
+|---|---|
+| `Action` | Any button was pressed, including Cancel. Its `onClick` has already run |
+| `OutsideTap` | The area outside the dialog was tapped, with `dismissOnOutsideTap = true` |
+| `Back` | The Back key was pressed or the back gesture was completed |
+
+Each dismissal is reported once, and buttons no longer run after closing starts. The `onDismiss` overload has no `onDismissRequest`; the other parameters are the same. Keep using `onDismissRequest` when every case is handled the same way.
+
 ## Parameters and Defaults
 
 ### `MochiDialog`
@@ -70,6 +101,7 @@ Use a standard tap action for consent prompts (such as power or mobile-data noti
 |---|---|---|---|
 | `visible` | `Boolean` | Required | Whether the dialog is visible. |
 | `onDismissRequest` | `() -> Unit` | Required | Called when dismissal is requested (after an action's `onClick`, upon predictive back commit, or on outside tap when `dismissOnOutsideTap` is enabled). |
+| `onDismiss` | `(MochiDialogDismissReason) -> Unit` | Required | Only in the other overload, in place of `onDismissRequest`; receives the reason. |
 | `title` | `String` | Required | Leading-aligned bold title (`17.sp` Semibold via `MochiTheme.textStyles.navTitle`; omitted when empty). |
 | `actions` | `ImmutableList<MochiDialogAction>` | Required | Bottom capsule actions (build with `persistentListOf(...)`). |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the dialog card container. |

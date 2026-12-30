@@ -339,12 +339,12 @@ internal fun continuousBlurRadius(px: Float): Float {
     return if (radius.isFinite() && radius >= 0.15f) radius else 0f
 }
 
-/** 连续：半径按细粒度取整，兼顾对焦平滑度与同帧滤镜复用 */
+/** 连续：半径按 [steppedBlurRadius] 的细档位取，兼顾对焦平滑度与滤镜复用 */
 private fun continuousPlan(px: Float): BlurPlan? {
     val r = continuousBlurRadius(px)
     if (r == 0f) return null
-    val q = if (r < 2f) (r * 8f).roundToInt() / 8f else (r * 4f).roundToInt() / 4f
-    return if (q >= 0.125f) BlurPlan(q) else null
+    // 收尾那一小段保持细粒度，免得从最低一档直接跳回清晰原图
+    return BlurPlan(if (r < 1f) (r * 8f).roundToInt().coerceAtLeast(1) / 8f else steppedBlurRadius(r))
 }
 
 /** 系统把模糊半径换成高斯 sigma 的方式 */
@@ -369,13 +369,9 @@ private fun lowRadius(r: Float, k: Int): Float {
  * - 大面积面板仅在低分辨率 sigma >= 3.25（避免插值网格）时降采样至 1/2 或 1/4，不使用 1/8。
  */
 private fun blurDownsample(r: Float, width: Float, height: Float): Int {
-    if (minOf(width, height) < 128f || width * height < 120_000f) return 1
     val sigma = blurSigma(r)
-    return when {
-        sigma >= 14f -> 4
-        sigma >= 6.5f -> 2
-        else -> 1
-    }
+    val small = minOf(width, height) < 128f || width * height < 120_000f
+    return if (small) 1 else blurDownsampleFor(sigma)
 }
 
 /**

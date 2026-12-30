@@ -127,6 +127,25 @@ If the app already creates an undecorated `Window`, call `MochiDesktopWindowFram
 | `contentBehindTitleBar` | `Boolean` | `false` | Draws content behind a title bar without its own fill and passes the bar height through `WindowInsets.statusBars`. Set it to `true` when the app has its own Mochi top bar, so the bar blur reaches the top edge of the window. Keep `false` for pages that ignore the status bar inset |
 | `content` | `@Composable MochiDesktopWindowScope.() -> Unit` | Required | Window body receiving `dragModifier`, `hitRegions`, `backState`, `windowActive`, `maximized`, `isNativeWindowsFrameActive`, and `minimize()` / `toggleMaximize()` / `close()` |
 
+### Handle back without MochiDesktopWindow
+
+With your own `Window`, call `rememberMochiWindowBackState(window = window)` to support the mouse back button. Check for `Alt + ←` in the window's `onKeyEvent`:
+
+```kotlin
+var back: MochiWindowBackState? by remember { mutableStateOf(null) }
+
+Window(
+    onCloseRequest = ::exitApplication,
+    onKeyEvent = { isMochiWindowBackShortcut(it) && back?.navigateBack() == true },
+) {
+    val state = rememberMochiWindowBackState(window = window)
+    SideEffect { back = state }
+    App()
+}
+```
+
+`navigateBack()` closes the open overlay or leaves the current page first. `fallbackOnBack` runs only when there is nothing to go back to.
+
 ## Integrated desktop top bar (`MochiDesktopTopBar`)
 
 `MochiDesktopTopBar` merges hierarchical navigation and window controls into one full-width bar tailored for desktop workspaces, launchers, and multi-level utilities:

@@ -47,7 +47,7 @@ import ui.feice.mochi.utils.stringResource
 /**
  * 顶栏左侧的返回按钮，点击返回上一页。没有上一页时，按系统返回键处理，例如关闭当前界面。
  *
- * @param history 把路由转换成页面名称。设置后，长按按钮可以选择返回到更早的页面。
+ * @param history 把路由转换成页面名称。设置后，长按按钮或用鼠标右键点击它，可以选择返回到更早的页面。
  * @param onClick 点击时执行的操作。传 `null` 时返回上一页。
  */
 @Composable

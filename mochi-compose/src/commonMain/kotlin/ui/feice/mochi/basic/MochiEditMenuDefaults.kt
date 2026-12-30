@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /**
@@ -110,11 +111,7 @@ public object MochiEditMenuDefaults {
     /** 创建编辑菜单的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
-        container: Color = if (MochiTheme.colorScheme.isDark) {
-            MochiTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MochiTheme.colorScheme.surfaceContainerLowest
-        },
+        container: Color = MochiDefaults.floatingContainer(),
         content: Color = MochiTheme.colorScheme.onSurface,
         destructive: Color = MochiTheme.colorScheme.error,
         highlight: Color = MochiTheme.colorScheme.onSurface.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.14f else 0.08f),

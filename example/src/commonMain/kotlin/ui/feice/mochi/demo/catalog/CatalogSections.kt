@@ -25,14 +25,15 @@ internal fun catalogSections(entries: List<CatalogEntry>): List<CatalogSection> 
 }
 
 private val SectionIds: List<Pair<() -> String, List<String>>> = listOf(
-    { tr("按钮与选择", "Buttons and selection", "Botones y selección") } to listOf("button", "chip", "segmented", "switch", "slider", "stepper"),
+    { tr("按钮与选择", "Buttons and selection", "Botones y selección") } to
+        listOf("button", "chip", "segmented", "switch", "slider", "stepper", "m3-selection"),
     { tr("输入", "Input", "Entrada") } to listOf("textinput", "composer-bar", "keyboard", "picker", "calendar", "color"),
     { tr("菜单与弹窗", "Menus and dialogs", "Menús y diálogos") } to
         listOf("dropdown", "contextmenu", "edit-menu", "popover", "dialog", "sheet", "share-sheet", "toast"),
     { tr("列表与卡片", "Lists and cards", "Listas y tarjetas") } to
         listOf("list", "list-edit", "index-bar", "refresh", "card-stack", "editable-grid"),
     { tr("内容展示", "Content", "Contenido") } to
-        listOf("avatar", "carousel", "chart", "loading", "icons", "log-view", "color-migration", "custom-controls"),
+        listOf("avatar", "carousel", "chart", "loading", "icons", "log-view", "markdown", "color-migration", "custom-controls"),
     { tr("栏", "Bars", "Barras") } to listOf("navbar", "sharedbar", "toolbar", "tabbar"),
     { tr("页面", "Pages", "Páginas") } to listOf("push", "page-transitions", "typed-nav", "browser", "guide-host"),
     { tr("宽屏与窗口", "Wide screens and windows", "Pantallas anchas y ventanas") } to

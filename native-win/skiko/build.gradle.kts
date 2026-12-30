@@ -18,6 +18,7 @@ val buildSkikoWindowsDll by tasks.registering(Exec::class) {
     description = "从 JetBrains/skiko 与预编译 Skia 静态库自建 skiko-windows-x64.dll 与 GNU 导入库"
     val scriptFile = rootProject.file("native-win/scripts/build_skiko_dll.py")
     inputs.file(scriptFile)
+    inputs.dir("src/cpp")
     outputs.dir(upstreamDir)
     outputs.dir(distDir)
     commandLine("python", "-u", scriptFile.absolutePath)

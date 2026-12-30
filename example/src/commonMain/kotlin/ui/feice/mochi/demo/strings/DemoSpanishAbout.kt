@@ -51,8 +51,6 @@ internal val spanishStringsAbout = mapOf(
     "开始使用" to "Empezar",
     "欢迎使用 Mochi" to "Te damos la bienvenida a Mochi",
     "Jetpack Compose 组件库。\n先选一套外观。" to "Una biblioteca de componentes de Jetpack Compose.\nPrimero, elige la apariencia.",
-    "选择主题" to "Elige un tema",
-    "主题决定配色和控件样式。" to "El tema determina los colores y el estilo de los controles.",
     "选择明暗和材质。" to "Elige el modo claro u oscuro y los materiales.",
     "选择明暗、主题色和材质。" to "Elige el modo claro u oscuro, el color de acento y los materiales.",
     "跟随壁纸取色" to "Usar los colores del fondo de pantalla",

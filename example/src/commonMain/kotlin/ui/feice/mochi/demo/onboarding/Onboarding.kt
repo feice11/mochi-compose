@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -77,30 +78,30 @@ import ui.feice.mochi.basic.LocalMochiFontCrossfade
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
-import ui.feice.mochi.basic.MochiMiniature
 import ui.feice.mochi.basic.MochiPageControl
 import ui.feice.mochi.basic.MochiSelectFrame
 import ui.feice.mochi.basic.MochiSelectionCheck
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.DemoAppearance
-import ui.feice.mochi.demo.DemoStyle
-import ui.feice.mochi.demo.NothingMode
+import ui.feice.mochi.demo.DemoColors
+import ui.feice.mochi.demo.DemoShade
 import ui.feice.mochi.demo.TopBarStyleRow
 import ui.feice.mochi.demo.about.DangoMark
-import ui.feice.mochi.demo.common.AppIcon
+import ui.feice.mochi.demo.colorSchemeMode
 import ui.feice.mochi.demo.common.DemoBackHandler
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoReadableWidth
-import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.isDark
+import ui.feice.mochi.demo.shade
 import ui.feice.mochi.demo.supportsWallpaperColors
 import ui.feice.mochi.demo.theme.GlassLabel
+import ui.feice.mochi.demo.theme.LookPicker
 import ui.feice.mochi.demo.tr
+import ui.feice.mochi.demo.usesWallpaper
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.mochiBlur
 import ui.feice.mochi.effect.content.mochiBlurAlpha
@@ -110,7 +111,6 @@ import ui.feice.mochi.effect.mask.mochiScrollFadeMask
 import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
 import ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll
 import ui.feice.mochi.list.MochiListDefaults
-import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.navigation.MochiBackButton
@@ -118,9 +118,7 @@ import ui.feice.mochi.navigation.MochiTitleBarDefaults
 import ui.feice.mochi.picker.MochiSeedPalette
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
-import ui.feice.mochi.theme.ColorSchemeMode
 import ui.feice.mochi.theme.LocalContentColor
-import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
@@ -282,7 +280,7 @@ private fun DemoOnboarding(appearance: DemoAppearance) {
         Spacer(Modifier.height(12.dp))
         MochiButton(
             onClick = { if (step < PageCount - 1) step++ else finish() },
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 24.dp),
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 24.dp).widthIn(min = 160.dp),
             minHeight = 54.dp,
         ) {
             MochiBlurText(if (step < PageCount - 1) tr("继续") else tr("开始使用"), style = MochiTheme.textStyles.bodyLarge.emphasized())
@@ -456,124 +454,38 @@ private fun GlassDango(modifier: Modifier = Modifier, startDelay: Long = 0L) {
 @Composable
 private fun StylePage(appearance: DemoAppearance, t: () -> Float) {
     PageColumn {
-        PageHeading(tr("选择主题"), tr("主题决定配色和控件样式。"), t)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            listOf(DemoStyle.Mochi to "Mochi", DemoStyle.Ios to "iOS").forEachIndexed { index, (style, label) ->
-                Column(Modifier.weight(1f).pop(t, 2 + index), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val selected = appearance.style == style
-                    MochiSelectFrame(selected, cornerRadius = 30.dp, modifier = Modifier.fillMaxWidth().aspectRatio(0.56f), onClick = {
-                        if (!selected) {
-                            appearance.style = style
-                        }
-                    }) {
-                        StylePreview(style, appearance)
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(label, style = MochiTheme.textStyles.bodyLarge.emphasized())
-                    Spacer(Modifier.height(6.dp))
-                    MochiSelectionCheck(selected)
-                }
-            }
-        }
-    }
-}
-
-/** 主题卡片里的缩小版界面，套用卡片自己的主题、当前的明暗 */
-@Composable
-private fun StylePreview(style: DemoStyle, appearance: DemoAppearance) {
-    val dark = MochiTheme.colorScheme.isDark
-    val colors = appearance.colorScheme(dark, style)
-    val textStyles = MochiTheme.textStyles
-    CompositionLocalProvider(
-        LocalMochiControlPalette provides appearance.controlPalette(dark, style),
-    ) {
-        MochiTheme(colors = colors, textStyles = textStyles, systemBarAppearance = false) {
-            MochiMiniature(scale = 0.56f) {
-                Column(
-                    Modifier.fillMaxSize().background(MochiDefaults.groupedBackground()).padding(horizontal = 16.dp, vertical = 28.dp),
-                ) {
-                    Text(tr("设置"), style = MochiTheme.textStyles.largeTitle)
-                    Spacer(Modifier.height(16.dp))
-                    MochiListSection(animateHeight = false) {
-                        val lead = MochiListDefaults.LeadingSize
-                        val corner = MochiListDefaults.LeadingCorner
-                        MochiListRow(
-                            tr("无线局域网"),
-                            value = "Mochi",
-                            leadingStyle = MochiListLeadingStyle.Tile,
-                            leading = { AppIcon(DemoIcons.WIFI, Tone.Primary.tile(), lead, corner = corner) },
-                        )
-                        MochiListRow(
-                            tr("勿扰模式"),
-                            leadingStyle = MochiListLeadingStyle.Tile,
-                            leading = { AppIcon(DemoIcons.MOON, Tone.Secondary.tile(), lead, corner = corner) },
-                            trailing = { MochiSwitch(true, null) },
-                        )
-                        MochiListRow(
-                            tr("通知"),
-                            chevron = true,
-                            leadingStyle = MochiListLeadingStyle.Tile,
-                            leading = { AppIcon(DemoIcons.BELL, Tone.Tertiary.tile(), lead, corner = corner) },
-                        )
-                    }
-                    Spacer(Modifier.height(20.dp))
-                    MochiListSection(animateHeight = false) {
-                        MochiListRow(tr("个人热点"), trailing = { MochiSwitch(false, null) })
-                    }
-                    Spacer(Modifier.weight(1f))
-                    MochiButton(
-                        onClick = {},
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    ) {
-                        Text(tr("继续"))
-                    }
-                }
-            }
-        }
+        PageHeading(
+            tr("选择外观", "Choose a look", "Elige un aspecto"),
+            tr(
+                "先选一整套，以后每一项都能单独改。",
+                "Start with a complete look. You can change each part later.",
+                "Empieza con un aspecto completo. Podrás cambiar cada parte después.",
+            ),
+            t,
+        )
+        LookPicker(
+            appearance,
+            onSelect = { if (appearance.preset != it) appearance.select(it) },
+            modifier = Modifier.widthIn(max = 400.dp),
+            itemModifier = { Modifier.pop(t, 2 + it) },
+        )
     }
 }
 
 // ---------- 第 3 页：外观 ----------
 
-private enum class Shade(private val originalLabel: String) {
-    Light("浅色"),
-    Dark("深色"),
-    Auto("自动"),
-    ;
+private val DemoShade.label: String
+    get() = when (this) {
+        DemoShade.Light -> tr("浅色")
+        DemoShade.Dark -> tr("深色")
+        DemoShade.System -> tr("自动")
+    }
 
-    val label: String get() = tr(originalLabel)
-}
-
-private fun ColorSchemeMode.isMonet(): Boolean =
-    this == ColorSchemeMode.MonetSystem || this == ColorSchemeMode.MonetLight || this == ColorSchemeMode.MonetDark
-
-private fun ColorSchemeMode.shade(): Shade = when (this) {
-    ColorSchemeMode.Light, ColorSchemeMode.MonetLight -> Shade.Light
-    ColorSchemeMode.Dark, ColorSchemeMode.MonetDark -> Shade.Dark
-    else -> Shade.Auto
-}
-
-private fun mochiMode(shade: Shade, monet: Boolean): ColorSchemeMode = when (shade) {
-    Shade.Light -> if (monet) ColorSchemeMode.MonetLight else ColorSchemeMode.Light
-    Shade.Dark -> if (monet) ColorSchemeMode.MonetDark else ColorSchemeMode.Dark
-    Shade.Auto -> if (monet) ColorSchemeMode.MonetSystem else ColorSchemeMode.System
-}
-
-private fun NothingMode.shade(): Shade = when (this) {
-    NothingMode.Light -> Shade.Light
-    NothingMode.Dark -> Shade.Dark
-    NothingMode.System -> Shade.Auto
-}
-
-private fun Shade.nothingMode(): NothingMode = when (this) {
-    Shade.Light -> NothingMode.Light
-    Shade.Dark -> NothingMode.Dark
-    Shade.Auto -> NothingMode.System
-}
+private val ShadeOrder = listOf(DemoShade.Light, DemoShade.Dark, DemoShade.System)
 
 @Composable
 private fun AppearancePage(appearance: DemoAppearance, t: () -> Float) {
-    val fixedPalette = appearance.style != DemoStyle.Mochi
+    val fixedPalette = appearance.colors != DemoColors.Theme
     val reveal = appearance.reveal
     val controller = appearance.controller
     PageColumn {
@@ -582,21 +494,16 @@ private fun AppearancePage(appearance: DemoAppearance, t: () -> Float) {
             if (fixedPalette) tr("选择明暗和材质。") else tr("选择明暗、主题色和材质。"),
             t,
         )
-        val shade = if (fixedPalette) appearance.nothingMode.shade() else controller.colorSchemeMode.shade()
+        val shade = controller.colorSchemeMode.shade
         val systemDark = isSystemInDarkTheme()
         val nowDark = MochiTheme.colorScheme.isDark
         Row(Modifier.fillMaxWidth().pop(t, 2), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Shade.entries.forEach { s ->
+            ShadeOrder.forEach { s ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     MochiSelectFrame(s == shade, cornerRadius = 20.dp, modifier = Modifier.width(84.dp).aspectRatio(0.56f), onClick = {
                         if (s != shade) {
-                            val toDark = if (fixedPalette) s.nothingMode().isDark(systemDark) else mochiMode(s, false).isDark(systemDark)
-                            reveal.revealIfShadeChanges(nowDark, toDark) {
-                                if (fixedPalette) {
-                                    appearance.nothingMode = s.nothingMode()
-                                } else {
-                                    controller.colorSchemeMode = mochiMode(s, controller.colorSchemeMode.isMonet())
-                                }
+                            reveal.revealIfShadeChanges(nowDark, s.isDark(systemDark)) {
+                                controller.colorSchemeMode = colorSchemeMode(s, controller.colorSchemeMode.usesWallpaper)
                             }
                         }
                     }) {
@@ -634,7 +541,7 @@ private fun MaterialSettings(appearance: DemoAppearance) {
 
 /** 明暗缩略图（G2 连续圆角缓存绘制）；自动 = 斜分一半浅一半深 */
 @Composable
-private fun ShadeThumb(shade: Shade, accent: Color) {
+private fun ShadeThumb(shade: DemoShade, accent: Color) {
     Spacer(
         Modifier
             .fillMaxSize()
@@ -675,11 +582,11 @@ private fun ShadeThumb(shade: Shade, accent: Color) {
                         translate(pad, size.height * 0.82f) { drawOutline(buttonOutline, accent) }
                     }
                     when (shade) {
-                        Shade.Light -> screen(false)
+                        DemoShade.Light -> screen(false)
 
-                        Shade.Dark -> screen(true)
+                        DemoShade.Dark -> screen(true)
 
-                        Shade.Auto -> {
+                        DemoShade.System -> {
                             screen(false)
                             clipPath(cut) { screen(true) }
                         }
@@ -692,14 +599,14 @@ private fun ShadeThumb(shade: Shade, accent: Color) {
 @Composable
 private fun SeedSection(appearance: DemoAppearance) {
     val controller = appearance.controller
-    val monet = controller.colorSchemeMode.isMonet()
-    val shade = controller.colorSchemeMode.shade()
+    val monet = controller.colorSchemeMode.usesWallpaper
+    val shade = controller.colorSchemeMode.shade
     // 换种子色是连续的色相变化：走配色插值，不揭开（揭开留给整套换装）
     if (supportsWallpaperColors) {
         MochiListSection {
             MochiListRow(
                 tr("跟随壁纸取色"),
-                trailing = { MochiSwitch(monet, { controller.colorSchemeMode = mochiMode(shade, it) }) },
+                trailing = { MochiSwitch(monet, { controller.colorSchemeMode = colorSchemeMode(shade, it) }) },
             )
         }
     }
@@ -708,7 +615,7 @@ private fun SeedSection(appearance: DemoAppearance) {
             selected = if (monet) null else controller.keyColor,
             onSelect = {
                 controller.keyColor = it
-                controller.colorSchemeMode = mochiMode(shade, false)
+                controller.colorSchemeMode = colorSchemeMode(shade, wallpaper = false)
             },
             style = controller.paletteStyle,
         )
@@ -792,15 +699,13 @@ private fun DonePage(appearance: DemoAppearance, t: () -> Float, active: Boolean
 
 private fun summary(appearance: DemoAppearance): String {
     val sep = tr("，", ", ", ", ")
-    return when (appearance.style) {
-        DemoStyle.Ios -> "iOS$sep${appearance.nothingMode.shade().summary()}"
-
-        DemoStyle.Mochi -> {
-            val mode = appearance.controller.colorSchemeMode
-            val palette = if (mode.isMonet()) tr("壁纸取色") else tr("自选主题色")
-            "Mochi$sep$palette$sep${mode.shade().summary()}"
-        }
+    val mode = appearance.controller.colorSchemeMode
+    val palette = when {
+        appearance.colors != DemoColors.Theme -> null
+        mode.usesWallpaper -> tr("壁纸取色")
+        else -> tr("自选主题色")
     }
+    return listOfNotNull(appearance.preset.label, palette, mode.shade.summary()).joinToString(sep)
 }
 
-private fun Shade.summary(): String = if (this == Shade.Auto) tr("跟随系统") else label
+private fun DemoShade.summary(): String = if (this == DemoShade.System) tr("跟随系统") else label

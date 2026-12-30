@@ -181,6 +181,12 @@ internal fun detachedMorphFrame(
 }
 
 /**
+ * 面板底色换成自己颜色的程度。只在刚离开和快回到入口的一小段里换色：入口常是灰的，
+ * 跟着整个展开过程慢慢换，大片面板会一直发灰，叠上淡入的文字像半透明。
+ */
+internal fun detachedPanelTint(settled: Float): Float = smoothstep(0f, 0.32f, settled)
+
+/**
  * 分离式开合（长按预览 MochiContextMenu）：卡片不缩成水滴、原地不动；托盘从卡片靠近面板那一侧的一颗「种子」里长出来，
  * 曲线和融球颈和按钮的开合同一套。种子是卡片边上一颗胶囊，贴着卡片朝向面板的那条边。
  */

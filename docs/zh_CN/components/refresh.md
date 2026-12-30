@@ -6,8 +6,8 @@
 
 - 下拉刷新：页面骨架直接传 `onRefresh`，其他滚动内容用 `MochiPullToRefreshBox`。
 - 没有内容：`MochiEmptyState`。
-- 不知道要多久：`MochiActivityIndicator`，或更有表现力的 `MochiMorphIndicator`。
-- 知道进度：`MochiProgressBar`、`MochiProgressRing`，或带波浪的 `MochiWavyProgressBar`。
+- 不知道要多久：`MochiActivityIndicator`，或不断变形的 [`M3LoadingIndicator`](m3-controls.md#m3loadingindicator)。
+- 知道进度：`MochiProgressBar`、`MochiProgressRing`，或带波浪的 [`M3WavyProgressBar`](m3-controls.md#m3wavyprogressbar)。
 
 ## 下拉刷新
 
@@ -150,6 +150,8 @@ MochiEmptyState(
 
 ## 加载与进度指示
 
+换成 Material 3 外观后，转圈图标、进度条和整圈的进度环会一起换，占位不变。带开口的圆环保持原样。见 [一次换成 Material 3 样式](m3-controls.md#一次换成-material-3-样式)。
+
 ### 转圈加载（MochiActivityIndicator）
 
 不知道要等多久时使用的转圈图标。系统减弱动态效果时不转动，读屏会读出正在加载。
@@ -195,33 +197,6 @@ MochiProgressRing(progress = downloadProgress, size = 56.dp, strokeWidth = 6.dp)
 ```
 
 按钮里需要显示下载进度时，用[下载按钮](button.md)；显示电量、容量时用[仪表](badge.md)。
-
-### 波浪进度（MochiWavyProgressBar、MochiWavyProgressRing）
-
-线性与环形两种正弦波浪进度指示器，用于音频播放、转码与长耗时文件传输，波浪起伏表示正在进行，收平表示已暂停或完成：
-
-- **`MochiWavyProgressBar`** 沿阅读方向推进，自动适配 RTL。默认线宽 `4.dp`、波幅 `3.dp`、波长 `24.dp`。两端收回中心线，圆头之间默认留出 `6.dp` 净距。传入 `progress = null` 时，波段循环扫过轨道。波段完全离开后，轨道两端都保持完整。
-- **`MochiWavyProgressRing`** 从 12 点方向顺时针推进，默认外径 `48.dp`、线宽 `4.dp`、波幅 `2.2.dp`，整圈有 `8` 个波。可在中心 `content` 插槽放置 `MochiCounterText` 显示百分比。传入 `progress = null` 时，弧段一边旋转一边伸缩。
-- `active = false` 或进度完成时，波浪会变成直线。窗口失去焦点或系统减弱动态效果时也会停止。
-
-```kotlin
-import kotlin.math.roundToInt
-import ui.feice.mochi.basic.MochiWavyProgressBar
-import ui.feice.mochi.basic.MochiWavyProgressRing
-import ui.feice.mochi.effect.content.MochiCounterText
-import ui.feice.mochi.theme.MochiTheme
-
-MochiWavyProgressBar(progress = transcodeProgress, active = isRunning)
-MochiWavyProgressBar(progress = null, active = isRunning) // 不确定波浪加载
-
-MochiWavyProgressRing(progress = transcodeProgress, active = isRunning) {
-    MochiCounterText(
-        value = (transcodeProgress * 100f).roundToInt().toLong(),
-        style = MochiTheme.textStyles.footnote,
-        format = { "$it%" },
-    )
-}
-```
 
 ### 骨架占位（MochiSkeleton）
 
@@ -316,46 +291,3 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 | `RingSize` | `28.dp` | 进度环外径 |
 | `RingStrokeWidth` | `3.dp` | 进度环线宽 |
 | `activityColor()` | 浅色 `Black 60%` / 深色 `White 80%` | `MochiActivityIndicator` 与 `MochiRefreshIndicator` 的默认辐条颜色 |
-
-`MochiWavyProgressBar` 参数：
-
-| 参数 | 类型 | 默认值 | 说明 |
-|---|---|---|---|
-| `progress` | `Float?` | 必填 | `0f..1f` 为确定进度；`null` 为不确定波浪扫掠态 |
-| `modifier` | `Modifier` | `Modifier` | 作用于进度条外层容器的修饰符 |
-| `active` | `Boolean` | `true` | 是否保持波浪推进；置为 `false` 时拉直并冻结相位 |
-| `color` | `Color` | `MochiTheme.colorScheme.primary` | 活跃波浪段的描边颜色 |
-| `trackColor` | `Color` | `color.copy(alpha = MochiProgressDefaults.TrackAlpha)` | 剩余直线轨道的描边颜色 |
-| `strokeWidth` | `Dp` | `MochiWavyProgressDefaults.LinearStrokeWidth` | 波浪与轨道的圆头描边线宽 |
-| `amplitude` | `Dp` | `MochiWavyProgressDefaults.LinearAmplitude` | 活跃波浪段相对中心线的峰值波幅 |
-| `wavelength` | `Dp` | `MochiWavyProgressDefaults.LinearWavelength` | 相邻两个波峰之间的波长 |
-| `gap` | `Dp` | `MochiWavyProgressDefaults.TrackGap` | 活跃波浪段圆头与剩余轨道圆头之间的净间距 |
-
-`MochiWavyProgressRing` 参数：
-
-| 参数 | 类型 | 默认值 | 说明 |
-|---|---|---|---|
-| `progress` | `Float?` | 必填 | `0f..1f` 为确定进度；`null` 为连续旋转伸缩的不确定进度 |
-| `modifier` | `Modifier` | `Modifier` | 作用于圆环容器的修饰符 |
-| `active` | `Boolean` | `true` | 是否保持径向波浪推进；置为 `false` 时收为圆弧并冻结相位 |
-| `size` | `Dp` | `MochiWavyProgressDefaults.RingSize` | 圆环外径整体宽高 |
-| `strokeWidth` | `Dp` | `MochiWavyProgressDefaults.RingStrokeWidth` | 波浪弧与轨道弧的圆头描边粗细 |
-| `amplitude` | `Dp` | `MochiWavyProgressDefaults.RingAmplitude` | 沿半径方向内外起伏的峰值波幅 |
-| `waves` | `Int` | `MochiWavyProgressDefaults.RingWaves` | 绕满整圈排布的完整正弦波数量 |
-| `color` | `Color` | `MochiTheme.colorScheme.primary` | 活跃波浪弧颜色 |
-| `trackColor` | `Color` | `color.copy(alpha = MochiProgressDefaults.TrackAlpha)` | 背景圆弧轨道颜色 |
-| `content` | `(@Composable () -> Unit)?` | `null` | 圆环中心内容插槽 |
-
-`MochiWavyProgressDefaults` 常量：
-
-| 名称 | 值 | 说明 |
-|---|---|---|
-| `LinearStrokeWidth` | `4.dp` | 线性波浪进度条默认线宽 |
-| `LinearAmplitude` | `3.dp` | 线性波浪进度条默认波幅 |
-| `LinearWavelength` | `24.dp` | 线性波浪进度条默认波长 |
-| `TrackGap` | `6.dp` | 活跃波浪段与剩余轨道之间的默认净间距 |
-| `RingSize` | `48.dp` | 环形波浪进度指示器默认外径尺寸 |
-| `RingStrokeWidth` | `4.dp` | 环形波浪进度指示器默认线宽 |
-| `RingAmplitude` | `2.2.dp` | 环形波浪进度指示器默认径向波幅 |
-| `RingWaves` | `8` | 环形波浪进度指示器整圈默认完整波数 |
-| `PhasePeriodMillis` | `1100` | 波浪相位推进一整周（`2π`）的周期时长（毫秒） |

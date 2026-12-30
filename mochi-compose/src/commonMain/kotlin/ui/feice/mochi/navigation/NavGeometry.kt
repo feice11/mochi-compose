@@ -25,8 +25,10 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -35,6 +37,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import ui.feice.mochi.effect.glass.GlassBackdropStripCapture
 import ui.feice.mochi.shape.addG2RoundRect
@@ -90,6 +93,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
     private val sharedScratch = SharedFlightScratch()
     private val placedLayers = ArrayList<GraphicsLayer>(4)
     private val placedRects = ArrayList<Rect>(4)
+    private val overlayScrimPath = Path()
+    private var overlayScrimOutline: NavPageOutline? = null
     private val slideScrimPath = Path()
     private var cachedScrimSize = Size.Unspecified
     private var cachedScrimX = Float.NaN
@@ -113,6 +118,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
     private var cachedBackEdge = Int.MIN_VALUE
     private var cachedSize = Size.Unspecified
     private var cachedCorners = MochiScreenCorners.None
+    private var cachedFallback = 0f
     private var cachedUnderScale = Float.NaN
     private var cachedAnimPos = Offset.Unspecified
     private var cachedSrcRect: Rect? = null
@@ -124,7 +130,6 @@ internal class NavGeometry(val nav: MochiNavigator) {
     private var cachedSlideCorners = MochiScreenCorners.None
     private var cachedSlideFallback = Float.NaN
     private var cachedSlideOutline: NavPageOutline? = null
-    private var cachedSlideShape: Shape? = null
 
     private fun slideCorner(c: Float): Float = if (c > 0.5f) c else fallbackCorner
 
@@ -235,12 +240,9 @@ internal class NavGeometry(val nav: MochiNavigator) {
         if ((selfTr == null || selfTr == MochiPageTransition.IosPush) &&
             (aboveTr == null || aboveTr == MochiPageTransition.IosPush)
         ) {
-            layer.translationX = slideX(e)
-            val outline = slideOutline(e)
-            if (outline != null && !outline.isRectangular) {
-                layer.shape = cachedSlideShape ?: SlideOutlineShape(outline)
-                layer.clip = true
-            }
+            // 横向位移由 slidePlacementX 负责，不放在图层里
+            // 整页画成一张图，切换时只移动它；圆角由 EntryLayer 擦掉四个角，不用每帧跟着页面重算全屏裁切路径
+            if (clipsSlide(e)) layer.compositingStrategy = CompositingStrategy.Offscreen
             val opaque = glassOpaque ?: return
             layer.alpha = 1f - nav.slideCoverOf(e) * (1f - opaque())
             return
@@ -331,6 +333,12 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val selfTr = if (selfMoving) nav.effectiveTransition(e) else null
         val aboveTr = above?.let { nav.effectiveTransition(it) }
 
+        if ((selfTr == null || selfTr == MochiPageTransition.IosPush) &&
+            (aboveTr == null || aboveTr == MochiPageTransition.IosPush)
+        ) {
+            return slideOutline(e)?.takeIf { !it.isRectangular }
+        }
+
         if (selfMoving && selfTr != null &&
             selfTr != MochiPageTransition.IosPush &&
             selfTr != MochiPageTransition.DesktopVertical &&
@@ -413,7 +421,6 @@ internal class NavGeometry(val nav: MochiNavigator) {
         cachedSlideCorners = c
         cachedSlideFallback = effFallback
         cachedSlideOutline = outline
-        cachedSlideShape = if (outline.isRectangular) RectangleShape else SlideOutlineShape(outline)
         return outline
     }
 
@@ -444,6 +451,47 @@ internal class NavGeometry(val nav: MochiNavigator) {
             if (hidesAtRest && !higher.inTransition && !higher.closing && !higher.callerTargetLost) return true
         }
         return false
+    }
+
+    /**
+     * 整页侧推时页面该摆放到的横向位置，取整到像素。其他转场为 0，位移由 [applyLayer] 设置。
+     *
+     * 用摆放位置而不是图层位移：图层带位移时，Compose 每一帧都会把页面里每个控件的位置重算一遍，
+     * 改摆放位置只需整体平移一次。
+     */
+    fun slidePlacementX(e: MochiNavEntry): Int {
+        val top = top() ?: return 0
+        if (size.width <= 0f || e.preDrawing || isSourceMorphing(e)) return 0
+        val sliding = (top.source == null && nav.under(top) != null) || (e.source == null && nav.under(e) != null && e.inTransition)
+        if (!sliding) return 0
+        if (nav.under(e) != null && e.source == null && nav.effectiveTransition(e) != MochiPageTransition.IosPush) return 0
+        val above = nav.above(e)?.takeIf { it.source == null }
+        if (above != null && nav.effectiveTransition(above) != MochiPageTransition.IosPush) return 0
+        return slideX(e).roundToInt()
+    }
+
+    /**
+     * 侧推时，被上面的页面盖住的部分不用画。返回还看得见的部分的右边界（屏幕坐标，多留出圆角的宽度），
+     * 没有遮挡时返回 `null`。
+     */
+    fun slideStripRight(e: MochiNavEntry): Float? {
+        if (glassOpaque != null || inPanel || size.width <= 0f) return null
+        val entries = nav.entries
+        val idx = entries.indexOf(e)
+        if (idx < 0) return null
+        if (e.source != null || (nav.under(e) != null && nav.effectiveTransition(e) != MochiPageTransition.IosPush)) return null
+        var edge = Float.POSITIVE_INFINITY
+        for (i in idx + 1 until entries.size) {
+            val higher = entries[i]
+            if (higher.source != null || nav.effectiveTransition(higher) != MochiPageTransition.IosPush) break
+            val bg = higher.pageBackground.takeOrElse { spec.pushBackdrop }
+            if (bg.isSpecified && bg.alpha < 0.999f) continue
+            edge = min(edge, slideX(higher))
+        }
+        if (edge == Float.POSITIVE_INFINITY) return null
+        val c = activeCorners
+        val corner = max(max(c.topLeft, c.bottomLeft), fallbackCorner)
+        return (edge.coerceAtLeast(0f) + corner * 2f).takeIf { it < size.width }
     }
 
     /** 侧推里这一页此刻的横向位置（屏幕坐标） */
@@ -478,11 +526,6 @@ internal class NavGeometry(val nav: MochiNavigator) {
         when (tr) {
             MochiPageTransition.IosPush -> {
                 layer.translationX = slideX(e)
-                val outline = slideOutline(e)
-                if (outline != null && !outline.isRectangular) {
-                    layer.shape = cachedSlideShape ?: SlideOutlineShape(outline)
-                    layer.clip = true
-                }
             }
 
             else -> {
@@ -516,6 +559,24 @@ internal class NavGeometry(val nav: MochiNavigator) {
         if (above.source != null) return
         val tr = nav.effectiveTransition(above)
         if (!tr.usesUnderScrimOverlay || (!above.inTransition && tr.hidesUnderlyingAtRest)) return
+        if (tr == MochiPageTransition.IosPush) {
+            val p = nav.slideCoverOf(e).coerceIn(0f, 1f)
+            if (p <= 0.001f) return
+            val color = spec.scrim.copy(alpha = spec.scrim.alpha * p)
+            val outline = slideOutline(e)
+            if (outline == null || outline.isRectangular) {
+                scope.drawRect(color)
+            } else {
+                // 直接画圆角形状，不用全屏裁切；页面尺寸和圆角不变时轮廓只算一次
+                if (outline != overlayScrimOutline) {
+                    overlayScrimOutline = outline
+                    overlayScrimPath.rewind()
+                    overlayScrimPath.addG2RoundRect(full, outline.tl, outline.tr, outline.br, outline.bl)
+                }
+                scope.drawPath(overlayScrimPath, color)
+            }
+            return
+        }
         val p = nav.slideCoverOf(e).coerceIn(0f, 1f)
         if (p <= 0.001f) return
         val baseScrim = if (tr == MochiPageTransition.IosModal) spec.sourceScrim else spec.scrim
@@ -619,94 +680,52 @@ internal class NavGeometry(val nav: MochiNavigator) {
     fun underScale(top: MochiNavEntry): Float = openUnderScale(top)
 
     /**
-     * 从来源打开的转场里，下层页和目标页同 key 的共享元素（[mochiNavSharedElement]）绘制为连续飞行的元素：
-     * - 去掉二次缓出，直接对齐容器的 `move` 与 `progress` 通道并叠加以对称抛物线微弧度 `dip`；
-     * - 当 `followCaller` 激活时同步应用相同的 2D 仿射呈现矩阵；
-     * - 在单次离屏层内使用真 G2 圆角遮罩裁切，消除多共享元素全局缓存互踩。
+     * 从来源打开的转场里，下层页和目标页同 key 的共享元素（[mochiNavSharedElement]）绘制为连续飞行的元素。
+     * 画在 [morph] 自己的容器里（局部坐标，[f] 是它此刻的位置）：四角裁切、跟随来源卡片和压暗都由容器完成，
+     * 后打开的页面也会盖住正在收回的这一页，封面不会浮到它上面。
      */
-    fun drawShared(scope: DrawScope) {
+    fun drawShared(morph: MochiNavEntry, f: TopFrame, scope: DrawScope) {
         val handles = nav.sharedHandles
-        val entries = nav.entries
-        if (size.width <= 0f) return
-        for (eIdx in entries.indices) {
-            val morph = entries[eIdx]
-            if (morph.source == null || !morph.inTransition || morph.callerTargetLost || morph.callerSideExit != null) {
-                continue
-            }
-            val moveP = morph.move.value.coerceAtMost(1f)
-            val scaleClamped = morph.progress.value.coerceIn(0f, 1f)
-            if (handles.isEmpty()) continue
-            val under = nav.under(morph) ?: continue
-            val f = frame(morph)
-            val src = f.source ?: continue
-            val topRoot = morph.contentCoords?.takeIf { it.isAttached } ?: continue
-            val underRoot = under.contentCoords?.takeIf { it.isAttached } ?: continue
-            val snap = morph.callerSnapshot
-            val pres = snap?.presentation(f.rect.topLeft)
-            val s = (f.rect.width / size.width).coerceAtLeast(1e-3f)
-            val u = f.underScale
-            val moveClamped = moveP.coerceIn(0f, 1f)
-            val containerLocalBounds = Rect(Offset.Zero, f.rect.size)
-            if (containerLocalBounds.width <= 0.5f || containerLocalBounds.height <= 0.5f) continue
+        if (handles.isEmpty() || size.width <= 0f || morph.callerTargetLost || morph.callerSideExit != null) return
+        val src = f.source ?: return
+        val under = nav.under(morph) ?: return
+        val topRoot = morph.contentCoords?.takeIf { it.isAttached } ?: return
+        val underRoot = under.contentCoords?.takeIf { it.isAttached } ?: return
+        val bounds = Rect(Offset.Zero, f.rect.size)
+        if (bounds.width <= 0.5f || bounds.height <= 0.5f) return
+        val moveP = morph.move.value.coerceAtMost(1f)
+        val moveClamped = moveP.coerceIn(0f, 1f)
+        val scaleClamped = morph.progress.value.coerceIn(0f, 1f)
+        val s = (f.rect.width / size.width).coerceAtLeast(1e-3f)
+        val u = f.underScale
 
-            for (idx in 0 until handles.size) {
-                val a = handles[idx]
-                if (a.entry !== under || !a.placed) continue
-                val b = nav.sharedFor(a.key, morph)?.takeIf { it.placed } ?: continue
-                val ac = a.coords?.takeIf { it.isAttached } ?: continue
-                val bc = b.coords?.takeIf { it.isAttached } ?: continue
-                val from = mapUnder(underRoot.localBoundingBoxOf(ac, clipBounds = false), u)
-                val local = topRoot.localBoundingBoxOf(bc, clipBounds = false)
-                val relFrom = Offset(from.left - src.rect.left, from.top - src.rect.top)
-                val relTo = Offset(local.left * s, local.top * s)
+        for (idx in 0 until handles.size) {
+            val a = handles[idx]
+            if (a.entry !== under || !a.placed) continue
+            val b = nav.sharedFor(a.key, morph)?.takeIf { it.placed } ?: continue
+            val ac = a.coords?.takeIf { it.isAttached } ?: continue
+            val bc = b.coords?.takeIf { it.isAttached } ?: continue
+            val from = mapUnder(underRoot.localBoundingBoxOf(ac, clipBounds = false), u)
+            val local = topRoot.localBoundingBoxOf(bc, clipBounds = false)
+            val relFrom = Offset(from.left - src.rect.left, from.top - src.rect.top)
+            val relTo = Offset(local.left * s, local.top * s)
 
-                // 对齐容器 move 线性插值，并加入 Cirro 风格轻量对称抛物线微弧度 dip
-                val arcAmp = minOf(
-                    abs(relTo.x - relFrom.x) * 0.08f + abs(relTo.y - relFrom.y) * 0.03f,
-                    size.height * 0.025f,
-                )
-                val dip = arcAmp * 4f * moveClamped * (1f - moveClamped)
-                val elemTopLeft = Offset(
-                    lerp(relFrom.x, relTo.x, moveP),
-                    lerp(relFrom.y, relTo.y, moveP) + dip,
-                )
-                val elemSize = Size(
-                    lerp(from.width, local.width * s, scaleClamped).coerceAtLeast(1f),
-                    lerp(from.height, local.height * s, scaleClamped).coerceAtLeast(1f),
-                )
-                val localElemRect = Rect(elemTopLeft, elemSize)
-                if (!localElemRect.overlaps(containerLocalBounds)) continue
-
-                val tx = pres?.position?.x ?: f.rect.left
-                val ty = pres?.position?.y ?: f.rect.top
-                val sx = pres?.scaleX ?: 1f
-                val sy = pres?.scaleY ?: 1f
-                val rz = pres?.rotationZ ?: 0f
-
-                scope.translate(tx, ty) {
-                    rotate(rz, pivot = Offset.Zero) {
-                        scale(sx, sy, pivot = Offset.Zero) {
-                            clipRect(0f, 0f, containerLocalBounds.width, containerLocalBounds.height) {
-                                if (f.outline.isRectangular) {
-                                    drawSharedFlight(a, b, localElemRect, u, s, moveClamped, sharedScratch)
-                                } else {
-                                    drawIntoCanvas { canvas ->
-                                        layerPaint.alpha = 1f
-                                        layerPaint.blendMode = BlendMode.SrcOver
-                                        canvas.saveLayer(containerLocalBounds, layerPaint)
-                                        try {
-                                            drawSharedFlight(a, b, localElemRect, u, s, moveClamped, sharedScratch)
-                                            drawG2CornerMasks(containerLocalBounds, f.tl, f.tr, f.br, f.bl)
-                                        } finally {
-                                            canvas.restore()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            // 跟容器一起直线移动，再叠加一点对称的弧度
+            val arcAmp = minOf(
+                abs(relTo.x - relFrom.x) * 0.08f + abs(relTo.y - relFrom.y) * 0.03f,
+                size.height * 0.025f,
+            )
+            val dip = arcAmp * 4f * moveClamped * (1f - moveClamped)
+            val elemTopLeft = Offset(
+                lerp(relFrom.x, relTo.x, moveP),
+                lerp(relFrom.y, relTo.y, moveP) + dip,
+            )
+            val elemSize = Size(
+                lerp(from.width, local.width * s, scaleClamped).coerceAtLeast(1f),
+                lerp(from.height, local.height * s, scaleClamped).coerceAtLeast(1f),
+            )
+            val elem = Rect(elemTopLeft, elemSize)
+            if (elem.overlaps(bounds)) scope.drawSharedFlight(a, b, elem, u, s, moveClamped, sharedScratch)
         }
     }
 
@@ -756,7 +775,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val clipP = (if (side != null) side.clipProgress else effectiveClip(top)).coerceIn(0f, 1f)
         val t = top.fade.value.coerceIn(0f, 1f)
         return if (top.fadeClosing) {
-            lerp(top.fadeFromOccluder, 1f, smoothstep(0f, 1f, t))
+            // 页面退场的同时栏就补齐，卡片随后才淡入，图标和标题不会透过半透明的栏叠在一起
+            lerp(top.fadeFromOccluder, 1f, smoothstep(0f, ClosePageOutTo, t))
         } else {
             lerp(top.fadeFromOccluder, 1f - smoothstep(0f, OccluderFadeTo, clipP), t)
         }
@@ -1033,6 +1053,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedBackEdge == bkEdge &&
             cachedSize == size &&
             cachedCorners == cns &&
+            cachedFallback == fallbackCorner &&
             cachedUnderScale == u &&
             cachedAnimPos == animPos &&
             cachedSrcRect == src?.rect &&
@@ -1097,12 +1118,13 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val rect = gestureRect(baseRect, e)
         val sr = src?.radius ?: 0f
         val cornerFrac = if (src != null) cf else 1f
+        val fallback = if (src != null) fallbackCorner * (1f - smoothstep(MorphFallbackFadeFrom, 1f, cf)) else 0f
         return TopFrame(
             rect = rect,
-            tl = lerp(sr, cns.topLeft, cornerFrac),
-            tr = lerp(sr, cns.topRight, cornerFrac),
-            br = lerp(sr, cns.bottomRight, cornerFrac),
-            bl = lerp(sr, cns.bottomLeft, cornerFrac),
+            tl = lerp(sr, morphCorner(cns.topLeft, fallback), cornerFrac),
+            tr = lerp(sr, morphCorner(cns.topRight, fallback), cornerFrac),
+            br = lerp(sr, morphCorner(cns.bottomRight, fallback), cornerFrac),
+            bl = lerp(sr, morphCorner(cns.bottomLeft, fallback), cornerFrac),
             alpha = alpha,
             sourceAlpha = sourceAlpha,
             pageAlpha = pageAlpha,
@@ -1124,6 +1146,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedBackEdge = bkEdge
             cachedSize = size
             cachedCorners = cns
+            cachedFallback = fallbackCorner
             cachedUnderScale = u
             cachedAnimPos = animPos
             cachedSrcRect = src?.rect
@@ -1132,6 +1155,9 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedTopFrame = computed
         }
     }
+
+    /** 系统没有提供屏幕圆角时用 [fallback]，否则卡片展开到一半就快变成直角。 */
+    private fun morphCorner(screen: Float, fallback: Float): Float = if (screen > 0.5f) screen else fallback
 
     private fun resolveCallerFades(
         e: MochiNavEntry,
@@ -1238,7 +1264,10 @@ internal fun desktopVerticalLayerVisibility(nav: MochiNavigator, e: MochiNavEntr
     return vis.coerceIn(0f, 1f)
 }
 
-private const val OccluderFadeTo = 0.5f
+private const val OccluderFadeTo = CallerRevealSwitch
+
+/** 从卡片展开时，兜底圆角从这个进度开始收掉，铺满时正好是直角，不会跳一下 */
+private const val MorphFallbackFadeFrom = 0.88f
 
 private val OccluderShadowReach = 40.dp
 

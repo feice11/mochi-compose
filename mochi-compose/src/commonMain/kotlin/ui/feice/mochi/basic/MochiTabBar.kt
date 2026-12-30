@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -91,7 +92,7 @@ import ui.feice.mochi.effect.metaball.MochiMetaballRenderer
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.proximityFuse
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
-import ui.feice.mochi.effect.shadow.drawMochiShadow
+import ui.feice.mochi.effect.shadow.ShadowLayerCache
 import ui.feice.mochi.navigation.mochiNavOccluder
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.MochiGlass
@@ -219,6 +220,8 @@ public fun MochiTabBar(
     val reduce = mochiReduceMotion()
     val dark = MochiTheme.colorScheme.isDark
     val shadows = MochiTheme.shadows
+    val shadowLayer = rememberGraphicsLayer()
+    val shadowCache = remember(shadowLayer) { ShadowLayerCache(shadowLayer) }
     val raisedShadow = remember(shadows.raised, density, dark) { shadows.raised.resolve(density, dark) }
     val liftedShadow = remember(shadows.lifted, density, dark) { shadows.lifted.resolve(density, dark) }
     val haptics = rememberMochiHaptics(behavior.hapticProfile)
@@ -495,13 +498,10 @@ public fun MochiTabBar(
                                 raised >= 1f -> liftedShadow
                                 else -> lerp(shadows.raised, shadows.lifted, raised).resolve(this, dark)
                             }
-                            drawMochiShadow(
-                                bar,
-                                bar.height / 2f,
-                                tabShadow,
-                                colors.shadow,
-                                opaqueInterior = colors.container.alpha >= 1f,
-                            )
+                            val still = s == 0f && lv == 1f && raised <= 0f && state.offset == Offset.Zero
+                            with(shadowCache) {
+                                draw(bar, bar.height / 2f, tabShadow, colors.shadow, colors.container.alpha >= 1f, still)
+                            }
                             drawPath(barP, colors.container)
                             if (barGlow.intensity > 0.01f) {
                                 drawGlow(barGlow, Outline.Generic(barP), barGlow.center, intensityScale = 0.6f, base = colors.container)

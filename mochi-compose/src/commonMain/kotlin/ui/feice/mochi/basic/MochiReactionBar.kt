@@ -140,11 +140,7 @@ public object MochiReactionBarDefaults {
     /** 创建回应条的配色。没有传入的颜色取自当前主题。 */
     @Composable
     public fun colors(
-        container: Color = if (MochiTheme.colorScheme.isDark) {
-            MochiTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MochiTheme.colorScheme.surfaceContainerLowest
-        },
+        container: Color = MochiDefaults.floatingContainer(),
         content: Color = MochiTheme.colorScheme.onSurface,
         selectedContainer: Color = MochiDefaults.selectedIndicator(),
         selectedContent: Color = MochiDefaults.selectedContent(),

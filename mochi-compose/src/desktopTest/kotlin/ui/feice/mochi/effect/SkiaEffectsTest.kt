@@ -14,6 +14,16 @@ import androidx.compose.ui.graphics.skiaImageFilter
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.abs
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Canvas as SkCanvas
+import org.jetbrains.skia.Color as SkColor
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.Paint
+import org.jetbrains.skia.Rect as SkRect
+import org.jetbrains.skia.SamplingMode
+import org.jetbrains.skia.Surface
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ui.feice.mochi.basic.EDIT_MENU_LENS_AGSL
@@ -25,6 +35,8 @@ import ui.feice.mochi.effect.glass.engine.LIQUID_DOWN_AGSL
 import ui.feice.mochi.effect.glass.engine.LIQUID_FACE_AGSL
 import ui.feice.mochi.effect.glass.engine.LIQUID_FINISH_AGSL
 import ui.feice.mochi.effect.glass.engine.LIQUID_SOLID_AGSL
+import ui.feice.mochi.effect.glass.engine.LIQUID_STRIP_AGSL
+import ui.feice.mochi.effect.glass.engine.mipStripX
 import ui.feice.mochi.effect.metaball.MOCHI_AGSL
 import ui.feice.mochi.effect.metaball.MOCHI_BODY_AGSL
 import ui.feice.mochi.effect.metaball.MOCHI_FILL_AGSL
@@ -45,6 +57,7 @@ class SkiaEffectsTest {
     fun sharedProgramsCompileOnSkia() {
         for (source in listOf(
             LIQUID_DOWN_AGSL,
+            LIQUID_STRIP_AGSL,
             LIQUID_FACE_AGSL,
             LIQUID_FINISH_AGSL,
             LIQUID_COMBINED_AGSL,
@@ -74,17 +87,86 @@ class SkiaEffectsTest {
         program.setFloatUniform("uValid", 23.5f, 23.5f)
         val image = ImageBitmap(24, 24)
         val blur = program.renderEffect("content")
-        org.jetbrains.skia.Canvas(image.asSkiaBitmap()).use { canvas ->
-            org.jetbrains.skia.Paint().use { paint ->
-                paint.color = org.jetbrains.skia.Color.RED
+        SkCanvas(image.asSkiaBitmap()).use { canvas ->
+            Paint().use { paint ->
+                paint.color = SkColor.RED
                 paint.imageFilter = blur.skiaImageFilter
-                canvas.drawRect(org.jetbrains.skia.Rect.makeXYWH(5f, 5f, 12f, 12f), paint)
+                canvas.drawRect(SkRect.makeXYWH(5f, 5f, 12f, 12f), paint)
             }
         }
         val pixels = image.toPixelMap()
         assertTrue(pixels[10, 10].alpha > 0.99f)
         assertTrue(pixels[5, 10].alpha in 0.5f..0.95f)
         assertTrue(pixels[0, 0].alpha == 0f)
+    }
+
+    /** 横排逐级计算和每级单独计算，得到的模糊画面一致 */
+    @Test
+    fun stripMatchesSeparateLevels() {
+        val bw = 64
+        val bh = 32
+        val base = Surface.makeRasterN32Premul(bw, bh).use { surface ->
+            Paint().use { paint ->
+                for (y in 0 until bh) {
+                    for (x in 0 until bw) {
+                        paint.color = if ((x / 5 + y / 3) % 2 == 0) 0xFFF0A020.toInt() else 0xFF103060.toInt()
+                        surface.canvas.drawRect(SkRect.makeXYWH(x.toFloat(), y.toFloat(), 1f, 1f), paint)
+                    }
+                }
+            }
+            surface.makeImageSnapshot()
+        }
+        var level = base
+        var strip: Image? = null
+        for (i in 1..3) {
+            val lw = bw shr i
+            val lh = bh shr i
+            val previous = level
+            level =
+                filtered(lw, lh, effect(LIQUID_DOWN_AGSL) { setFloatUniform("uValid", lw - 0.5f, lh - 0.5f) }) { halve(previous, lw, lh) }
+            val at = mipStripX(bw, i)
+            val effect = effect(LIQUID_STRIP_AGSL) {
+                setFloatUniform("uValid", lw - 0.5f, lh - 0.5f)
+                setFloatUniform("uAt", at.toFloat(), lw.toFloat(), lh.toFloat())
+                setFloatUniform("uFrom", if (i == 1) 0f else mipStripX(bw, i - 1).toFloat(), if (i == 1) 1f else 2f)
+            }
+            val before = strip
+            strip = filtered(at + lw, bh / 2, effect) { if (before == null) halve(base, lw, lh) else drawImage(before, 0f, 0f) }
+            val expected = Bitmap.makeFromImage(level)
+            val actual = Bitmap.makeFromImage(strip)
+            for (y in 0 until lh) {
+                for (x in 0 until lw) {
+                    val a = expected.getColor(x, y)
+                    val b = actual.getColor(at + x, y)
+                    for (shift in 0..24 step 8) assertTrue("$i $x $y", abs((a ushr shift and 255) - (b ushr shift and 255)) <= 2)
+                }
+            }
+        }
+    }
+
+    private fun effect(source: String, uniforms: MochiRuntimeShader.() -> Unit): ImageFilter =
+        MochiRuntimeShader(source).apply(uniforms).renderEffect("content").skiaImageFilter
+
+    private fun filtered(width: Int, height: Int, filter: ImageFilter, content: SkCanvas.() -> Unit): Image =
+        Surface.makeRasterN32Premul(width, height).use { surface ->
+            Paint().use { paint ->
+                paint.imageFilter = filter
+                surface.canvas.saveLayer(null, paint)
+                surface.canvas.content()
+                surface.canvas.restore()
+            }
+            surface.makeImageSnapshot()
+        }
+
+    private fun SkCanvas.halve(image: Image, width: Int, height: Int) {
+        drawImageRect(
+            image,
+            SkRect.makeWH(width * 2f, height * 2f),
+            SkRect.makeWH(width.toFloat(), height.toFloat()),
+            SamplingMode.LINEAR,
+            null,
+            true,
+        )
     }
 
     @Test

@@ -61,7 +61,9 @@ dependencies {
     implementation(project(":mochi-nothing"))
     implementation(project(":mochi-ios"))
     implementation(project(":mochi-icons"))
+    implementation(project(":mochi-m3"))
     implementation(project(":mochi-nav-typed"))
+    implementation(project(":mochi-markdown"))
     implementation(compose.desktop.currentOs)
     implementation(libs.jna)
     implementation("org.jetbrains.compose.components:components-resources:${libs.versions.composeMultiplatform.get()}")
@@ -353,4 +355,12 @@ tasks.matching { it.name == "packageAppImage" || it.name == "createDistributable
             }
         }
     }
+}
+
+tasks.withType<Test>().configureEach {
+    // 测试读写自己的设置目录，不碰使用者平时的示例设置
+    // 每次都从默认设置开始，上一次留下的外观和布局不影响结果
+    val settings = temporaryDir.resolve("settings")
+    doFirst { settings.deleteRecursively() }
+    systemProperty("mochi.demo.settingsDir", settings.absolutePath)
 }

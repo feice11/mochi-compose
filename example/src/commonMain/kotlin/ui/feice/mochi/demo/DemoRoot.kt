@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.demo
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,9 +18,7 @@ import androidx.compose.ui.focus.focusProperties
 import ui.feice.mochi.basic.LocalMochiSheetPresentation
 import ui.feice.mochi.basic.MochiSheetPresentation
 import ui.feice.mochi.demo.onboarding.OnboardingLayer
-import ui.feice.mochi.effect.content.MochiThemeRevealHost
 import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
-import ui.feice.mochi.theme.MochiDefaults
 
 @Composable
 internal fun DemoRoot(startRoute: String? = null, blurSection: Int = -1) {
@@ -37,32 +34,31 @@ internal fun DemoRoot(startRoute: String? = null, blurSection: Int = -1) {
         val entry = rememberSaveable {
             if (appearance.layoutChanged) catalogRoute(3) else startRoute ?: "home"
         }
-        // 揭开转场包在主题外面，换主题时整屏（含引导层）一起揭开
-        MochiThemeRevealHost(reveal, Modifier.fillMaxSize()) {
-            DemoTheme(appearance) {
-                Box(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground())) {
-                    key(DemoLanguage.locale) {
-                        var dismissed by rememberSaveable { mutableStateOf(false) }
-                        val showNotice = !dismissed && !appearance.hideNotice && !appearance.onboarding
-                        val covered = startRoute == null && (appearance.onboarding || showNotice)
-                        DemoApp(
-                            controller = appearance.controller,
-                            modifier = if (covered) {
-                                Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
-                            } else {
-                                Modifier
-                            },
-                            initialRoute = entry,
-                            initialBlurSection = blurSection,
-                            shortcutsEnabled = !covered,
-                        )
-                        if (startRoute == null) {
-                            // 引导层的自定义选色器位于导航宿主之外。
-                            val sheets = if (layout == DemoLayout.Phone) null else MochiSheetPresentation.Centered
-                            CompositionLocalProvider(LocalMochiSheetPresentation provides sheets) {
-                                OnboardingLayer(appearance)
-                                DemoNotice(appearance, showNotice) { dismissed = true }
-                            }
+        // 换主题时整屏（含引导层）一起过渡
+        DemoTheme(appearance, reveal) {
+            // 每个页面自己铺满底色，这里不再整屏多画一层
+            Box(Modifier.fillMaxSize()) {
+                key(DemoLanguage.locale) {
+                    var dismissed by rememberSaveable { mutableStateOf(false) }
+                    val showNotice = !dismissed && !appearance.hideNotice && !appearance.onboarding
+                    val covered = startRoute == null && (appearance.onboarding || showNotice)
+                    DemoApp(
+                        controller = appearance.controller,
+                        modifier = if (covered) {
+                            Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+                        } else {
+                            Modifier
+                        },
+                        initialRoute = entry,
+                        initialBlurSection = blurSection,
+                        shortcutsEnabled = !covered,
+                    )
+                    if (startRoute == null) {
+                        // 引导层的自定义选色器位于导航宿主之外。
+                        val sheets = if (layout == DemoLayout.Phone) null else MochiSheetPresentation.Centered
+                        CompositionLocalProvider(LocalMochiSheetPresentation provides sheets) {
+                            OnboardingLayer(appearance)
+                            DemoNotice(appearance, showNotice) { dismissed = true }
                         }
                     }
                 }

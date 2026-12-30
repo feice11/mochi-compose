@@ -71,6 +71,9 @@ fun ChartPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         panel("screen-time") { ScreenTimeBarSection() }
         panel("storage") { StorageSectorSection() }
         panel("gauge") { GaugeSection() }
+        panel("stat") {
+            DemoSection(tr("读数", "Readouts", "Lecturas"), container = false) { StatDemo() }
+        }
     }
 }
 

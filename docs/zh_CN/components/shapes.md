@@ -7,7 +7,7 @@
 - 普通圆角和胶囊：`MochiRoundedRectangle` 和 `MochiCapsule`。大多数时候直接用 `MochiTheme.shapes`。
 - 现成的 40 种形状：`MochiExpressiveShapes`，可以直接用来裁切图片。
 - 在形状之间播放动画：`rememberMochiMorphShape`。同时需要底色和点击时，用 `MochiMorphBox`。
-- 变形的加载图标：`MochiMorphIndicator`。
+- 变形的加载图标：在 `mochi-m3` 模块，见 [`M3LoadingIndicator`](m3-controls.md#m3loadingindicator)。
 
 ## 与主题形状体系的分工
 
@@ -40,9 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import ui.feice.mochi.basic.MochiContainedMorphIndicator
 import ui.feice.mochi.basic.MochiMorphBox
-import ui.feice.mochi.basic.MochiMorphIndicator
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.shape.MochiExpressiveShapes
 import ui.feice.mochi.shape.MochiPolygon
@@ -93,11 +91,7 @@ val interactiveShape = rememberMochiInteractivePolygonShape(
 // 4. 圆角半径的动态弹簧过渡
 val cardShape = rememberMochiAnimatedCornerShape(radius = if (favorited) 28.dp else 12.dp)
 
-// 5. 变形加载指示器与可交互变形容器
-MochiMorphIndicator()                                    // 不定进度循环变形
-MochiMorphIndicator(progress = { downloadProgress })     // 按 0f..1f 进度推进变形
-MochiContainedMorphIndicator()                           // 带圆形容器底托的变形指示器
-
+// 5. 可交互变形容器
 MochiMorphBox(
     selected = favorited,
     onClick = { favorited = !favorited },
@@ -351,42 +345,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `padding` | `Dp` | 必填 | 外层容器与内部子元素之间的四周内边距。 |
 | `content` | `@Composable () -> Unit` | 必填 | 子内容插槽（通过 `MochiConcentric.current` 读取 `MochiConcentric.inner(corner, padding)`）。 |
 
-### 变形指示器与变形容器（`ui.feice.mochi.basic`）
-
-#### `MochiMorphIndicator`
-
-在预设多边形序列之间连续变形并伴随整体旋转的加载进度指示器，提供不定进度与定进度（`progress: () -> Float`）两个重载：
-
-| 参数 | 类型 | 默认值 | 说明 |
-|---|---|---|---|
-| `progress` | `() -> Float` | 有进度的版本必填 | 当前进度，`0f..1f` |
-| `modifier` | `Modifier` | `Modifier` | 修饰符。 |
-| `size` | `Dp` | `MochiMorphIndicatorDefaults.Size` | 指示器整体宽高。 |
-| `color` | `Color` | `Color.Unspecified` | 单色前景覆盖；保持 `Color.Unspecified` 时使用 `colors.indicatorColor`。 |
-| `colors` | `MochiMorphIndicatorColors` | `MochiMorphIndicatorDefaults.colors()` | 指示器前景色与容器底色配置。 |
-| `containerShape` | `Shape` | `MochiMorphIndicatorDefaults.ContainerShape` | `colors.containerColor` 非透明时使用的底托裁剪形状。 |
-| `polygons` | `ImmutableList<MochiPolygon>` | `MochiMorphIndicatorDefaults.IndeterminatePolygons` / `DeterminatePolygons` | 参与循环或按进度插值的多边形序列（至少 2 项）。 |
-
-#### `MochiContainedMorphIndicator`
-
-置于高对比度圆形底托容器内的变形加载指示器，适合浮在复杂图片或卡片内容上方，同样提供不定进度与定进度两个重载：
-
-| 参数 | 类型 | 默认值 | 说明 |
-|---|---|---|---|
-| `progress` | `() -> Float` | 仅定进度重载必填 | 返回 `0f..1f` 当前进度的回调。 |
-| `modifier` | `Modifier` | `Modifier` | 修饰符。 |
-| `containerSize` | `Dp` | `MochiMorphIndicatorDefaults.ContainerSize` | 外层底托容器的整体宽高。 |
-| `indicatorSize` | `Dp` | `MochiMorphIndicatorDefaults.ContainedIndicatorSize` | 内部变形图形的宽高。 |
-| `colors` | `MochiMorphIndicatorColors` | `MochiMorphIndicatorDefaults.containedColors()` | 前景图形色与底托容器背景色（默认 `primaryContainer` 底配 `onPrimaryContainer` 图形）。 |
-| `containerShape` | `Shape` | `MochiMorphIndicatorDefaults.ContainerShape` | 外层底托的裁剪形状（`MochiCapsule`）。 |
-| `polygons` | `ImmutableList<MochiPolygon>` | `MochiMorphIndicatorDefaults.IndeterminatePolygons` / `DeterminatePolygons` | 参与变形的多边形序列。 |
-
-`MochiMorphIndicatorColors` 字段（`MochiMorphIndicatorDefaults.colors(...)` / `containedColors(...)`）：
-
-| 字段 | 默认值（`colors()` / `containedColors()`） | 说明 |
-|---|---|---|
-| `indicatorColor` | `colorScheme.primary` / `colorScheme.onPrimaryContainer` | 变形多边形图形填充色。 |
-| `containerColor` | `Color.Transparent` / `colorScheme.primaryContainer` | 外层底托容器背景色。 |
+### 变形容器（`ui.feice.mochi.basic`）
 
 #### `MochiMorphBox`
 
@@ -448,13 +407,6 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `MochiShapeMorphDefaults.PressReleaseSpring` | `MochiMotionTokens.PressRelease` | 从 `pressedShape` 松开恢复的弹簧。 |
 | `MochiShapeMorphDefaults.SelectSpring` | `MochiMotionTokens.Control` | `restShape` 与 `selectedShape` 选中切换弹簧。 |
 | `MochiShapeMorphDefaults.CornerSpring` | `spring(dampingRatio = 0.8f, stiffness = 380f)` | 动态 圆角半径过渡弹簧。 |
-| `MochiMorphIndicatorDefaults.Size` | `38.dp` | `MochiMorphIndicator` 独立展示时的标准宽高。 |
-| `MochiMorphIndicatorDefaults.ContainerSize` | `48.dp` | `MochiContainedMorphIndicator` 外层底托容器宽高（同别名 `ContainedSize`）。 |
-| `MochiMorphIndicatorDefaults.ContainedIndicatorSize` | `28.dp` | `MochiContainedMorphIndicator` 内部变形图形宽高。 |
-| `MochiMorphIndicatorDefaults.ActiveIndicatorScale` | `38f / 48f` | `MochiMorphIndicator` 配置非透明 `containerColor` 时内部图形占比。 |
-| `MochiMorphIndicatorDefaults.ContainerShape` | `MochiCapsule` | 变形加载指示器的默认底托裁剪形状。 |
-| `MochiMorphIndicatorDefaults.IndeterminatePolygons` | 7 项 `ImmutableList` | 默认循环序列：`SoftBurst`、`Cookie9Sided`、`Pentagon`、`Pill`、`Sunny`、`Cookie4Sided`、`Oval`。 |
-| `MochiMorphIndicatorDefaults.DeterminatePolygons` | 2 项 `ImmutableList` | 默认 `0f..1f` 推进序列：`Circle.rotated(18f)` 至 `SoftBurst`。 |
 | `MochiMorphBoxDefaults.Size` | `56.dp` | `MochiMorphBox` 的推荐默认边长。 |
 | `MochiMorphBoxDefaults.RestShape` | `MochiExpressiveShapes.Circle` | 三态 `MochiMorphBox` 的默认常态轮廓。 |
 | `MochiMorphBoxDefaults.PressedShape` | `MochiExpressiveShapes.Cookie4Sided` | 三态 `MochiMorphBox` 的默认按压轮廓。 |
@@ -481,4 +433,4 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 - 不要用 `MochiPolygon` 替代卡片、列表分组（`MochiListSection`）、弹窗或底部面板的 `MochiTheme.shapes`：大面积滚动容器需要 `MochiRoundedRectangle` 的严格凸路径以维持 GPU 硬件快速光栅化。
 - 不要把带深内凹角的星芒或曲奇形状（如 `Burst`、`VerySunny`、`Clover8Leaf`）直接用作多行文本容器的裁剪边界，否则四角与凹槽会截断边缘字形。
-- 不要在同一页面同时放置多个连续旋转的不定进度 `MochiMorphIndicator`；列表单行局部加载请继续使用 `MochiListRow(loading = true)` 或 `MochiActivityIndicator`（见[下拉刷新、空状态与加载进度](refresh.md)）。
+- 不要在同一页面同时放置多个连续旋转的不定进度 `M3LoadingIndicator`；列表单行局部加载请继续使用 `MochiListRow(loading = true)` 或 `MochiActivityIndicator`（见[下拉刷新、空状态与加载进度](refresh.md)）。

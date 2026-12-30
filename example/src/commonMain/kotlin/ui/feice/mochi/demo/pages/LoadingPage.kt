@@ -33,22 +33,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import ui.feice.mochi.basic.MochiActivityIndicator
 import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiDownloadButton
 import ui.feice.mochi.basic.MochiDownloadState
 import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiProgressBar
 import ui.feice.mochi.basic.MochiProgressRing
-import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSkeleton
 import ui.feice.mochi.basic.MochiTaskProgressCard
-import ui.feice.mochi.basic.MochiWavyProgressBar
-import ui.feice.mochi.basic.MochiWavyProgressRing
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
@@ -59,7 +54,6 @@ import ui.feice.mochi.demo.common.demoPhoto
 import ui.feice.mochi.demo.common.rememberDemoPhotos
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
-import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
@@ -121,13 +115,6 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             DemoSection(tr("进度")) {
                 AutoProgressDemo()
                 StorageBar()
-            }
-        }
-        panel {
-            DemoSection(
-                title = tr("波浪进度"),
-            ) {
-                WavyProgressDemo()
             }
         }
         panel { TransferCard() }
@@ -393,89 +380,6 @@ private fun LoadingButton(modifier: Modifier = Modifier) {
                 }
 
                 Submit.Done -> Text(tr("已提交"), color = on)
-            }
-        }
-    }
-}
-
-private val WavyPresetValues = floatArrayOf(0.25f, 0.60f, 1.00f)
-private val WavyPresetLabels = persistentListOf("25%", "60%", "100%")
-
-@Composable
-private fun WavyProgressDemo() {
-    val cs = MochiTheme.colorScheme
-    val ts = MochiTheme.textStyles
-    var active by rememberSaveable { mutableStateOf(true) }
-    var presetIndex by rememberSaveable { mutableIntStateOf(1) }
-    val progress = WavyPresetValues[presetIndex.coerceIn(0, WavyPresetValues.lastIndex)]
-    val percent = (progress * 100f).roundToInt().toLong()
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MochiWavyProgressRing(
-                progress = progress,
-                active = active,
-                size = 64.dp,
-                strokeWidth = 4.5.dp,
-            ) {
-                MochiCounterText(
-                    value = percent,
-                    style = ts.footnote,
-                    color = cs.onSurface,
-                    format = { "$it%" },
-                )
-            }
-            MochiWavyProgressRing(
-                progress = null,
-                active = active,
-                size = 52.dp,
-                color = cs.tertiary,
-            )
-        }
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            MochiWavyProgressBar(
-                progress = progress,
-                active = active,
-            )
-            MochiWavyProgressBar(
-                progress = null,
-                active = active,
-                color = cs.tertiary,
-            )
-        }
-
-        MochiSegmentedControl(
-            selectedIndex = presetIndex,
-            onSelect = { presetIndex = it },
-            items = WavyPresetLabels,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        MochiButtonGroup(Modifier.fillMaxWidth()) {
-            MochiButton(
-                onClick = { active = true },
-                modifier = Modifier.weight(1f),
-                style = if (active) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
-            ) {
-                Text(tr("运行"))
-            }
-            MochiButton(
-                onClick = { active = false },
-                modifier = Modifier.weight(1f),
-                style = if (!active) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
-            ) {
-                Text(tr("暂停"))
             }
         }
     }

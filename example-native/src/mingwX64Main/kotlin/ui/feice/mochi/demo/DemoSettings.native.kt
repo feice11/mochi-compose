@@ -14,6 +14,7 @@ import ui.feice.mochi.nativewin.writeNativeFile
 internal val supportsWallpaperColors = false
 internal val supportsLegacyLiquidGlass = false
 internal val supportsForceGlsl = false
+internal const val fadesColorChanges = false
 
 @Composable
 internal fun rememberDemoSettings(name: String): DemoSettings = remember(name) { DemoSettings(name) }

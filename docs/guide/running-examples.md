@@ -10,6 +10,7 @@ The example app demonstrates every component. To just look around, download the 
 | Windows | JDK 21 | `./gradlew :example-desktop:run` |
 | Windows native | See [Windows native build](windows-native.md) | `./gradlew :example-native:packageNativeZip` |
 | iOS | See [iOS native build](ios-native.md) | Run from Xcode |
+| Web (Alpha) | See [Web version](web.md) | `./gradlew -Pmochi.web :example-web:wasmJsBrowserDistribution` |
 
 ## Android
 

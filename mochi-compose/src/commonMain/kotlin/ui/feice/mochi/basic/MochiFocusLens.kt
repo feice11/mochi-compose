@@ -345,7 +345,11 @@ private class FocusLensDrawNode(
         val activeBlurPx = blurPx * pClamped
         val canBlur = MochiGraphics.blur && activeBlurPx >= 0.75f
         if (canBlur) {
-            val k = if (blurPx >= 8f) 2 else 1
+            val k = when {
+                blurPx >= 16f -> 4
+                blurPx >= 8f -> 2
+                else -> 1
+            }
             val bw = ceil(size.width / k).toInt().coerceAtLeast(1)
             val bh = ceil(size.height / k).toInt().coerceAtLeast(1)
             val lowR = lensLowRadius(activeBlurPx, k)

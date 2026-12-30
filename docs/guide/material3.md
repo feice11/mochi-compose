@@ -2,6 +2,8 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/material3.md)
 
+If you want the Material 3 look without Google's library, use [`MochiLooks.Material`](looks.md) and skip this page. This page is for apps that already use `MaterialTheme` and want to move to Mochi step by step.
+
 Inside the host’s `MaterialTheme`, wrap a control, settings row or screen in `MochiMaterialTheme`. It maps the current `colorScheme`, `typography` and `shapes` to `MochiTheme`. Keep the host’s window and system bar settings, navigation and overscroll. The bridge leaves `LocalIndication` in place.
 
 ## Add the dependency
@@ -85,11 +87,16 @@ Both functions copy colors by role and preserve app overrides. If omitted, `dark
 | `DropdownMenuItem` | [`MochiItem`](../components/dropdown.md) | Map `text` to `label: String` and `leadingIcon` to `icon`. Supply `items` and handle the index in `onItemClick`. |
 | `nonInteractiveScrollbar` | `Modifier.mochiScrollIndicator` | Use `interactive = false` with `LazyListState`, `LazyGridState` or `ScrollState`. For the general `ScrollableState` overload, pass `spec = MochiScrollIndicatorSpec(draggable = false)`. |
 | `Switch`, `Checkbox` | [`MochiSwitch`, `MochiCheckbox`](../components/switch.md) | `checked`, `onCheckedChange`, `enabled` |
+| `Switch`, `Checkbox` | [`M3Switch`, `M3Checkbox`](../components/m3-controls.md) | Same `checked`, `onCheckedChange`, `enabled`; `M3Switch` adds `hapticProfile` and a `thumbContent` icon overload. Native M3 geometry and motion (52×32 track, drag-to-toggle thumb with spring morph, checkmark drawing). Unlike Material 3's `Switch`, `thumbContent` only shows while checked. |
 | `TriStateCheckbox` | [`MochiTriStateCheckbox`](../components/switch.md) | Pass `ToggleableState` and `onClick`. A dash marks a mixed selection. |
+| `TriStateCheckbox` | [`M3TriStateCheckbox`](../components/m3-controls.md) | Pass `ToggleableState` and `onClick`. A centered horizontal line marks a mixed selection. |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
+| `RadioButton` | [`M3RadioButton`](../components/m3-controls.md#m3radiobutton) | Same `selected`, `onClick`, `enabled`, with the Material 3 shape. |
 | `HorizontalDivider`, `VerticalDivider` | [`MochiHorizontalDivider`, `MochiVerticalDivider`](../components/surface.md) | `thickness`, `color` |
 | `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |
-| `TextField`, `OutlinedTextField` | [`MochiTextField`](../components/textfield.md) | Keep `value` and `onValueChange`. Rename `leadingIcon` and `trailingIcon` to `leading` and `trailing`. Combine `isError` and the error message in `error: String?`. Pass a string for `placeholder`. |
+| `Slider` | [`M3Slider`](../components/m3-controls.md) | Same `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished`. Native M3 Expressive geometry (16dp track, 4×44dp handle that narrows while pressed, stop indicators, value bubble). A `M3SliderState` twin overload is available. |
+| `RangeSlider` | [`M3RangeSlider`](../components/m3-controls.md) | `value: ClosedFloatingPointRange<Float>` and `onValueChange` with the same extras as `M3Slider`. Handles block each other and cannot cross. A `M3RangeSliderState` twin overload is available. |
+| `TextField`, `OutlinedTextField` | [`MochiTextField`](../components/textfield.md) | Keep `value` and `onValueChange`. Rename `leadingIcon` and `trailingIcon` to `leading` and `trailing`. Combine `isError` and the error message in `error: String?`. Pass a string for `placeholder`. To keep the Material 3 look, use [`M3TextField` or `M3OutlinedTextField`](../components/m3-controls.md#m3textfield), which use the same parameter names as Material 3. |
 | `SearchBar` | [`MochiSearchBar`](../components/navbar.md#mochisearchbar) | `query`, `onQueryChange`, `onSearch`, `onCancel` |
 | `ListItem` | [`MochiListRow`](../components/list.md) | Pass `headlineContent` and `supportingContent` as `title` and `subtitle` strings. Use `leading` and `trailing` for the side slots. |
 | `FilterChip` | [`MochiChip`](../components/chip.md) | `label: String`, `selected`, `onClick`, `leadingIcon` |
@@ -105,8 +112,8 @@ Both functions copy colors by role and preserve app overrides. If omitted, `dark
 | `ModalNavigationDrawer` | [`MochiSidebarLayout`](../components/sidebar.md) | Pass `state` from `rememberMochiSidebarState()` in place of `drawerState`. Rename `drawerContent` to `sidebar`. |
 | `Scaffold`, `TopAppBar` | [`MochiCompactTitleScaffold`, `MochiTitleBar`](../components/navbar.md) | Use the title bar alone with an existing scroll container. Pass a string for `title` and keep `navigationIcon` and `actions`. |
 | `ripple()` | [`mochiPressIndication()`](custom-controls.md) | Pass it to Foundation’s `indication` and keep the existing `interactionSource`. |
-| `LoadingIndicator` | `MochiMorphIndicator` | Keep `color`. For determinate progress, pass `progress = { fraction }`. |
-| `LinearWavyProgressIndicator` | [`MochiWavyProgressBar`](../components/refresh.md) | Supply a `Float` or `null` for `progress`. Use `strokeWidth` for track thickness. |
+| `LoadingIndicator` | [`M3LoadingIndicator`](../components/m3-controls.md#m3loadingindicator) | Pass the color as `colors = M3LoadingIndicatorDefaults.colors(color)`. For determinate progress, pass `progress = { fraction }`. |
+| `LinearWavyProgressIndicator` | [`M3WavyProgressBar`](../components/m3-controls.md#m3wavyprogressbar) | Supply a `Float` or `null` for `progress`. Use `strokeWidth` for track thickness. |
 | `SecondaryTabRow`, `SecondaryScrollableTabRow` | [`MochiTabRow`](../components/tab-row.md) | Use the tab parameters above. Set `scrollable = true` for horizontal scrolling. |
 | `NavigationRailItem` | [`MochiTabItem`, `MochiNavigationRailItem`](../components/navigation-rail.md) | Put primary destinations in `items: ImmutableList<MochiTabItem>`; use `MochiNavigationRailItem` inside the rail's `footer` slot for pinned bottom actions. |
 | `NavigationDrawerItem` | `MochiSidebarItem` | Map `label` to `title` and `icon` to `leading`. Keep `selected` and `onClick`. |
@@ -166,7 +173,7 @@ With `useMochiControls = false`, the following controls delegate to Material 3 b
 
 Clickable [`MochiListRow` and `MochiListButton`](../components/list.md) keep their Mochi layout. Compose’s `Modifier.clickable` handles taps and uses the host’s `LocalIndication` for press feedback. Mochi skips its own row highlight.
 
-By default, `MochiMaterialTheme` provides `LocalMochiReduceMotion = true` and `MochiShadows.None` throughout its content. Reduced motion affects only Mochi components that read this value. Material 3 animations and controls outside the scope are unaffected.
+By default, `MochiMaterialTheme` provides `LocalMochiReduceMotion = true` and `MochiShadows.None` throughout its content. Reduced motion affects only Mochi components that read this value. Material 3 animations and controls outside the scope are unaffected. `M3Switch`, `M3Checkbox` and `M3TriStateCheckbox` ignore the forced value and follow the reduce-motion setting outside the bridge (explicitly provided by the app or the system animator setting). Nested bridges use the outermost bridge's captured value; a `LocalMochiReduceMotion` provider between the bridge and an M3 control has no effect on M3 controls.
 
 To use Mochi interactions and shadows for the switch above, change the wrapper to `MochiMaterialTheme(useMochiControls = true)`. This preserves the parent’s `LocalMochiReduceMotion`, including an explicit `true`. A value of `null` follows the system setting.
 

@@ -256,9 +256,8 @@ class SharedBarTransitionTest {
         }
         rule.waitForIdle()
 
-        fun pumpLayoutFrames() {
-            rule.mainClock.advanceTimeByFrame()
-            rule.waitForIdle()
+        // 新页面的外壳先占一帧，内容晚一帧放进来，再布局
+        fun pumpLayoutFrames() = repeat(4) {
             rule.mainClock.advanceTimeByFrame()
             rule.waitForIdle()
         }

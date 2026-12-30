@@ -14,11 +14,11 @@ Upgrading Mochi should not make you change your code. Public APIs stay as they a
 
 An API that is being replaced is first marked `@Deprecated`, and Android Studio can apply the replacement for you. It stays for at least one more full minor series and is removed only in a major release.
 
-No public signature was removed or changed between 0.4.0 and 0.7.0. Upgrading from 0.3 to 0.4 does include breaking changes. See the [changelog](../../CHANGELOG.md).
+No public signature was removed or changed between 0.4.0 and 0.8.8. Upgrading from 0.3 to 0.4 does include breaking changes. See the [changelog](../../CHANGELOG.md).
 
 ## What is not covered
 
-- The desktop target and the native Windows build are in Alpha. Their APIs may change.
+- The desktop target, the native Windows build and the web version are in Alpha. Their APIs may change.
 - Liquid glass is in Beta. Its appearance may change, but its API follows the rules above.
 - Default animation timings, colors and sizes may be adjusted. The changelog records these changes.
 - `internal` declarations and code in the demo app are not public API.

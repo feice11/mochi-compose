@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -65,6 +66,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.isReduceMotion
+import ui.feice.mochi.effect.content.blurDownsampleFor
+import ui.feice.mochi.effect.content.blurSigma
 import ui.feice.mochi.effect.content.layerBlurEffect
 import ui.feice.mochi.effect.content.scaledBlurRadius
 import ui.feice.mochi.theme.LocalMochiColorScheme
@@ -846,12 +849,22 @@ internal class PrivacyNode(
             frostedVeilAlpha = 1f - smoothstep(0.04f, if (palette.mediaRatio >= 0.5f) 0.54f else 0.64f, reveal)
             if (liveBlurPx >= 0.75f) {
                 val tLayer = transitionLayer ?: requireGraphicsContext().createGraphicsLayer().also { transitionLayer = it }
-                tLayer.record {
-                    this@drawFrostedStyle.drawContent()
+                val k = blurDownsampleFor(blurSigma(liveBlurPx))
+                if (k == 1) {
+                    tLayer.record { this@drawFrostedStyle.drawContent() }
+                } else {
+                    tLayer.record(IntSize(ceil(size.width / k).toInt(), ceil(size.height / k).toInt())) {
+                        scale(1f / k, pivot = Offset.Zero) { this@drawFrostedStyle.drawContent() }
+                    }
                 }
-                val effect = layerBlurEffect(liveBlurPx, liveBlurPx, TileMode.Clamp)
+                val lowBlur = liveBlurPx / k
+                val effect = layerBlurEffect(lowBlur, lowBlur, TileMode.Clamp)
                 fb.drawClippedWithAlpha(this, outline, contentAlpha) {
-                    drawFilteredLayer(tLayer, effect)
+                    if (k == 1) {
+                        drawFilteredLayer(tLayer, effect)
+                    } else {
+                        scale(k.toFloat(), pivot = Offset.Zero) { drawFilteredLayer(tLayer, effect) }
+                    }
                 }
             } else {
                 releaseTransitionLayer()

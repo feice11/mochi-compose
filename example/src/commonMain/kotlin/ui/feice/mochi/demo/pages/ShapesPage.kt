@@ -210,9 +210,6 @@ private fun ShapesContent(entry: CatalogEntry, bodyWidth: Dp) {
         demoItem(key = "stage") {
             MorphStageSection(currentShape, onStep = stepShape, onRandom = randomShape)
         }
-        demoItem(key = "indicators") {
-            MorphIndicatorsSection()
-        }
         demoItem(key = "interactive") {
             InteractiveShapesSection()
         }
@@ -279,7 +276,6 @@ private fun ShapesContent(entry: CatalogEntry, bodyWidth: Dp) {
                 Code(
                     "val shape = rememberMochiMorphShape(MochiExpressiveShapes.Cookie9Sided)\n" +
                         "MochiMorphBox(shape = MochiExpressiveShapes.Sunny, onClick = { }) { }\n" +
-                        "MochiMorphIndicator(progress = { progress })\n" +
                         "MochiExpressiveShapes.search(\"曲奇\")",
                 )
             }

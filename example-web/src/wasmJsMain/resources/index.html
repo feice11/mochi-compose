@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Mochi 组件示例（Alpha）</title>
+  <meta name="description" content="在浏览器里直接试用 Mochi Compose 的组件、转场和主题。">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="mochi-icon.png">
+  <style>
+    html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #edf1ee; }
+    #mochi { width: 100%; height: 100%; touch-action: none; }
+    #loading {
+      position: fixed; inset: 0; z-index: 1; background: #edf1ee; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+      font: 15px/1.6 system-ui, sans-serif; color: #454a47; text-align: center; padding: 24px;
+    }
+    #loading img { width: 72px; height: 72px; }
+    #reason { max-width: 100%; overflow-wrap: anywhere; opacity: .7; }
+    #reason:empty, #details:empty { display: none; }
+    #details { max-width: 100%; overflow-wrap: anywhere; font-size: 11px; line-height: 1.5; opacity: .6; }
+    #retry { min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #d5ddd7; color: inherit; font: inherit; }
+    @media (prefers-color-scheme: dark) {
+      html, body { background: #101412; }
+      #loading { background: #101412; color: #c4cbc6; }
+      #retry { background: #2a302c; }
+    }
+  </style>
+</head>
+<body>
+  <div id="mochi"></div>
+  <div id="loading" role="status"><img src="mochi-icon.png" alt=""><span id="message">正在加载 Alpha 版</span><small id="reason"></small><small id="details"></small><button id="retry" type="button" hidden onclick="location.reload()"></button></div>
+  <script>
+    const zh = navigator.language.startsWith('zh');
+    const say = (cn, en) => {
+      const message = document.getElementById('message');
+      if (message) message.textContent = zh ? cn : en;
+    };
+    if (!zh) { document.documentElement.lang = 'en'; document.title = 'Mochi component demo (Alpha)'; }
+    say('正在加载 Alpha 版', 'Loading the Alpha version');
+    // 出错的函数编号、画面大小和保存过的设置。截图里带着这些，才能找到出错的地方
+    const describe = error => {
+      const calls = [...String(error.stack).matchAll(/wasm-function\[(\d+)\](?!@)/g)].map(match => match[1]).slice(0, 40).join(' ');
+      let settings = '';
+      try {
+        settings = Object.entries(localStorage).map(([key, value]) => key.split('.').pop() + '=' + value).join(' ').slice(0, 500);
+      } catch { /* 浏览器不让读取本地存储 */ }
+      return [calls, `${innerWidth}×${innerHeight}@${devicePixelRatio}`, settings].filter(Boolean).join(' | ');
+    };
+    // 加载画面还在时才提示。原因照实写出来，方便反馈
+    const fail = (cn, en, reason, error) => {
+      if (!document.getElementById('message') || document.getElementById('reason').textContent) return;
+      say(cn, en);
+      document.getElementById('reason').textContent = String(reason).slice(0, 200);
+      document.getElementById('details').textContent = error ? describe(error) : '';
+      const retry = document.getElementById('retry');
+      retry.textContent = zh ? '重新加载' : 'Reload';
+      retry.hidden = false;
+    };
+    // 加载时会先预热一遍常用操作。预热只为了更流畅，出了错就跳过它，自动重新打开一次
+    let retrying = false;
+    const retryWithoutWarmUp = error => {
+      if (retrying) return true;
+      if (!document.getElementById('message')) return false;
+      try {
+        if (sessionStorage.getItem('mochi.skipWarmUp')) return false;
+        sessionStorage.setItem('mochi.skipWarmUp', '1');
+        localStorage.setItem('mochi.startupError', `${error} ${describe(error)}`.slice(0, 400));
+      } catch { return false; /* 浏览器不让写本地存储，记不住就不重试，免得一直重新加载 */ }
+      retrying = true;
+      location.reload();
+      return true;
+    };
+    window.mochiLoadFailed = reason => fail('有文件没下载完，请检查网络后重新加载。', 'Some files did not download. Check your connection and reload.', reason);
+    window.addEventListener('error', event => {
+      // 脚本只下载了一半时，浏览器报的是语法错误
+      if (event.error instanceof SyntaxError) window.mochiLoadFailed(event.message);
+      else if (!(event.error && retryWithoutWarmUp(event.error))) fail('示例启动时出错了。', 'The demo ran into an error while starting.', event.message, event.error);
+    });
+    window.addEventListener('unhandledrejection', event => {
+      const reason = event.reason;
+      // 浏览器太旧，不认识示例用到的 WebAssembly 指令
+      if (reason instanceof WebAssembly.CompileError) {
+        fail('这个浏览器版本太旧，打不开示例。请更新浏览器。', 'This browser is too old for the demo. Please update it.', reason);
+      } else {
+        window.mochiLoadFailed(reason);
+      }
+    });
+  </script>
+  <script src="mochi-demo.js" onerror="mochiLoadFailed('mochi-demo.js')"></script>
+</body>
+</html>

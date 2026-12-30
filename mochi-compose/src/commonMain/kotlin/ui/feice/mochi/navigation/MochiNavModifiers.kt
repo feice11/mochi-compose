@@ -38,7 +38,8 @@ import kotlinx.coroutines.launch
  * "album-1") })
  * ```
  *
- * 只在 [MochiNavHost] 或 [MochiNavDisplay] 里有效。
+ * 只在 [MochiNavHost] 或 [MochiNavDisplay] 里有效。卡片同时使用 `mochiPressDeform` 时，把它写在这个修饰符前面，
+ * 页面就会从按下后的大小开始展开。
  *
  * @param key 标识，在同一页面里不能重复。
  * @param cornerRadius 卡片的圆角半径。

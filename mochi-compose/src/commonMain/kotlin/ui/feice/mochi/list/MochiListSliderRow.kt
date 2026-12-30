@@ -165,7 +165,7 @@ private fun TitledSliderRow(
                     Text(
                         valueText,
                         style = valueStyle,
-                        color = colors.secondary.copy(alpha = alpha),
+                        color = colors.secondary.copy(alpha = colors.secondary.alpha * alpha),
                         maxLines = 1,
                         modifier = Modifier.padding(start = MainToTailGap).alignByBaseline(),
                     )
@@ -199,7 +199,7 @@ private fun TitledSliderRow(
             ListText(
                 supportingText,
                 style = MochiTheme.textStyles.footnote,
-                color = colors.secondary.copy(alpha = alpha),
+                color = colors.secondary.copy(alpha = colors.secondary.alpha * alpha),
                 maxLines = 3,
             )
             Spacer(Modifier.height(MochiListDefaults.RowVerticalPadding))

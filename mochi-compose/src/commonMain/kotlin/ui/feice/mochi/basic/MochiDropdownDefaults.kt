@@ -68,7 +68,7 @@ public enum class MochiAlign { Start, Center, End }
 /** 菜单打开时与按钮的关系。`Detach` 从按钮旁边弹出，按钮留在原处；`Cover` 由按钮本身展开成菜单。 */
 public enum class MochiOpenMode { Detach, Cover }
 
-/** 怎样打开菜单。`Press` 按下就打开，`LongPress` 需要长按。没有设置轻点操作时，`LongPress` 轻点也会打开。 */
+/** 怎样打开菜单。`Press` 按下就打开，`LongPress` 需要长按或用鼠标右键点击。没有设置轻点操作时，`LongPress` 轻点也会打开。 */
 public enum class MochiTrigger { Press, LongPress }
 
 /** 按下按钮时的反应。`Grow` 放大并发亮，`Shrink` 缩小。 */
@@ -199,11 +199,7 @@ public object MochiDropdownDefaults {
     public fun dropdownColors(
         buttonColor: Color = MochiTheme.colorScheme.secondaryContainer,
         buttonContentColor: Color = MochiTheme.colorScheme.onSecondaryContainer,
-        panelColor: Color = if (MochiTheme.colorScheme.isDark) {
-            MochiTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MochiTheme.colorScheme.surfaceContainerLowest
-        },
+        panelColor: Color = MochiDefaults.floatingContainer(),
         panelContentColor: Color = MochiTheme.colorScheme.onSurface,
         selectedColor: Color = MochiDefaults.selectedIndicator(),
         selectedContentColor: Color = MochiDefaults.selectedContent(),
@@ -251,7 +247,7 @@ public object MochiDropdownDefaults {
 
     @Composable
     private fun iconMenuContainerColor(): Color =
-        if (MochiTheme.colorScheme.isDark) MochiTheme.colorScheme.surfaceContainerHighest else Color.White
+        if (MochiTheme.colorScheme.isDark) MochiTheme.colorScheme.surfaceContainerHighest else MochiDefaults.brightContainer()
 
     /** 创建菜单的交互设置。每一项的含义见 [MochiDropdownBehavior]。 */
     public fun behavior(

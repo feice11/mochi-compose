@@ -202,7 +202,8 @@ class SharedBarMotionTest {
     fun emptySideFadesContentsWithTheirSurfacesAndDoesNotShrinkTheBackButton() {
         val nav = setUpBar()
         rule.runOnIdle { nav.push("empty") }
-        repeat(2) {
+        // 新页面的外壳先占一帧，内容晚一帧放进来，再布局
+        repeat(4) {
             rule.mainClock.advanceTimeByFrame()
             rule.waitForIdle()
         }

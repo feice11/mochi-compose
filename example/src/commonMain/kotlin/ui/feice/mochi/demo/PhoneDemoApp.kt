@@ -46,6 +46,7 @@ internal fun PhoneDemoApp(
     SideEffect {
         appearance?.lastRoute = if (nav.current == "home") catalogRoute(homeTabs.selectedIndex) else nav.current
     }
+    ReportDemoNavigation(remember(nav) { PhoneNavigation(nav) })
     MochiNavHost(
         nav,
         modifier.catalogShortcuts(

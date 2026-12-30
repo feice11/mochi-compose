@@ -29,7 +29,7 @@ import ui.feice.mochi.utils.LocalView
  * 所以第一次打开时的类加载、Lazy 列表首屏子组合、着色器编译都会被等过去，动画的开头几帧不会被吞掉
  * （吞掉的表现是弹簧时钟照走、画面从起点一下跳到半路）。
  */
-internal suspend fun awaitFrameSettle(framePeriodNanos: Long): Long {
+internal suspend fun awaitFrameSettle(framePeriodNanos: Long, minFrames: Int = MinFrames, maxSettleNanos: Long = MaxSettleNanos): Long {
     if ((currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f) <= 0f) return Long.MIN_VALUE
     val steady = maxOf(framePeriodNanos * 2, 24_000_000L)
     val start = withFrameNanos { it }
@@ -40,7 +40,7 @@ internal suspend fun awaitFrameSettle(framePeriodNanos: Long): Long {
         frames++
         val dt = t - last
         last = t
-        if (frames >= MinFrames && (dt <= steady || t - start >= MaxSettleNanos)) return t
+        if (frames >= minFrames && (dt <= steady || t - start >= maxSettleNanos)) return t
     }
 }
 
@@ -169,6 +169,18 @@ internal fun rememberFramePeriodNanos(): Long {
 internal expect fun HostView.refreshRateHz(): Float?
 
 private const val MinFrames = 1
+
+/**
+ * 预画：新页面和面板等待起步时，先用这个看不见的不透明度在屏幕里画一遍。
+ * 文字、图片和着色器在这时准备好，动画途中就不会因为内容第一次进屏幕而卡住。
+ */
+internal const val PreDrawAlpha = 1.01f / 255f
+
+/** 预画时至少等两帧：渲染线程的耗时要到下一帧才看得出来 */
+internal const val PreDrawMinFrames = 2
+
+/** 预画特别慢时最多等这么久 */
+internal const val PreDrawMaxNanos = 100_000_000L
 
 /** 最多多等这么久（从开始等算起） */
 private const val MaxSettleNanos = 40_000_000L

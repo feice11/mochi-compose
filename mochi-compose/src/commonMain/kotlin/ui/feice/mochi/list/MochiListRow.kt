@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.list
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -70,6 +72,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
@@ -276,12 +279,18 @@ internal fun ListRowImpl(
 ) {
     val density = LocalDensity.current
     val body = MochiTheme.textStyles.body
+    val segmented = LocalMochiSegmentedLists.current
+    // 每行单独成块时，没有说明的行把数值移到标题下方
+    val valueBelow = segmented && value != null && subtitle == null && status == null
+    val showChevron = chevron && !segmented
     // 符号图标的位置跟着字号缩放（iOS 用 UIFontMetrics 缩放 24 宽，高取正文行高）
     val symbol = leading != null && leadingStyle == MochiListLeadingStyle.Symbol
     val symbolWidth = with(density) { MochiListDefaults.SymbolWidth.value.sp.toDp() }
     val symbolHeight = with(density) { body.lineHeight.takeIf { it.isSp }?.toDp() ?: MochiListDefaults.SymbolWidth }
+    val segmentLeadSize = maxOf(ListSegments.LeadingSize, if (symbol) symbolWidth + 16.dp else leadingSize)
     val leadWidth = when {
         leading == null -> 0.dp
+        segmented -> segmentLeadSize + ListSegments.LeadingGap
         symbol -> symbolWidth + MochiListDefaults.SymbolGap
         else -> leadingSize + MochiListDefaults.LeadingGap
     }
@@ -293,6 +302,7 @@ internal fun ListRowImpl(
     val info = sectionInfo ?: ownInfo
     info.inset = inset
     info.leading = leading != null
+    info.rowPlain = modifier === Modifier
     val host = LocalMochiHostControls.current != null
     val previewOnly = LocalMochiPreviewOnly.current
     val clickable = onClick != null && enabled && !previewOnly
@@ -301,16 +311,22 @@ internal fun ListRowImpl(
         onClick?.invoke()
     }
     val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
-    val capHeight = if (chevron) rememberCapBand(body).capHeight else 0f
-    val hasSupporting = subtitle != null || status != null
+    val capHeight = if (showChevron) rememberCapBand(body).capHeight else 0f
+    val hasSupporting = subtitle != null || status != null || valueBelow
     val titleStyle = if (hasSupporting) remember(body) { body.listSupportingStyle() } else body
     val subhead = MochiTheme.textStyles.subhead
     val supportingStyle = if (hasSupporting) remember(subhead) { subhead.listSupportingStyle() } else subhead
-    val inlineValue = value != null && hasSupporting
-    val hasGlyph = loading || checked || chevron
+    val inlineValue = value != null && hasSupporting && !valueBelow
+    val hasGlyph = loading || checked || showChevron
     val glyphModifier = if (hasGlyph) Modifier.mochiConcentricPoint() else Modifier
     // 最小高度 = 正文行高 + 上下留白（字号变大时一起变高）
-    val minHeight = maxOf(if (host) 56.dp else MochiListDefaults.RowMinHeight, symbolHeight + MochiListDefaults.RowVerticalPadding * 2)
+    val baseMinHeight = when {
+        segmented && (leading != null || hasSupporting) -> ListSegments.TwoLineHeight
+        segmented -> ListSegments.OneLineHeight
+        host -> 56.dp
+        else -> MochiListDefaults.RowMinHeight
+    }
+    val minHeight = maxOf(baseMinHeight, symbolHeight + MochiListDefaults.RowVerticalPadding * 2)
     // 展开行里的子行：跟着展开 / 收起淡入淡出（见 MochiListDisclosure）
     val disclosureFade = LocalListDisclosureFade.current
     val titleColor = (if (destructive) colors.destructive else colors.content).copy(alpha = alpha)
@@ -336,7 +352,10 @@ internal fun ListRowImpl(
         content = {
             Row(Modifier.layoutId(ListRowSlot.Main), verticalAlignment = Alignment.CenterVertically) {
                 prefix?.invoke()
-                if (leading != null) {
+                if (leading != null && segmented) {
+                    SegmentLeading(segmentLeadSize, symbol, titleStyle, Modifier.disabledAlpha(alpha), content = leading)
+                    Spacer(Modifier.width(ListSegments.LeadingGap))
+                } else if (leading != null) {
                     if (symbol) {
                         // 符号图标：强调色，描边粗细跟标题字重（iOS 的符号按旁边文字的字体取字重）
                         Box(
@@ -410,7 +429,7 @@ internal fun ListRowImpl(
                                     ListBlurText(
                                         value,
                                         style = supportingStyle,
-                                        color = colors.secondary.copy(alpha = alpha),
+                                        color = colors.secondary.copy(alpha = colors.secondary.alpha * alpha),
                                         modifier = Modifier
                                             .padding(start = 8.dp)
                                             .alignByBaseline(),
@@ -418,14 +437,21 @@ internal fun ListRowImpl(
                                 }
                             }
                         }
-                        if (subtitle != null || status != null) {
+                        if (valueBelow) {
+                            ListBlurText(
+                                value,
+                                style = supportingStyle,
+                                color = colors.secondary.copy(alpha = colors.secondary.alpha * alpha),
+                                alignment = Alignment.CenterStart,
+                            )
+                        } else if (subtitle != null || status != null) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                                 if (subtitle != null) {
                                     ListText(
                                         subtitle,
                                         modifier = Modifier.weight(1f),
                                         style = supportingStyle,
-                                        color = colors.secondary.copy(alpha = alpha),
+                                        color = colors.secondary.copy(alpha = colors.secondary.alpha * alpha),
                                         maxLines = 2,
                                     )
                                 } else {
@@ -445,11 +471,11 @@ internal fun ListRowImpl(
                     }
                 }
             }
-            if (value != null && !inlineValue) {
+            if (value != null && !inlineValue && !valueBelow) {
                 ListBlurText(
                     value,
                     style = body,
-                    color = colors.secondary.copy(alpha = alpha),
+                    color = colors.secondary.copy(alpha = colors.secondary.alpha * alpha),
                     modifier = Modifier.layoutId(ListRowSlot.Value).widthIn(max = 168.dp),
                 )
             }
@@ -468,7 +494,7 @@ internal fun ListRowImpl(
             if (checked) {
                 MochiGlyphs.Check(colors.accent.copy(alpha = alpha), glyphModifier.layoutId(ListRowSlot.Check))
             }
-            if (chevron) {
+            if (showChevron) {
                 ChevronGlyph(
                     colors.chevron.copy(alpha = colors.chevron.alpha * alpha),
                     capHeight,
@@ -477,7 +503,6 @@ internal fun ListRowImpl(
             }
         },
     ) { measurables, constraints ->
-        val width = constraints.maxWidth
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val tailCount = measurables.size - 1
         var tailP0: Placeable? = null
@@ -513,9 +538,16 @@ internal fun ListRowImpl(
             if (p.height > tallestTail) tallestTail = p.height
         }
         val mainGap = if (tailCount == 0) 0 else MainToTailGap.roundToPx()
-        val available = (width - start - end - tailWidth - mainGap).coerceAtLeast(0)
+        val occupied = start + end + tailWidth + mainGap
+        // 宽度不限时（例如放进 IntrinsicSize.Max 或横向滚动的容器）按内容的自然宽度排。不能直接不限宽地量：标题按比例分剩余宽度，会得到 0
+        val available = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - occupied).coerceAtLeast(0)
+        } else {
+            measurables[0].maxIntrinsicWidth(Constraints.Infinity).coerceAtLeast(constraints.minWidth - occupied)
+        }
         val main = measurables[0].measure(loose.copy(minWidth = available, maxWidth = available))
-        val vertical = MochiListDefaults.RowVerticalPadding.roundToPx()
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else available + occupied
+        val vertical = (if (segmented && hasSupporting) ListSegments.VerticalPadding else MochiListDefaults.RowVerticalPadding).roundToPx()
         val height = constraints.constrainHeight(maxOf(minHeight.roundToPx(), main.height + vertical * 2, tallestTail + vertical))
         val mainY = (height - main.height) / 2f
 
@@ -582,13 +614,15 @@ public fun MochiListButton(
     val density = LocalDensity.current
     val body = MochiTheme.textStyles.body
     val symbolHeight = with(density) { body.lineHeight.takeIf { it.isSp }?.toDp() ?: MochiListDefaults.SymbolWidth }
-    val minHeight = maxOf(MochiListDefaults.RowMinHeight, symbolHeight + MochiListDefaults.RowVerticalPadding * 2)
+    val baseMinHeight = if (LocalMochiSegmentedLists.current) ListSegments.OneLineHeight else MochiListDefaults.RowMinHeight
+    val minHeight = maxOf(baseMinHeight, symbolHeight + MochiListDefaults.RowVerticalPadding * 2)
     val ownInfo = remember { ListItemInfo(MochiListDefaults.TextRowPadding) }
     val sectionInfo = LocalListRowGeometry.current
     val inSection = LocalListCardClip.current != null || sectionInfo != null
     val info = sectionInfo ?: ownInfo
     info.inset = MochiListDefaults.TextRowPadding
     info.leading = false
+    info.rowPlain = modifier === Modifier
     info.ownsVerticalInsets = true
     val host = LocalMochiHostControls.current != null
     val previewOnly = LocalMochiPreviewOnly.current
@@ -637,11 +671,39 @@ public fun MochiListButton(
     }
 }
 
+/** 每行单独成块时的行首图标：单色图标放进圆形底色，自带底色的图标直接居中。 */
+@Composable
+private fun SegmentLeading(
+    size: Dp,
+    symbol: Boolean,
+    titleStyle: TextStyle,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val cs = MochiTheme.colorScheme
+    Box(
+        modifier
+            .size(size)
+            .then(if (symbol) Modifier.background(cs.secondaryContainer, CircleShape) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (symbol) {
+            CompositionLocalProvider(
+                LocalContentColor provides cs.onSecondaryContainer,
+                LocalMochiSymbolWeight provides (titleStyle.fontWeight ?: FontWeight.Normal),
+                content = content,
+            )
+        } else {
+            content()
+        }
+    }
+}
+
 private fun Modifier.disabledAlpha(alpha: Float): Modifier = if (alpha < 1f) graphicsLayer { this.alpha = alpha } else this
 
 private fun Modifier.drawRowHighlight(info: ListItemInfo, highlightColor: Color): Modifier = drawWithCache {
-    val r = MochiListDefaults.SectionCorner
     var cachedTop = false
+    var cachedSegmented = false
     var cachedBottom = false
     var cachedW = -1f
     var cachedH = -1f
@@ -650,20 +712,22 @@ private fun Modifier.drawRowHighlight(info: ListItemInfo, highlightColor: Color)
         val a = info.pressValue
         if (a > 0f) {
             val h = size.height + info.extraTop + info.extraBottom
-            if (info.roundTop || info.roundBottom) {
+            if (info.roundTop || info.roundBottom || info.segmented) {
                 // 首末行的高亮按卡片圆角画：不依赖卡片的按需裁切，任何情况下都不会露出直角
                 if (cachedOutline == null ||
                     cachedTop != info.roundTop ||
+                    cachedSegmented != info.segmented ||
                     cachedBottom != info.roundBottom ||
                     cachedW != size.width ||
                     cachedH != h
                 ) {
                     cachedTop = info.roundTop
+                    cachedSegmented = info.segmented
                     cachedBottom = info.roundBottom
                     cachedW = size.width
                     cachedH = h
-                    val t = if (cachedTop) r else 0.dp
-                    val b = if (cachedBottom) r else 0.dp
+                    val t = info.corner(cachedTop)
+                    val b = info.corner(cachedBottom)
                     cachedOutline = ContinuousRoundedRectangle(t, t, b, b, MochiContinuity)
                         .createOutline(Size(size.width, h), layoutDirection, this)
                 }
@@ -675,6 +739,13 @@ private fun Modifier.drawRowHighlight(info: ListItemInfo, highlightColor: Color)
     }
 }
 
+/** 这一行上侧或下侧的圆角。[atEdge] 表示这一侧贴着整组的外边。 */
+private fun ListItemInfo.corner(atEdge: Boolean): Dp = when {
+    segmented -> if (atEdge) ListSegments.OuterCorner else ListSegments.InnerCorner
+    atEdge -> MochiListDefaults.SectionCorner
+    else -> 0.dp
+}
+
 private fun Modifier.rowFocusRing(info: ListItemInfo, inSection: Boolean): Modifier = mochiFocusRing { strokePx, insetPx ->
     val delta = insetPx + strokePx / 2f
     val totalH = size.height + info.extraTop + info.extraBottom
@@ -682,14 +753,12 @@ private fun Modifier.rowFocusRing(info: ListItemInfo, inSection: Boolean): Modif
     val innerH = (totalH - 2f * delta).coerceAtLeast(0f)
     if (innerW <= 0f || innerH <= 0f) return@mochiFocusRing null
     val outerTop = when {
-        !inSection -> 12.dp.toPx()
-        info.roundTop -> MochiListDefaults.SectionCorner.toPx()
-        else -> 0f
+        !inSection && !info.segmented -> 12.dp.toPx()
+        else -> info.corner(info.roundTop).toPx()
     }
     val outerBottom = when {
-        !inSection -> 12.dp.toPx()
-        info.roundBottom -> MochiListDefaults.SectionCorner.toPx()
-        else -> 0f
+        !inSection && !info.segmented -> 12.dp.toPx()
+        else -> info.corner(info.roundBottom).toPx()
     }
     val topR = if (outerTop > 0f) (outerTop - delta).coerceAtLeast(2.dp.toPx()) else 0f
     val bottomR = if (outerBottom > 0f) (outerBottom - delta).coerceAtLeast(2.dp.toPx()) else 0f

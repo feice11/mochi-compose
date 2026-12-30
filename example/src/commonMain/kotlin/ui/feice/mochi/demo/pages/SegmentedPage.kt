@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiTabRow
+import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
@@ -83,14 +87,18 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         panel {
             DemoSection(tr("页内标签")) {
-                var tab by rememberSaveable { mutableIntStateOf(0) }
-                MochiTabRow(persistentListOf(tr("照片"), tr("视频"), tr("文档")), tab, { tab = it })
-                MochiBlurText(
-                    listOf("8.2 GB", "21 GB", "540 MB")[tab],
-                    modifier = Modifier.fillMaxWidth(),
-                    style = ts.headlineMedium,
-                    contentAlignment = Alignment.Center,
-                )
+                val pager = rememberPagerState { StorageSizes.size }
+                MochiTabRow(pager, persistentListOf(tr("照片"), tr("视频"), tr("文档")))
+                HorizontalPager(pager, Modifier.fillMaxWidth()) { page ->
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(StorageSizes[page], style = ts.headlineMedium)
+                        Text(StorageCounts[page], color = cs.onSurfaceVariant, style = ts.bodyMedium)
+                    }
+                }
             }
         }
     }
@@ -99,6 +107,12 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 private val Ranges get() = persistentListOf(tr("日"), tr("周"), tr("月"), tr("年"))
 private val Views get() = persistentListOf(tr("列表"), tr("网格"), tr("画廊"))
 private val RangeTitles get() = listOf(tr("今天每小时平均"), tr("本周每天平均"), tr("本月每天平均"), tr("今年每月平均"))
+private val StorageSizes = listOf("8.2 GB", "21 GB", "540 MB")
+private val StorageCounts get() = listOf(
+    tr("2,416 张", "2,416 photos", "2.416 fotos"),
+    tr("138 个", "138 videos", "138 videos"),
+    tr("92 份", "92 documents", "92 documentos"),
+)
 private val Steps get() = listOf(
     listOf(320, 860, 1240, 400, 2100, 1800, 640, 980),
     listOf(6200, 8400, 7300, 10200, 5400, 12800, 9100),

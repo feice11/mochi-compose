@@ -127,6 +127,25 @@ fun main() = application {
 | `contentBehindTitleBar` | `Boolean` | `false` | 正文铺到标题栏后面，标题栏不画底色，高度按 `WindowInsets.statusBars` 交给正文。应用自带 Mochi 顶栏时设为 `true`，顶栏模糊会一直铺到窗口顶边；没有处理状态栏边距的页面保持 `false` |
 | `content` | `@Composable MochiDesktopWindowScope.() -> Unit` | 必填 | 窗口正文，作用域内提供 `dragModifier`、`hitRegions`、`backState`、`windowActive`、`maximized`、`isNativeWindowsFrameActive` 以及 `minimize()` / `toggleMaximize()` / `close()` |
 
+### 不用 MochiDesktopWindow 时接上返回
+
+自己写 `Window` 时，用 `rememberMochiWindowBackState(window = window)` 接上鼠标侧键。键盘的 `Alt + ←` 在窗口的 `onKeyEvent` 里判断：
+
+```kotlin
+var back: MochiWindowBackState? by remember { mutableStateOf(null) }
+
+Window(
+    onCloseRequest = ::exitApplication,
+    onKeyEvent = { isMochiWindowBackShortcut(it) && back?.navigateBack() == true },
+) {
+    val state = rememberMochiWindowBackState(window = window)
+    SideEffect { back = state }
+    App()
+}
+```
+
+`navigateBack()` 先关闭弹层或退出当前页面，没有可以返回的才调用 `fallbackOnBack`。
+
 ## 桌面一体式顶栏导航（MochiDesktopTopBar）
 
 `MochiDesktopTopBar` 将页面层级导航与窗口控制融合进单条顶栏，适合带有多级子页跳转与常驻侧栏的桌面工具、启动器与工作台应用：

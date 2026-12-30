@@ -16,6 +16,11 @@ public final class ui/feice/mochi/nothing/NothingColorsKt {
 	public static final fun nothingControlPalette (Z)Lui/feice/mochi/theme/MochiControlPalette;
 }
 
+public final class ui/feice/mochi/nothing/NothingLookKt {
+	public static final fun getNothing (Lui/feice/mochi/theme/MochiLookColors$Companion;)Lui/feice/mochi/theme/MochiLookColors;
+	public static final fun getNothing (Lui/feice/mochi/theme/MochiLooks;)Lui/feice/mochi/theme/MochiLook;
+}
+
 public final class ui/feice/mochi/nothing/NothingTypographyKt {
 	public static final fun nothingDotTextStyle (Landroidx/compose/ui/text/TextStyle;)Landroidx/compose/ui/text/TextStyle;
 	public static final fun nothingTextStyles (Lui/feice/mochi/theme/MochiTextStyles;Z)Lui/feice/mochi/theme/MochiTextStyles;

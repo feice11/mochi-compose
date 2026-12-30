@@ -10,6 +10,7 @@ import platform.Foundation.NSUserDefaults
 internal val supportsWallpaperColors = false
 internal val supportsLegacyLiquidGlass = false
 internal val supportsForceGlsl = false
+internal const val fadesColorChanges = false
 
 @Composable
 internal fun rememberDemoSettings(name: String): DemoSettings = remember(name) { DemoSettings(name) }

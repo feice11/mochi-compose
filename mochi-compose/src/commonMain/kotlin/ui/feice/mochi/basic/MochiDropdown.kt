@@ -55,6 +55,7 @@ import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.overlayBackdropSource
 import ui.feice.mochi.effect.glow.mochiGlow
 import ui.feice.mochi.gesture.mochiButtonGesture
+import ui.feice.mochi.gesture.openOnSecondaryClick
 import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.continuityFor
 import ui.feice.mochi.shape.mochiFocusRing
@@ -207,6 +208,7 @@ internal fun mochiStyle(c: MochiDropdownColors, b: MochiDropdownBehavior, p: Moc
  * 只有图标时用 [MochiIconDropdown]，长按内容弹出菜单时用 [MochiContextMenu]。
  *
  * 默认按下就展开，手指不松开可以直接滑到选项上选中。菜单是否打开由调用方保存。
+ * 设为长按打开时，也可以用鼠标右键点击按钮打开，按下就展开，不执行 [onClick]。
  *
  * ```kotlin
  * var open by remember { mutableStateOf(false) }
@@ -233,7 +235,7 @@ internal fun mochiStyle(c: MochiDropdownColors, b: MochiDropdownBehavior, p: Moc
  * @param buttonMinWidth 按钮最小宽度。
  * @param buttonMinHeight 按钮最小高度。
  * @param buttonCornerRadius 按钮圆角半径。
- * @param onClick 轻点时执行的操作，只在 [behavior] 设为长按打开时有效。例如返回按钮轻点返回、长按查看历史。
+ * @param onClick 轻点时执行的操作，只在 [behavior] 设为长按打开时有效。例如返回按钮轻点返回，长按或右键点击查看历史。
  * @param buttonContent 按钮里的内容。
  */
 @Composable
@@ -428,6 +430,13 @@ internal fun DropdownCore(
                     Modifier
                 },
             )
+            .then(
+                if (enabled && trigger == MochiTrigger.LongPress) {
+                    Modifier.openOnSecondaryClick(isExpanded = callbacks.isExpanded, onOpen = { callbacks.open(true) })
+                } else {
+                    Modifier
+                },
+            )
             .then(if (enabled) Modifier.mochiButtonGesture(trigger, controller, { anchor.rect.topLeft }, callbacks) else Modifier)
             .mochiKeyboardActivation(enabled = enabled && !previewOnly) {
                 val c = currentOnClick
@@ -565,7 +574,7 @@ internal fun DropdownCore(
  * @param motion 打开和关闭的动画。
  * @param menuWidth 菜单宽度。
  * @param size 按钮直径。
- * @param onClick 轻点时执行的操作，只在 [behavior] 设为长按打开时有效。
+ * @param onClick 轻点时执行的操作，只在 [behavior] 设为长按打开时有效。此时长按或用鼠标右键点击打开菜单。
  * @param icon 按钮图标，需要自己设置 `contentDescription`。
  */
 @Composable

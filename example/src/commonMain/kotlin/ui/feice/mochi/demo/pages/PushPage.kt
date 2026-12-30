@@ -225,8 +225,8 @@ private fun SourceDemoCard(card: SourceCardSpec, onClick: () -> Unit, modifier: 
     Row(
         modifier
             .fillMaxWidth()
-            .mochiNavSource(card.sourceKey, MochiListDefaults.SectionCorner, bg)
             .mochiPressDeform()
+            .mochiNavSource(card.sourceKey, MochiListDefaults.SectionCorner, bg)
             .background(bg, SourceCardShape)
             .mochiPressGlow(glow, SourceCardShape)
             .catalogTarget(SourceCardShape)

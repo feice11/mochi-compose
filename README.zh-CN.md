@@ -5,22 +5,38 @@
 <p align="center">面向 Jetpack Compose 的 Android 组件库</p>
 
 <p align="center">
-  <a href="README.md">English</a> &nbsp; <a href="https://mosky.cc/mochi/">文档站</a> &nbsp; <a href="#安装">安装</a> &nbsp; <a href="#组件">组件</a> &nbsp; <a href="#指南">指南</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
+  <a href="README.md">English</a> &nbsp; <a href="https://feice11.github.io/mochi-compose/">在线试用（Alpha）</a> &nbsp; <a href="https://mosky.cc/mochi/">文档站</a> &nbsp; <a href="#安装">安装</a> &nbsp; <a href="#组件">组件</a> &nbsp; <a href="#指南">指南</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
 </p>
 
 <p align="center">
   <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-zh.svg" alt="在爱发电赞助 Mochi" height="68"></a>
 </p>
 
-Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供 iOS 风格的分组列表、折叠大标题和从按钮展开的菜单。核心模块不依赖 `material3`。
+Mochi 的外观可以随心配。Mochi、Material 3、iOS 和 Nothing 四套外观一行代码切换，配色、列表、控件、液态玻璃和顶栏还能逐项改：
 
-Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform 的 desktop 目标处于 Alpha 阶段，接口和行为可能在任何版本中变更。Maven Central 产物包含 desktop 变体。
+<!-- snippet: look-customize -->
+```kotlin
+private val MyLook = MochiLooks.Ios.customize {
+    colors = MochiLookColors.Wallpaper // 从壁纸取色
+    lists = MochiListStyle.Separate // 列表每行分开
+    controls = M3ControlStyle // Material 3 的开关、滑块和进度条等
+    glass = null // 不用液态玻璃
+}
+```
 
-**先看看效果。** 下载[示例 APK](https://github.com/feice11/mochi-compose/releases/latest) 装到手机上，里面有每个组件的演示。Windows 版也在同一个页面下载。
+- **平滑圆角**：所有组件的圆角曲率连续，内外层同心，每套外观都一样。
+- **壁纸取色**：默认跟随 Android 系统壁纸，也可以换成应用自己的颜色。
+- **液态玻璃（可选）**：iOS 27 风格，会折射背后的内容，按钮和菜单靠近时会融在一起。
+- **不依赖 Google 的 `material3`**：组件都由 Mochi 自己绘制，Material 3 外观也是。[公开接口只加不改](docs/zh_CN/guide/api-stability.md)，升级不用跟着改代码。
+
+Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform 的 desktop 目标处于 Alpha 阶段，接口和行为可能在任何版本中变更。Maven Central 产物包含 desktop 变体。网页版同样处于 Alpha 阶段，只用来试用组件。
+
+**先看看效果。** [在浏览器里试用](https://feice11.github.io/mochi-compose/)每个组件，不用安装。想看触感和真机流畅度，下载[示例 APK](https://github.com/feice11/mochi-compose/releases/latest) 装到手机上。Windows 版也在同一个页面下载。
 
 | 你想做什么 | 从这里开始 |
 |---|---|
 | 第一次使用 | [快速开始](docs/zh_CN/guide/getting-started.md)，照着做一个小应用 |
+| 选外观、混搭几种样式 | [随心配](docs/zh_CN/guide/looks.md) |
 | 找某个组件怎么用 | [组件目录](#组件) |
 | 在 Material 3 项目里逐页替换 | [Material 3 接入](docs/zh_CN/guide/material3.md) |
 | 升级前确认影响 | [API 稳定性](docs/zh_CN/guide/api-stability.md)与[更新日志](CHANGELOG.md) |
@@ -31,7 +47,7 @@ Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform �
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.7.0")
+    implementation("io.github.feice11:mochi-compose:0.8.8")
 }
 ```
 
@@ -40,11 +56,13 @@ dependencies {
 | 模块 | 用途 |
 |---|---|
 | `io.github.feice11:mochi-icons` | Lucide 图标 |
+| `io.github.feice11:mochi-m3` | Material 3 外观，不需要 Google 的 `material3` 库 |
 | `io.github.feice11:mochi-ios` | iOS 外观 |
 | `io.github.feice11:mochi-nothing` | Nothing 外观 |
-| `io.github.feice11:mochi-material3` | 沿用现有 Material 3 主题，逐页迁移 |
+| `io.github.feice11:mochi-material3` | 已经在用 Google 的 Material 3 时，逐页迁移 |
 | `io.github.feice11:mochi-navigation3` | 用 Mochi 的转场显示 Navigation 3 的返回栈 |
 | `io.github.feice11:mochi-nav-typed` | 给 `MochiNavHost` 的路由加上类型，页面栈自动保存 |
+| `io.github.feice11:mochi-markdown` | 按主题显示 Markdown，用于更新日志、协议和 README |
 
 ## 用法
 
@@ -79,22 +97,22 @@ fun PlaybackScreen() {
 }
 ```
 
-页面跳转、对话框、提示条和换颜色，见[快速开始](docs/zh_CN/guide/getting-started.md)。新项目也可以直接复制[应用骨架](https://github.com/feice11/mochi-compose/blob/v0.7.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。
+页面跳转、对话框、提示条和换颜色，见[快速开始](docs/zh_CN/guide/getting-started.md)。新项目也可以直接复制[应用骨架](https://github.com/feice11/mochi-compose/blob/v0.8.8/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。
 
 ## 组件
 
 | 分类 | 文档 |
 |---|---|
 | 导航 | [标题与搜索](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[页内标签](docs/zh_CN/components/tab-row.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[常驻侧栏](docs/zh_CN/components/navigation-rail.md)、[桌面窗口](docs/zh_CN/components/desktop-window.md)、[列表与详情](docs/zh_CN/components/list-detail.md)、[分步引导](docs/zh_CN/components/guide-host.md)、[工具栏](docs/zh_CN/components/toolbar.md) |
-| 列表 | [分组、编辑与索引](docs/zh_CN/components/list.md)、[可编辑网格](docs/zh_CN/components/editable-grid.md)、[刷新与进度](docs/zh_CN/components/refresh.md)、[任务进度卡](docs/zh_CN/components/task-progress-card.md)、[跑马灯](docs/zh_CN/components/marquee-text.md)、[滚动效果](docs/zh_CN/components/scroll-effects.md) |
-| 操作 | [按钮与按钮组](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择](docs/zh_CN/components/segmented.md)、[开关、复选框与三态选择](docs/zh_CN/components/switch.md)、[单选按钮](docs/zh_CN/components/radio-button.md) |
+| 列表 | [分组、编辑与索引](docs/zh_CN/components/list.md)、[加载更多](docs/zh_CN/components/load-more.md)、[可编辑网格](docs/zh_CN/components/editable-grid.md)、[刷新与进度](docs/zh_CN/components/refresh.md)、[任务进度卡](docs/zh_CN/components/task-progress-card.md)、[跑马灯](docs/zh_CN/components/marquee-text.md)、[滚动效果](docs/zh_CN/components/scroll-effects.md) |
+| 操作 | [按钮与按钮组](docs/zh_CN/components/button.md)、[加载按钮](docs/zh_CN/components/loading-button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择](docs/zh_CN/components/segmented.md)、[开关、复选框与三态选择](docs/zh_CN/components/switch.md)、[单选按钮](docs/zh_CN/components/radio-button.md)、[M3 控件](docs/zh_CN/components/m3-controls.md) |
 | 数值 | [横向与竖向滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md) |
-| 输入 | [文本框](docs/zh_CN/components/textfield.md)、[整数输入](docs/zh_CN/components/int-field.md)、[候选输入](docs/zh_CN/components/suggestion-field.md)、[输入坞与附件](docs/zh_CN/components/composer-bar.md)、[编辑菜单](docs/zh_CN/components/edit-menu.md) |
+| 输入 | [文本框](docs/zh_CN/components/textfield.md)、[整数输入](docs/zh_CN/components/int-field.md)、[候选输入](docs/zh_CN/components/suggestion-field.md)、[输入坞与附件](docs/zh_CN/components/composer-bar.md)、[聊天气泡](docs/zh_CN/components/message-bubble.md)、[编辑菜单](docs/zh_CN/components/edit-menu.md) |
 | 菜单 | [下拉菜单](docs/zh_CN/components/dropdown.md)、[上下文菜单与预览](docs/zh_CN/components/context-menu.md)、[弹出层与轮盘菜单](docs/zh_CN/components/popover.md) |
 | 反馈 | [对话框](docs/zh_CN/components/dialog.md)、[提示队列、撤销与横幅](docs/zh_CN/components/toast.md)、[工具提示](docs/zh_CN/components/tooltip.md)、[通知堆叠](docs/zh_CN/components/card-stack.md) |
 | 面板 | [底部面板与懒加载列表](docs/zh_CN/components/sheet.md)、[分享](docs/zh_CN/components/share-sheet.md)、[浏览器](docs/zh_CN/components/browser-sheet.md) |
-| 选择器 | [滚筒与日期时间](docs/zh_CN/components/picker.md)、[日历](docs/zh_CN/components/calendar.md)、[颜色](docs/zh_CN/components/color-picker.md)、[选择卡片](docs/zh_CN/components/select-frame.md) |
-| 展示 | [轮播](docs/zh_CN/components/pager.md)、[灯箱与焦点镜头](docs/zh_CN/components/spotlight.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[日志](docs/zh_CN/components/log-view.md)、[图表](docs/zh_CN/components/chart.md) |
+| 选择器 | [滚筒与日期时间](docs/zh_CN/components/picker.md)、[日期范围](docs/zh_CN/components/date-range-field.md)、[日历](docs/zh_CN/components/calendar.md)、[颜色](docs/zh_CN/components/color-picker.md)、[选择卡片](docs/zh_CN/components/select-frame.md) |
+| 展示 | [轮播](docs/zh_CN/components/pager.md)、[灯箱与焦点镜头](docs/zh_CN/components/spotlight.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[日志](docs/zh_CN/components/log-view.md)、[读数](docs/zh_CN/components/stat.md)、[可展开文字](docs/zh_CN/components/expandable-text.md)、[Markdown 富文本](docs/zh_CN/components/markdown.md)、[图表](docs/zh_CN/components/chart.md) |
 | 图形 | [图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[隐私遮罩](docs/zh_CN/components/privacy.md)、[形状与变形](docs/zh_CN/components/shapes.md)、[实色容器与分隔线](docs/zh_CN/components/surface.md) |
 
 ## 指南
@@ -105,11 +123,11 @@ fun PlaybackScreen() {
 |---|---|
 | 入门 | [快速开始](docs/zh_CN/guide/getting-started.md)、[应用接入规范](docs/zh_CN/guide/application-integration.md)、[在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md)、[Android 版本支持](docs/zh_CN/guide/compatibility.md) |
 | 设计 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[宽屏与横屏](docs/zh_CN/guide/wide-screens.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
-| 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |
+| 外观 | [随心配](docs/zh_CN/guide/looks.md)、[主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |
 | 导航 | [转场与预测性返回](docs/zh_CN/guide/navigation.md)、[类型化导航](docs/zh_CN/guide/typed-navigation.md)、[类型化页面、嵌套与 Navigation 3](docs/zh_CN/guide/navigation3.md) |
 | 动效 | [弹簧系统](docs/zh_CN/guide/spring-system.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md) |
 | 自己写组件 | [手写组件](docs/zh_CN/guide/custom-controls.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
-| 维护与贡献 | [API 稳定性](docs/zh_CN/guide/api-stability.md)、[运行示例](docs/zh_CN/guide/running-examples.md)、[新增组件](docs/zh_CN/guide/adding-components.md)、[Windows 原生版](docs/zh_CN/guide/windows-native.md)、[iOS 原生版](docs/zh_CN/guide/ios-native.md) |
+| 维护与贡献 | [API 稳定性](docs/zh_CN/guide/api-stability.md)、[运行示例](docs/zh_CN/guide/running-examples.md)、[新增组件](docs/zh_CN/guide/adding-components.md)、[Windows 原生版](docs/zh_CN/guide/windows-native.md)、[网页版](docs/zh_CN/guide/web.md)、[iOS 原生版](docs/zh_CN/guide/ios-native.md) |
 
 使用编程助手时，可提供项目索引 [llms.txt](llms.txt)。说「草稿模式」可先用线框稿确认页面重心、跳转与取舍，再开始实现。
 
@@ -189,6 +207,12 @@ Mochi 由个人在业余时间维护，可以在 [爱发电](https://afdian.com/
     <td align="center"><img src="https://pic1.afdiancdn.com/user/user_upload_osl/3bc7017a97de308a0d5ea7a9c56aa46a_w100_h100_s3.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="袖珍"><br><sub>袖珍</sub></td>
     <td align="center"><img src="https://pic1.afdiancdn.com/user/2e3eeafaf70e11f1963a52540083324c/avatar/faef6f557f96a32716a5617be17a9ed4_w1424_h1424_s159.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="Hyemylover"><br><sub>Hyemylover</sub></td>
     <td align="center"><img src="https://pic1.afdiancdn.com/user/05de504aaabf11ed814a52540025c377/avatar/139016c0d1f5d70834f4b729c839c522_w600_h600_s572.png?imageView2/1/w/120/h/120" width="64" height="64" alt="墨北MovTery"><br><sub>墨北MovTery</sub></td>
+    <td align="center"><img src="https://pic1.afdiancdn.com/user/4c270a7234dd11ed8ca652540025c377/avatar/bcf95d611ff4ad742a84135404083fda_w4032_h3024_s4799.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="te💥at"><br><sub>te💥at</sub></td>
+    <td align="center"><img src="https://pic1.afdiancdn.com/default/avatar/avatar-yellow.png?imageView2/1/w/120/h/120" width="64" height="64" alt="lht"><br><sub>lht</sub></td>
+    <td align="center"><img src="https://pic1.afdiancdn.com/user/0c7ea12012a111ef906d52540025c377/avatar/30ebde4af7e6fc7aa1d5341b8a946cf5_w1256_h1256_s685.png?imageView2/1/w/120/h/120" width="64" height="64" alt="酶游明 Enzymeym"><br><sub>酶游明 Enzymeym</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://pic1.afdiancdn.com/default/avatar/avatar-yellow.png?imageView2/1/w/120/h/120" width="64" height="64" alt="鳕烩"><br><sub>鳕烩</sub></td>
   </tr>
 </table>
 <!-- sponsors:end -->

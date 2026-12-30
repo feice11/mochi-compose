@@ -58,8 +58,8 @@ import ui.feice.mochi.demo.common.CatalogIconShape
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoItemPlacement
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.common.catalogIconColors
 import ui.feice.mochi.demo.common.gridPlacement
-import ui.feice.mochi.demo.common.iconColors
 import ui.feice.mochi.demo.demoStatusBarTop
 import ui.feice.mochi.demo.mochiCascadeEntrance
 import ui.feice.mochi.demo.rememberDemoNavigation
@@ -257,7 +257,12 @@ internal fun TabletCatalogGrid(
                     }
                 }
                 for (section in sections) {
-                    mochiListSection(key = "section-${section.title}", header = section.title.ifEmpty { null }) {
+                    if (section.title.isNotEmpty()) {
+                        item(key = "section-title-${section.title}", contentType = "section") {
+                            CatalogListSectionTitle(section.title, first = section === sections.first())
+                        }
+                    }
+                    mochiListSection(key = "section-${section.title}") {
                         rows(section.entries, key = { it.id }) { entry ->
                             MochiListRow(
                                 entry.title,
@@ -270,7 +275,7 @@ internal fun TabletCatalogGrid(
                                 leading = {
                                     AppIcon(
                                         entry.glyph,
-                                        entry.iconColors(),
+                                        catalogIconColors(),
                                         MochiListDefaults.LeadingSize,
                                         corner = MochiListDefaults.LeadingCorner,
                                     )
@@ -501,8 +506,9 @@ private fun CatalogCard(entry: CatalogEntry, cardHeight: Dp, modifier: Modifier 
     Column(
         modifier
             .fillMaxWidth()
-            .mochiNavSource(entry.id, radius, bg)
+            // 按压写在来源卡片外面：整张卡片一起缩小，页面也从按下后的大小展开
             .mochiPressDeform()
+            .mochiNavSource(entry.id, radius, bg)
             // 不裁切：G2 路径的抗锯齿裁切每次变形都要在 CPU 上重做遮罩，滚动和转场时很费电
             .background(bg, shape)
             .height(cardHeight)
@@ -510,7 +516,7 @@ private fun CatalogCard(entry: CatalogEntry, cardHeight: Dp, modifier: Modifier 
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(16.dp),
     ) {
-        AppIcon(entry.glyph, entry.iconColors(), 56.dp, Modifier, shape = CatalogIconShape)
+        AppIcon(entry.glyph, catalogIconColors(), 56.dp, Modifier, shape = CatalogIconShape)
         Spacer(Modifier.weight(1f))
         Text(entry.title, style = titleStyle, modifier = Modifier)
     }

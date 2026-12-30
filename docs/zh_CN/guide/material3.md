@@ -2,6 +2,8 @@
 
 [指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/material3.md)
 
+只想要 Material 3 的样子、不想依赖 Google 的库，直接用 [`MochiLooks.Material`](looks.md)，不需要这一页。这里讲的是已经在用 `MaterialTheme` 的应用怎么逐步换成 Mochi。
+
 在宿主的 `MaterialTheme` 内，用 `MochiMaterialTheme` 包住要替换的控件、设置行或页面。它将当前的 `colorScheme`、`typography` 和 `shapes` 映射到 `MochiTheme`。窗口和系统栏、导航、越界回弹以及 `LocalIndication` 仍由宿主管理。
 
 ## 添加依赖
@@ -85,11 +87,16 @@ fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
 | `DropdownMenuItem` | [`MochiItem`](../components/dropdown.md) | `text` 改为 `label: String`，`leadingIcon` 改为 `icon`。传 `items` 和按索引回调的 `onItemClick`。 |
 | `nonInteractiveScrollbar` | `Modifier.mochiScrollIndicator` | `LazyListState`、`LazyGridState` 或 `ScrollState` 传 `interactive = false`。通用 `ScrollableState` 重载传 `spec = MochiScrollIndicatorSpec(draggable = false)`。 |
 | `Switch`, `Checkbox` | [`MochiSwitch`, `MochiCheckbox`](../components/switch.md) | `checked`, `onCheckedChange`, `enabled` |
+| `Switch`, `Checkbox` | [`M3Switch`, `M3Checkbox`](../components/m3-controls.md) | `checked`、`onCheckedChange`、`enabled` 相同；`M3Switch` 另有 `hapticProfile` 与 `thumbContent` 图标重载。M3 原生几何与动效（52×32 轨道、可按住拖动切换的拇指弹簧形变、对勾描画）。与 Material 3 的 `Switch` 不同，`thumbContent` 只在打开时显示。 |
 | `TriStateCheckbox` | [`MochiTriStateCheckbox`](../components/switch.md) | 传入 `ToggleableState` 与 `onClick`，部分选中显示短横线。 |
+| `TriStateCheckbox` | [`M3TriStateCheckbox`](../components/m3-controls.md) | 传入 `ToggleableState` 与 `onClick`，部分选中显示居中横线。 |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
+| `RadioButton` | [`M3RadioButton`](../components/m3-controls.md#m3radiobutton) | `selected`、`onClick`、`enabled` 相同，保留 Material 3 的外形。 |
 | `HorizontalDivider`, `VerticalDivider` | [`MochiHorizontalDivider`, `MochiVerticalDivider`](../components/surface.md) | `thickness`, `color` |
 | `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |
-| `TextField`, `OutlinedTextField` | [`MochiTextField`](../components/textfield.md) | `value`、`onValueChange` 保留，`leadingIcon`、`trailingIcon` 改为 `leading`、`trailing`。将 `isError` 和错误文案合为 `error: String?`，`placeholder` 用字符串。 |
+| `Slider` | [`M3Slider`](../components/m3-controls.md) | `value`、`onValueChange`、`valueRange`、`steps`、`onValueChangeFinished` 相同。M3 Expressive 原生几何（16dp 轨道、按住收窄的 4×44dp 手柄、停点、值气泡）。另有 `M3SliderState` 状态重载。 |
+| `RangeSlider` | [`M3RangeSlider`](../components/m3-controls.md) | `value: ClosedFloatingPointRange<Float>` 与 `onValueChange`，其余与 `M3Slider` 相同。两手柄相互阻挡不能交叉。另有 `M3RangeSliderState` 状态重载。 |
+| `TextField`, `OutlinedTextField` | [`MochiTextField`](../components/textfield.md) | `value`、`onValueChange` 保留，`leadingIcon`、`trailingIcon` 改为 `leading`、`trailing`。将 `isError` 和错误文案合为 `error: String?`，`placeholder` 用字符串。 想保留 Material 3 的外形时用 [`M3TextField`、`M3OutlinedTextField`](../components/m3-controls.md#m3textfield)，参数名与 Material 3 一致。 |
 | `SearchBar` | [`MochiSearchBar`](../components/navbar.md#mochisearchbar) | `query`, `onQueryChange`, `onSearch`, `onCancel` |
 | `ListItem` | [`MochiListRow`](../components/list.md) | `headlineContent`、`supportingContent` 改为字符串 `title`、`subtitle`，两侧插槽改为 `leading`、`trailing`。 |
 | `FilterChip` | [`MochiChip`](../components/chip.md) | `label: String`, `selected`, `onClick`, `leadingIcon` |
@@ -105,8 +112,8 @@ fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
 | `ModalNavigationDrawer` | [`MochiSidebarLayout`](../components/sidebar.md) | `drawerState` 改为 `rememberMochiSidebarState()` 创建的 `state`，`drawerContent` 改为 `sidebar`。 |
 | `Scaffold`, `TopAppBar` | [`MochiCompactTitleScaffold`, `MochiTitleBar`](../components/navbar.md) | 已有滚动容器时单用标题栏，`title` 传字符串，保留 `navigationIcon` 和 `actions`。 |
 | `ripple()` | [`mochiPressIndication()`](custom-controls.md) | 传给 Foundation 的 `indication`，沿用原有的 `interactionSource`。 |
-| `LoadingIndicator` | `MochiMorphIndicator` | 保留 `color`。已知进度时传 `progress = { fraction }`。 |
-| `LinearWavyProgressIndicator` | [`MochiWavyProgressBar`](../components/refresh.md) | `progress` 传 `Float` 或 `null`，轨道宽度用 `strokeWidth`。 |
+| `LoadingIndicator` | [`M3LoadingIndicator`](../components/m3-controls.md#m3loadingindicator) | 颜色用 `colors = M3LoadingIndicatorDefaults.colors(color)`。已知进度时传 `progress = { fraction }`。 |
+| `LinearWavyProgressIndicator` | [`M3WavyProgressBar`](../components/m3-controls.md#m3wavyprogressbar) | `progress` 传 `Float` 或 `null`，轨道宽度用 `strokeWidth`。 |
 | `SecondaryTabRow`, `SecondaryScrollableTabRow` | [`MochiTabRow`](../components/tab-row.md) | 同上方标签页参数，横向滚动时传 `scrollable = true`。 |
 | `NavigationRailItem` | [`MochiTabItem`, `MochiNavigationRailItem`](../components/navigation-rail.md) | 主目的地放入 `items: ImmutableList<MochiTabItem>`；侧栏 `footer` 底部固定操作使用 `MochiNavigationRailItem`。 |
 | `NavigationDrawerItem` | `MochiSidebarItem` | `label` 改为 `title`，`icon` 改为 `leading`，保留 `selected` 和 `onClick`。 |
@@ -166,7 +173,7 @@ fun SyncSetting(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
 
 可点击的 [`MochiListRow` 和 `MochiListButton`](../components/list.md) 保留 Mochi 布局，用 Compose 的 `Modifier.clickable` 处理点击，按宿主的 `LocalIndication` 显示按压反馈，不再叠加 Mochi 的整行高亮。
 
-默认在整个 `MochiMaterialTheme` 内容范围内提供 `LocalMochiReduceMotion = true` 和 `MochiShadows.None`。减弱动效只影响读取该值的 Mochi 组件，不改变 Material 3 的动画或范围外的控件。
+默认在整个 `MochiMaterialTheme` 内容范围内提供 `LocalMochiReduceMotion = true` 和 `MochiShadows.None`。减弱动效只影响读取该值的 Mochi 组件，不改变 Material 3 的动画或范围外的控件。`M3Switch`、`M3Checkbox`、`M3TriStateCheckbox` 不受该强制值影响，按桥外的减弱设置（应用显式提供或系统动画开关）执行；嵌套桥时按最外层桥的桥外值执行，桥与 M3 控件之间再包 `LocalMochiReduceMotion` 的 provider 对 M3 控件无效，需要单独设置时用 `mochi-m3` 的 `LocalM3ReduceMotion`。
 
 要让示例中的开关使用 Mochi 交互和阴影，改用 `MochiMaterialTheme(useMochiControls = true)`。此时保留上层的 `LocalMochiReduceMotion`，包括上层已设置的 `true`。值为 `null` 时跟随系统。
 

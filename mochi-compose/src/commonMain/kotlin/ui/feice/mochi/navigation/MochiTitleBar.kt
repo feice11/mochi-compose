@@ -218,16 +218,21 @@ public fun MochiTitleBar(
     val density = LocalDensity.current
     val verticalShiftPx = with(density) { DesktopVerticalShift.toPx() }
     val shiftMaskSpanPx = with(density) { 8.dp.toPx() }
+    // 绘制时只看算出来的结果。直接在绘制里读导航栈，每次翻页都会让所有页面的顶栏重画
     val contentShiftY = remember(nav, navEntry, verticalShiftPx) {
-        {
+        val shift = derivedStateOf {
             if (nav != null && navEntry != null) desktopVerticalContentShiftY(nav, navEntry, verticalShiftPx) else 0f
         }
+        val read: () -> Float = { shift.value }
+        read
     }
     val counterShiftY = remember(contentShiftY) { { -contentShiftY() } }
     val desktopVis = remember(nav, navEntry) {
-        {
+        val visibility = derivedStateOf {
             if (nav != null && navEntry != null) desktopVerticalLayerVisibility(nav, navEntry) else 1f
         }
+        val read: () -> Float = { visibility.value }
+        read
     }
     val currentBgProg by rememberUpdatedState(backgroundProgress)
     val effectiveBgProgress = remember(contentShiftY, shiftMaskSpanPx) {

@@ -186,11 +186,7 @@ public object MochiShareSheetDefaults {
         accent: Color = MochiTheme.colorScheme.primary,
         destructive: Color = MochiTheme.colorScheme.error,
         thumbnailContainer: Color = MochiDefaults.fill(),
-        targetContainer: Color = if (MochiTheme.colorScheme.isDark) {
-            MochiTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MochiTheme.colorScheme.surfaceContainerLowest
-        },
+        targetContainer: Color = MochiDefaults.floatingContainer(),
         divider: Color = MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
     ): MochiShareSheetColors = remember(
         sheetBackground,

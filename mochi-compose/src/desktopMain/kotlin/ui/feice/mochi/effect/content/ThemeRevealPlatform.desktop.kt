@@ -6,6 +6,7 @@ package ui.feice.mochi.effect.content
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
@@ -35,6 +36,8 @@ internal actual fun Modifier.recordRevealLayer(layer: GraphicsLayer?): Modifier 
 }
 
 internal actual fun HostView.canCaptureReveal(): Boolean = true
+
+internal actual suspend fun HostView.playHostReveal(origin: Offset?, change: () -> Unit): Boolean = false
 
 internal actual suspend fun captureWindow(view: HostView, bounds: Rect, layer: GraphicsLayer?): ImageBitmap? = try {
     // 快照只读，后续创建位图着色器时可直接共享像素。

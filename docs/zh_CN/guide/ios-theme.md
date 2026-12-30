@@ -16,7 +16,7 @@ dependencies {
 }
 ```
 
-在应用根部包裹 `MochiIosTheme`：
+想在运行时切换，或和其他外观混搭，用 [`MochiLooks.Ios`](looks.md)。只用这一套时，在应用根部包裹 `MochiIosTheme`：
 
 ```kotlin
 import androidx.compose.runtime.Composable

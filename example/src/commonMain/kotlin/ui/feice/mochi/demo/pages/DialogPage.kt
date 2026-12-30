@@ -23,10 +23,12 @@ import ui.feice.mochi.basic.MochiConfirmationDialogBox
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.basic.MochiDialogDismissReason
 import ui.feice.mochi.basic.MochiHoldButton
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
+import ui.feice.mochi.demo.common.DemoFooterSlot
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
@@ -43,6 +45,9 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableIntStateOf(0) }
     var confirm by rememberSaveable { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf(false) }
+    var draftOpen by rememberSaveable { mutableStateOf(false) }
+    // 草稿的去向：0 = 还没选，1 = 已保存，2 = 已删除，3 = 继续编辑
+    var draftResult by rememberSaveable { mutableIntStateOf(0) }
     val close = { open = 0 }
 
     DemoPanelsPage(entry, modifier) {
@@ -53,6 +58,22 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     MochiButton(onClick = { open = 2 }, style = MochiButtonStyle.Tonal) { Text(tr("照片权限")) }
                     MochiButton(onClick = { open = 3 }, style = MochiButtonStyle.Tonal) { Text(tr("加入网络")) }
                 }
+            }
+        }
+        panel {
+            DemoSection(tr("未保存的草稿", "Unsaved draft", "Borrador sin guardar"), container = false) {
+                MochiButton(onClick = { draftOpen = true }, style = MochiButtonStyle.Tonal) {
+                    Text(tr("关闭草稿", "Close draft", "Cerrar borrador"))
+                }
+                DemoFooterSlot(
+                    when (draftResult) {
+                        1 -> tr("草稿已保存", "Draft saved", "Borrador guardado")
+                        2 -> tr("草稿已删除", "Draft deleted", "Borrador eliminado")
+                        3 -> tr("继续编辑草稿", "Still editing the draft", "Sigues editando el borrador")
+                        else -> null
+                    },
+                    inset = 0.dp,
+                )
             }
         }
         panel {
@@ -108,6 +129,19 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         title = tr("已加入网络"),
         message = tr("下次在范围内会自动连接「HONOR-1059」。"),
         actions = persistentListOf(MochiDialogAction(tr("好"), MochiDialogActionRole.Primary) {}),
+    )
+    MochiDialog(
+        visible = draftOpen,
+        title = tr("保存这篇草稿？", "Save this draft?", "¿Guardar este borrador?"),
+        actions = persistentListOf(
+            MochiDialogAction(tr("不保存", "Don't save", "No guardar"), MochiDialogActionRole.Destructive) { draftResult = 2 },
+            MochiDialogAction(tr("保存", "Save", "Guardar"), MochiDialogActionRole.Primary) { draftResult = 1 },
+        ),
+        onDismiss = { reason ->
+            draftOpen = false
+            if (reason != MochiDialogDismissReason.Action) draftResult = 3
+        },
+        dismissOnOutsideTap = true,
     )
     MochiConfirmationDialog(
         visible = sheet,

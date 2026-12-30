@@ -61,6 +61,22 @@ class MochiColorSchemeTest {
         }
     }
 
+    @Test fun tonalSurfacesKeepCardsBrighterThanThePageAndCarryTheThemeHue() {
+        val seed = Color(0xFF2B6A5A)
+        val tonal = generateColorScheme(seed, isDark = false, PaletteStyle.TonalSpot, 0.0, tonalSurfaces = true)
+        val steps = listOf(
+            tonal.surfaceBright,
+            tonal.surfaceContainer,
+            tonal.surfaceContainerHigh,
+            tonal.surfaceContainerHighest,
+        )
+        steps.zipWithNext { lighter, deeper -> assertTrue(deeper.luminance() < lighter.luminance()) }
+        assertTrue(steps.all { it.red != it.green || it.green != it.blue })
+        // 关闭时与原来的配色相同，深色模式不受影响
+        assertEquals(lightColorScheme(seed), generateColorScheme(seed, isDark = false, PaletteStyle.TonalSpot, 0.0))
+        assertEquals(darkColorScheme(seed), generateColorScheme(seed, isDark = true, PaletteStyle.TonalSpot, 0.0, tonalSurfaces = true))
+    }
+
     @Test fun darkColorSchemeDefaultsToMd3SurfaceHierarchyAndSupportsPureBlack() {
         val defaultDark = darkColorScheme()
         assertNotEquals(Color.Black, defaultDark.background)

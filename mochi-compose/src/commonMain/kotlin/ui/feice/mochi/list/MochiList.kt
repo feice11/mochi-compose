@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -34,8 +35,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.Layout
@@ -44,6 +48,7 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -58,6 +63,7 @@ import ui.feice.mochi.effect.content.forPixels
 import ui.feice.mochi.effect.content.mochiAnimateHeight
 import ui.feice.mochi.shape.ConcentricBottom
 import ui.feice.mochi.shape.ConcentricTop
+import ui.feice.mochi.shape.MeasuredGuides
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.LocalMochiSymbolWeight
@@ -243,6 +249,21 @@ internal class ListItemInfo(inset: Dp, var leading: Boolean = false, var end: Dp
     var roundTop by mutableStateOf(false)
     var roundBottom by mutableStateOf(false)
 
+    /** 每行单独成块：不贴着卡片圆角的一侧也有小圆角。 */
+    var segmented by mutableStateOf(false)
+
+    /** 这一行正在画铺满整行的底色（例如左滑露出操作时），需要卡片按圆角裁切。 */
+    var paintsEdges by mutableStateOf(false)
+
+    /** 这一行除了按下高亮，不会画到卡片圆角上：由标准行在没有外加修饰符时设置，此时卡片不用按圆角裁切。 */
+    var rowPlain by mutableStateOf(false)
+    var shellPlain by mutableStateOf(true)
+
+    /** 此刻是否需要卡片按圆角裁切。 */
+    val needsCornerClip: Boolean
+        get() = paintsEdges || pressValue > 0f ||
+            ((roundTop || roundBottom) && (!rowPlain || !shellPlain || (heightScale != null && heightScale.invoke() < 1f)))
+
     // The visible option includes shell whitespace. Move its entire content together,
     // never an individual control; read during placement after the card resolves its edges.
     fun contentCenterOffset(): Float = (extraBottom - extraTop) / 2f
@@ -311,7 +332,7 @@ public fun MochiListSection(
     content: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxWidth()) {
-        if (header != null) MochiListSectionHeader(header, color = colors.secondary)
+        if (header != null) MochiListSectionHeader(header, color = MochiDefaults.sectionHeader(colors.secondary))
         MochiListCard(colors = colors, animateHeight = animateHeight, content = content)
         if (footer != null) MochiListSectionFooter(footer, color = colors.secondary)
     }
@@ -324,7 +345,7 @@ public fun MochiListSection(
  * @param color 文字颜色。
  */
 @Composable
-public fun MochiListSectionHeader(text: String, modifier: Modifier = Modifier, color: Color = MochiTheme.colorScheme.onSurfaceVariant) {
+public fun MochiListSectionHeader(text: String, modifier: Modifier = Modifier, color: Color = MochiDefaults.sectionHeader()) {
     Text(
         text,
         // iOS 26 的分组小标题：和行文字一样大（17）、半粗、次要色
@@ -407,7 +428,16 @@ internal fun ListCardImpl(
     }
     val staticDividerAlpha = if (showDividers) 1f else 0f
     val lines = remember { DividerLines() }
+    val guides = remember { MeasuredGuides() }
     val divider = colors.divider
+    val container = colors.container
+    val segmented = LocalMochiSegmentedLists.current
+    val outerShape = when {
+        !segmented || shape === RectangleShape -> shape
+        topEdge && bottomEdge -> SegmentedCardShape
+        topEdge -> SegmentedTopShape
+        else -> SegmentedBottomShape
+    }
     val density = LocalDensity.current
     val cornerPx = with(density) { MochiListDefaults.SectionCorner.toPx() }
     val maxEdgePx = with(density) { MaxEdgeInset.toPx() }
@@ -417,7 +447,7 @@ internal fun ListCardImpl(
     val clip = if (needsClip) remember { ListCardClip() } else null
     val heightModifier = if (animateHeight && clip != null) {
         val heightSpec = MochiTransition.current.spatial.let { remember(it) { it.forPixels() } }
-        Modifier.mochiAnimateHeight(shape, enabled = clip.heightAnimations == 0, animationSpec = heightSpec)
+        Modifier.mochiAnimateHeight(outerShape, enabled = clip.heightAnimations == 0, animationSpec = heightSpec)
     } else {
         Modifier
     }
@@ -434,12 +464,44 @@ internal fun ListCardImpl(
         modifier = modifier
             .fillMaxWidth()
             // 列表卡片内容一律按卡片自身的 G2 形状裁切（懒加载中间矩形分段用轴对齐裁切），从结构上杜绝任何行内或行外按压、选中、左滑绘制溢出圆角
-            .then(if (shape === RectangleShape) Modifier.clipToBounds() else Modifier.clip(shape))
-            .background(colors.container)
+            .then(
+                when {
+                    // 每行的底色在下面单独画。拖动排序时浮起的行会超出卡片，这时不裁切
+                    segmented -> when {
+                        !showDividers && !animateHeight -> Modifier
+
+                        // 有行会画到圆角上时，下面按每一行的轮廓裁切
+                        outerShape === RectangleShape || showDividers -> Modifier.clipToBounds()
+
+                        else -> Modifier.clip(outerShape)
+                    }
+
+                    shape === RectangleShape -> Modifier.clipToBounds().background(container)
+
+                    // 底色按圆角画。按圆角轮廓裁切每帧都要重算遮罩，所以只在有行会画到圆角上时才裁
+                    else -> Modifier.background(container, shape).clipToBounds().drawWithContent {
+                        if (!showDividers || lines.rows.any { it == null || it.needsCornerClip }) {
+                            clipPath(lines.cardPath(shape, size, layoutDirection, this)) { this@drawWithContent.drawContent() }
+                        } else {
+                            drawContent()
+                        }
+                    }
+                },
+            )
             // 高度用这一层的转场（默认 Settle），和展开箭头等同一次变化的参与者同起同停
             .then(heightModifier)
             // 分隔线画在内容上面：左滑行之类自带不透明底色的行不会把线盖住
             .drawWithContent {
+                if (segmented) {
+                    lines.segmentsPath.drawRows(this, lines.segments, container)
+                    // 行里的内容平时不会碰到行间的小圆角，只在左滑露出整行底色、按下整行变色，或放了自定义内容时才按行裁切
+                    if (showDividers && lines.rows.any { it == null || it.needsCornerClip }) {
+                        clipPath(lines.segmentsPath.union(lines.segments, size.width)) { this@drawWithContent.drawContent() }
+                    } else {
+                        drawContent()
+                    }
+                    return@drawWithContent
+                }
                 drawContent()
                 val dividerAlpha = dividerAnim?.value ?: staticDividerAlpha
                 if (dividerAlpha <= 0f) return@drawWithContent
@@ -480,9 +542,8 @@ internal fun ListCardImpl(
     ) { measurables, constraints ->
         val n = measurables.size
         val c = constraints.copy(minHeight = 0)
-        val width = constraints.maxWidth
         // 懒加载分组中间行单子项零分配快路径：不分配数组 / 列表，不写 clip.infos
-        if (n == 1 && clip == null && !topEdge && !bottomEdge) {
+        if (n == 1 && clip == null && !topEdge && !bottomEdge && !segmented) {
             val m0 = measurables[0]
             val p0 = m0.measure(c)
             val info0 = m0.layoutId as? ListItemInfo
@@ -492,13 +553,14 @@ internal fun ListCardImpl(
                     info0.extraBottom = 0f
                     info0.roundTop = false
                     info0.roundBottom = false
+                    info0.segmented = false
                     info0.resolvedControlEnd = -1
                 }
                 if (lines.items.isNotEmpty()) lines.items = emptyList()
                 lines.last = info0
                 link?.publish(info0)
                 val height = p0.height.coerceIn(constraints.minHeight, constraints.maxHeight)
-                return@Layout layout(width, height) { p0.place(0, 0) }
+                return@Layout layout(if (constraints.hasBoundedWidth) constraints.maxWidth else p0.width, height) { p0.place(0, 0) }
             }
         }
         val placeables = arrayOfNulls<Placeable>(n)
@@ -525,6 +587,8 @@ internal fun ListCardImpl(
             if (info != null && info.controlBaseEnd >= 0) hasControls = true
         }
         val infos = List(n) { measurables[it].layoutId as? ListItemInfo }
+        for (info in infos) info?.segmented = segmented
+        if (infos != lines.rows) lines.rows = infos
 
         val top: Int
         val bottom: Int
@@ -563,7 +627,7 @@ internal fun ListCardImpl(
                 if (info?.ownsVerticalInsets == true) return 0
                 val p = placeables[i]!!
                 val h = if (info?.heightScale != null) info.fullHeight else p.height
-                val anchor = p[if (isBottom) ConcentricBottom else ConcentricTop]
+                val anchor = guides.read(this, p, if (isBottom) ConcentricBottom else ConcentricTop, i)
                 if (anchor != AlignmentLine.Unspecified) {
                     val distance = if (isBottom) h - anchor else anchor
                     return ceil((cornerPx - distance).coerceAtLeast(0f)).toInt()
@@ -656,8 +720,23 @@ internal fun ListCardImpl(
                 absentAfter *= 1f - s
             }
         }
-        val height = (childrenHeight + top + bottom).coerceIn(constraints.minHeight, constraints.maxHeight)
-        if (activeCount <= 1) {
+        val gaps = if (segmented && activeCount > 1) segmentGaps(placeables, infos, ListSegments.Gap.toPx()) else null
+        val gapsHeight = gaps?.sum() ?: 0
+        val height = (childrenHeight + gapsHeight + top + bottom).coerceIn(constraints.minHeight, constraints.maxHeight)
+        if (segmented) {
+            val segments = listSegments(
+                placeables,
+                infos,
+                gaps,
+                top,
+                height,
+                outerTop = if (topEdge) ListSegments.OuterCorner.toPx() else ListSegments.InnerCorner.toPx(),
+                outerBottom = if (bottomEdge) ListSegments.OuterCorner.toPx() else ListSegments.InnerCorner.toPx(),
+                inner = ListSegments.InnerCorner.toPx(),
+            )
+            if (segments != lines.segments) lines.segments = segments
+        }
+        if (activeCount <= 1 || segmented) {
             if (lines.items.isNotEmpty()) lines.items = emptyList()
         } else {
             val list = ArrayList<DividerLine>(activeCount - 1)
@@ -678,15 +757,78 @@ internal fun ListCardImpl(
         }
         lines.last = infos.getOrNull(last) ?: infos.lastOrNull()
         link?.publish(infos.getOrNull(first) ?: infos.firstOrNull())
+        // 宽度不限时（例如放进 IntrinsicSize.Max 或横向滚动的容器）按最宽的一行来
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else placeables.maxOfOrNull { it!!.width } ?: constraints.minWidth
         layout(width, height) {
             var at = top
             for (i in 0 until n) {
                 val p = placeables[i]!!
+                at += gaps?.get(i) ?: 0
                 p.place(0, at)
                 at += p.height
             }
         }
     }
+}
+
+private val SegmentedCardShape = MochiRoundedRectangle(ListSegments.OuterCorner)
+private val SegmentedTopShape = SegmentedCardShape.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)
+private val SegmentedBottomShape = SegmentedCardShape.copy(topStart = ZeroCornerSize, topEnd = ZeroCornerSize)
+
+private fun rowPresence(placeable: Placeable, info: ListItemInfo?): Float =
+    info?.heightScale?.invoke()?.coerceIn(0f, 1f) ?: if (placeable.height > 0) 1f else 0f
+
+/** 每一行上方的缝（px）。行收起时，缝跟着一起变窄。 */
+private fun segmentGaps(placeables: Array<Placeable?>, infos: List<ListItemInfo?>, gapPx: Float): IntArray {
+    val gaps = IntArray(placeables.size)
+    var above = 0f
+    for (i in placeables.indices) {
+        val presence = rowPresence(placeables[i]!!, infos[i])
+        gaps[i] = (gapPx * min(above, presence)).roundToInt()
+        above = max(above, presence)
+    }
+    return gaps
+}
+
+/** 各行的范围和圆角。首末行收起时，相邻行的小圆角平滑变成外圆角。 */
+private fun listSegments(
+    placeables: Array<Placeable?>,
+    infos: List<ListItemInfo?>,
+    gaps: IntArray?,
+    top: Int,
+    height: Int,
+    outerTop: Float,
+    outerBottom: Float,
+    inner: Float,
+): List<ListSegment> {
+    val n = placeables.size
+    val absentAfter = FloatArray(n)
+    var absent = 1f
+    for (i in n - 1 downTo 0) {
+        absentAfter[i] = absent
+        absent *= 1f - rowPresence(placeables[i]!!, infos[i])
+    }
+    val first = placeables.indexOfFirst { it!!.height > 0 }
+    val last = placeables.indexOfLast { it!!.height > 0 }
+    val segments = ArrayList<ListSegment>(n)
+    var absentBefore = 1f
+    var y = top
+    for (i in 0 until n) {
+        val p = placeables[i]!!
+        y += gaps?.get(i) ?: 0
+        if (p.height > 0) {
+            segments += ListSegment(
+                // 卡片给首末行多留的白也算在这一行里
+                top = if (i == first) 0f else y.toFloat(),
+                bottom = if (i == last) height.toFloat() else (y + p.height).toFloat(),
+                topCorner = inner + (outerTop - inner) * absentBefore,
+                bottomCorner = inner + (outerBottom - inner) * absentAfter[i],
+            )
+        }
+        absentBefore *= 1f - rowPresence(p, infos[i])
+        y += p.height
+    }
+    return segments
 }
 
 @Stable
@@ -699,6 +841,28 @@ private data class DividerLine(val y: Float, val inset: Dp, val above: ListItemI
 @Stable
 private class DividerLines {
     var items by mutableStateOf(emptyList<DividerLine>())
+
+    /** 每行单独成块时，各行的范围和圆角 */
+    var segments by mutableStateOf(emptyList<ListSegment>())
+    val segmentsPath = ListSegmentsPath()
+
+    private val cardPath = Path()
+    private var cardShape: Shape? = null
+    private var cardSize = Size.Unspecified
+    private var cardDirection: LayoutDirection? = null
+
+    /** 整张卡片的轮廓，形状和大小不变时复用。 */
+    fun cardPath(shape: Shape, size: Size, direction: LayoutDirection, density: Density): Path {
+        if (shape != cardShape || size != cardSize || direction != cardDirection) {
+            cardShape = shape
+            cardSize = size
+            cardDirection = direction
+            cardPath.rewind()
+            cardPath.addOutline(shape.createOutline(size, direction, density))
+        }
+        return cardPath
+    }
+    var rows by mutableStateOf(emptyList<ListItemInfo?>())
 
     /** 最后一行（懒加载分组画段间分隔线用） */
     var last: ListItemInfo? = null

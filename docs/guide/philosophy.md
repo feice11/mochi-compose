@@ -12,6 +12,8 @@ Each principle lists how the library implements it, common anti-patterns, and a 
 
 > The interface behaves like a physical object: it responds to touch immediately, moves continuously and reversibly, and returns elements to where they came from. The library owns the interaction mechanics; the application describes domain logic.
 
+People choose how their app looks. Colors, lists, controls and glass are independent and can be [mixed freely](looks.md), while corners, motion and feel stay the same in every look. A new style is always one more option. It never replaces an existing one or ties itself to another.
+
 Mochi starts from Android Monet dynamic color and Material 3 Expressive palettes, typography, and polygon shapes, with Kyant's G2 continuous-curvature corners. Layout conventions, components, touch interaction, interruptible spring motion, and optional liquid glass follow iOS 26. Project and API conventions follow miuix. The sections below explain how Mochi resolves conflicts between these sources.
 
 ---

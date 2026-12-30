@@ -46,6 +46,17 @@ public fun MochiTriStateCheckbox(
     enabled: Boolean = true,
     colors: MochiCheckboxColors = MochiCheckboxDefaults.colors(),
 ) {
+    val style = LocalMochiControlStyle.current
+    if (style != null) {
+        style.Checkbox(
+            state = state,
+            onClick = onClick.takeUnless { LocalMochiPreviewOnly.current },
+            modifier = if (onClick == null) modifier.checkboxFootprint() else modifier,
+            enabled = enabled,
+            colors = colors.takeUnless { it == MochiCheckboxDefaults.colors() },
+        )
+        return
+    }
     val motion = rememberTriStateCheckMotion(state)
     val target = MochiTriStateCheckboxDefaults.TouchSize
     val previewOnly = LocalMochiPreviewOnly.current

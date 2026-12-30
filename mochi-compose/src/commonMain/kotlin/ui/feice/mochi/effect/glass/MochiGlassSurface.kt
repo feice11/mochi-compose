@@ -13,7 +13,6 @@ import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
@@ -37,7 +36,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
@@ -52,12 +50,17 @@ import ui.feice.mochi.effect.glass.engine.glassAccentArgb
 import ui.feice.mochi.effect.glass.engine.outlineReach
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlow
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
-import ui.feice.mochi.effect.shadow.drawMochiShadow
+import ui.feice.mochi.effect.metaball.MochiBlob
+import ui.feice.mochi.effect.metaball.MochiMetaballColors
+import ui.feice.mochi.effect.metaball.MochiMetaballFrame
+import ui.feice.mochi.effect.metaball.drawMochiMetaball
+import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.lerp
 
 /**
  * 玻璃阴影的强度，范围 `0f` 到 `1f`。阴影用来表示玻璃浮在内容上方，背后只有纯色时应降为 0。
@@ -211,10 +214,6 @@ public fun MochiMorphGlassSurface(
     fun ForegroundClipBox() {
         Box(
             Modifier
-                .offset {
-                    val b = bounds()
-                    IntOffset(b.left.roundToInt(), b.top.roundToInt())
-                }
                 .layout { measurable, _ ->
                     val b = bounds()
                     val w = b.width.roundToInt().coerceAtLeast(0)
@@ -223,6 +222,10 @@ public fun MochiMorphGlassSurface(
                     layout(w, h) { p.place(0, 0) }
                 }
                 .graphicsLayer {
+                    // 位置不取整，否则慢下来时内容会一格一格地跳
+                    val b = bounds()
+                    translationX = b.left
+                    translationY = b.top
                     val r = cornerRadiusPx().coerceAtLeast(0f)
                     shape = clipPair.shapeFor(size, r)
                     clip = true
@@ -241,9 +244,9 @@ public fun MochiMorphGlassSurface(
     if (fill == null) {
         val isDark = MochiTheme.colorScheme.isDark
         val fallbackColor = material?.fallbackColor(isDark) ?: MochiButtonDefaults.barColors().container
-        val floatingShadow = MochiTheme.shadows.floating
-        val pathCache = remember { G2PathCache() }
-        val partnerPathCache = remember { G2PathCache() }
+        val shadows = MochiTheme.shadows
+        val shadowColor = MochiTheme.colorScheme.shadow
+        val renderer = rememberMochiMetaballRenderer()
         Box(
             modifier
                 .fillMaxSize()
@@ -252,27 +255,27 @@ public fun MochiMorphGlassSurface(
                     this.alpha = if (a >= 0.999f) 1f else a.coerceIn(0f, 1f)
                 }
                 .drawBehind {
-                    val b = bounds()
-                    if (b.width > 0.5f && b.height > 0.5f) {
-                        val r = cornerRadiusPx().coerceIn(0f, min(b.width, b.height) * 0.5f)
-                        val sScale = shadowScale().coerceIn(0f, 1f)
-                        if (sScale > 0.001f) {
-                            drawMochiShadow(
-                                b,
-                                r,
-                                floatingShadow.resolve(this, isDark),
-                                Color.Black.copy(alpha = sScale),
-                                opaqueInterior = fallbackColor.alpha >= 1f,
-                            )
-                        }
-                        drawPath(pathCache.get(b, r, 1f), fallbackColor)
-                    }
-                    val p = partnerBounds?.invoke()
-                    if (p != null && p.width > 0.5f && p.height > 0.5f) {
-                        val maxPr = min(p.width, p.height) * 0.5f
-                        val pr = (partnerCornerRadiusPx?.invoke() ?: maxPr).coerceIn(0f, maxPr)
-                        drawPath(partnerPathCache.get(p, pr, 1f), fallbackColor)
-                    }
+                    val main = blobOf(bounds(), cornerRadiusPx())
+                    val partner = partnerBounds?.invoke()?.let { blobOf(it, partnerCornerRadiusPx?.invoke() ?: Float.MAX_VALUE) }
+                    val body = main ?: partner ?: return@drawBehind
+                    val other = partner ?: body
+                    // 两块还差不多大时用栏的阴影，主体展开后逐渐变成浮层的阴影，两头都能和静止时接上
+                    val lifted =
+                        1f - (min(other.shortSide, body.shortSide) / body.shortSide).takeIf { partner != null && main != null }.orZero()
+                    drawMochiMetaball(
+                        renderer,
+                        MochiMetaballFrame(
+                            a = other,
+                            b = body,
+                            fuse = if (other === body) 0f else (smoothBlendPx?.invoke() ?: 0f).coerceAtLeast(0f),
+                        ),
+                        MochiMetaballColors(
+                            a = fallbackColor,
+                            b = fallbackColor,
+                            shadow = shadowColor.copy(alpha = shadowColor.alpha * shadowScale().coerceIn(0f, 1f)),
+                        ),
+                        lerp(shadows.raised, shadows.floating, lifted).resolve(this, isDark),
+                    )
                 },
             contentAlignment = Alignment.TopStart,
         ) {
@@ -327,6 +330,15 @@ public fun MochiMorphGlassSurface(
         }
     }
 }
+
+private fun blobOf(rect: Rect, cornerRadius: Float): MochiBlob? {
+    if (rect.width <= 0.5f || rect.height <= 0.5f) return null
+    return MochiBlob(rect, cornerRadius.coerceIn(0f, min(rect.width, rect.height) * 0.5f))
+}
+
+private val MochiBlob.shortSide: Float get() = min(rect.width, rect.height)
+
+private fun Float?.orZero(): Float = this ?: 0f
 
 private class MutableG2ClipShape : Shape {
     var cachedSize: Size = Size.Unspecified

@@ -148,6 +148,23 @@ public fun MochiSlider(
         value.isNaN() -> safeStart
         else -> value.coerceIn(valueRange.start, valueRange.endInclusive)
     }
+    val style = LocalMochiControlStyle.current
+    if (style != null && !zeroSpan && span.isFinite()) {
+        style.Slider(
+            value = cleanValue,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = steps.coerceAtLeast(0),
+            origin = origin?.takeUnless(Float::isNaN)?.coerceIn(valueRange),
+            detents = detents,
+            onValueChangeFinished = onValueChangeFinished,
+            colors = colors.takeUnless { it == MochiSliderDefaults.colors() },
+            hapticProfile = hapticProfile,
+        )
+        return
+    }
     val host = LocalMochiHostControls.current
     if (host != null && origin == null && detents.isEmpty() && !zeroSpan && span.isFinite() &&
         gel == 0.6f && hapticProfile == MochiHapticProfile.IosLike

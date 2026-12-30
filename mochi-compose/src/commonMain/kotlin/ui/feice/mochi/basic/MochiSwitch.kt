@@ -136,6 +136,12 @@ public fun MochiSwitch(
     gel: Float = 0.6f,
     hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 ) {
+    val style = LocalMochiControlStyle.current
+    if (style != null) {
+        val interactiveChange = onCheckedChange.takeUnless { LocalMochiPreviewOnly.current }
+        style.Switch(checked, interactiveChange, modifier, enabled, colors.takeUnless { it == MochiSwitchDefaults.colors() }, hapticProfile)
+        return
+    }
     val host = LocalMochiHostControls.current
     if (host != null && gel == 0.6f && hapticProfile == MochiHapticProfile.IosLike) {
         val defaults = MochiSwitchDefaults.colors()
