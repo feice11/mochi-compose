@@ -4,6 +4,7 @@
 package ui.feice.mochi.platform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
 import platform.UIKit.UIStatusBarStyle
@@ -14,6 +15,7 @@ import platform.UIKit.UIViewAutoresizingFlexibleWidth
 import platform.UIKit.UIViewController
 import platform.UIKit.addChildViewController
 import platform.UIKit.didMoveToParentViewController
+import ui.feice.mochi.navigation.LocalSystemNavHost
 
 /**
  * 创建显示 Compose 界面的页面控制器，用作应用的根页面。状态栏文字的深浅跟随 Mochi 主题。
@@ -23,7 +25,9 @@ import platform.UIKit.didMoveToParentViewController
  */
 @Suppress("ktlint:standard:function-naming") // 按 UIKit 的习惯命名
 public fun MochiViewController(content: @Composable () -> Unit): UIViewController = MochiHostController(
-    ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing }, content = content),
+    ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing }) {
+        CompositionLocalProvider(LocalSystemNavHost provides IosNavHost, content = content)
+    },
 )
 
 /** 主题与全屏图片等页面共同决定状态栏文字的深浅。 */

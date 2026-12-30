@@ -20,6 +20,8 @@ import ui.feice.mochi.effect.glass.GlassSources
 import ui.feice.mochi.effect.glass.LocalGlassMotion
 import ui.feice.mochi.effect.glass.LocalGlassSources
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.effect.glass.LocalSystemGlassHost
+import ui.feice.mochi.effect.glass.LocalSystemGlassRegion
 import ui.feice.mochi.effect.glass.WindowBackdropDemand
 import ui.feice.mochi.effect.glass.mochiWindowBackdropSource
 import ui.feice.mochi.effect.glass.overlayBackdropSource
@@ -75,6 +77,8 @@ internal fun OverlayContent(under: GlassSource?, motion: GlassMotion, content: @
         LocalGlassMotion provides motion,
         LocalMochiNavEntry provides null,
         LocalMochiBackdrop provides null,
+        LocalSystemGlassHost provides null,
+        LocalSystemGlassRegion provides null,
     ) {
         if (under == null) {
             CompositionLocalProvider(LocalGlassSources provides GlassSources()) {

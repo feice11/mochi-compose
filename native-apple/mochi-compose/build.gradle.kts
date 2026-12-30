@@ -25,6 +25,7 @@ val desktopOnlySources = listOf(
     "ui/feice/mochi/effect/overscroll/cresto/OverscrollRefreshRate.desktop.kt",
     "ui/feice/mochi/anim/**",
     "ui/feice/mochi/basic/SheetPlatform.desktop.kt",
+    "ui/feice/mochi/basic/platform/SystemMenu.desktop.kt",
     "ui/feice/mochi/navigation/NavPlatform.desktop.kt",
     "ui/feice/mochi/theme/MochiWindowEffects.desktop.kt",
     "ui/feice/mochi/utils/OffscreenBackdrop.desktop.kt",

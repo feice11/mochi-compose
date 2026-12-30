@@ -3,12 +3,16 @@
 
 package ui.feice.mochi.demo
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import platform.Foundation.NSUserDefaults
 import platform.UIKit.UIViewController
 import platform.posix.exit
 import ui.feice.mochi.demo.catalog.catalog
+import ui.feice.mochi.demo.nativelab.FrameMeter
 import ui.feice.mochi.icons.MochiLucide
+import ui.feice.mochi.platform.LocalMochiPrivateGradientBlur
 import ui.feice.mochi.platform.MochiViewController
 
 /** 应用的根页面。启动参数 `-start_route` 可以直接打开某一页，例如 `-start_route slider`。 */
@@ -22,8 +26,18 @@ fun MainViewController(): UIViewController {
         exit(0)
     }
     val startRoute = arguments.stringForKey("start_route")
+    // 只供模拟器截图诊断
+    arguments.stringForKey("glass_check")?.let { return ui.feice.mochi.demo.nativelab.glassCheck(parallel = it != "serial") }
+    if (arguments.boolForKey("menu_check")) return ui.feice.mochi.demo.nativelab.menuCheck()
     return MochiViewController {
         LaunchedEffect(Unit) { MochiLucide.preload() }
-        DemoRoot(startRoute)
+        // 测试包默认显示帧率，在「iOS 原生样板」里可以关掉
+        LaunchedEffect(Unit) {
+            while (!FrameMeter.shown) {
+                FrameMeter.show(true)
+                delay(200)
+            }
+        }
+        CompositionLocalProvider(LocalMochiPrivateGradientBlur provides true) { DemoRoot(startRoute) }
     }
 }
