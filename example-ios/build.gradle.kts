@@ -79,6 +79,8 @@ kotlin {
             baseName = "MochiDemo"
             isStatic = true
             binaryOption("bundleId", "ui.feice.mochi.demo.shared")
+            freeCompilerArgs += "-Xprofile-phases"
+            providers.gradleProperty("kn.args").orNull?.split(";")?.let { freeCompilerArgs += it }
         }
     }
     sourceSets {
