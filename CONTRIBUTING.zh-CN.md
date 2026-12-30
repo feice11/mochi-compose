@@ -65,6 +65,9 @@ stress/               真机压测应用，不发布
 example-desktop/      Windows 示例入口、窗口与平台实现
 native-win/           Windows 原生移植：Skia 桥接、Compose 模块与窗口宿主（不发布，仅 Windows 可构建）
 example-native/       Windows 原生示例入口与自检，页面与其他端共用
+web/                  网页版移植：Compose 模块与 Skiko 补丁（不发布，用 -Pmochi.web 开启）
+example-web/          网页示例入口，页面与其他端共用
+showcase/             介绍动画网页，用浏览器打开 index.html，不参与构建
 docs/                 英文文档，中文对应版本位于 docs/zh_CN/ 同名文件
 llms.txt              面向编程助手的精简接入索引
 spotless/             Apache-2.0 版权头模板

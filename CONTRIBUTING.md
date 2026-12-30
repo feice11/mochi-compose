@@ -65,6 +65,9 @@ stress/               On-device stress test app, not published
 example-desktop/      Windows catalog, window and desktop adapters
 native-win/           Windows Kotlin/Native port: Skia bridge, Compose modules, window host (not published, Windows only)
 example-native/       native Windows entry point and self-checks; pages are shared
+web/                  web port: Compose modules and Skiko patches (not published, enabled with -Pmochi.web)
+example-web/          web entry point; pages are shared
+showcase/             intro animation page, open index.html in a browser; not part of the build
 docs/                 English documentation; docs/zh_CN/ holds 1:1 Chinese counterparts
 llms.txt              compact reference index for coding assistants
 spotless/             Apache-2.0 license header templates
