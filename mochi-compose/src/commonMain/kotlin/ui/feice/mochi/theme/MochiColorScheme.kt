@@ -10,8 +10,8 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.dynamiccolor.ColorSpec
+import com.materialkolor.dynamiccolor.DynamicScheme
 import com.materialkolor.hct.Hct
-import com.materialkolor.scheme.DynamicScheme
 import com.materialkolor.scheme.SchemeContent
 import com.materialkolor.scheme.SchemeExpressive
 import com.materialkolor.scheme.SchemeFidelity
@@ -174,12 +174,12 @@ private fun buildScheme(k: SchemeKey): DynamicScheme {
     val hct = Hct.fromInt(k.argb)
     val spec = ColorSpec.SpecVersion.SPEC_2025
     return when (k.style) {
-        PaletteStyle.TonalSpot -> SchemeTonalSpot(hct, k.isDark, k.contrast, spec)
-        PaletteStyle.Expressive -> SchemeExpressive(hct, k.isDark, k.contrast, spec)
-        PaletteStyle.Vibrant -> SchemeVibrant(hct, k.isDark, k.contrast, spec)
-        PaletteStyle.Content -> SchemeContent(hct, k.isDark, k.contrast, spec)
-        PaletteStyle.Fidelity -> SchemeFidelity(hct, k.isDark, k.contrast, spec)
-        PaletteStyle.Neutral -> SchemeNeutral(hct, k.isDark, k.contrast, spec)
+        PaletteStyle.TonalSpot -> SchemeTonalSpot(hct, k.isDark, k.contrast, spec, DynamicScheme.Platform.PHONE)
+        PaletteStyle.Expressive -> SchemeExpressive(hct, k.isDark, k.contrast, spec, DynamicScheme.Platform.PHONE)
+        PaletteStyle.Vibrant -> SchemeVibrant(hct, k.isDark, k.contrast, spec, DynamicScheme.Platform.PHONE)
+        PaletteStyle.Content -> SchemeContent(hct, k.isDark, k.contrast, spec, DynamicScheme.Platform.PHONE)
+        PaletteStyle.Fidelity -> SchemeFidelity(hct, k.isDark, k.contrast, spec, DynamicScheme.Platform.PHONE)
+        PaletteStyle.Neutral -> SchemeNeutral(hct, k.isDark, k.contrast, spec, DynamicScheme.Platform.PHONE)
     }
 }
 
