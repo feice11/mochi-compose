@@ -17,7 +17,7 @@ dependencies {
 }
 ```
 
-Your project needs `minSdk` 23 or higher and `compileSdk` 36. You can keep the Material 3 dependency from the project template. The two work side by side.
+Your project needs `minSdk` 23 or higher and `compileSdk` 37. You can keep the Material 3 dependency from the project template. The two work side by side.
 
 ## 2. Write the entry point
 

@@ -339,7 +339,7 @@ It contains only wiring: `MochiAppStarterActivity`, root theming and system-bar 
 
 Use the [v0.8.8 starter](https://github.com/feice11/mochi-compose/blob/v0.8.8/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) with the [README dependencies](../../README.md#installation). It uses Lucide. Keep the core and icon modules at the same version.
 
-For a module in this checkout, enable Compose and use the following project dependencies. The project uses `compileSdk = 36`, `minSdk = 23`, Kotlin `2.3.21` and Java `17`.
+For a module in this checkout, enable Compose and use the following project dependencies. The project uses `compileSdk = 37`, `minSdk = 23`, Kotlin `2.3.21` and Java `17`.
 
 ```kotlin
 dependencies {

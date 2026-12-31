@@ -51,7 +51,7 @@ dependencies {
 }
 ```
 
-需要 `minSdk` 23 或更高、`compileSdk` 36、Kotlin 2.3。下面的模块按需添加，版本号与核心保持一致。
+需要 `minSdk` 23 或更高、`compileSdk` 37、Kotlin 2.3。下面的模块按需添加，版本号与核心保持一致。
 
 | 模块 | 用途 |
 |---|---|

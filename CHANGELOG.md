@@ -1,5 +1,10 @@
 # Changelog / 更新日志
 
+## Unreleased
+
+- Updated `material-color-utilities` to 6.1.0, so apps that also depend on 6.1.0 (for example Miuix 0.9.5-rc06) no longer fail at runtime with missing `com.materialkolor.scheme.DynamicScheme` classes. `DynamicScheme` now lives in `com.materialkolor.dynamiccolor`, and the six built-in schemes are created with `DynamicScheme.Platform.PHONE`. The default TonalSpot and Neutral schemes produce the same colors as before; the other palette styles now follow material-color-utilities 6.1.0. Existing public API signatures are unchanged. `compileSdk` is now 37 in the library, example and stress modules because material-color-utilities 6.1.0 requires it; Android apps using Mochi need `compileSdk = 37` as well.
+  将 `material-color-utilities` 更新到 6.1.0，同时依赖 6.1.0 的应用（例如 Miuix 0.9.5-rc06）不再在运行时缺少 `com.materialkolor.scheme.DynamicScheme` 相关类。`DynamicScheme` 现在位于 `com.materialkolor.dynamiccolor`，六种内置配色方案改用 `DynamicScheme.Platform.PHONE` 创建。默认的 TonalSpot 与 Neutral 配色和以前一致，其他配色方案改为跟随 material-color-utilities 6.1.0 的结果。已有公开接口的签名不变。由于 material-color-utilities 6.1.0 要求 `compileSdk` 37，库、示例与压测模块的 `compileSdk` 一起升到 37；在 Android 上使用 Mochi 的应用也需要 `compileSdk = 37`。
+
 ## 0.8.8 — 2026-12-29
 
 - `M3ControlStyle` now also changes radio buttons, progress bars, progress rings and loading icons, not just switches, sliders and checkboxes. Text fields keep the Mochi look; use `M3TextField` where you want the Material 3 one. **Apps that already use `M3ControlStyle` or `MochiLooks.Material` will see these controls change after upgrading.** To keep the Mochi look in one area, wrap it in `CompositionLocalProvider(LocalMochiControlStyle provides null) { … }`. Text, selection and focus stay when you switch looks while typing. Without a control style nothing changes. See [Switch to Material 3 at once](docs/components/m3-controls.md#switch-to-material-3-at-once).
