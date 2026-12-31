@@ -278,3 +278,4 @@ Use `MochiBrowserView` when embedding the browser surface directly inside a dedi
 ### Web pages and glass
 
 - `MochiBrowserSheet` and `MochiBrowserView` already handle glass controls above a web page, so theme glass can stay on. When you place a `WebView` yourself, keep it out of `mochiBackdropSource`, which crashes some devices, and pass `windowGlass = false` to the outer navigation host.
+- Animated web pages continue refreshing the glass backdrop; only a change in the WebView scroll offset switches glass to its lower-resolution scrolling mode. Scrolling inside a page element still refreshes the backdrop.
