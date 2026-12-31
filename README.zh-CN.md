@@ -213,6 +213,7 @@ Mochi 由个人在业余时间维护，可以在 [爱发电](https://afdian.com/
   </tr>
   <tr>
     <td align="center"><img src="https://pic1.afdiancdn.com/default/avatar/avatar-yellow.png?imageView2/1/w/120/h/120" width="64" height="64" alt="鳕烩"><br><sub>鳕烩</sub></td>
+    <td align="center"><img src="https://pic1.afdiancdn.com/user/effe0fa24bcf11edaa1752540025c377/avatar/109fb4fa12f262db598b8df42e969602_w1080_h1080_s79.jpeg?imageView2/1/w/120/h/120" width="64" height="64" alt="由风"><br><sub>由风</sub></td>
   </tr>
 </table>
 <!-- sponsors:end -->
