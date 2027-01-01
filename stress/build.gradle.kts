@@ -9,7 +9,7 @@ plugins {
 
 android {
     namespace = "ui.feice.mochi.stress"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "ui.feice.mochi.stress"

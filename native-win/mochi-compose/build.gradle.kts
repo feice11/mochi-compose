@@ -88,9 +88,17 @@ val syncThirdParty by tasks.registering(Sync::class) {
                 ""
             }
 
-            poko && line.startsWith("public class ") -> {
+            // 6.1.0 的源码不再写显式 public，且新增了 @Poko.ReadArrayContent 这类成员注解
+            line.trimStart().startsWith("@Poko.") -> ""
+
+            poko && (line.startsWith("public class ") || line.startsWith("class ")) -> {
                 poko = false
-                line.replaceFirst("public class ", "@ConsistentCopyVisibility public data class ")
+                val replaced = line.replaceFirst("public class ", "@ConsistentCopyVisibility public data class ")
+                if (replaced == line) {
+                    line.replaceFirst("class ", "@ConsistentCopyVisibility public data class ")
+                } else {
+                    replaced
+                }
             }
 
             else -> line

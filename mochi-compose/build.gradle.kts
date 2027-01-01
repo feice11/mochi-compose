@@ -12,7 +12,7 @@ plugins {
 
 android {
     namespace = "ui.feice.mochi"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 23

@@ -51,7 +51,7 @@ dependencies {
 }
 ```
 
-You need `minSdk` 23 or higher, `compileSdk` 36 and Kotlin 2.3. Add the modules below if you need them, and keep every module on the same version.
+You need `minSdk` 23 or higher, `compileSdk` 37 and Kotlin 2.3. Add the modules below if you need them, and keep every module on the same version.
 
 | Module | Use it for |
 |---|---|

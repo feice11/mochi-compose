@@ -17,7 +17,7 @@ dependencies {
 }
 ```
 
-项目需要 `minSdk` 23 或更高、`compileSdk` 36。新建项目自带的 Material 3 可以留着，两者不冲突。
+项目需要 `minSdk` 23 或更高、`compileSdk` 37。新建项目自带的 Material 3 可以留着，两者不冲突。
 
 ## 2. 写启动入口
 
